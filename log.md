@@ -124,3 +124,57 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # 可选，用于服务端管�
 ```
 
 配置后重启开发服务器，`/login` 页面提示横幅将自动消失，登录/注册功能即可使用。
+
+---
+
+## 4. 文件系统清理与组织
+
+### 背景
+
+在 Coze 残留清理基础上，进一步删除冗余、过时与未引用文件，修复遗留代码问题，并文档化文件组织结构。项目源码结构本身已符合 Next.js App Router 标准约定，不做破坏性目录重构。
+
+### 清理清单
+
+**删除构建产物与缓存**（均在 `.gitignore` 中，可自动重建）
+
+| 路径 | 类型 |
+|------|------|
+| `.next/` | Next.js 编译输出 |
+| `tsconfig.tsbuildinfo` | TypeScript 增量编译缓存 |
+| `.DS_Store` | macOS 系统元数据 |
+
+**删除未引用资源**（经全项目 Grep 验证零引用）
+
+| 路径 | 说明 |
+|------|------|
+| `assets/logo001.png` | 孤立资源，项目实际使用 `public/logo.png` |
+| `assets/` 目录 | 删除上述文件后为空 |
+| `public/next.svg` | Next.js 模板默认文件 |
+| `public/vercel.svg` | Next.js 模板默认文件 |
+| `public/window.svg` | Next.js 模板默认文件 |
+| `public/globe.svg` | Next.js 模板默认文件 |
+| `public/file.svg` | Next.js 模板默认文件 |
+
+### 代码修复
+
+[`storage/database/shared/relations.ts`](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/storage/database/shared/relations.ts) 第 2 行空导入 `import { } from "./schema"` 修复为 `import { healthCheck } from "./schema"`，与 `schema.ts` 导出的 `healthCheck` 表对应。
+
+### 保留项
+
+- **44 个 shadcn/ui 组件**（`src/components/ui/`）：当前业务页面未引用，但作为项目约定的开发基础设施保留
+- **Drizzle ORM 文件与依赖**：作为数据库 schema 管理基础设施保留
+- **`hooks/use-mobile.ts`**：被 `sidebar.tsx` 引用
+
+### 文件组织结构
+
+项目采用按职责分层的标准 Next.js 结构：
+
+| 层级 | 目录 | 职责 | 命名规范 |
+|------|------|------|----------|
+| 路由层 | `src/app/` | 页面路由、API、布局 | Next.js 约定 `page.tsx`/`layout.tsx`/`route.ts` |
+| 组件层 | `src/components/` | 可复用 React 组件 | 业务组件 PascalCase；UI 组件 kebab-case |
+| 工具层 | `src/lib/` | 纯函数工具与配置 | kebab-case |
+| Hook 层 | `src/hooks/` | 自定义 React Hooks | `use-*.ts` |
+| 数据层 | `src/storage/` | 数据库客户端与 schema | 按数据库实例分子目录 |
+| 静态资源 | `public/` | 直接对外提供的文件 | 小写，按用途命名 |
+| 运维脚本 | `scripts/` | 构建/启动/校验脚本 | `*.sh`，动词命名 |
