@@ -1,3 +1,8 @@
+/**
+ * @file 加入我们页面（/join）
+ *
+ * 展示入社条件（无门槛、面试轻松、即时成长）、报名流程（四步）与报名 CTA。
+ */
 import Link from 'next/link';
 
 export const metadata = {
@@ -5,6 +10,7 @@ export const metadata = {
   description: '加入计算机协会，开启你的技术之旅。',
 };
 
+/** 加入我们页面组件 */
 export default function JoinPage() {
   return (
     <main className="relative pt-24 pb-36 px-6">

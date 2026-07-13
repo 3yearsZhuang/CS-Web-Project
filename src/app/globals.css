@@ -1,8 +1,15 @@
+/**
+ * 全局样式与主题变量
+ *
+ * 定义深色暖色调设计系统的 CSS 变量、自定义工具类与动画。
+ * 主题色：琥珀金 #d4a574（主强调）、翡翠绿 #5bc9c5、珊瑚 #e88565、紫红 #c77dba。
+ */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind 主题变量映射 — 将 CSS 变量桥接到 Tailwind 工具类 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -54,6 +61,7 @@
     'Times New Roman', Times, serif;
 }
 
+/* 设计系统主题变量 — 深色暖色调 */
 :root {
   --radius: 0.75rem;
   --background: #0f0f13;

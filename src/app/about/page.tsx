@@ -1,8 +1,14 @@
+/**
+ * @file 关于我们页面（/about）
+ *
+ * 展示社团故事、核心理念与三大特色（技术驱动、开放社区、成果导向）。
+ */
 export const metadata = {
   title: '关于我们',
   description: '了解计算机协会的故事、理念与特色。',
 };
 
+/** 关于我们页面组件 */
 export default function AboutPage() {
   return (
     <main className="relative pt-24 pb-36 px-6">

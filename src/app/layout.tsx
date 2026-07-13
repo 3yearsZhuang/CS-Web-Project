@@ -1,3 +1,9 @@
+/**
+ * @file 根布局
+ *
+ * 全局 HTML 结构、SEO metadata、全局 Provider（SupabaseConfigProvider）、
+ * 导航栏与页脚的挂载点。开发环境启用 react-dev-inspector。
+ */
 import type { Metadata } from 'next';
 import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/Navbar';
@@ -5,6 +11,7 @@ import { Footer } from '@/components/Footer';
 import { SupabaseConfigProvider } from '@/lib/supabase-config-inject';
 import './globals.css';
 
+/** 全局 SEO 元数据 */
 export const metadata: Metadata = {
   title: {
     default: '计算机协会 | 探索技术的无限可能',
@@ -34,6 +41,11 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * 根布局组件
+ *
+ * 结构：html > body > [Inspector(仅开发)] > SupabaseConfigProvider > Navbar + children + Footer
+ */
 export default function RootLayout({
   children,
 }: Readonly<{

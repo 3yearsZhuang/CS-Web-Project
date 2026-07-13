@@ -1,9 +1,16 @@
+/**
+ * @file 活动页面（/events）
+ *
+ * 展示即将举办的年度活动（含日期、状态、详情）与往期活动回顾。
+ */
 export const metadata = {
   title: '活动',
   description: '计算机协会年度活动与精彩瞬间。',
 };
 
+/** 活动页面组件 */
 export default function EventsPage() {
+  /** 即将举办的活动列表 */
   const events = [
     {
       date: '2025.09',
@@ -39,6 +46,7 @@ export default function EventsPage() {
     },
   ];
 
+  /** 往期活动回顾 */
   const pastEvents = [
     { date: '2024.10', title: '校园黑客松 3.0', participants: '120+' },
     { date: '2024.05', title: 'ACM 校赛', participants: '200+' },

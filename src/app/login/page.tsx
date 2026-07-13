@@ -1,3 +1,9 @@
+/**
+ * @file 登录/注册页面（/login）
+ *
+ * 基于 Supabase Auth 实现邮箱登录与注册，支持登录/注册模式切换。
+ * 凭证未配置时以降级模式渲染表单 UI（显示提示横幅，禁用提交按钮）。
+ */
 'use client';
 
 import Image from 'next/image';
@@ -7,6 +13,12 @@ import { useEffect, useState } from 'react';
 import { useSupabaseConfig } from '@/lib/supabase-config-inject';
 import { getSupabaseBrowserClientWithRetry } from '@/lib/supabase-browser';
 
+/**
+ * 登录/注册页面组件
+ *
+ * 登录流程：邮箱+密码 → signInWithPassword → 跳转首页
+ * 注册流程：邮箱+密码+确认密码 → signUp → 自动登录或切换到登录模式
+ */
 export default function LoginPage() {
   const router = useRouter();
   const { isLoading, error: configError } = useSupabaseConfig();
@@ -19,58 +31,77 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 页面加载时检查是否已有会话，已登录则跳转首页
   useEffect(() => {
-    // 检查是否已登录
     const checkAuth = async () => {
       if (isLoading) return;
+      console.log('[Auth] 检查现有会话...');
       try {
         const supabase = await getSupabaseBrowserClientWithRetry();
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
+          console.log('[Auth] 已存在有效会话，跳转首页');
           router.push('/');
+        } else {
+          console.log('[Auth] 无有效会话，显示登录表单');
         }
-      } catch {
-        // 忽略错误
+      } catch (err) {
+        // 配置未就绪时忽略错误，允许用户查看登录 UI
+        console.warn('[Auth] 会话检查失败（配置可能未就绪）:', err instanceof Error ? err.message : err);
       }
     };
     checkAuth();
   }, [isLoading, router]);
 
+  /**
+   * 表单提交处理 — 根据当前模式执行登录或注册
+   *
+   * 登录：调用 signInWithPassword，成功后跳转首页
+   * 注册：校验密码一致性后调用 signUp，根据返回是否有 session 决定直接跳转或尝试自动登录
+   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
+    console.log(`[Auth] 提交认证请求（模式: ${isLogin ? '登录' : '注册'}）`);
+
     try {
       const supabase = await getSupabaseBrowserClientWithRetry();
 
       if (isLogin) {
-        // 登录
+        // 登录模式
+        console.log('[Auth] 调用 signInWithPassword...');
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
 
         if (error) {
+          console.warn('[Auth] 登录失败:', error.message);
           setError('邮箱或密码错误，请重试');
           return;
         }
 
         if (data.session) {
+          console.log('[Auth] 登录成功，跳转首页');
           router.push('/');
         }
       } else {
-        // 注册
+        // 注册模式
         if (password !== confirmPassword) {
+          console.warn('[Auth] 注册校验失败: 两次密码不一致');
           setError('两次输入的密码不一致');
           return;
         }
 
         if (password.length < 6) {
+          console.warn('[Auth] 注册校验失败: 密码长度不足 6 位');
           setError('密码长度至少为 6 位');
           return;
         }
 
+        console.log('[Auth] 调用 signUp...');
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -78,31 +109,38 @@ export default function LoginPage() {
 
         if (error) {
           if (error.message.includes('already registered')) {
+            console.warn('[Auth] 注册失败: 邮箱已注册');
             setError('该邮箱已被注册');
           } else {
+            console.warn('[Auth] 注册失败:', error.message);
             setError('注册失败，请重试');
           }
           return;
         }
 
-        // mailer_auto_confirm: true，注册后自动确认，直接登录
+        // Supabase mailer_auto_confirm: true 时注册后返回 session，直接登录
         if (data.session) {
+          console.log('[Auth] 注册成功且已自动确认，跳转首页');
           router.push('/');
         } else {
-          // 如果没有 session，尝试登录
+          // 未返回 session（需邮箱确认），尝试自动登录
+          console.log('[Auth] 注册后未返回 session，尝试自动登录...');
           const { error: loginError } = await supabase.auth.signInWithPassword({
             email,
             password,
           });
           if (loginError) {
+            console.warn('[Auth] 自动登录失败，切换到登录模式:', loginError.message);
             setError('注册成功，请登录');
             setIsLogin(true);
           } else {
+            console.log('[Auth] 自动登录成功，跳转首页');
             router.push('/');
           }
         }
       }
-    } catch {
+    } catch (err) {
+      console.error('[Auth] 认证过程发生异常:', err instanceof Error ? err.message : err);
       setError('网络错误，请重试');
     } finally {
       setLoading(false);

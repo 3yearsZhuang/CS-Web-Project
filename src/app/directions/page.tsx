@@ -1,9 +1,17 @@
+/**
+ * @file 技术方向页面（/directions）
+ *
+ * 展示六大技术方向（Web 开发、算法竞赛、人工智能、系统与安全、开源贡献、创意编程），
+ * 每个方向含标签、简介与涵盖主题列表。
+ */
 export const metadata = {
   title: '技术方向',
   description: '探索计算机协会的六大技术方向。',
 };
 
+/** 技术方向页面组件 */
 export default function DirectionsPage() {
+  /** 六大技术方向数据 */
   const directions = [
     {
       name: 'Web 开发',

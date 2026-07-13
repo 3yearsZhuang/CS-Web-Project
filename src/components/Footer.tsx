@@ -1,6 +1,12 @@
+/**
+ * @file 全局页脚
+ *
+ * 展示 Logo、版权信息与导航链接（关于/方向/活动/加入）。
+ */
 import Link from 'next/link';
 import Image from 'next/image';
 
+/** 全局页脚组件 */
 export function Footer() {
   return (
     <footer className="border-t border-white/[0.06] py-14 px-6">

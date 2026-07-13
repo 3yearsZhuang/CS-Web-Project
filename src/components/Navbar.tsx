@@ -1,3 +1,9 @@
+/**
+ * @file 全局导航栏
+ *
+ * 固定在页面顶部，包含 Logo、桌面端导航链接、移动端汉堡菜单。
+ * 滚动超过 40px 时切换为毛玻璃背景；路由变化时自动收起移动端菜单。
+ */
 'use client';
 
 import Link from 'next/link';
@@ -5,17 +11,25 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+/**
+ * 全局导航栏组件
+ *
+ * - 桌面端（md+）：水平排列链接 + "立即加入"按钮
+ * - 移动端：汉堡菜单图标，点击展开全屏抽屉式导航
+ */
 export function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // 滚动超过 40px 时添加毛玻璃背景与底部边框
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // 路由切换时自动收起移动端菜单
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);

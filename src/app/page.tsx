@@ -1,11 +1,19 @@
+/**
+ * @file 首页（/）
+ *
+ * 全屏 Hero 区域：渐变光晕背景（跟随鼠标视差移动）、招新标签、主标题与 CTA 按钮。
+ */
 'use client';
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
+/** 首页组件 */
 export default function Home() {
   const blobRef = useRef<HTMLDivElement>(null);
 
+  // 鼠标视差效果：根据光标位置偏移背景光晕，营造空间纵深感
+  // 偏移量 = (光标位置 / 视口尺寸 - 0.5) * 40px，范围 [-20px, 20px]
   useEffect(() => {
     const handleMouse = (e: MouseEvent) => {
       if (!blobRef.current) return;
