@@ -1,32 +1,63 @@
 /**
- * 技术方向页（/directions）— 数字列表编辑式
- * 替代原 3x2 卡片网格，改用纵向列表 + 大号数字
+ * @file 技术方向页（/directions）— 大号数字列表编辑式
+ *
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
+ * - DeepSeek 的深邃感
+ * - Trae.cn 的数字章节标记 [00]
+ *
+ * 设计原则：
+ *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - 列表替代网格 — 摒弃 3×2 卡片，改用纵向列表 + 大号衬线数字
+ *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
+ *
+ * 视觉层次：
+ *   [01] — Directions      →  Hero（六大方向，覆盖主流技术领域。）
+ *   ─────────────────────────────────────────
+ *   [02] — All Directions  →  Explore each track.
+ *                              01 Web / 02 算法 / 03 AI / 04 系统 / 05 开源 / 06 创意
+ *                              （大号数字 + 标签 + 技术栈列表 + 悬停 →）
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应（数字最大 140px）
+ *   - 12 栏栅格在小屏塌缩为单列（数字 / 标题 / Stack 垂直堆叠）
+ *   - 悬停 → 箭头仅在桌面端显示
  */
+'use client';
+
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+
 export default function DirectionsPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
       <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[60vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">Directions</div>
+          <StaggerContainer>
+            <div className="grid grid-cols-12 gap-0">
+              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+                <div className="section-marker">[ 01 ]</div>
+                <div className="meta-mono mt-2">Directions</div>
+              </div>
+              <div className="col-span-12 md:col-span-10">
+                <RevealTitle>
+                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                    六大方向，
+                    <br />
+                    <span className="text-[var(--primary)]">覆盖</span>
+                    主流技术领域。
+                  </h1>
+                </RevealTitle>
+                <RevealItem>
+                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                    从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
+                    真实项目。成员可以<span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
+                    ，探索自己的兴趣边界。
+                  </p>
+                </RevealItem>
+              </div>
             </div>
-            <div className="col-span-12 md:col-span-10">
-              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                六大方向，
-                <br />
-                <span className="text-[var(--primary)]">覆盖</span>
-                主流技术领域。
-              </h1>
-              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
-                从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
-                真实项目。成员可以<span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
-                ，探索自己的兴趣边界。
-              </p>
-            </div>
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 

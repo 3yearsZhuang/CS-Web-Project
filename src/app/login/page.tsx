@@ -1,26 +1,43 @@
 /**
- * @file 登录/注册页面（/login）— 编辑式极简表单
+ * @file 登录/注册页（/login）— 编辑式极简表单
  *
- * 基于 Supabase Auth 实现邮箱登录与注册，支持登录/注册模式切换。
- * 凭证未配置时以降级模式渲染表单 UI（显示提示横幅，禁用提交按钮）。
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
+ * - DeepSeek 的深邃感
+ * - Trae.cn 的数字章节标记 [00]
  *
- * 认证流程改进（按 identity-and-secrets 框架）：
- * - 区分错误类型：凭证错误 / 网络错误 / 用户已存在 / 邮箱未确认 / 配置错误
- * - 注册成功但需邮箱确认时清晰提示，不再尝试自动登录（Supabase 默认开启邮箱确认时密码登录会被拒绝）
- * - 密码强度指示器
- * - 邮箱格式细化校验（HTML5 + 正则）
- * - 加载状态 spinner
+ * 设计原则：
+ *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - 单屏聚焦 — 居中表单 + 元数据标记，无滚动诱惑
+ *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
+ *
+ * 视觉层次：
+ *   [ Auth ]                      →  顶部元数据标记
+ *   ─────────────────────────────────────────
+ *   欢迎 回来。/ 创建 新账号。     ←  大标题（影院级焦点拉近）
+ *   [01] Email                    ←  邮箱输入（实时格式校验）
+ *   [02] Password                 ←  密码输入（SHOW/HIDE + 强度指示器）
+ *   [03] Confirm                  ←  确认密码（仅注册模式）
+ *   [Sign In → / Create Account →]  ←  直角琥珀色按钮
+ *
+ * 认证方案：
+ *   - SQLite + better-sqlite3 自建认证
+ *   - 登录：POST /api/auth/login
+ *   - 注册：POST /api/auth/register（409 时自动切回登录模式）
+ *   - 错误类型：凭证 / 网络 / 用户已存在 / 密码强度 / 邮箱格式
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应
+ *   - 表单最大宽度 max-w-md，居中适配
+ *   - 按钮全宽 + spinner 状态
  */
 'use client';
 
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useMemo } from 'react';
-import { useSupabaseConfig } from '@/lib/client/supabase-config-inject';
-import { getSupabaseBrowserClientWithRetry } from '@/lib/client/supabase-browser';
-
-/** 邮箱格式正则（RFC 5322 简化版） */
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { useState, useMemo } from 'react';
+import { EMAIL_REGEX } from '@/lib/auth-constants';
 
 /** 密码强度等级 */
 type PasswordStrength = {
@@ -53,14 +70,30 @@ function getPasswordStrength(password: string): PasswordStrength {
 }
 
 /**
+ * 根据 fetch 错误与 HTTP 响应推断前端错误文案
+ */
+async function resolveErrorMessage(res: Response | null, fallback: string): Promise<string> {
+  if (!res) {
+    // 网络错误
+    return '网络错误，请检查网络后重试';
+  }
+  try {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (data?.error) return data.error;
+  } catch {
+    // 忽略 JSON 解析失败
+  }
+  return fallback;
+}
+
+/**
  * 登录/注册页面组件
  *
- * 登录流程：邮箱+密码 → signInWithPassword → 跳转首页
- * 注册流程：邮箱+密码+确认密码 → signUp → 提示用户查收邮件（不再尝试自动登录）
+ * 登录流程：邮箱+密码 → POST /api/auth/login → 跳转首页
+ * 注册流程：邮箱+密码+确认密码 → POST /api/auth/register → 跳转首页
  */
 export default function LoginPage() {
   const router = useRouter();
-  const { isLoading, error: configError } = useSupabaseConfig();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -69,8 +102,6 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [sessionChecked, setSessionChecked] = useState(false);
 
   // 密码强度
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
@@ -81,44 +112,12 @@ export default function LoginPage() {
     return EMAIL_REGEX.test(email);
   }, [email]);
 
-  // 页面加载时检查是否已有会话，已登录则跳转首页
-  useEffect(() => {
-    const checkAuth = async () => {
-      if (isLoading) return;
-      if (configError) {
-        // 配置未就绪时不检查会话，直接显示登录表单
-        setSessionChecked(true);
-        return;
-      }
-      console.log('[Auth] 检查现有会话...');
-      try {
-        const supabase = await getSupabaseBrowserClientWithRetry();
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          console.log('[Auth] 已存在有效会话，跳转首页');
-          router.push('/');
-          return;
-        }
-        console.log('[Auth] 无有效会话，显示登录表单');
-      } catch (err) {
-        // 配置未就绪时忽略错误，允许用户查看登录 UI
-        console.warn('[Auth] 会话检查失败:', err instanceof Error ? err.message : err);
-      }
-      setSessionChecked(true);
-    };
-    checkAuth();
-  }, [isLoading, configError, router]);
-
   /**
-   * 表单提交处理 — 根据当前模式执行登录或注册
-   *
-   * 登录：调用 signInWithPassword，成功后跳转首页
-   * 注册：校验密码一致性后调用 signUp，根据返回结果提示用户
+   * 表单提交处理 — 根据当前模式调用对应 API
    */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setInfo(null);
 
     // 客户端校验
     if (!email || !password) {
@@ -130,7 +129,7 @@ export default function LoginPage() {
       return;
     }
     if (password.length < 6) {
-      setError(isLogin ? '密码长度至少为 6 位' : '密码长度至少为 6 位');
+      setError('密码长度至少为 6 位');
       return;
     }
 
@@ -142,165 +141,70 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    console.log(`[Auth] 提交认证请求（模式: ${isLogin ? '登录' : '注册'}）`);
+
+    const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
+    const fallbackMsg = isLogin ? '邮箱或密码错误' : '请求失败，请稍后再试';
 
     try {
-      const supabase = await getSupabaseBrowserClientWithRetry();
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-      if (isLogin) {
-        // 登录模式
-        console.log('[Auth] 调用 signInWithPassword...');
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (error) {
-          console.warn('[Auth] 登录失败:', error.message);
-          // 按错误类型分类反馈
-          if (
-            error.message.includes('Invalid login credentials') ||
-            error.message.includes('invalid')
-          ) {
-            setError('邮箱或密码错误，请重试');
-          } else if (error.message.includes('Email not confirmed')) {
-            setError('邮箱尚未验证，请查收确认邮件后再登录');
-          } else if (error.message.includes('rate limit') || error.message.includes('too many')) {
-            setError('请求过于频繁，请稍后再试');
-          } else if (
-            error.message.includes('network') ||
-            error.message.includes('fetch')
-          ) {
-            setError('网络错误，请检查网络后重试');
-          } else {
-            setError(`登录失败：${error.message}`);
-          }
-          return;
-        }
-
-        if (data.session) {
-          console.log('[Auth] 登录成功，跳转首页');
-          router.push('/');
-        } else {
-          setError('登录异常：未返回会话，请重试');
-        }
-      } else {
-        // 注册模式
-        console.log('[Auth] 调用 signUp...');
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-        });
-
-        if (error) {
-          console.warn('[Auth] 注册失败:', error.message);
-          if (error.message.includes('already registered') || error.message.includes('already been registered')) {
-            setError('该邮箱已被注册，请直接登录');
-            setIsLogin(true);
-          } else if (error.message.includes('weak password') || error.message.includes('Password')) {
-            setError('密码强度不足，请使用更复杂的密码');
-          } else if (error.message.includes('rate limit') || error.message.includes('too many')) {
-            setError('请求过于频繁，请稍后再试');
-          } else if (
-            error.message.includes('network') ||
-            error.message.includes('fetch')
-          ) {
-            setError('网络错误，请检查网络后重试');
-          } else {
-            setError(`注册失败：${error.message}`);
-          }
-          return;
-        }
-
-        // Supabase 配置不同行为不同：
-        // - mailer_auto_confirm=true 时返回 session → 直接登录
-        // - 默认配置不返回 session → 需要用户查收邮箱确认
-        if (data.session) {
-          console.log('[Auth] 注册成功且已自动确认，跳转首页');
-          router.push('/');
-        } else if (data.user) {
-          console.log('[Auth] 注册成功，等待邮箱确认');
-          setInfo(`注册成功！验证邮件已发送至 ${email}，请查收邮件后点击确认链接激活账号，再登录。`);
+      if (!res.ok) {
+        const msg = await resolveErrorMessage(res, fallbackMsg);
+        setError(msg);
+        // 注册时邮箱已存在，自动切回登录模式
+        if (!isLogin && res.status === 409) {
           setIsLogin(true);
-          setPassword('');
-          setConfirmPassword('');
-        } else {
-          console.warn('[Auth] 注册返回空响应');
-          setError('注册异常：服务端未返回用户信息，请重试');
         }
+        return;
       }
+
+      // 成功 — 跳转首页
+      router.push('/');
     } catch (err) {
-      console.error('[Auth] 认证过程发生异常:', err instanceof Error ? err.message : err);
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('Supabase config not found') || msg.includes('config not ready')) {
-        setError('认证服务未就绪，请刷新页面或稍后再试');
-      } else if (msg.includes('network') || msg.includes('fetch')) {
-        setError('网络错误，请检查网络后重试');
-      } else {
-        setError(`请求失败：${msg}`);
-      }
+      console.error('[Auth] 请求失败:', err instanceof Error ? err.message : err);
+      const msg = await resolveErrorMessage(null, '请求失败，请稍后再试');
+      setError(msg);
     } finally {
       setLoading(false);
     }
   };
 
-  if (isLoading || !sessionChecked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center pt-16">
-        <div className="flex items-center gap-3 meta-mono text-[var(--muted-foreground)]">
-          <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-          Loading...
-        </div>
-      </div>
-    );
-  }
-
-  const configNotice = configError
-    ? configError === 'not-configured'
-      ? '认证服务未配置。请复制 .env.example 为 .env 并填写 SUPABASE_URL 与 SUPABASE_ANON_KEY 后重启开发服务器'
-      : `配置加载失败：${configError}`
-    : null;
-
   return (
     <main className="relative min-h-screen pt-16 flex items-center justify-center px-6 py-20">
       <div className="relative w-full max-w-md">
         {/* 顶部元数据 */}
-        <div className="mb-12">
-          <div className="meta-mono mb-4 text-[var(--primary)]">[ Auth ]</div>
-          <h1 className="display-serif text-[clamp(36px,8vw,64px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-            {isLogin ? (
-              <>
-                欢迎
-                <span className="text-[var(--primary)]"> 回来</span>
-                。
-              </>
-            ) : (
-              <>
-                创建
-                <br />
-                <span className="text-[var(--primary)]">新账号</span>
-                。
-              </>
-            )}
-          </h1>
-          <p className="mt-4 text-[13px] text-[var(--muted-foreground)]">
-            {isLogin ? '登录你的账号继续探索' : '只需邮箱与密码，30 秒完成注册'}
-          </p>
-        </div>
-
-        {/* 配置提示 — 直角琥珀横幅 */}
-        {configNotice && (
-          <div className="mb-6 p-4 border-l-2 border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[12px] text-[var(--primary)] font-mono leading-relaxed">
-            {configNotice}
+        <StaggerContainer>
+          <div className="mb-12">
+            <div className="meta-mono mb-4 text-[var(--primary)]">[ Auth ]</div>
+            <RevealTitle>
+              <h1 className="display-serif text-[clamp(36px,8vw,64px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                {isLogin ? (
+                  <>
+                    欢迎
+                    <span className="text-[var(--primary)]"> 回来</span>
+                    。
+                  </>
+                ) : (
+                  <>
+                    创建
+                    <br />
+                    <span className="text-[var(--primary)]">新账号</span>
+                    。
+                  </>
+                )}
+              </h1>
+            </RevealTitle>
+            <RevealItem>
+              <p className="mt-4 text-[13px] text-[var(--muted-foreground)]">
+                {isLogin ? '登录你的账号继续探索' : '只需邮箱与密码，30 秒完成注册'}
+              </p>
+            </RevealItem>
           </div>
-        )}
-
-        {/* 信息提示 — 绿色横幅（注册成功等） */}
-        {info && (
-          <div className="mb-6 p-4 border-l-2 border-[var(--chart-2)] bg-[var(--chart-2)]/[0.04] text-[12px] text-[var(--foreground)] font-mono leading-relaxed">
-            {info}
-          </div>
-        )}
+        </StaggerContainer>
 
         {/* 表单 — 直角、发丝线边框 */}
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -432,7 +336,7 @@ export default function LoginPage() {
           {/* Submit button — 直角琥珀实色 + spinner */}
           <button
             type="submit"
-            disabled={loading || !!configError}
+            disabled={loading}
             className="btn-glow w-full py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-3"
           >
             {loading && (
@@ -456,7 +360,6 @@ export default function LoginPage() {
             onClick={() => {
               setIsLogin(!isLogin);
               setError(null);
-              setInfo(null);
             }}
             className="meta-mono text-[var(--primary)] underline-grow"
           >

@@ -1,35 +1,66 @@
+/**
+ * @file 活动页（/events）— 时间轴编辑式布局
+ *
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
+ * - DeepSeek 的深邃感
+ * - Trae.cn 的数字章节标记 [00]
+ *
+ * 设计原则：
+ *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - 时间轴叙事 — 左侧大号月份 + 中部状态 + 右侧事件详情
+ *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
+ *
+ * 视觉层次：
+ *   [01] — Events           →  Hero（一年的 节奏，由活动串联。）
+ *   ─────────────────────────────────────────
+ *   [02] — Timeline / 2026  →  2026 年度计划（Sep 招新 → Dec 年终分享）
+ *                              ○ Upcoming / ● Ongoing / — Ended
+ *   [03] — Archive          →  往期回顾（2025 / 2024 卡片网格）
+ *   [04] — Next             →  CTA「加入我们 →」（直角琥珀色按钮）
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应（月份最大 80px）
+ *   - 12 栏栅格在小屏塌缩为单列（月份 / 状态 / 详情垂直堆叠）
+ *   - Archive 卡片在小屏退化为单列
+ */
+'use client';
+
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 
-/**
- * 活动页（/events）— 时间轴编辑式布局
- * 纵向时间轴 + 大号月份 + 状态标记
- */
 export default function EventsPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
       <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[60vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">Events</div>
+          <StaggerContainer>
+            <div className="grid grid-cols-12 gap-0">
+              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+                <div className="section-marker">[ 01 ]</div>
+                <div className="meta-mono mt-2">Events</div>
+              </div>
+              <div className="col-span-12 md:col-span-10">
+                <RevealTitle>
+                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                    一年的
+                    <span className="text-[var(--primary)]"> 节奏</span>
+                    ，
+                    <br />
+                    由活动串联。
+                  </h1>
+                </RevealTitle>
+                <RevealItem>
+                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                    从招新到换届，从内部技术分享到对外黑客松，
+                    <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
+                    。
+                  </p>
+                </RevealItem>
+              </div>
             </div>
-            <div className="col-span-12 md:col-span-10">
-              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                一年的
-                <span className="text-[var(--primary)]"> 节奏</span>
-                ，
-                <br />
-                由活动串联。
-              </h1>
-              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
-                从招新到换届，从内部技术分享到对外黑客松，
-                <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
-                。
-              </p>
-            </div>
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 

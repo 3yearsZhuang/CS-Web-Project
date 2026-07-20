@@ -1,35 +1,65 @@
+/**
+ * @file 关于我们页（/about）— 编辑式长文叙事
+ *
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
+ * - DeepSeek 的深邃感
+ * - Trae.cn 的数字章节标记 [00]
+ *
+ * 设计原则：
+ *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - 长文叙事 — 摒弃三列卡片网格，改用纵向段落 + 大号序号
+ *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
+ *
+ * 视觉层次：
+ *   [01] — About     →  Hero（一群 热爱 技术的人，聚在一起。）
+ *   ─────────────────────────────────────────
+ *   [02] — Belief    →  我们相信什么。（Project-First / Inclusive / Outcome-Driven）
+ *   [03] — Numbers   →  八年沉淀，数字为证（200+ / 50+ / 30+ / 8）
+ *   [04] — Next      →  CTA「开始报名 →」（直角琥珀色按钮）
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应
+ *   - 12 栏栅格在小屏塌缩为单列（章节标记与正文垂直堆叠）
+ *   - 数据栏在小屏退化为 2 列网格
+ */
+'use client';
+
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 
-/**
- * 关于我们页（/about）— 编辑式叙事
- * 摒弃原三列卡片网格，改用数字章节 + 长文式段落叙事
- */
 export default function AboutPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
       <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">About</div>
+          <StaggerContainer>
+            <div className="grid grid-cols-12 gap-0">
+              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+                <div className="section-marker">[ 01 ]</div>
+                <div className="meta-mono mt-2">About</div>
+              </div>
+              <div className="col-span-12 md:col-span-10">
+                <RevealTitle>
+                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                    一群
+                    <span className="text-[var(--primary)]"> 热爱 </span>
+                    技术的人，
+                    <br />
+                    聚在一起。
+                  </h1>
+                </RevealTitle>
+                <RevealItem>
+                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8] animate-fade-up">
+                    计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
+                    <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
+                    ，更是表达创意、解决问题、连接未来的语言。
+                  </p>
+                </RevealItem>
+              </div>
             </div>
-            <div className="col-span-12 md:col-span-10">
-              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                一群
-                <span className="text-[var(--primary)]"> 热爱 </span>
-                技术的人，
-                <br />
-                聚在一起。
-              </h1>
-              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8] animate-fade-up">
-                计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
-                <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
-                ，更是表达创意、解决问题、连接未来的语言。
-              </p>
-            </div>
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 

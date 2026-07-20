@@ -161,3 +161,6 @@ Desktop.ini
 *.tsbuildinfo
 # Misc
 .codegraph/
+
+# SQLite 数据库（包含用户数据，不入库）
+data/

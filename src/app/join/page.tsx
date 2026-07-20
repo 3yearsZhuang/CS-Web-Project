@@ -1,34 +1,65 @@
+/**
+ * @file 加入我们页（/join）— 编辑式步骤叙事
+ *
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
+ * - DeepSeek 的深邃感
+ * - Trae.cn 的数字章节标记 [00]
+ *
+ * 设计原则：
+ *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - 步骤叙事 — 摒弃 emoji 图标，改用大号数字 + 元数据标记
+ *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
+ *
+ * 视觉层次：
+ *   [01] — Join         →  Hero（准备好 开始 了吗？）
+ *   ─────────────────────────────────────────
+ *   [02] — Expectation  →  我们期待 怎样的你。（4 条长文式要求）
+ *   [03] — Process      →  四步完成 报名。
+ *                          01 注册 → 02 报名表 → 03 线上交流 → 04 正式加入
+ *   [04] — Apply        →  CTA「注册并报名 →」「查看招新活动 →」
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应（步骤数字最大 140px）
+ *   - 12 栏栅格在小屏塌缩为单列（数字 / 标题 / 详情垂直堆叠）
+ *   - CTA 在移动端垂直堆叠
+ */
+'use client';
+
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 
-/**
- * 加入我们页（/join）— 编辑式步骤
- * 摒弃 emoji 图标，改用大号数字 + 元数据标记
- */
 export default function JoinPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
       <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">Join</div>
+          <StaggerContainer>
+            <div className="grid grid-cols-12 gap-0">
+              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+                <div className="section-marker">[ 01 ]</div>
+                <div className="meta-mono mt-2">Join</div>
+              </div>
+              <div className="col-span-12 md:col-span-10">
+                <RevealTitle>
+                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                    准备好
+                    <br />
+                    <span className="text-[var(--primary)]">开始</span>
+                    了吗？
+                  </h1>
+                </RevealTitle>
+                <RevealItem>
+                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                    我们欢迎所有对技术怀有热情的同学。
+                    <span className="serif-italic text-[var(--foreground)]">没有门槛，只有好奇心</span>
+                    。下面是简单的四步流程。
+                  </p>
+                </RevealItem>
+              </div>
             </div>
-            <div className="col-span-12 md:col-span-10">
-              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                准备好
-                <br />
-                <span className="text-[var(--primary)]">开始</span>
-                了吗？
-              </h1>
-              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
-                我们欢迎所有对技术怀有热情的同学。
-                <span className="serif-italic text-[var(--foreground)]">没有门槛，只有好奇心</span>
-                。下面是简单的四步流程。
-              </p>
-            </div>
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 

@@ -1,0 +1,75 @@
+/**
+ * @file SQLite 数据库连接与 schema 初始化
+ *
+ * 使用 better-sqlite3 打开/创建本地 SQLite 数据库文件，启动时自动初始化 schema。
+ * 通过单例模式导出 db 实例，供 auth.ts 与 API 路由使用。
+ *
+ * 环境变量：
+ * - SQLITE_DB_PATH — SQLite 文件路径（可选，默认 data/app.db）
+ */
+import Database from 'better-sqlite3';
+import path from 'node:path';
+import fs from 'node:fs';
+
+export type DB = Database.Database;
+
+/** 数据库文件路径，优先读取 SQLITE_DB_PATH 环境变量，默认项目根目录下 data/app.db */
+const DB_PATH = process.env.SQLITE_DB_PATH || path.join(process.cwd(), 'data', 'app.db');
+
+let dbInstance: DB | null = null;
+
+/**
+ * 初始化 schema（幂等，使用 CREATE TABLE IF NOT EXISTS）
+ *
+ * - users：用户表，存储邮箱与密码哈希
+ * - sessions：会话表，存储 session token 与过期时间
+ */
+function initSchema(db: DB): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+  `);
+}
+
+/**
+ * 获取 SQLite 数据库单例
+ *
+ * 首次调用时确保 data/ 目录存在，打开数据库文件，初始化 schema，
+ * 启用 WAL 模式与外键约束。后续调用直接返回缓存实例。
+ */
+export function getDb(): DB {
+  if (dbInstance) {
+    return dbInstance;
+  }
+
+  const dir = path.dirname(DB_PATH);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  const db = new Database(DB_PATH);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+
+  initSchema(db);
+
+  dbInstance = db;
+  return db;
+}

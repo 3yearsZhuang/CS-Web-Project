@@ -1,7 +1,7 @@
 /**
  * @file 根布局
  *
- * 全局 HTML 结构、SEO metadata、全局 Provider（ThemeProvider + SupabaseConfigProvider）、
+ * 全局 HTML 结构、SEO metadata、全局 Provider（ThemeProvider）、
  * 导航栏与页脚的挂载点。开发环境启用 react-dev-inspector。
  *
  * 主题：通过 next-themes 管理 .dark 类切换，localStorage 持久化。
@@ -13,7 +13,6 @@ import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ThemeProvider } from '@/components/theme-provider';
-import { SupabaseConfigProvider } from '@/lib/client/supabase-config-inject';
 import './globals.css';
 
 /** 全局 SEO 元数据 */
@@ -88,7 +87,7 @@ const themeInitScript = `
 /**
  * 根布局组件
  *
- * 结构：html > head[script] > body > [Inspector(仅开发)] > ThemeProvider > SupabaseConfigProvider > Navbar + children + Footer
+ * 结构：html > head[script] > body > [Inspector(仅开发)] > ThemeProvider > Navbar + children + Footer
  */
 export default function RootLayout({
   children,
@@ -110,11 +109,9 @@ export default function RootLayout({
         <div className="ark-scanline" aria-hidden="true" />
         {isDev && <Inspector />}
         <ThemeProvider>
-          <SupabaseConfigProvider>
-            <Navbar />
-            {children}
-            <Footer />
-          </SupabaseConfigProvider>
+          <Navbar />
+          {children}
+          <Footer />
         </ThemeProvider>
       </body>
     </html>
