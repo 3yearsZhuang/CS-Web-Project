@@ -5,7 +5,7 @@
  * 凭证未配置时返回 { configured: false }，前端据此进入降级模式。
  */
 import { NextResponse } from 'next/server';
-import { getSupabaseCredentials } from '@/storage/database/supabase-client';
+import { getSupabaseCredentials } from '@/server/supabase-client';
 
 /**
  * GET /api/supabase-config

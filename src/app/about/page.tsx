@@ -1,121 +1,169 @@
-/**
- * @file 关于我们页面（/about）
- *
- * 展示社团故事、核心理念与三大特色（技术驱动、开放社区、成果导向）。
- */
-export const metadata = {
-  title: '关于我们',
-  description: '了解计算机协会的故事、理念与特色。',
-};
+import Link from 'next/link';
 
-/** 关于我们页面组件 */
+/**
+ * 关于我们页（/about）— 编辑式叙事
+ * 摒弃原三列卡片网格，改用数字章节 + 长文式段落叙事
+ */
 export default function AboutPage() {
   return (
-    <main className="relative pt-24 pb-36 px-6">
-      <div className="noise-overlay" />
-      
-      {/* Hero */}
-      <section className="max-w-4xl mx-auto text-center mb-20">
-        <div className="inline-block mb-4">
-          <span className="tag-badge text-[#d4a574] border-[#d4a574]/30 bg-[#d4a574]/5">
-            ABOUT US
-          </span>
-        </div>
-        <h1 className="text-[clamp(36px,6vw,56px)] font-bold tracking-tight mb-6">
-          关于<span className="gradient-text">我们</span>
-        </h1>
-        <p className="text-[#a0a0a8] text-[17px] leading-relaxed max-w-2xl mx-auto">
-          计算机协会成立于 2017 年，是校内最具影响力的技术社团之一。
-          我们致力于营造一个开放、自由、专注技术成长的社区氛围。
-        </p>
-      </section>
-
-      {/* Story */}
-      <section className="max-w-3xl mx-auto mb-24">
-        <div className="p-8 rounded-2xl border border-white/[0.06] bg-[#1a1a1f]/50 backdrop-blur-sm">
-          <h2 className="text-[22px] font-semibold mb-4">我们的故事</h2>
-          <div className="space-y-4 text-[15px] text-[#a0a0a8] leading-relaxed">
-            <p>
-              八年前，一群对编程充满热情的学生聚在一起，创立了这个小小的技术社区。
-              从最初十几人的小团体，到如今两百多人的活跃社团，我们始终保持着创立之初的初心——
-              让每一个对技术感兴趣的人，都能找到属于自己的位置。
-            </p>
-            <p>
-              我们相信，技术不应该只是少数人的专利。无论你是计算机专业还是其他专业，
-              无论你是编程老手还是完全零基础，只要你对技术怀有好奇与热情，这里就有你的舞台。
-            </p>
+    <main className="relative pt-16">
+      {/* ============ Hero ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+              <div className="section-marker">[ 01 ]</div>
+              <div className="meta-mono mt-2">About</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                一群
+                <span className="text-[var(--primary)]"> 热爱 </span>
+                技术的人，
+                <br />
+                聚在一起。
+              </h1>
+              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8] animate-fade-up">
+                计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
+                <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
+                ，更是表达创意、解决问题、连接未来的语言。
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto">
-        <h2 className="text-[28px] font-bold text-center mb-12">
-          我们的<span className="gradient-text">特色</span>
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="16 18 22 12 16 6" />
-                  <polyline points="8 6 2 12 8 18" />
-                </svg>
-              ),
-              title: '技术驱动',
-              desc: '以实际项目为核心，在实践中掌握前沿技术栈，从 Web 开发到人工智能，从系统编程到开源贡献。',
-              color: '#d4a574',
-            },
-            {
-              icon: (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              ),
-              title: '开放社区',
-              desc: '不论专业年级，只要你对技术怀有热情，这里就有你的位置。我们崇尚分享、协作与共同成长。',
-              color: '#5bc9c5',
-            },
-            {
-              icon: (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              ),
-              title: '成果导向',
-              desc: '成员在 ACM/ICPC、蓝桥杯、黑客松等竞赛中屡获佳绩，多个项目在校内外产生实际影响力。',
-              color: '#c77dba',
-            },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="card-hover p-8 rounded-2xl border border-white/[0.06] bg-[#1a1a1f]/50 backdrop-blur-sm relative overflow-hidden group"
-            >
+      {/* ============ Section 02 — 我们相信什么 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 02 ]</div>
+              <div className="meta-mono mt-2">Belief</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                我们相信什么。
+              </h2>
+            </div>
+          </div>
+
+          {/* 长文式叙事 — 替代卡片网格 */}
+          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12 border-b border-[var(--border)]">
+              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
+                <span className="display-serif text-4xl text-[var(--primary)]">01</span>
+                <span className="meta-mono">Project-First</span>
+              </div>
+              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
+                技术驱动 — <span className="text-[var(--muted-foreground)]">在实践中学习</span>
+              </h3>
+              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
+                我们不满足于纸上谈兵。从第一周开始，成员就会接触真实项目：
+                Web 应用、算法竞赛、AI 模型训练、系统工具开发。
+                每个项目都有明确的产出目标，
+                <span className="serif-italic text-[var(--foreground)]">学习在解决问题中发生</span>
+                ，而不是在听完理论之后。
+              </p>
+            </article>
+
+            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12 border-b border-[var(--border)]">
+              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
+                <span className="display-serif text-4xl text-[var(--primary)]">02</span>
+                <span className="meta-mono">Inclusive</span>
+              </div>
+              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
+                开放社区 — <span className="text-[var(--muted-foreground)]">技术属于每个人</span>
+              </h3>
+              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
+                不论你的专业、年级、性别或技术基础，
+                只要你对技术怀有热情，这里就有你的位置。
+                我们崇尚分享而非藏私、协作而非竞争、共同成长而非零和博弈。
+                <span className="serif-italic text-[var(--foreground)]">社区的边界由好奇心划定，而非背景。</span>
+              </p>
+            </article>
+
+            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12">
+              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
+                <span className="display-serif text-4xl text-[var(--primary)]">03</span>
+                <span className="meta-mono">Outcome-Driven</span>
+              </div>
+              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
+                成果导向 — <span className="text-[var(--muted-foreground)]">让作品说话</span>
+              </h3>
+              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
+                成员在 ACM/ICPC 亚洲区域赛、蓝桥杯、CCF-CSP、各类黑客松中
+                屡获佳绩；多个学生项目在校内外产生实际影响力，
+                部分项目已开源并被社区采用。
+                <span className="serif-italic text-[var(--foreground)]">我们用作品证明自己。</span>
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Section 03 — 数据 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 03 ]</div>
+              <div className="meta-mono mt-2">Numbers</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                八年沉淀，<span className="text-[var(--primary)]"> 数字为证</span>。
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-0 border-t border-[var(--border)]">
+            {[
+              { num: '200+', label: 'Active Members', sub: '现有成员' },
+              { num: '50+', label: 'Projects Shipped', sub: '已发布项目' },
+              { num: '30+', label: 'Awards Won', sub: '获奖记录' },
+              { num: '8', label: 'Years Since 2017', sub: '成立年数' },
+            ].map((stat, idx) => (
               <div
-                className="absolute top-0 right-0 w-32 h-32 rounded-full opacity-0 group-hover:opacity-10 transition-opacity duration-500"
-                style={{ background: item.color, filter: 'blur(50px)' }}
-              />
-              <div className="relative">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-6 transition-transform duration-300 group-hover:scale-110"
-                  style={{
-                    backgroundColor: `${item.color}15`,
-                    color: item.color,
-                    border: `1px solid ${item.color}30`,
-                  }}
-                >
-                  {item.icon}
+                key={stat.label}
+                className={`p-6 sm:p-8 border-b md:border-b-0 ${idx < 3 ? 'md:border-r' : ''} ${idx % 2 === 0 ? 'border-r md:border-r' : ''} border-[var(--border)]`}
+              >
+                <div className="display-serif text-[clamp(32px,5vw,64px)] text-[var(--foreground)] mb-2">
+                  {stat.num}
                 </div>
-                <h3 className="text-[18px] font-semibold mb-3">{item.title}</h3>
-                <p className="text-[14px] text-[#a0a0a8] leading-relaxed">
-                  {item.desc}
-                </p>
+                <div className="meta-mono text-[var(--primary)] mb-1">{stat.label}</div>
+                <div className="text-[12px] text-[var(--muted-foreground)]">{stat.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ CTA ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 04 ]</div>
+              <div className="meta-mono mt-2">Next</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                准备好
+                <span className="text-[var(--primary)]"> 加入</span>
+                了吗？
+              </h2>
+              <div className="mt-8">
+                <Link
+                  href="/join"
+                  className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                >
+                  <span>开始报名</span>
+                  <span>→</span>
+                </Link>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
     </main>

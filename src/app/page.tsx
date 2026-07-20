@@ -1,88 +1,387 @@
 /**
- * @file 首页（/）
+ * @file 首页（/）— 编辑式技术极简 + 粒子莫比乌斯环
  *
- * 全屏 Hero 区域：渐变光晕背景（跟随鼠标视差移动）、招新标签、主标题与 CTA 按钮。
+ * 设计参考：
+ * - DeepSeek 的「探索未至之境」深邃感
+ * - Trae.cn 的数字章节标记 [00][01][02]
+ * - logo 粉蓝渐变色调的粒子莫比乌斯环作为标志性视觉元素
+ *
+ * 摒弃套路：三发光球、居中布局、fade-up 序列、标题斜体
+ * 核心元素：
+ *   - 12 栏栅格背景发丝线
+ *   - 数字章节标记 [00]
+ *   - Fraunces + Noto Serif SC 中英衬线大字（标题不使用斜体）
+ *   - 非对称版式：标题左对齐 + 元数据右上
+ *   - 粒子莫比乌斯环（静止 + 鼠标靠近粒子自动散开）
+ *   - 单一琥珀金强调 + logo 粉蓝装饰
+ *
+ * 移动端兼容：
+ *   - clamp 字号自适应
+ *   - 移动端莫比乌斯环居中显示在 Hero 上方（不遮挡文字）
+ *   - 触摸交互触发排斥
+ *   - 栅格在小屏自动塌缩为单列
  */
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { MobiusRing } from '@/components/MobiusRing';
 
 /** 首页组件 */
 export default function Home() {
-  const blobRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
 
-  // 鼠标视差效果：根据光标位置偏移背景光晕，营造空间纵深感
-  // 偏移量 = (光标位置 / 视口尺寸 - 0.5) * 40px，范围 [-20px, 20px]
   useEffect(() => {
-    const handleMouse = (e: MouseEvent) => {
-      if (!blobRef.current) return;
-      const x = (e.clientX / window.innerWidth - 0.5) * 40;
-      const y = (e.clientY / window.innerHeight - 0.5) * 40;
-      blobRef.current.style.transform = `translate(${x}px, ${y}px)`;
-    };
-    window.addEventListener('mousemove', handleMouse);
-    return () => window.removeEventListener('mousemove', handleMouse);
+    setMounted(true);
   }, []);
 
   return (
     <main className="relative">
-      <div className="noise-overlay" />
-      
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background blobs */}
-        <div ref={blobRef} className="absolute inset-0 pointer-events-none transition-transform duration-1000 ease-out">
-          <div className="glow-blob w-[700px] h-[700px] bg-[#d4a574] top-[-15%] left-[-10%]" />
-          <div className="glow-blob w-[500px] h-[500px] bg-[#c77dba] bottom-[-10%] right-[-5%]" />
-          <div className="glow-blob w-[400px] h-[400px] bg-[#5bc9c5] top-[40%] right-[20%]" />
+      {/* ============ 顶部数字章节标记 + 元数据 ============ */}
+      <div className="fixed top-16 left-0 right-0 z-10 pointer-events-none">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 py-4 flex justify-between items-center text-[var(--muted-foreground)]">
+          <span className="section-marker">[ 00 ] — Index</span>
+          <span className="meta-mono hidden md:block">
+            Computer Association / Est. 2017
+          </span>
         </div>
+      </div>
 
-        {/* Subtle grid */}
+      {/* ============ Hero 区 ============ */}
+      <section className="relative min-h-screen flex flex-col justify-between px-4 sm:px-6 md:px-8 pt-28 sm:pt-32 pb-8 md:pb-12 overflow-hidden">
+        {/* 12 栏栅格背景发丝线 */}
         <div
-          className="absolute inset-0 opacity-[0.02]"
+          className="absolute inset-0 opacity-50 pointer-events-none"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px)',
-            backgroundSize: '80px 80px',
+              'linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px)',
+            backgroundSize: 'calc(100% / 12) 100%',
           }}
         />
 
-        <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-          <div className="animate-fade-up">
-            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm mb-10">
-              <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#d4a574] to-[#e88565] animate-pulse" />
-              <span className="text-[12px] text-[#a0a0a8] tracking-wider font-medium">
-                2025 秋季招新进行中
-              </span>
+        {/* 粒子莫比乌斯环
+         * 桌面端：右侧偏上，配合文字左对齐
+         * 移动端：居中显示在 Hero 上方（半透明叠加），不遮挡 CTA 按钮
+         */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          aria-hidden="true"
+        >
+          {/* 移动端：环居中显示在 Hero 顶部 1/3 区域 */}
+          <div
+            className="md:hidden absolute top-[15%] left-1/2 -translate-x-1/2"
+            style={{ width: '90vw', height: '90vw', maxWidth: '400px', maxHeight: '400px' }}
+          >
+            <MobiusRing
+              className="w-full h-full opacity-60"
+              particleCount={1000}
+              radius={180}
+              width={45}
+              repelRadius={120}
+              repelStrength={50}
+            />
+          </div>
+
+          {/* 桌面端：环显示在右侧 */}
+          <div
+            className="hidden md:block absolute top-1/2 right-[-10%] lg:right-[-5%] -translate-y-1/2"
+            style={{ width: 'min(60vw, 700px)', height: 'min(60vw, 700px)' }}
+          >
+            <MobiusRing
+              className="w-full h-full"
+              particleCount={1800}
+              radius={220}
+              width={55}
+              repelRadius={150}
+              repelStrength={60}
+            />
+          </div>
+
+          {/* 渐变遮罩 — 让环与背景融合
+           * 桌面端：从左到右淡出（与文字区融合）
+           * 移动端：顶部底部淡出（避免与文字冲突）
+           */}
+          <div
+            className="hidden md:block absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(to right, var(--background) 0%, var(--background) 30%, transparent 70%)',
+            }}
+          />
+          <div
+            className="md:hidden absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(to bottom, transparent 0%, var(--background) 60%, var(--background) 100%)',
+            }}
+          />
+        </div>
+
+        {/* 顶部右对齐元数据 */}
+        <div className="absolute top-28 sm:top-32 right-4 sm:right-6 md:right-8 hidden sm:block z-10">
+          <div className="meta-mono mb-2">2026 / Autumn</div>
+          <div className="meta-mono text-[var(--primary)]">Recruiting ●</div>
+        </div>
+
+        {/* 主标题区 */}
+        <div className="relative max-w-[1600px] mx-auto w-full mt-8 sm:mt-24 md:mt-32 z-10">
+          <div className="grid grid-cols-12 gap-0">
+            {/* 左侧标题 — 移动端占 12 栏，桌面端占 9 栏 */}
+            <div className="col-span-12 md:col-span-9">
+              {/* 小标签 */}
+              <div className="meta-mono mb-6 sm:mb-8 animate-fade-in">
+                <span className="text-[var(--primary)]">●</span>
+                <span className="ml-3">
+                  A Community of Code, Curiosity &amp; Craft
+                </span>
+              </div>
+
+              {/* 大标题 — 衬线大字，无斜体，关键词用颜色强调 */}
+              <h1
+                className={`display-serif text-[clamp(40px,11vw,180px)] text-[var(--foreground)] mb-0 ${mounted ? 'char-reveal' : ''}`}
+                style={{ animationDelay: '0.1s' }}
+              >
+                探索<span className="text-[var(--primary)]"> 技术</span>
+                <br />
+                的无限可能
+              </h1>
+
+              {/* 副文案 */}
+              <div className="mt-8 sm:mt-12 grid grid-cols-12 gap-4 sm:gap-8 items-start">
+                <div className="col-span-12 md:col-span-7">
+                  <p
+                    className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,18px)] leading-[1.7] max-w-xl animate-fade-up"
+                    style={{ animationDelay: '0.4s' }}
+                  >
+                    我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
+                    <span className="text-[var(--foreground)] font-medium">
+                      {' '}
+                      而是表达创意、解决问题、连接未来的语言。
+                    </span>
+                  </p>
+                </div>
+
+                {/* CTA — 直角按钮 */}
+                <div
+                  className="col-span-12 md:col-span-5 flex flex-col sm:flex-row md:flex-col gap-3 animate-fade-up"
+                  style={{ animationDelay: '0.6s' }}
+                >
+                  <Link
+                    href="/login"
+                    className="btn-glow inline-flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity"
+                  >
+                    <span>立即加入</span>
+                    <span>→</span>
+                  </Link>
+                  <Link
+                    href="/about"
+                    className="inline-flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all"
+                  >
+                    <span>了解更多</span>
+                    <span>→</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* 右侧占位 — 桌面端 3 栏留白（莫比乌斯环可见区域） */}
+            <div className="hidden md:block md:col-span-3" />
+          </div>
+
+          {/* 单条琥珀色细线 */}
+          <div
+            className="mt-16 sm:mt-24 h-[1px] bg-[var(--primary)] line-expand"
+            style={{ width: '40%', transformOrigin: 'left' }}
+          />
+        </div>
+
+        {/* 底部元数据栏 */}
+        <div className="relative max-w-[1600px] mx-auto w-full mt-auto z-10">
+          <div className="hairline mb-4 sm:mb-6" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8 text-[var(--muted-foreground)]">
+            <div>
+              <div className="meta-mono mb-2">Members</div>
+              <div className="display-serif text-2xl sm:text-3xl text-[var(--foreground)]">
+                200+
+              </div>
+            </div>
+            <div>
+              <div className="meta-mono mb-2">Founded</div>
+              <div className="display-serif text-2xl sm:text-3xl text-[var(--foreground)]">
+                2017
+              </div>
+            </div>
+            <div>
+              <div className="meta-mono mb-2">Directions</div>
+              <div className="display-serif text-2xl sm:text-3xl text-[var(--foreground)]">
+                06
+              </div>
+            </div>
+            <div>
+              <div className="meta-mono mb-2">Location</div>
+              <div className="display-serif text-2xl sm:text-3xl text-[var(--foreground)]">
+                Campus
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Section 01 — 关于速览 ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 01 ]</div>
+              <div className="meta-mono mt-2">About</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,6vw,72px)] text-[var(--foreground)]">
+                一群对编程充满<span className="text-[var(--primary)]"> 热情 </span>的人，
+                <br />
+                聚在一起。
+              </h2>
             </div>
           </div>
 
-          <h1 className="animate-fade-up animate-delay-200 text-[clamp(42px,8vw,80px)] font-bold leading-[1.05] tracking-tight mb-8">
-            探索技术的
-            <br />
-            <span className="gradient-text">无限可能</span>
-          </h1>
+          {/* 三段编辑式叙事 */}
+          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+            {[
+              {
+                num: '01',
+                title: '技术驱动',
+                desc: '以实际项目为核心，在实践中掌握前沿技术栈，从 Web 开发到人工智能，从系统编程到开源贡献。',
+                tag: 'Project-First',
+              },
+              {
+                num: '02',
+                title: '开放社区',
+                desc: '不论专业年级，只要你对技术怀有热情，这里就有你的位置。我们崇尚分享、协作与共同成长。',
+                tag: 'Inclusive',
+              },
+              {
+                num: '03',
+                title: '成果导向',
+                desc: '成员在 ACM/ICPC、蓝桥杯、黑客松等竞赛中屡获佳绩，多个项目在校内外产生实际影响力。',
+                tag: 'Outcome-Driven',
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="col-span-12 md:col-span-4 p-6 sm:p-8 border-b md:border-b-0 md:border-r border-[var(--border)] card-minimal"
+              >
+                <div className="flex items-baseline justify-between mb-6 sm:mb-8">
+                  <span className="display-serif text-4xl sm:text-5xl text-[var(--primary)]">
+                    {item.num}
+                  </span>
+                  <span className="meta-mono">{item.tag}</span>
+                </div>
+                <h3 className="text-[18px] sm:text-[20px] font-semibold mb-3 sm:mb-4 tracking-tight text-[var(--foreground)]">
+                  {item.title}
+                </h3>
+                <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-          <p className="animate-fade-up animate-delay-300 text-[clamp(16px,2vw,19px)] text-[#a0a0a8] leading-relaxed max-w-2xl mx-auto mb-12">
-            我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
-            <br className="hidden sm:block" />
-            而是表达创意、解决问题、连接未来的语言。
-          </p>
+      {/* ============ Section 02 — 技术方向速览 ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 02 ]</div>
+              <div className="meta-mono mt-2">Directions</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,6vw,72px)] text-[var(--foreground)]">
+                六大<span className="text-[var(--primary)]"> 方向</span>，
+                <br />
+                覆盖主流技术领域。
+              </h2>
+            </div>
+          </div>
 
-          <div className="animate-fade-up animate-delay-400 flex items-center justify-center gap-5">
-            <Link
-              href="/login"
-              className="btn-glow px-8 py-3.5 rounded-full bg-gradient-to-r from-[#d4a574] to-[#e88565] text-[#0f0f13] text-[14px] font-semibold hover:opacity-90 transition-all duration-300 shadow-xl shadow-[#d4a574]/20"
-            >
-              立即加入
-            </Link>
-            <Link
-              href="/about"
-              className="px-8 py-3.5 rounded-full border border-white/[0.12] text-[#f0f0f0] text-[14px] hover:bg-white/[0.05] hover:border-white/[0.2] transition-all duration-300 backdrop-blur-sm"
-            >
-              了解更多
-            </Link>
+          {/* 数字列表 — 移动端简化为单行 */}
+          <div className="border-t border-[var(--border)]">
+            {[
+              { num: '01', name: 'Web 开发', tag: 'Frontend & Backend', topics: 'React / Next.js / Node.js / RESTful API' },
+              { num: '02', name: '算法竞赛', tag: 'ACM / ICPC', topics: '数据结构 / 动态规划 / 图论 / 数学建模' },
+              { num: '03', name: '人工智能', tag: 'ML & Deep Learning', topics: '机器学习 / 深度学习 / NLP / 计算机视觉' },
+              { num: '04', name: '系统与安全', tag: 'OS & Security', topics: '操作系统 / 网络安全 / 逆向 / CTF' },
+              { num: '05', name: '开源贡献', tag: 'Open Source', topics: 'Git / 代码审查 / 社区协作 / 项目维护' },
+              { num: '06', name: '创意编程', tag: 'Creative Coding', topics: '游戏开发 / 交互设计 / 生成艺术 / WebGL' },
+            ].map((d) => (
+              <Link
+                key={d.num}
+                href="/directions"
+                className="group grid grid-cols-12 gap-2 sm:gap-4 p-4 sm:p-6 border-b border-[var(--border)] card-minimal"
+              >
+                <div className="col-span-2 md:col-span-1">
+                  <span className="display-serif text-xl sm:text-2xl text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
+                    {d.num}
+                  </span>
+                </div>
+                <div className="col-span-10 md:col-span-3">
+                  <div className="text-[15px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                    {d.name}
+                  </div>
+                  <span className="md:hidden meta-mono mt-1 block">{d.tag}</span>
+                </div>
+                <div className="hidden md:block md:col-span-3">
+                  <span className="meta-mono">{d.tag}</span>
+                </div>
+                <div className="col-span-12 md:col-span-4">
+                  <span className="text-[12px] sm:text-[13px] text-[var(--muted-foreground)]">
+                    {d.topics}
+                  </span>
+                </div>
+                <div className="hidden md:block md:col-span-1 text-right">
+                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                    →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Section 03 — 招新 CTA ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 03 ]</div>
+              <div className="meta-mono mt-2">Join</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(32px,8vw,96px)] text-[var(--foreground)] leading-[0.95]">
+                准备好
+                <br />
+                <span className="text-[var(--primary)]">开始</span>
+                了吗？
+              </h2>
+              <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row gap-4">
+                <Link
+                  href="/join"
+                  className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity justify-center sm:justify-start"
+                >
+                  <span>在线报名</span>
+                  <span>→</span>
+                </Link>
+                <Link
+                  href="/events"
+                  className="inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 border border-[var(--border)] text-[var(--foreground)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all justify-center sm:justify-start"
+                >
+                  <span>查看活动</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>

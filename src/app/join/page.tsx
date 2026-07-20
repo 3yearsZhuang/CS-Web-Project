@@ -1,123 +1,240 @@
-/**
- * @file 加入我们页面（/join）
- *
- * 展示入社条件（无门槛、面试轻松、即时成长）、报名流程（四步）与报名 CTA。
- */
 import Link from 'next/link';
 
-export const metadata = {
-  title: '加入我们',
-  description: '加入计算机协会，开启你的技术之旅。',
-};
-
-/** 加入我们页面组件 */
+/**
+ * 加入我们页（/join）— 编辑式步骤
+ * 摒弃 emoji 图标，改用大号数字 + 元数据标记
+ */
 export default function JoinPage() {
   return (
-    <main className="relative pt-24 pb-36 px-6">
-      <div className="noise-overlay" />
-      
-      {/* Background glow */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="glow-blob w-[600px] h-[600px] bg-[#d4a574] top-[20%] left-[30%] opacity-[0.06]" />
-      </div>
-
-      <div className="relative max-w-3xl mx-auto">
-        {/* Hero */}
-        <section className="text-center mb-16">
-          <div className="inline-block mb-4">
-            <span className="tag-badge text-[#c77dba] border-[#c77dba]/30 bg-[#c77dba]/5">
-              JOIN US
-            </span>
-          </div>
-          <h1 className="text-[clamp(36px,6vw,56px)] font-bold tracking-tight mb-6">
-            加入<span className="gradient-text">我们</span>
-          </h1>
-          <p className="text-[#a0a0a8] text-[17px] leading-relaxed max-w-xl mx-auto">
-            无论你是编程老手还是完全零基础，只要对技术充满好奇与热情，
-            计算机协会都欢迎你。
-          </p>
-        </section>
-
-        {/* Requirements */}
-        <section className="mb-16">
-          <h2 className="text-[20px] font-semibold text-center mb-8">
-            入社条件
-          </h2>
-          <div className="grid sm:grid-cols-3 gap-5">
-            {[
-              { title: '无门槛', desc: '不限专业、不限年级', icon: '🎯' },
-              { title: '面试轻松', desc: '聊聊兴趣与规划即可', icon: '💬' },
-              { title: '即时成长', desc: '入社即入项目组实战', icon: '🚀' },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="p-6 rounded-xl border border-white/[0.06] bg-[#1a1a1f]/30 backdrop-blur-sm text-center"
-              >
-                <div className="text-[28px] mb-3">{item.icon}</div>
-                <div className="text-[15px] font-semibold mb-2">{item.title}</div>
-                <div className="text-[13px] text-[#a0a0a8]">{item.desc}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Process */}
-        <section className="mb-16">
-          <h2 className="text-[20px] font-semibold text-center mb-8">
-            报名流程
-          </h2>
-          <div className="space-y-4">
-            {[
-              { step: '01', title: '填写报名表', desc: '扫码或点击按钮填写基本信息' },
-              { step: '02', title: '参加见面会', desc: '了解社团文化，认识志同道合的伙伴' },
-              { step: '03', title: '轻松面试', desc: '聊聊你的兴趣与规划，无需技术考核' },
-              { step: '04', title: '正式入社', desc: '加入项目组，开始你的技术之旅' },
-            ].map((item, index) => (
-              <div
-                key={item.step}
-                className="flex items-start gap-5 p-5 rounded-xl border border-white/[0.06] bg-[#1a1a1f]/30"
-              >
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-[#d4a574]/20 to-[#e88565]/20 border border-[#d4a574]/30 flex items-center justify-center">
-                  <span className="text-[12px] font-mono text-[#d4a574]">{item.step}</span>
-                </div>
-                <div className="flex-1">
-                  <div className="text-[15px] font-semibold mb-1">{item.title}</div>
-                  <div className="text-[13px] text-[#a0a0a8]">{item.desc}</div>
-                </div>
-                {index < 3 && (
-                  <div className="hidden sm:block absolute left-[2.35rem] top-[4.5rem] w-[1px] h-4 bg-white/[0.06]" />
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="text-center">
-          <div className="p-8 rounded-2xl border border-white/[0.06] bg-[#1a1a1f]/50 backdrop-blur-sm">
-            <h2 className="text-[22px] font-semibold mb-4">
-              准备好开始了吗？
-            </h2>
-            <p className="text-[14px] text-[#a0a0a8] mb-8">
-              扫描下方二维码或点击按钮，立即报名加入计算机协会
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                href="/login"
-                className="btn-glow px-9 py-4 rounded-full bg-gradient-to-r from-[#d4a574] to-[#e88565] text-[#0f0f13] text-[15px] font-semibold hover:opacity-90 transition-all duration-300 shadow-xl shadow-[#d4a574]/20"
-              >
-                在线报名
-              </Link>
-              <Link
-                href="#"
-                className="px-9 py-4 rounded-full border border-white/[0.12] text-[#f0f0f0] text-[15px] hover:bg-white/[0.05] hover:border-white/[0.2] transition-all duration-300 backdrop-blur-sm"
-              >
-                联系我们
-              </Link>
+    <main className="relative pt-16">
+      {/* ============ Hero ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+              <div className="section-marker">[ 01 ]</div>
+              <div className="meta-mono mt-2">Join</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                准备好
+                <br />
+                <span className="text-[var(--primary)]">开始</span>
+                了吗？
+              </h1>
+              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                我们欢迎所有对技术怀有热情的同学。
+                <span className="serif-italic text-[var(--foreground)]">没有门槛，只有好奇心</span>
+                。下面是简单的四步流程。
+              </p>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      {/* ============ Section 02 — 我们期待什么 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 02 ]</div>
+              <div className="meta-mono mt-2">Expectation</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                我们期待<span className="text-[var(--primary)]"> 怎样的你</span>。
+              </h2>
+            </div>
+          </div>
+
+          {/* 长文式要求列表 — 替代卡片 */}
+          <div className="border-t border-[var(--border)]">
+            {REQUIREMENTS.map((req) => (
+              <article
+                key={req.num}
+                className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
+              >
+                <div className="col-span-2 md:col-span-1">
+                  <span className="meta-mono text-[var(--primary)]">{req.num}</span>
+                </div>
+                <div className="col-span-10 md:col-span-4">
+                  <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                    {req.title}
+                  </h3>
+                </div>
+                <div className="col-span-12 md:col-span-6">
+                  <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                    {req.desc}
+                  </p>
+                </div>
+                <div className="col-span-12 md:col-span-1 text-right">
+                  <span className="meta-mono text-[var(--muted-foreground)]">
+                    {req.tag}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Section 03 — 报名流程四步 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 03 ]</div>
+              <div className="meta-mono mt-2">Process</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                四步完成<span className="text-[var(--primary)]"> 报名</span>。
+              </h2>
+            </div>
+          </div>
+
+          {/* 步骤 — 大号数字纵向时间轴 */}
+          <div className="border-t border-[var(--border)]">
+            {STEPS.map((step) => (
+              <article
+                key={step.num}
+                className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+              >
+                <div className="col-span-12 md:col-span-3">
+                  <div className="display-serif text-[clamp(64px,12vw,140px)] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors leading-none">
+                    {step.num}
+                  </div>
+                </div>
+                <div className="col-span-12 md:col-span-4">
+                  <span className="meta-mono text-[var(--primary)] mb-3 block">{step.duration}</span>
+                  <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
+                    {step.title}
+                  </h3>
+                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-md">
+                    {step.desc}
+                  </p>
+                </div>
+                <div className="col-span-12 md:col-span-4 md:col-start-9 mt-4 md:mt-0">
+                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">Details</div>
+                  <ul className="space-y-2">
+                    {step.details.map((d) => (
+                      <li
+                        key={d}
+                        className="text-[13px] font-mono text-[var(--foreground)] border-b border-[var(--border)] py-2 flex items-center gap-3"
+                      >
+                        <span className="text-[var(--primary)]">·</span>
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="hidden md:block md:col-span-1 text-right">
+                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                    →
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ CTA ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 04 ]</div>
+              <div className="meta-mono mt-2">Apply</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(36px,8vw,96px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                现在
+                <span className="text-[var(--primary)]"> 就开始</span>
+                。
+              </h2>
+              <p className="mt-8 max-w-xl text-[var(--muted-foreground)] text-[14px] sm:text-[15px] leading-[1.8]">
+                报名通道全年开放。注册账号后即可填写报名表，
+                我们会在 3 个工作日内联系你。
+              </p>
+              <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row gap-4">
+                <Link
+                  href="/login"
+                  className="btn-glow inline-flex items-center justify-between sm:justify-start gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                >
+                  <span>注册并报名</span>
+                  <span>→</span>
+                </Link>
+                <Link
+                  href="/events"
+                  className="inline-flex items-center justify-between sm:justify-start gap-4 px-6 sm:px-8 py-4 sm:py-5 border border-[var(--border)] text-[var(--foreground)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all"
+                >
+                  <span>查看招新活动</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
+
+const REQUIREMENTS = [
+  {
+    num: '01',
+    title: '对技术的真诚热情',
+    desc: '不需要你已经是高手，但需要你真的喜欢写代码、研究原理、解决问题。',
+    tag: 'Passion',
+  },
+  {
+    num: '02',
+    title: '主动学习与持续投入',
+    desc: '协会不是培训班，我们期待你主动提出问题、寻找答案，并长期投入。',
+    tag: 'Self-Driven',
+  },
+  {
+    num: '03',
+    title: '协作精神与开放心态',
+    desc: '愿意与他人分享、合作、互相 review 代码，接受不同观点的碰撞。',
+    tag: 'Collaborative',
+  },
+  {
+    num: '04',
+    title: '不限专业年级',
+    desc: '无论你是计算机、电子、机械、设计、文科或理科，都欢迎加入。',
+    tag: 'Inclusive',
+  },
+];
+
+const STEPS = [
+  {
+    num: '01',
+    title: '注册账号',
+    duration: '5 min',
+    desc: '在协会官网注册一个账号，验证邮箱后即可登录。',
+    details: ['Email 验证', '设置密码', '完善基本信息'],
+  },
+  {
+    num: '02',
+    title: '填写报名表',
+    duration: '15 min',
+    desc: '填写简单的报名表，包括你的兴趣方向、技术背景与想加入的理由。',
+    details: ['兴趣方向选择', '技术背景自评', '个人陈述'],
+  },
+  {
+    num: '03',
+    title: '线上交流',
+    duration: '20 min',
+    desc: '与一组导师进行简短的线上交流，互相了解，看是否契合。',
+    details: ['Zoom / 腾讯会议', '20 分钟一对一', '无技术考核'],
+  },
+  {
+    num: '04',
+    title: '正式加入',
+    duration: '1 day',
+    desc: '通过后即可加入协会，参与各组活动、项目与周会。',
+    details: ['加入 Slack 工作区', '领取校园卡', '认识组内伙伴'],
+  },
+];

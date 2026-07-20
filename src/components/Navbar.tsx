@@ -1,192 +1,165 @@
-/**
- * @file 全局导航栏
- *
- * 固定在页面顶部，包含 Logo、桌面端导航链接、移动端汉堡菜单。
- * 滚动超过 40px 时切换为毛玻璃背景；路由变化时自动收起移动端菜单。
- */
 'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ThemeToggle } from '@/components/theme-toggle';
+
+const NAV_LINKS = [
+  { href: '/about', label: '关于', en: 'About' },
+  { href: '/directions', label: '方向', en: 'Directions' },
+  { href: '/events', label: '活动', en: 'Events' },
+  { href: '/join', label: '加入', en: 'Join' },
+];
 
 /**
- * 全局导航栏组件
+ * 全局导航 — 编辑式极简
  *
- * - 桌面端（md+）：水平排列链接 + "立即加入"按钮
- * - 移动端：汉堡菜单图标，点击展开全屏抽屉式导航
+ * - 左侧：logo 图片 + 文字标识
+ * - 中间：导航链接（当前路由琥珀下划线）
+ * - 右侧：主题切换 + 登录按钮
+ * - 移动端：全屏抽屉式菜单
  */
 export function Navbar() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // 滚动超过 40px 时添加毛玻璃背景与底部边框
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // 路由切换时自动收起移动端菜单
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  const links = [
-    { label: '关于', href: '/about' },
-    { label: '方向', href: '/directions' },
-    { label: '活动', href: '/events' },
-    { label: '加入', href: '/join' },
-  ];
-
-  const isActive = (href: string) => pathname === href;
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileOpen]);
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? 'bg-[#0f0f13]/90 backdrop-blur-2xl border-b border-white/[0.06]'
-          : 'bg-transparent'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-8 h-8 rounded-lg overflow-hidden shadow-lg shadow-[#d4a574]/10">
+    <>
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--background)] border-b border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto px-6 md:px-8 h-16 flex items-center justify-between">
+          {/* Logo — 图片 + 文字标识 */}
+          <Link href="/" className="group flex items-center gap-3">
             <Image
               src="/logo.png"
               alt="计算机协会 Logo"
               width={32}
               height={32}
-              className="w-full h-full object-cover"
+              className="w-8 h-8 object-contain"
+              priority
             />
-          </div>
-          <span className="text-[15px] font-semibold text-[#f0f0f0] tracking-wide">
-            计算机协会
-          </span>
-        </Link>
-
-        {/* Desktop links */}
-        <div className="hidden md:flex items-center gap-8">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`text-[13px] transition-colors duration-300 tracking-wide relative group ${
-                isActive(link.href)
-                  ? 'text-[#f0f0f0]'
-                  : 'text-[#a0a0a8] hover:text-[#f0f0f0]'
-              }`}
-            >
-              {link.label}
-              <span
-                className={`absolute -bottom-1 left-0 h-[1px] bg-gradient-to-r from-[#d4a574] to-[#e88565] transition-all duration-300 ${
-                  isActive(link.href) ? 'w-full' : 'w-0 group-hover:w-full'
-                }`}
-              />
-            </Link>
-          ))}
-          <Link
-            href="/login"
-            className="text-[13px] px-5 py-2 rounded-full bg-gradient-to-r from-[#d4a574]/10 to-[#e88565]/10 text-[#d4a574] border border-[#d4a574]/20 hover:from-[#d4a574]/20 hover:to-[#e88565]/20 transition-all duration-300"
-          >
-            立即加入
+            <span className="display-serif text-[20px] text-[var(--foreground)] tracking-tight">
+              CS
+              <span className="text-[var(--primary)]"> Association</span>
+            </span>
+            <span className="meta-mono hidden lg:inline text-[var(--muted-foreground)]">
+              / 计算机协会
+            </span>
           </Link>
-        </div>
 
-        {/* Mobile toggle */}
-        <button
-          className="md:hidden w-8 h-8 flex items-center justify-center"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
-        >
-          <div className="flex flex-col gap-1.5">
-            <span
-              className={`block w-5 h-[1.5px] bg-[#f0f0f0] transition-all duration-300 ${
-                mobileOpen ? 'rotate-45 translate-y-[4px]' : ''
-              }`}
-            />
-            <span
-              className={`block w-5 h-[1.5px] bg-[#f0f0f0] transition-all duration-300 ${
-                mobileOpen ? '-rotate-45 -translate-y-[3px]' : ''
-              }`}
-            />
-          </div>
-        </button>
-      </div>
+          {/* 桌面端右侧 — 导航 + 主题切换 + 登录 */}
+          <div className="hidden md:flex items-center gap-1">
+            <nav className="flex items-center gap-1">
+              {NAV_LINKS.map((link) => {
+                const isActive = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`relative px-4 py-2 text-[13px] tracking-tight transition-colors ${
+                      isActive
+                        ? 'text-[var(--primary)]'
+                        : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                    }`}
+                  >
+                    {link.label}
+                    {isActive && (
+                      <span className="absolute left-4 right-4 bottom-0 h-[1px] bg-[var(--primary)]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
 
-      {/* Mobile menu */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-x-0 top-16 bottom-0 bg-[#0f0f13]/98 backdrop-blur-2xl overflow-y-auto animate-fade-in">
-          {/* Noise overlay */}
-          <div className="noise-overlay" />
-          
-          {/* Background glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-[#d4a574] rounded-full opacity-[0.04] blur-[100px] pointer-events-none" />
-          
-          <div className="relative px-6 py-8">
-            {/* Menu items */}
-            <div className="space-y-2 mb-8">
-              {links.map((link, index) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`block p-4 rounded-xl border transition-all duration-300 group ${
-                    isActive(link.href)
-                      ? 'bg-gradient-to-r from-[#d4a574]/10 to-[#e88565]/10 border-[#d4a574]/20'
-                      : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04] hover:border-white/[0.1]'
-                  }`}
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-[15px] font-medium transition-colors duration-300 ${
-                        isActive(link.href) ? 'text-[#d4a574]' : 'text-[#f0f0f0]'
-                      }`}
-                    >
-                      {link.label}
-                    </span>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={`transform transition-all duration-300 ${
-                        isActive(link.href)
-                          ? 'text-[#d4a574] translate-x-0 opacity-100'
-                          : 'text-[#a0a0a8] -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
-                      }`}
-                    >
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                      <polyline points="12 5 19 12 12 19" />
-                    </svg>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            {/* 主题切换按钮 */}
+            <ThemeToggle />
 
-            {/* CTA Button */}
+            {/* 分隔发丝线 */}
+            <span className="h-4 w-px bg-[var(--border)] mx-2" />
+
+            {/* 登录按钮 */}
             <Link
               href="/login"
-              className="block w-full text-center py-4 rounded-xl bg-gradient-to-r from-[#d4a574] to-[#e88565] text-[#0f0f13] text-[15px] font-semibold shadow-lg shadow-[#d4a574]/20 hover:opacity-90 transition-opacity duration-300"
+              className="px-4 py-2 text-[12px] font-mono uppercase tracking-wider bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity"
             >
-              立即加入
+              登录
             </Link>
+          </div>
 
-            {/* Footer info */}
-            <div className="mt-12 pt-8 border-t border-white/[0.06] text-center">
-              <p className="text-[12px] text-[#666670]">
-                计算机协会 &copy; {new Date().getFullYear()}
-              </p>
-            </div>
+          {/* 移动端右侧 — 主题切换 + 汉堡按钮 */}
+          <div className="flex md:hidden items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={() => setMobileOpen((v) => !v)}
+              className="flex flex-col gap-[5px] p-2 focus-amber"
+              aria-label="切换菜单"
+              aria-expanded={mobileOpen}
+            >
+              <span
+                className={`block w-6 h-[1px] bg-[var(--foreground)] transition-transform duration-300 ${
+                  mobileOpen ? 'translate-y-[3px] rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`block w-6 h-[1px] bg-[var(--foreground)] transition-transform duration-300 ${
+                  mobileOpen ? '-translate-y-[3px] -rotate-45' : ''
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* 移动端全屏菜单 */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 bg-[var(--background)] md:hidden flex flex-col pt-16">
+          <div className="flex-1 flex flex-col justify-between px-6 py-12">
+            <nav className="flex flex-col gap-2">
+              {NAV_LINKS.map((link, idx) => {
+                const isActive = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`group flex items-baseline gap-6 py-4 border-b border-[var(--border)] ${
+                      isActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'
+                    }`}
+                  >
+                    <span className="meta-mono text-[var(--muted-foreground)]">
+                      0{idx + 1}
+                    </span>
+                    <span className="display-serif text-[44px] leading-none">
+                      {link.label}
+                    </span>
+                    <span className="meta-mono ml-auto text-[var(--muted-foreground)]">
+                      {link.en}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+            <Link
+              href="/login"
+              className="mt-8 inline-flex items-center justify-between px-6 py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] font-mono uppercase tracking-wider"
+            >
+              <span>登录 / 注册</span>
+              <span>→</span>
+            </Link>
           </div>
         </div>
       )}
-    </nav>
+    </>
   );
 }

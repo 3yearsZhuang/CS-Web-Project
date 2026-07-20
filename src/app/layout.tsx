@@ -1,18 +1,26 @@
 /**
  * @file 根布局
  *
- * 全局 HTML 结构、SEO metadata、全局 Provider（SupabaseConfigProvider）、
+ * 全局 HTML 结构、SEO metadata、全局 Provider（ThemeProvider + SupabaseConfigProvider）、
  * 导航栏与页脚的挂载点。开发环境启用 react-dev-inspector。
+ *
+ * 主题：通过 next-themes 管理 .dark 类切换，localStorage 持久化。
+ * 防闪烁脚本通过 next/script 的 beforeInteractive 策略注入，在 React hydrate 前执行。
  */
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { SupabaseConfigProvider } from '@/lib/supabase-config-inject';
+import { ThemeProvider } from '@/components/theme-provider';
+import { SupabaseConfigProvider } from '@/lib/client/supabase-config-inject';
 import './globals.css';
 
 /** 全局 SEO 元数据 */
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:5100',
+  ),
   title: {
     default: '计算机协会 | 探索技术的无限可能',
     template: '%s | 计算机协会',
@@ -29,11 +37,24 @@ export const metadata: Metadata = {
     '技术交流',
   ],
   authors: [{ name: '计算机协会' }],
+  // 浏览器标签页图标 — 使用 logo.png（用户要求）
+  icons: {
+    icon: [{ url: '/logo.png', type: 'image/png', sizes: 'any' }],
+    apple: [{ url: '/logo.png', sizes: '180x180' }],
+    shortcut: ['/logo.png'],
+  },
   openGraph: {
     title: '计算机协会 | 探索技术的无限可能',
     description: '汇聚热爱技术的学生，探索编程与开源世界的无限可能。',
     locale: 'zh_CN',
     type: 'website',
+    images: [{ url: '/logo.png', width: 1254, height: 1254, alt: '计算机协会 Logo' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '计算机协会 | 探索技术的无限可能',
+    description: '汇聚热爱技术的学生，探索编程与开源世界的无限可能。',
+    images: ['/logo.png'],
   },
   robots: {
     index: true,
@@ -42,9 +63,32 @@ export const metadata: Metadata = {
 };
 
 /**
+ * 防止主题闪烁的内联脚本
+ *
+ * 在 React hydrate 之前根据 localStorage 中存储的主题设置 .dark 类，
+ * 避免首屏渲染时显示默认主题然后突然切换的问题。
+ */
+const themeInitScript = `
+(function() {
+  try {
+    const stored = localStorage.getItem('theme');
+    const theme = stored || 'dark';
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {
+    // localStorage 不可用时降级为深色（默认主题）
+    document.documentElement.classList.add('dark');
+  }
+})();
+`;
+
+/**
  * 根布局组件
  *
- * 结构：html > body > [Inspector(仅开发)] > SupabaseConfigProvider > Navbar + children + Footer
+ * 结构：html > head[script] > body > [Inspector(仅开发)] > ThemeProvider > SupabaseConfigProvider > Navbar + children + Footer
  */
 export default function RootLayout({
   children,
@@ -54,14 +98,22 @@ export default function RootLayout({
   const isDev = process.env.NODE_ENV === 'development';
 
   return (
-    <html lang="zh_CN" className="dark" data-scroll-behavior="smooth">
-      <body className={`antialiased bg-[#0f0f13] text-[#f0f0f0]`}>
+    <html lang="zh_CN" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <body className="antialiased bg-background text-foreground">
+        {/* 防闪烁脚本 — beforeInteractive 策略由 Next.js 注入到 head，在 React hydrate 前执行 */}
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
         {isDev && <Inspector />}
-        <SupabaseConfigProvider>
-          <Navbar />
-          {children}
-          <Footer />
-        </SupabaseConfigProvider>
+        <ThemeProvider>
+          <SupabaseConfigProvider>
+            <Navbar />
+            {children}
+            <Footer />
+          </SupabaseConfigProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

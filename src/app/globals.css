@@ -1,15 +1,31 @@
 /**
- * 全局样式与主题变量
+ * 全局样式与主题变量 — 编辑式技术极简 (Editorial Tech Minimalism)
  *
- * 定义深色暖色调设计系统的 CSS 变量、自定义工具类与动画。
- * 主题色：琥珀金 #d4a574（主强调）、翡翠绿 #5bc9c5、珊瑚 #e88565、紫红 #c77dba。
+ * 设计原则：
+ * - 单一琥珀金 #d4a574 作为唯一强调色，其余场景使用黑白灰阶
+ * - Fraunces 变体衬线作为展示字体，JetBrains Mono 作为元数据字体
+ * - 严格 12 栏栅格 + 数字章节标记 + 1px 发丝线
+ * - 克制动效：clip-path 揭示 + 字符级文字动画
+ *
+ * 主题色：琥珀金 #d4a574（唯一强调色）
  */
+
+/* 字体加载 — Google Fonts @import 必须在 Tailwind 之前
+ *
+ * 字体策略：
+ * - Fraunces (variable serif) — 英文展示衬线
+ * - Noto Serif SC — 中文展示衬线（与 Fraunces 配对，保证中英衬线视觉一致）
+ * - Manrope — 英文正文（几何人文 sans，比 Inter 更有性格）
+ * - Noto Sans SC — 中文正文 fallback（跨平台一致）
+ * - JetBrains Mono — 等宽元数据
+ */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@300..800&family=Noto+Serif+SC:wght@300..700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* Tailwind 主题变量映射 — 将 CSS 变量桥接到 Tailwind 工具类 */
+/* Tailwind 主题变量映射 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -50,43 +66,82 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --font-sans:
-    'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+    'Manrope', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono:
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
   --font-serif:
-    'Noto Serif SC', 'Songti SC', 'SimSun', ui-serif, Georgia, Cambria,
+    'Fraunces', 'Noto Serif SC', 'Songti SC', ui-serif, Georgia, Cambria,
     'Times New Roman', Times, serif;
 }
 
-/* 设计系统主题变量 — 深色暖色调 */
+/**
+ * 设计系统主题变量 — 双主题（浅色为默认，深色通过 .dark 类切换）
+ *
+ * 浅色：象牙白底 + 深褐文字 + 琥珀强调 — 编辑式纸质感
+ * 深色：纯黑底 + 暖白文字 + 琥珀强调 — 深邃技术感
+ */
+
+/* 浅色主题（默认） — 象牙白 + 深褐 */
 :root {
-  --radius: 0.75rem;
-  --background: #0f0f13;
-  --foreground: #f0f0f0;
-  --card: #1a1a1f;
-  --card-foreground: #f0f0f0;
-  --popover: #1a1a1f;
-  --popover-foreground: #f0f0f0;
-  --primary: #d4a574;
-  --primary-foreground: #0f0f13;
-  --secondary: #1f1f26;
-  --secondary-foreground: #f0f0f0;
-  --muted: #18181d;
-  --muted-foreground: #a0a0a8;
-  --accent: #1f1f26;
-  --accent-foreground: #f0f0f0;
+  --radius: 0.25rem;
+  --background: #fafaf7; /* 象牙白，带极淡暖调 */
+  --foreground: #1a1814; /* 深褐黑，非纯黑 */
+  --card: #ffffff;
+  --card-foreground: #1a1814;
+  --popover: #ffffff;
+  --popover-foreground: #1a1814;
+  --primary: #b8865a; /* 琥珀金（浅色模式略深以维持对比度） */
+  --primary-foreground: #ffffff;
+  --secondary: #f0efe9;
+  --secondary-foreground: #1a1814;
+  --muted: #f5f4ee;
+  --muted-foreground: #6b6862; /* 中性褐灰 */
+  --accent: #ebe9e1;
+  --accent-foreground: #1a1814;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.1);
+  --border: rgba(26, 24, 20, 0.1); /* 深色发丝线，浅背景上可见 */
+  --input: rgba(26, 24, 20, 0.12);
+  --ring: #b8865a;
+  --chart-1: #b8865a;
+  --chart-2: #4a9d99;
+  --chart-3: #c66b4a;
+  --chart-4: #a55b8e;
+  --chart-5: #6b8299;
+
+  /* 主题切换 token — 用于卡片悬停的细微叠加色 */
+  --hover-overlay: rgba(0, 0, 0, 0.02);
+}
+
+/* 深色主题（通过 .dark 类激活） */
+.dark {
+  --background: #000000;
+  --foreground: #f5f5f4;
+  --card: #0a0a0a;
+  --card-foreground: #f5f5f4;
+  --popover: #0a0a0a;
+  --popover-foreground: #f5f5f4;
+  --primary: #d4a574;
+  --primary-foreground: #000000;
+  --secondary: #131313;
+  --secondary-foreground: #f5f5f4;
+  --muted: #0f0f0f;
+  --muted-foreground: #8a8a85;
+  --accent: #1a1a1a;
+  --accent-foreground: #f5f5f4;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
   --ring: #d4a574;
   --chart-1: #d4a574;
   --chart-2: #5bc9c5;
   --chart-3: #e88565;
   --chart-4: #c77dba;
   --chart-5: #8b9dc3;
+
+  --hover-overlay: rgba(255, 255, 255, 0.02);
 }
 
 * {
@@ -97,33 +152,188 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-weight: 400;
+  /* Manrope 字宽略宽，正常字间距即可；中文需要正常字距防止挤压 */
+  letter-spacing: 0;
+  /* 优化中文渲染 */
+  font-feature-settings: 'palt' 1, 'kern' 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Gradient text utility - 琥珀到珊瑚到紫红 */
-.gradient-text {
-  background: linear-gradient(135deg, #d4a574, #e88565, #c77dba);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* logo 色板 — 仅用于装饰元素（莫比乌斯环、logo 周边光效）
+ * 主色板：粉蓝渐变（黎明日出色调）
+ * 浅色：#a0d0f0 浅蓝 + #f0b0c0 浅粉 + #4070e0 中蓝
+ * 深色：#90d0f0 浅蓝 + #f0c0d0 浅粉 + #5080e0 中蓝（略亮以维持深色背景可见度）
+ */
+:root {
+  --logo-blue: #4070e0;
+  --logo-blue-light: #80a0f0;
+  --logo-blue-pale: #a0d0f0;
+  --logo-pink: #f0b0c0;
+  --logo-pink-pale: #f0c0d0;
+  --logo-gradient: linear-gradient(135deg, #a0d0f0 0%, #f0b0c0 50%, #4070e0 100%);
 }
 
-.gradient-text-alt {
-  background: linear-gradient(135deg, #5bc9c5, #8b9dc3);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.dark {
+  --logo-blue: #5080e0;
+  --logo-blue-light: #90c0f0;
+  --logo-blue-pale: #a0d0f0;
+  --logo-pink: #f0b0c0;
+  --logo-pink-pale: #f0c0d0;
 }
 
-/* Glow effects - 暖色调 */
-.glow-blob {
+/* ============= 编辑式工具类 ============= */
+
+/* 数字章节标记 — [01] [02] 风格，仿 Trae.cn */
+.section-marker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* 发丝线 — 极细分割线 */
+.hairline {
+  height: 1px;
+  background: var(--border);
+  width: 100%;
+}
+
+/* 编辑式展示标题 — Fraunces + Noto Serif SC 衬线
+ * 字重 350 介于 light(300) 与 normal(400) 之间，更柔和
+ * opsz auto 让大字号自动用展示光学尺寸
+ * 中文衬线 Noto Serif SC 与 Fraunces 在视觉粗细上对齐 */
+.display-serif {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  font-feature-settings: 'liga' 1, 'calt' 1, 'kern' 1;
+}
+
+/* 衬线斜体强调 — 用于关键词点缀 */
+.serif-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 350;
+  font-optical-sizing: auto;
+  /* 斜体不压缩字距，保持优雅 */
+  letter-spacing: 0;
+}
+
+/* 元数据标签 — 等宽小字 */
+.meta-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+}
+
+/* 12 栏栅格 — 可见栅格线（用于背景） */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px);
+  background-size: calc(100% / 12) 100%;
+}
+
+/* 字符级文字揭示动画 — 从下方clip-path 升起 */
+@keyframes char-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.char-reveal {
+  animation: char-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+
+/* 滚动揭示 — 整行从左往右擦除出现 */
+@keyframes wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.wipe-right {
+  animation: wipe-right 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 滚动横向进度线 — 沿顶部移动 */
+@keyframes line-expand {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.line-expand {
+  animation: line-expand 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 下划线动画 — 从左往右滑出 */
+.underline-grow {
+  position: relative;
+}
+.underline-grow::after {
+  content: '';
   position: absolute;
-  border-radius: 50%;
-  filter: blur(140px);
-  opacity: 0.12;
-  pointer-events: none;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 0;
+  background: var(--primary);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.underline-grow:hover::after {
+  width: 100%;
 }
 
-/* Noise texture overlay */
+/* 卡片悬停 — 收敛到极简（去除浮起与发光） */
+.card-minimal {
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+.card-minimal:hover {
+  border-color: var(--primary);
+  background-color: var(--hover-overlay);
+}
+
+/* 焦点状态 — 琥珀色外描边 */
+.focus-amber:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ============= 保留的旧工具类（向后兼容） ============= */
+
+/* 渐变文字 — 仅在极少数场合使用 */
+.gradient-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+}
+
+/* 旧 glow-blob 保留但默认隐藏（避免误用） */
+.glow-blob {
+  display: none;
+}
+
+/* 噪点纹理 — 大幅降低强度，仅作微妙质感 */
 .noise-overlay {
   position: fixed;
   top: 0;
@@ -131,16 +341,16 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.015;
+  opacity: 0.008;
   z-index: 9999;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
-/* Fade in animation */
+/* 旧 fade-up — 替换为更克制的版本 */
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(32px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -148,18 +358,18 @@ body {
   }
 }
 
+.animate-fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-.animate-fade-up {
-  animation: fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  opacity: 0;
-}
-
 .animate-fade-in {
-  animation: fade-in 1s ease forwards;
+  animation: fade-in 0.8s ease forwards;
   opacity: 0;
 }
 
@@ -171,28 +381,20 @@ body {
 .animate-delay-600 { animation-delay: 600ms; }
 .animate-delay-700 { animation-delay: 700ms; }
 
-/* Card hover effect - 更精致的交互 */
+/* 旧 card-hover — 保留但收敛效果 */
 .card-hover {
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.4s ease,
-              box-shadow 0.4s ease,
-              background-color 0.4s ease;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
 }
-
 .card-hover:hover {
-  transform: translateY(-6px);
-  border-color: rgba(212, 165, 116, 0.25);
-  box-shadow: 0 12px 40px rgba(212, 165, 116, 0.06),
-              0 0 0 1px rgba(212, 165, 116, 0.1);
-  background-color: rgba(26, 26, 31, 0.8);
+  border-color: var(--primary);
+  background-color: var(--hover-overlay);
 }
 
-/* Button glow */
+/* 按钮微光 — 保留 */
 .btn-glow {
   position: relative;
   overflow: hidden;
 }
-
 .btn-glow::before {
   content: '';
   position: absolute;
@@ -200,52 +402,56 @@ body {
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-  transition: left 0.5s ease;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transition: left 0.6s ease;
 }
-
 .btn-glow:hover::before {
   left: 100%;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
+/* 旧 tag-badge — 替换为更编辑化的样式 */
+.tag-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  background: transparent;
+  border-radius: 0; /* 编辑化：直角 */
 }
 
+/* 旧 section-divider — 保留 */
+.section-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 4px;
+}
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 3px;
+  background: var(--border);
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--primary);
 }
 
-/* Smooth scroll - handled by Next.js data-scroll-behavior */
-
-/* Section divider */
-.section-divider {
-  height: 1px;
-  background: linear-gradient(90deg, 
-    transparent, 
-    rgba(212, 165, 116, 0.2) 20%, 
-    rgba(91, 201, 197, 0.2) 50%, 
-    rgba(199, 125, 186, 0.2) 80%, 
-    transparent
-  );
+/* 选中文本 — 琥珀色 */
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
-/* Tag badge */
-.tag-badge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid;
+/* 主题切换过渡 — 避免闪烁 */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+html * {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }

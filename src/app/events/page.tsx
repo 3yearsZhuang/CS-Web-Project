@@ -1,155 +1,259 @@
+import Link from 'next/link';
+
 /**
- * @file 活动页面（/events）
- *
- * 展示即将举办的年度活动（含日期、状态、详情）与往期活动回顾。
+ * 活动页（/events）— 时间轴编辑式布局
+ * 纵向时间轴 + 大号月份 + 状态标记
  */
-export const metadata = {
-  title: '活动',
-  description: '计算机协会年度活动与精彩瞬间。',
-};
-
-/** 活动页面组件 */
 export default function EventsPage() {
-  /** 即将举办的活动列表 */
-  const events = [
-    {
-      date: '2025.09',
-      title: '新生技术训练营',
-      desc: '为期两周的编程入门集训，从零开始搭建你的第一个项目。由资深成员手把手教学，快速掌握编程基础。',
-      status: '报名中',
-      color: '#d4a574',
-      details: ['编程基础入门', '项目实战演练', '团队协作开发', '成果展示答辩'],
-    },
-    {
-      date: '2025.10',
-      title: '校园黑客松 48h',
-      desc: '48 小时极限编程挑战，组队完成一个完整产品原型。激发创意，挑战极限，体验从零到一的产品开发流程。',
-      status: '即将开始',
-      color: '#5bc9c5',
-      details: ['48小时极限挑战', '自由组队', '导师指导', '奖金丰厚'],
-    },
-    {
-      date: '2025.11',
-      title: '开源之秋 Tech Talk',
-      desc: '邀请业界工程师分享开源项目经验与职业发展路径。了解行业前沿，拓展视野，建立人脉。',
-      status: '筹备中',
-      color: '#e88565',
-      details: ['业界嘉宾分享', '开源项目经验', '职业发展建议', 'Q&A 互动环节'],
-    },
-    {
-      date: '2025.12',
-      title: '年度项目展示日',
-      desc: '成员展示年度技术成果，评选最佳项目与最佳新人。回顾一年成长，展望未来发展。',
-      status: '筹备中',
-      color: '#c77dba',
-      details: ['项目成果展示', '最佳项目评选', '最佳新人奖', '年度总结'],
-    },
-  ];
-
-  /** 往期活动回顾 */
-  const pastEvents = [
-    { date: '2024.10', title: '校园黑客松 3.0', participants: '120+' },
-    { date: '2024.05', title: 'ACM 校赛', participants: '200+' },
-    { date: '2024.03', title: '开源之春 Tech Talk', participants: '150+' },
-    { date: '2023.12', title: '年度项目展示日', participants: '180+' },
-  ];
-
   return (
-    <main className="relative pt-24 pb-36 px-6">
-      <div className="noise-overlay" />
-      
-      {/* Hero */}
-      <section className="max-w-4xl mx-auto text-center mb-20">
-        <div className="inline-block mb-4">
-          <span className="tag-badge text-[#e88565] border-[#e88565]/30 bg-[#e88565]/5">
-            EVENTS
-          </span>
+    <main className="relative pt-16">
+      {/* ============ Hero ============ */}
+      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[60vh] flex flex-col justify-center">
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+              <div className="section-marker">[ 01 ]</div>
+              <div className="meta-mono mt-2">Events</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                一年的
+                <span className="text-[var(--primary)]"> 节奏</span>
+                ，
+                <br />
+                由活动串联。
+              </h1>
+              <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                从招新到换届，从内部技术分享到对外黑客松，
+                <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
+                。
+              </p>
+            </div>
+          </div>
         </div>
-        <h1 className="text-[clamp(36px,6vw,56px)] font-bold tracking-tight mb-6">
-          精彩<span className="gradient-text">活动</span>
-        </h1>
-        <p className="text-[#a0a0a8] text-[17px] leading-relaxed max-w-2xl mx-auto">
-          从技术培训到竞赛备战，从黑客松到分享会，全年不间断的成长节奏。
-        </p>
       </section>
 
-      {/* Upcoming Events */}
-      <section className="max-w-6xl mx-auto mb-24">
-        <h2 className="text-[22px] font-semibold mb-8 flex items-center gap-3">
-          <span className="w-2 h-2 rounded-full bg-[#d4a574] animate-pulse" />
-          即将举办
-        </h2>
-        <div className="space-y-5">
-          {events.map((event) => (
-            <div
-              key={event.title}
-              className="card-hover p-8 rounded-2xl border border-white/[0.06] bg-[#1a1a1f]/30"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-                <div className="flex-shrink-0 lg:w-28">
-                  <div
-                    className="text-[15px] font-mono font-medium"
-                    style={{ color: event.color }}
-                  >
-                    {event.date}
+      {/* ============ Section 02 — 时间轴 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 02 ]</div>
+              <div className="meta-mono mt-2">Timeline / 2026</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                2026 <span className="text-[var(--primary)]">年度计划</span>
+              </h2>
+            </div>
+          </div>
+
+          {/* 时间轴 — 左侧大号月份 + 右侧事件详情 */}
+          <div className="border-t border-[var(--border)]">
+            {EVENTS.map((event) => (
+              <article
+                key={event.id}
+                className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+              >
+                {/* 月份 — 大号衬线 */}
+                <div className="col-span-12 md:col-span-3">
+                  <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
+                    {event.month}
                   </div>
-                  <span
-                    className="inline-block mt-2 text-[11px] px-2.5 py-1 rounded-full border"
-                    style={{
-                      color: event.color,
-                      backgroundColor: `${event.color}15`,
-                      borderColor: `${event.color}30`,
-                    }}
-                  >
-                    {event.status}
-                  </span>
+                  <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
                 </div>
-                <div className="flex-1">
-                  <h3 className="text-[20px] font-semibold mb-3">
+
+                {/* 状态 — 垂直分隔 */}
+                <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
+                  <div className="meta-mono mb-2">Status</div>
+                  <div
+                    className={`text-[13px] font-mono ${
+                      event.status === 'upcoming'
+                        ? 'text-[var(--primary)]'
+                        : event.status === 'ongoing'
+                          ? 'text-[var(--primary)]'
+                          : 'text-[var(--muted-foreground)]'
+                    }`}
+                  >
+                    {event.status === 'upcoming' && '○ Upcoming'}
+                    {event.status === 'ongoing' && '● Ongoing'}
+                    {event.status === 'ended' && '— Ended'}
+                  </div>
+                </div>
+
+                {/* 标题 + 描述 */}
+                <div className="col-span-12 md:col-span-6">
+                  <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
                     {event.title}
                   </h3>
-                  <p className="text-[14px] text-[#a0a0a8] leading-relaxed mb-4">
+                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
                     {event.desc}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {event.details.map((detail) => (
-                      <span
-                        key={detail}
-                        className="text-[11px] px-3 py-1.5 rounded-full border border-white/[0.08] text-[#a0a0a8] bg-white/[0.02]"
-                      >
-                        {detail}
-                      </span>
-                    ))}
-                  </div>
+                  {event.topics && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {event.topics.map((t) => (
+                        <span key={t} className="tag-badge">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </div>
-          ))}
+
+                <div className="hidden md:block md:col-span-1 text-right">
+                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                    →
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Past Events */}
-      <section className="max-w-6xl mx-auto">
-        <h2 className="text-[22px] font-semibold mb-8 text-[#a0a0a8]">
-          往期精彩
-        </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {pastEvents.map((event) => (
-            <div
-              key={event.title}
-              className="p-5 rounded-xl border border-white/[0.06] bg-[#1a1a1f]/30"
-            >
-              <div className="text-[12px] font-mono text-[#a0a0a8] mb-2">
-                {event.date}
-              </div>
-              <div className="text-[14px] font-medium mb-1">{event.title}</div>
-              <div className="text-[12px] text-[#a0a0a8]">
-                {event.participants} 参与
+      {/* ============ Section 03 — 往期回顾 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 03 ]</div>
+              <div className="meta-mono mt-2">Archive</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                往期 <span className="text-[var(--primary)]">回顾</span>
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+            {ARCHIVE.map((a) => (
+              <article
+                key={a.title}
+                className="col-span-12 md:col-span-6 p-6 sm:p-8 md:p-12 border-b md:border-b-0 md:[&:nth-child(odd)]:border-r border-[var(--border)] card-minimal"
+              >
+                <div className="meta-mono mb-4 text-[var(--muted-foreground)]">{a.year}</div>
+                <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-4">
+                  {a.title}
+                </h3>
+                <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] mb-4">
+                  {a.desc}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {a.tags.map((t) => (
+                    <span key={t} className="tag-badge">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ CTA ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+              <div className="section-marker">[ 04 ]</div>
+              <div className="meta-mono mt-2">Next</div>
+            </div>
+            <div className="col-span-12 md:col-span-10">
+              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                想要
+                <span className="text-[var(--primary)]"> 参与</span>
+                ？
+              </h2>
+              <div className="mt-8">
+                <Link
+                  href="/join"
+                  className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                >
+                  <span>加入我们</span>
+                  <span>→</span>
+                </Link>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
     </main>
   );
 }
+
+const EVENTS = [
+  {
+    id: '01',
+    month: 'Sep',
+    date: '2026.09.15',
+    title: '秋季招新',
+    desc: '面向全校新生与老生的招新活动。包含宣讲会、技术展示、自由交流三个环节。',
+    status: 'upcoming',
+    topics: ['Recruiting', 'Open House'],
+  },
+  {
+    id: '02',
+    month: 'Oct',
+    date: '2026.10.05',
+    title: '迎新茶话会',
+    desc: '新成员破冰活动，了解协会运作方式，认识各组导师与学长学姐。',
+    status: 'upcoming',
+    topics: ['Onboarding'],
+  },
+  {
+    id: '03',
+    month: 'Nov',
+    date: '2026.11.20',
+    title: '校内黑客松',
+    desc: '24 小时限时开发竞赛，主题为「AI for Education」。开放全校学生参与。',
+    status: 'upcoming',
+    topics: ['Hackathon', '24h'],
+  },
+  {
+    id: '04',
+    month: 'Dec',
+    date: '2026.12.15',
+    title: '年终技术分享',
+    desc: '各组展示年度成果，评选优秀项目与新星成员。',
+    status: 'upcoming',
+    topics: ['Showcase', 'Awards'],
+  },
+  {
+    id: '05',
+    month: 'May',
+    date: '2026.05.10',
+    title: '春季技术周',
+    desc: '为期一周的技术讲座系列，邀请校内外工程师分享前沿话题。',
+    status: 'ended',
+    topics: ['Talks', 'Week-long'],
+  },
+];
+
+const ARCHIVE = [
+  {
+    year: '2025',
+    title: 'AI Hackathon 2025',
+    desc: '48 小时 AI 应用开发竞赛，共 36 支队伍参与，产出 12 个可演示项目。',
+    tags: ['Hackathon', 'AI', '48h'],
+  },
+  {
+    year: '2025',
+    title: 'Open Source Day',
+    desc: '邀请开源项目维护者现场指导首次 PR 提交，当天共合并 28 个 PR。',
+    tags: ['Open Source', 'PR', 'Mentoring'],
+  },
+  {
+    year: '2024',
+    title: 'CS Boot Camp',
+    desc: '面向零基础新生的 7 天入门训练营，覆盖 Web、算法、Git 基础。',
+    tags: ['Bootcamp', 'Beginner'],
+  },
+  {
+    year: '2024',
+    title: 'ICPC Regional',
+    desc: '承办 ICPC 亚洲区域赛分站，协会 3 支队伍获银奖。',
+    tags: ['ICPC', 'Silver'],
+  },
+];
