@@ -106,6 +106,8 @@ export default function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
+        {/* 扫描线纹理叠加 — 极淡水平扫描线，增添工业终端质感 */}
+        <div className="ark-scanline" aria-hidden="true" />
         {isDev && <Inspector />}
         <ThemeProvider>
           <SupabaseConfigProvider>

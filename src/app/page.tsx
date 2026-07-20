@@ -4,16 +4,18 @@
  * 设计参考：
  * - DeepSeek 的「探索未至之境」深邃感
  * - Trae.cn 的数字章节标记 [00][01][02]
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
  * - logo 粉蓝渐变色调的粒子莫比乌斯环作为标志性视觉元素
  *
  * 摒弃套路：三发光球、居中布局、fade-up 序列、标题斜体
  * 核心元素：
  *   - 12 栏栅格背景发丝线
- *   - 数字章节标记 [00]
+ *   - 数字章节标记 [00] + 工业双斜杠 // 分隔
  *   - Fraunces + Noto Serif SC 中英衬线大字（标题不使用斜体）
  *   - 非对称版式：标题左对齐 + 元数据右上
  *   - 粒子莫比乌斯环（静止 + 鼠标靠近粒子自动散开）
  *   - 单一琥珀金强调 + logo 粉蓝装饰
+ *   - 影院级入场动画（motion 交错揭示 + scale-blur-focus）
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -24,24 +26,66 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { MobiusRing } from '@/components/MobiusRing';
+
+/** 影院级缓动 — 工业感慢出 */
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** 交错入场动画容器 */
+const containerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.15,
+    },
+  },
+} as const;
+
+/** 子元素入场 — opacity + y + 微弱 scale + blur */
+const itemVariants = {
+  hidden: {
+    opacity: 0,
+    y: 16,
+    scale: 0.99,
+    filter: 'blur(6px)',
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: 'blur(0px)',
+    transition: { duration: 0.9, ease: EASE },
+  },
+} as const;
+
+/** 大标题专用 — 更慢、更大 scale blur，影院级焦点拉近 */
+const heroTitleVariants = {
+  hidden: {
+    opacity: 0,
+    y: 24,
+    scale: 1.02,
+    filter: 'blur(14px)',
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: 'blur(0px)',
+    transition: { duration: 1.4, ease: EASE },
+  },
+} as const;
 
 /** 首页组件 */
 export default function Home() {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   return (
     <main className="relative">
       {/* ============ 顶部数字章节标记 + 元数据 ============ */}
       <div className="fixed top-16 left-0 right-0 z-10 pointer-events-none">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 py-4 flex justify-between items-center text-[var(--muted-foreground)]">
           <span className="section-marker">[ 00 ] — Index</span>
-          <span className="meta-mono hidden md:block">
+          <span className="ark-divider hidden md:inline-flex">
             Computer Association / Est. 2017
           </span>
         </div>
@@ -63,9 +107,12 @@ export default function Home() {
          * 桌面端：右侧偏上，配合文字左对齐
          * 移动端：居中显示在 Hero 上方（半透明叠加），不遮挡 CTA 按钮
          */}
-        <div
+        <motion.div
           className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 2, ease: EASE, delay: 0.3 }}
         >
           {/* 移动端：环居中显示在 Hero 顶部 1/3 区域 */}
           <div
@@ -115,56 +162,69 @@ export default function Home() {
                 'linear-gradient(to bottom, transparent 0%, var(--background) 60%, var(--background) 100%)',
             }}
           />
-        </div>
+        </motion.div>
 
         {/* 顶部右对齐元数据 */}
-        <div className="absolute top-28 sm:top-32 right-4 sm:right-6 md:right-8 hidden sm:block z-10">
+        <motion.div
+          className="absolute top-28 sm:top-32 right-4 sm:right-6 md:right-8 hidden sm:block z-10"
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, ease: EASE, delay: 0.6 }}
+        >
           <div className="meta-mono mb-2">2026 / Autumn</div>
-          <div className="meta-mono text-[var(--primary)]">Recruiting ●</div>
-        </div>
+          <div className="meta-mono text-[var(--primary)] flex items-center gap-2">
+            <span className="ark-status-dot" />
+            <span>Recruiting</span>
+          </div>
+        </motion.div>
 
         {/* 主标题区 */}
-        <div className="relative max-w-[1600px] mx-auto w-full mt-8 sm:mt-24 md:mt-32 z-10">
+        <motion.div
+          className="relative max-w-[1600px] mx-auto w-full mt-8 sm:mt-24 md:mt-32 z-10"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
           <div className="grid grid-cols-12 gap-0">
             {/* 左侧标题 — 移动端占 12 栏，桌面端占 9 栏 */}
             <div className="col-span-12 md:col-span-9">
-              {/* 小标签 */}
-              <div className="meta-mono mb-6 sm:mb-8 animate-fade-in">
-                <span className="text-[var(--primary)]">●</span>
-                <span className="ml-3">
-                  A Community of Code, Curiosity &amp; Craft
-                </span>
-              </div>
+              {/* 小标签 — 工业感 // 分隔 */}
+              <motion.div
+                className="ark-divider mb-6 sm:mb-8"
+                variants={itemVariants}
+              >
+                A Community of Code, Curiosity &amp; Craft
+              </motion.div>
 
-              {/* 大标题 — 衬线大字，无斜体，关键词用颜色强调 */}
-              <h1
-                className={`display-serif text-[clamp(40px,11vw,180px)] text-[var(--foreground)] mb-0 ${mounted ? 'char-reveal' : ''}`}
-                style={{ animationDelay: '0.1s' }}
+              {/* 大标题 — 影院级 scale-blur-focus 入场 */}
+              <motion.h1
+                className="ark-corner-bracket inline-block display-serif text-[clamp(40px,11vw,180px)] text-[var(--foreground)] mb-0"
+                variants={heroTitleVariants}
               >
                 探索<span className="text-[var(--primary)]"> 技术</span>
                 <br />
                 的无限可能
-              </h1>
+              </motion.h1>
 
               {/* 副文案 */}
               <div className="mt-8 sm:mt-12 grid grid-cols-12 gap-4 sm:gap-8 items-start">
-                <div className="col-span-12 md:col-span-7">
-                  <p
-                    className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,18px)] leading-[1.7] max-w-xl animate-fade-up"
-                    style={{ animationDelay: '0.4s' }}
-                  >
+                <motion.div
+                  className="col-span-12 md:col-span-7"
+                  variants={itemVariants}
+                >
+                  <p className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,18px)] leading-[1.7] max-w-xl">
                     我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
                     <span className="text-[var(--foreground)] font-medium">
                       {' '}
                       而是表达创意、解决问题、连接未来的语言。
                     </span>
                   </p>
-                </div>
+                </motion.div>
 
                 {/* CTA — 直角按钮 */}
-                <div
-                  className="col-span-12 md:col-span-5 flex flex-col sm:flex-row md:flex-col gap-3 animate-fade-up"
-                  style={{ animationDelay: '0.6s' }}
+                <motion.div
+                  className="col-span-12 md:col-span-5 flex flex-col sm:flex-row md:flex-col gap-3"
+                  variants={itemVariants}
                 >
                   <Link
                     href="/login"
@@ -180,7 +240,7 @@ export default function Home() {
                     <span>了解更多</span>
                     <span>→</span>
                   </Link>
-                </div>
+                </motion.div>
               </div>
             </div>
 
@@ -188,15 +248,23 @@ export default function Home() {
             <div className="hidden md:block md:col-span-3" />
           </div>
 
-          {/* 单条琥珀色细线 */}
-          <div
-            className="mt-16 sm:mt-24 h-[1px] bg-[var(--primary)] line-expand"
-            style={{ width: '40%', transformOrigin: 'left' }}
+          {/* 单条琥珀色细线 — 工业感横向擦除 */}
+          <motion.div
+            className="mt-16 sm:mt-24 h-[1px] bg-[var(--primary)] origin-left"
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={{ scaleX: 1, opacity: 1 }}
+            transition={{ duration: 1.2, ease: EASE, delay: 1 }}
+            style={{ width: '40%' }}
           />
-        </div>
+        </motion.div>
 
         {/* 底部元数据栏 */}
-        <div className="relative max-w-[1600px] mx-auto w-full mt-auto z-10">
+        <motion.div
+          className="relative max-w-[1600px] mx-auto w-full mt-auto z-10"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: EASE, delay: 1.4 }}
+        >
           <div className="hairline mb-4 sm:mb-6" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8 text-[var(--muted-foreground)]">
             <div>
@@ -224,7 +292,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* ============ Section 01 — 关于速览 ============ */}

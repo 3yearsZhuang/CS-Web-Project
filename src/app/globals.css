@@ -455,3 +455,183 @@ html {
 html * {
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
+
+/* ============= 明日方舟风格视觉元素（ak.hypergryph.com） =============
+ *
+ * 设计参考：
+ *   - RHODES ISLAND // 工业感双斜杠分隔标签
+ *   - BREAKING NEWS 大写代码式横幅
+ *   - 全黑底 + 单一暖色强调 + 等宽工业字体
+ *   - 极缓的影院级揭示动画（scale + blur + opacity）
+ *
+ * 应用位置：
+ *   - .ark-divider // 工业双斜杠分隔
+ *   - .ark-corner-bracket 角标 [ ] 装饰
+ *   - .ark-scanline 扫描线纹理叠加
+ *   - .ark-cinematic-reveal 影院级入场动画
+ *   - .ark-status-dot 状态圆点（脉冲呼吸）
+ */
+
+/* 工业双斜杠分隔标签 — RHODES ISLAND // 风格 */
+.ark-divider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.ark-divider::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: var(--primary);
+}
+.ark-divider::after {
+  content: '//';
+  color: var(--primary);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* 工业角标 — 包裹标题或卡片的 [ ] 装饰 */
+.ark-corner-bracket {
+  position: relative;
+}
+.ark-corner-bracket::before,
+.ark-corner-bracket::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--primary);
+  pointer-events: none;
+}
+.ark-corner-bracket::before {
+  top: -4px;
+  left: -4px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.ark-corner-bracket::after {
+  bottom: -4px;
+  right: -4px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+
+/* 扫描线纹理 — 极淡的水平扫描线，叠加在背景上 */
+.ark-scanline {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.04;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    currentColor 2px,
+    currentColor 3px
+  );
+  color: var(--foreground);
+  mix-blend-mode: overlay;
+}
+
+/* 状态圆点 — 呼吸脉冲，用于活动状态标记 */
+.ark-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  position: relative;
+  vertical-align: middle;
+}
+.ark-status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--primary);
+  animation: ark-pulse 2s ease-out infinite;
+}
+@keyframes ark-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* 影院级揭示 — scale + blur + opacity 慢入
+ * 模拟电影镜头焦点拉近的过程，2 秒内完成 */
+@keyframes ark-cinematic {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(12px);
+  }
+  60% {
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.ark-cinematic-reveal {
+  animation: ark-cinematic 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+
+/* 横向擦除揭示 — 用于工业感文本行进入 */
+@keyframes ark-wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+.ark-wipe-in {
+  animation: ark-wipe-in 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 链接 hover — 工业感反向擦除 */
+.ark-link {
+  position: relative;
+  display: inline-block;
+  transition: color 0.3s ease;
+}
+.ark-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ark-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* 强制全局 will-change 优化 — 避免首次动画跳帧 */
+.ark-cinematic-reveal,
+.ark-wipe-in {
+  will-change: transform, opacity, filter;
+}
