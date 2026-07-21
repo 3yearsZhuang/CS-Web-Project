@@ -4,6 +4,9 @@
  * 与后端 SafeUser 对应的用户类型，供 Navbar、Profile、UserMenu 等组件使用。
  */
 
+/** 用户角色 */
+export type UserRole = 'user' | 'admin';
+
 /** 用户信息（与后端 SafeUser 一致） */
 export interface User {
   id: string;
@@ -14,6 +17,8 @@ export interface User {
   avatarType: string; // 'initial' | 'preset' | 'uploaded'
   githubUrl: string | null;
   websiteUrl: string | null;
+  role: UserRole;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -62,6 +62,9 @@ const DUMMY_PASSWORD_HASH = (function () {
   return `${salt.toString('hex')}:${hash.toString('hex')}`;
 })();
 
+/** 用户角色 */
+export type UserRole = 'user' | 'admin';
+
 /** 公开用户对象（不含 password_hash） */
 export interface SafeUser {
   id: string;
@@ -72,6 +75,8 @@ export interface SafeUser {
   avatarType: string; // 'initial' | 'preset' | 'uploaded'
   githubUrl: string | null;
   websiteUrl: string | null;
+  role: UserRole;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -98,6 +103,8 @@ export interface UserRow {
   avatar_type: string | null;
   github_url: string | null;
   website_url: string | null;
+  role: string;
+  is_active: number; // SQLite 用 0/1 存储
   created_at: string;
   updated_at: string;
 }
@@ -148,6 +155,8 @@ export function toSafeUser(row: UserRow): SafeUser {
     avatarType: row.avatar_type ?? 'initial',
     githubUrl: row.github_url ?? null,
     websiteUrl: row.website_url ?? null,
+    role: (row.role === 'admin' ? 'admin' : 'user') as UserRole,
+    isActive: row.is_active !== 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -185,7 +194,10 @@ export function createUser(email: string, password: string): SafeUser {
  * 时序抗性：用户不存在时执行一次 dummy scryptSync，使"用户不存在"与
  * "密码错误"两条路径的响应时序接近，防止邮箱枚举攻击。
  *
- * @returns 用户对象（密码正确时）或 null（用户不存在或密码错误）
+ * 安全：被管理员禁用（is_active=0）的账号无法登录，但响应与密码错误一致，
+ * 防止通过响应差异枚举禁用账号。
+ *
+ * @returns 用户对象（密码正确且账号启用时）或 null（用户不存在/密码错误/账号禁用）
  */
 export function authenticateUser(email: string, password: string): SafeUser | null {
   const db = getDb();
@@ -198,6 +210,8 @@ export function authenticateUser(email: string, password: string): SafeUser | nu
     return null;
   }
   if (!verifyPassword(password, row.password_hash)) return null;
+  // 账号被禁用 — 与密码错误返回一致以防枚举
+  if (row.is_active === 0) return null;
   return toSafeUser(row);
 }
 
@@ -225,6 +239,9 @@ export function createSession(userId: string): string {
  *
  * 安全：对传入 token 计算 HMAC 后查库，原始 token 不落库。
  * 过期或不存在时返回 null。过期 session 会被自动删除。
+ *
+ * 安全：被管理员禁用（is_active=0）的账号的 session 立即失效，
+ * 即使 cookie 仍存在也无法访问受保护资源。
  */
 export function getSession(token: string): SessionData | null {
   const db = getDb();
@@ -244,6 +261,12 @@ export function getSession(token: string): SessionData | null {
     | UserRow
     | undefined;
   if (!userRow) return null;
+
+  // 账号被禁用 — session 立即失效，并主动删除该用户的所有 session
+  if (userRow.is_active === 0) {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userRow.id);
+    return null;
+  }
 
   return {
     session: {

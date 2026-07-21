@@ -182,3 +182,6 @@ export const avatarPresetLimiter = new RateLimiter(10, 60_000);
 
 /** 全局头像上传速率限制器：每个 IP 每分钟 5 次 */
 export const avatarUploadLimiter = new RateLimiter(5, 60_000);
+
+/** 全局管理员操作速率限制器：每个 IP 每分钟 30 次（管理员操作更敏感但更频繁） */
+export const adminActionsLimiter = new RateLimiter(30, 60_000);

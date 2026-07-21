@@ -9,6 +9,7 @@
     "lint": "eslint",
     "lint:build": "eslint . --quiet",
     "start": "node ./scripts/start.mjs",
+    "create-admin": "tsx ./scripts/create-admin.mjs",
     "prepare": "node ./scripts/prepare.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

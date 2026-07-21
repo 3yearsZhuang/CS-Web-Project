@@ -24,6 +24,7 @@ let dbInstance: DB | null = null;
  * - users：用户表，存储邮箱、密码哈希与个人资料
  * - sessions：会话表，存储 session token 与过期时间
  * - activity_participations：活动参与记录
+ * - admin_actions：管理员操作审计日志
  */
 function initSchema(db: DB): void {
   db.exec(`
@@ -53,10 +54,22 @@ function initSchema(db: DB): void {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS admin_actions (
+      id TEXT PRIMARY KEY,
+      admin_id TEXT NOT NULL,
+      action TEXT NOT NULL,
+      target_user_id TEXT,
+      details TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
     CREATE INDEX IF NOT EXISTS idx_activity_participations_user_id ON activity_participations(user_id);
+    CREATE INDEX IF NOT EXISTS idx_admin_actions_admin_id ON admin_actions(admin_id);
+    CREATE INDEX IF NOT EXISTS idx_admin_actions_target_user_id ON admin_actions(target_user_id);
   `);
 
   // 增量迁移：为已存在的 users 表添加个人资料列
@@ -74,6 +87,11 @@ function initSchema(db: DB): void {
     { name: 'avatar_type', def: "TEXT DEFAULT 'initial'" }, // 'initial' | 'preset' | 'uploaded'
     { name: 'github_url', def: 'TEXT' },
     { name: 'website_url', def: 'TEXT' },
+    // 身份与访问控制（identity-and-secrets）：
+    //   - role：角色，'user'（默认）或 'admin'
+    //   - is_active：账号是否启用，1=启用 0=禁用（软删除）
+    { name: 'role', def: "TEXT NOT NULL DEFAULT 'user'" },
+    { name: 'is_active', def: 'INTEGER NOT NULL DEFAULT 1' },
   ];
 
   for (const col of newCols) {

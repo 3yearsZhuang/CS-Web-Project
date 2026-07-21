@@ -58,6 +58,15 @@ const MENU_ITEMS = [
   },
 ];
 
+/** 管理员专属菜单项 */
+const ADMIN_MENU_ITEM = {
+  key: 'admin',
+  label: '管理',
+  en: 'Admin',
+  action: 'navigate' as const,
+  href: '/admin',
+};
+
 /** 下拉菜单 variants — 与面包屑动画风格一致 */
 const listVariants = {
   hidden: { opacity: 0 },
@@ -224,6 +233,25 @@ export function UserMenu() {
 
             {/* 菜单项 */}
             <div className="py-1">
+              {/* 管理员专属 — 仅管理员可见 */}
+              {user.role === 'admin' && (
+                <motion.button
+                  key={ADMIN_MENU_ITEM.key}
+                  variants={itemVariants}
+                  onClick={() => handleAction(ADMIN_MENU_ITEM.action, ADMIN_MENU_ITEM.href)}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--primary)]/[0.08] transition-colors group border-b border-[var(--border)]"
+                >
+                  <span className="meta-mono text-[10px] text-[var(--primary)] group-hover:text-[var(--primary)] transition-colors">
+                    00
+                  </span>
+                  <span className="text-[13px] text-[var(--primary)] font-medium">
+                    {ADMIN_MENU_ITEM.label}
+                  </span>
+                  <span className="meta-mono ml-auto text-[10px] text-[var(--primary)]/70">
+                    {ADMIN_MENU_ITEM.en}
+                  </span>
+                </motion.button>
+              )}
               {MENU_ITEMS.map((item, idx) => (
                 <motion.button
                   key={item.key}
