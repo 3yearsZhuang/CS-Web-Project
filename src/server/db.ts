@@ -19,12 +19,80 @@ const DB_PATH = process.env.SQLITE_DB_PATH || path.join(process.cwd(), 'data', '
 let dbInstance: DB | null = null;
 
 /**
+ * 迁移 admin_actions 表：将旧 schema（admin_id NOT NULL + FK ON DELETE CASCADE）
+ * 重建为 admin_id 可空 + FK ON DELETE SET NULL
+ *
+ * 安全目的：管理员被删除时审计记录不被级联删除，防止销毁证据。
+ *
+ * 检测方式：查询 admin_id 列的 notnull 标志。旧 schema 为 1（NOT NULL），新 schema 为 0。
+ * 仅在检测到旧 schema 时执行重建，保证幂等。
+ */
+function migrateAdminActionsForAuditIntegrity(db: DB): void {
+  const cols = db.prepare('PRAGMA table_info(admin_actions)').all() as Array<{
+    name: string;
+    notnull: number;
+  }>;
+  const adminIdCol = cols.find((c) => c.name === 'admin_id');
+  // 新表或已迁移：admin_id 可空（notnull=0），无需迁移
+  if (!adminIdCol || adminIdCol.notnull === 0) return;
+
+  // 旧 schema 检测到 — 重建表
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN');
+    db.exec('ALTER TABLE admin_actions RENAME TO admin_actions_old');
+    db.exec(`
+      CREATE TABLE admin_actions (
+        id TEXT PRIMARY KEY,
+        admin_id TEXT,
+        action TEXT NOT NULL,
+        target_user_id TEXT,
+        details TEXT,
+        created_at TEXT DEFAULT (datetime('now')),
+        FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+      )
+    `);
+    db.exec('INSERT INTO admin_actions SELECT * FROM admin_actions_old');
+    db.exec('DROP TABLE admin_actions_old');
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
+/**
+ * 清理过期的验证码与超时的密码重置申请
+ *
+ * - verification_codes：删除已过期记录（无论 used 与否）
+ * - password_reset_requests：将超过 24 小时的 pending 申请标记为 rejected（防 DB 膨胀）
+ *
+ * 建议在相关入口（generateCode / verifyCode / createResetRequest / listResetRequests）调用。
+ */
+export function cleanupExpiredData(db: DB): void {
+  // 清理过期验证码
+  db.prepare("DELETE FROM verification_codes WHERE expires_at < datetime('now')").run();
+  // 超时未处理的 pending 重置申请自动标记为 expired（用 rejected + admin_note 标识）
+  db.prepare(
+    `UPDATE password_reset_requests
+     SET status = 'rejected', admin_note = COALESCE(admin_note, '系统自动过期（超过 24 小时未处理）'),
+         resolved_at = datetime('now')
+     WHERE status = 'pending' AND created_at < datetime('now', '-24 hours')`,
+  ).run();
+}
+
+/**
  * 初始化 schema（幂等，使用 CREATE TABLE IF NOT EXISTS）
  *
  * - users：用户表，存储邮箱、密码哈希与个人资料
  * - sessions：会话表，存储 session token 与过期时间
  * - activity_participations：活动参与记录
- * - admin_actions：管理员操作审计日志
+ * - admin_actions：管理员操作审计日志（admin_id 可空，FK ON DELETE SET NULL，
+ *                  确保 admin 被删除后审计记录仍保留，防销毁证据）
+ * - verification_codes：注册验证码（哈希存储，10 分钟有效期）
+ * - password_reset_requests：忘记密码申请（管理员审批制）
  */
 function initSchema(db: DB): void {
   db.exec(`
@@ -54,14 +122,36 @@ function initSchema(db: DB): void {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    -- 审计日志表：admin_id 可空 + FK ON DELETE SET NULL
+    -- 当管理员被删除时，审计记录保留（admin_id 置 NULL），防止销毁证据
     CREATE TABLE IF NOT EXISTS admin_actions (
       id TEXT PRIMARY KEY,
-      admin_id TEXT NOT NULL,
+      admin_id TEXT,
       action TEXT NOT NULL,
       target_user_id TEXT,
       details TEXT,
       created_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
+      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS verification_codes (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS password_reset_requests (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      admin_id TEXT,
+      admin_note TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      resolved_at TEXT,
+      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
@@ -70,7 +160,17 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_activity_participations_user_id ON activity_participations(user_id);
     CREATE INDEX IF NOT EXISTS idx_admin_actions_admin_id ON admin_actions(admin_id);
     CREATE INDEX IF NOT EXISTS idx_admin_actions_target_user_id ON admin_actions(target_user_id);
+    CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes(email);
+    CREATE INDEX IF NOT EXISTS idx_verification_codes_expires_at ON verification_codes(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_password_reset_requests_status ON password_reset_requests(status);
   `);
+
+  // 迁移：若 admin_actions 表使用旧 schema（admin_id NOT NULL + CASCADE），
+  // 重建为 admin_id 可空 + SET NULL，保留审计记录不被级联删除
+  migrateAdminActionsForAuditIntegrity(db);
+
+  // 启动时清理过期数据（验证码 + 超时重置申请）
+  cleanupExpiredData(db);
 
   // 增量迁移：为已存在的 users 表添加个人资料列
   // SQLite 不支持 ADD COLUMN IF NOT EXISTS，需先查询现有列

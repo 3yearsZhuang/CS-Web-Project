@@ -6,10 +6,33 @@
  *
  * 默认端口 5100 — macOS AirPlay 占用 5000，避免冲突。
  * 开发时可通过 `DEPLOY_RUN_PORT=5100 pnpm dev` 显式指定。
+ *
+ * 注意：自定义 server 不会自动加载 .env 文件，需在此处手动加载，
+ * 确保环境变量在 Next.js 启动之前可用（如 AUTH_SESSION_SECRET）。
  */
 import { createServer } from 'http';
 import { parse } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
 import next from 'next';
+
+// 手动加载 .env 文件（自定义 server 不支持自动加载）
+// 仅设置尚未存在的环境变量，不覆盖已有的 shell 环境变量
+const envPath = path.join(process.cwd(), '.env');
+if (fs.existsSync(envPath)) {
+  const content = fs.readFileSync(envPath, 'utf-8');
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx < 0) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const value = trimmed.slice(eqIdx + 1).trim();
+    if (!(key in process.env)) {
+      process.env[key] = value;
+    }
+  }
+}
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || 'localhost';

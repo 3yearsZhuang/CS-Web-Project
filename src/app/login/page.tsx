@@ -18,13 +18,16 @@
  *   [01] Email                    ←  邮箱输入（实时格式校验）
  *   [02] Password                 ←  密码输入（SHOW/HIDE + 强度指示器）
  *   [03] Confirm                  ←  确认密码（仅注册模式）
+ *   [04] Verify Code              ←  验证码（仅注册模式）
  *   [Sign In → / Create Account →]  ←  直角琥珀色按钮
+ *   Forgot Password?              ←  忘记密码入口（仅登录模式）
  *
  * 认证方案：
  *   - SQLite + better-sqlite3 自建认证
  *   - 登录：POST /api/auth/login
- *   - 注册：POST /api/auth/register（409 时自动切回登录模式）
- *   - 错误类型：凭证 / 网络 / 用户已存在 / 密码强度 / 邮箱格式
+ *   - 注册：POST /api/auth/register（需验证码，409 时自动切回登录模式）
+ *   - 发送验证码：POST /api/auth/send-code
+ *   - 忘记密码：POST /api/auth/forgot-password（提交申请，管理员审批）
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -36,7 +39,7 @@
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { EMAIL_REGEX } from '@/lib/auth-constants';
 
 /** 密码强度等级 */
@@ -98,10 +101,19 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codeSent, setCodeSent] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [codeCountdown, setCodeCountdown] = useState(0);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState(false);
+  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 密码强度
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
@@ -111,6 +123,82 @@ export default function LoginPage() {
     if (!email) return null;
     return EMAIL_REGEX.test(email);
   }, [email]);
+
+  /** 发送验证码 */
+  const handleSendCode = async () => {
+    if (!email || !EMAIL_REGEX.test(email)) {
+      setError('请先填写正确的邮箱地址');
+      return;
+    }
+
+    setSendingCode(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/auth/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      if (!res.ok) {
+        const msg = await resolveErrorMessage(res, '验证码发送失败');
+        setError(msg);
+        return;
+      }
+
+      setCodeSent(true);
+      setCodeCountdown(60);
+      if (countdownRef.current) clearInterval(countdownRef.current);
+      countdownRef.current = setInterval(() => {
+        setCodeCountdown((prev) => {
+          if (prev <= 1) {
+            if (countdownRef.current) clearInterval(countdownRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (err) {
+      console.error('[Auth] 发送验证码失败:', err instanceof Error ? err.message : err);
+      setError('验证码发送失败，请稍后再试');
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  /** 忘记密码提交 */
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail || !EMAIL_REGEX.test(forgotEmail)) {
+      setError('请填写正确的邮箱地址');
+      return;
+    }
+
+    setForgotLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail }),
+      });
+
+      if (!res.ok) {
+        const msg = await resolveErrorMessage(res, '申请提交失败');
+        setError(msg);
+        return;
+      }
+
+      setForgotSuccess(true);
+    } catch (err) {
+      console.error('[Auth] 忘记密码申请失败:', err instanceof Error ? err.message : err);
+      setError('申请提交失败，请稍后再试');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   /**
    * 表单提交处理 — 根据当前模式调用对应 API
@@ -138,6 +226,10 @@ export default function LoginPage() {
         setError('两次输入的密码不一致');
         return;
       }
+      if (!verificationCode) {
+        setError('请输入验证码');
+        return;
+      }
     }
 
     setLoading(true);
@@ -146,10 +238,15 @@ export default function LoginPage() {
     const fallbackMsg = isLogin ? '邮箱或密码错误' : '请求失败，请稍后再试';
 
     try {
+      const body: Record<string, string> = { email, password };
+      if (!isLogin) {
+        body.verificationCode = verificationCode;
+      }
+
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(body),
       });
 
       if (!res.ok) {
@@ -216,23 +313,41 @@ export default function LoginPage() {
             >
               [ 01 ] Email
             </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              className={`w-full px-4 py-3 bg-transparent border text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors ${
-                emailValid === false
-                  ? 'border-[var(--destructive)]'
-                  : 'border-[var(--border)]'
-              }`}
-              placeholder="your@email.com"
-            />
+            <div className="flex gap-2">
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className={`flex-1 px-4 py-3 bg-transparent border text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors ${
+                  emailValid === false
+                    ? 'border-[var(--destructive)]'
+                    : 'border-[var(--border)]'
+                }`}
+                placeholder="your@email.com"
+              />
+              {/* 发送验证码按钮 — 仅注册模式 */}
+              {!isLogin && (
+                <button
+                  type="button"
+                  onClick={handleSendCode}
+                  disabled={sendingCode || codeCountdown > 0 || !emailValid}
+                  className="px-4 py-3 whitespace-nowrap border border-[var(--border)] text-[12px] font-mono text-[var(--primary)] hover:border-[var(--primary)] hover:bg-[var(--primary)]/[0.08] transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-amber"
+                >
+                  {sendingCode ? '...' : codeCountdown > 0 ? `${codeCountdown}s` : 'Send Code'}
+                </button>
+              )}
+            </div>
             {emailValid === false && (
               <div className="mt-1 text-[11px] font-mono text-[var(--destructive)]">
                 邮箱格式不正确
+              </div>
+            )}
+            {codeSent && !isLogin && (
+              <div className="mt-1 text-[11px] font-mono text-[var(--primary)]">
+                验证码已发送至该邮箱（开发环境请查看服务器控制台）
               </div>
             )}
           </div>
@@ -326,6 +441,29 @@ export default function LoginPage() {
             </div>
           )}
 
+          {/* Verification Code (Register only) */}
+          {!isLogin && (
+            <div>
+              <label
+                htmlFor="verificationCode"
+                className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+              >
+                [ 04 ] Verify Code
+              </label>
+              <input
+                id="verificationCode"
+                type="text"
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                required
+                inputMode="numeric"
+                maxLength={6}
+                className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono tracking-[0.5em] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors text-center"
+                placeholder="000000"
+              />
+            </div>
+          )}
+
           {/* Error message — 红色横幅 */}
           {error && (
             <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] text-[var(--destructive)] font-mono leading-relaxed">
@@ -360,12 +498,96 @@ export default function LoginPage() {
             onClick={() => {
               setIsLogin(!isLogin);
               setError(null);
+              setCodeSent(false);
+              setCodeCountdown(0);
+              setVerificationCode('');
             }}
             className="meta-mono text-[var(--primary)] underline-grow"
           >
             {isLogin ? 'Register →' : 'Sign In →'}
           </button>
         </div>
+
+        {/* Forgot Password — 仅登录模式 */}
+        {isLogin && !showForgotPassword && (
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setShowForgotPassword(true);
+                setError(null);
+              }}
+              className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] underline-grow"
+            >
+              Forgot Password?
+            </button>
+          </div>
+        )}
+
+        {/* 忘记密码表单 */}
+        {showForgotPassword && (
+          <div className="mt-6 p-6 border border-[var(--border)] bg-[var(--card)] space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="meta-mono text-[var(--primary)]">[ Reset Request ]</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setForgotSuccess(false);
+                  setForgotEmail('');
+                  setError(null);
+                }}
+                className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              >
+                ✕
+              </button>
+            </div>
+
+            {forgotSuccess ? (
+              <div className="space-y-3">
+                <p className="text-[13px] text-[var(--foreground)] leading-relaxed">
+                  您的密码重置申请已提交，请等待管理员审批。
+                </p>
+                <p className="text-[11px] font-mono text-[var(--muted-foreground)] leading-relaxed">
+                  管理员批准后，您的密码将被重置为默认密码，届时可使用默认密码登录后修改。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setForgotSuccess(false);
+                    setForgotEmail('');
+                  }}
+                  className="meta-mono text-[var(--primary)] underline-grow"
+                >
+                  ← Back to Login
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <p className="text-[12px] text-[var(--muted-foreground)] leading-relaxed">
+                  输入您的注册邮箱，提交密码重置申请。管理员审批后，密码将重置为默认密码。
+                </p>
+                <input
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors"
+                  placeholder="your@email.com"
+                />
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="btn-glow w-full py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  {forgotLoading ? 'Submitting...' : 'Submit Request →'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
 
         {/* Back to home */}
         <div className="mt-6 text-center">

@@ -115,7 +115,8 @@ export async function PUT(
       if (
         err.name === 'VALIDATION_ERROR' ||
         err.name === 'SELF_DEMOTE' ||
-        err.name === 'SELF_DISABLE'
+        err.name === 'SELF_DISABLE' ||
+        err.name === 'LAST_ADMIN'
       ) {
         return NextResponse.json({ error: err.message }, { status: 400 });
       }
@@ -157,7 +158,7 @@ export async function DELETE(
       if (err.name === 'NOT_FOUND') {
         return NextResponse.json({ error: err.message }, { status: 404 });
       }
-      if (err.name === 'SELF_DELETE') {
+      if (err.name === 'SELF_DELETE' || err.name === 'LAST_ADMIN') {
         return NextResponse.json({ error: err.message }, { status: 400 });
       }
     }

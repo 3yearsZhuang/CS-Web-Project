@@ -128,6 +128,20 @@ function isValidUrl(url: string): boolean {
 }
 
 /**
+ * 统计当前启用的管理员数量
+ *
+ * 用于"最后管理员保护"：禁止降级或删除最后一个 active admin，
+ * 防止系统失去所有管理员导致无法管理。
+ */
+function countActiveAdmins(): number {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin' AND is_active = 1")
+    .get() as { cnt: number };
+  return row.cnt;
+}
+
+/**
  * 列出所有用户（分页 + 搜索 + 筛选）
  *
  * 不返回 password_hash。
@@ -204,8 +218,10 @@ export function getUserById(userId: string): SafeUser | null {
 
 /**
  * 记录管理员操作审计日志
+ *
+ * 导出供其他服务（如 password-reset）复用，确保审计格式统一。
  */
-function logAdminAction(
+export function logAdminAction(
   adminId: string,
   action: string,
   targetUserId: string | null,
@@ -245,8 +261,11 @@ export function listAdminActions(adminId?: string, limit = 50): AdminAction[] {
  * 自我保护：
  *   - 不能降级自己（role user→admin 时跳过）
  *   - 不能禁用自己
+ * 最后管理员保护：
+ *   - 不能降级最后一个 active admin
+ *   - 不能禁用最后一个 active admin
  *
- * @throws Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE')
+ * @throws Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN')
  */
 export function updateUserByAdmin(
   adminId: string,
@@ -341,6 +360,17 @@ export function updateUserByAdmin(
       err.name = 'SELF_DEMOTE';
       throw err;
     }
+    // 最后管理员保护：降级最后一个 active admin 会导致系统失去管理员
+    if (
+      update.role === 'user' &&
+      target.role === 'admin' &&
+      target.is_active === 1 &&
+      countActiveAdmins() <= 1
+    ) {
+      const err = new Error('不能降级最后一个管理员，请先提升其他用户为管理员');
+      err.name = 'LAST_ADMIN';
+      throw err;
+    }
     if (target.role !== update.role) {
       sets.push('role = ?');
       values.push(update.role);
@@ -354,6 +384,17 @@ export function updateUserByAdmin(
     if (adminId === targetUserId && newActive === 0 && target.is_active === 1) {
       const err = new Error('不能禁用自己的账号');
       err.name = 'SELF_DISABLE';
+      throw err;
+    }
+    // 最后管理员保护：禁用最后一个 active admin 会导致系统失去管理员
+    if (
+      newActive === 0 &&
+      target.is_active === 1 &&
+      target.role === 'admin' &&
+      countActiveAdmins() <= 1
+    ) {
+      const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
+      err.name = 'LAST_ADMIN';
       throw err;
     }
     if (target.is_active !== newActive) {
@@ -439,9 +480,12 @@ export function resetUserPassword(
  * 管理员删除用户（硬删除）
  *
  * 自我保护：不能删除自己
- * 级联清理：sessions / activity_participations / admin_actions（由 FK ON DELETE CASCADE 处理）
+ * 最后管理员保护：不能删除最后一个 active admin
+ * 级联清理：sessions / activity_participations（FK ON DELETE CASCADE）
+ * 审计保留：admin_actions 的 admin_id FK 为 ON DELETE SET NULL，
+ *           删除管理员后审计记录保留（admin_id 置 NULL），防销毁证据
  *
- * @throws Error('NOT_FOUND' | 'SELF_DELETE')
+ * @throws Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN')
  */
 export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
   if (adminId === targetUserId) {
@@ -451,12 +495,19 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
   }
 
   const db = getDb();
-  const target = db.prepare('SELECT id, email, role FROM users WHERE id = ?').get(targetUserId) as
-    | { id: string; email: string; role: string }
+  const target = db.prepare('SELECT id, email, role, is_active FROM users WHERE id = ?').get(targetUserId) as
+    | { id: string; email: string; role: string; is_active: number }
     | undefined;
   if (!target) {
     const err = new Error('用户不存在');
     err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  // 最后管理员保护：删除最后一个 active admin 会导致系统失去管理员
+  if (target.role === 'admin' && target.is_active === 1 && countActiveAdmins() <= 1) {
+    const err = new Error('不能删除最后一个管理员，请先提升其他用户为管理员');
+    err.name = 'LAST_ADMIN';
     throw err;
   }
 

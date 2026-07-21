@@ -185,3 +185,9 @@ export const avatarUploadLimiter = new RateLimiter(5, 60_000);
 
 /** 全局管理员操作速率限制器：每个 IP 每分钟 30 次（管理员操作更敏感但更频繁） */
 export const adminActionsLimiter = new RateLimiter(30, 60_000);
+
+/** 全局验证码发送速率限制器：每个 IP+email 每分钟 3 次（防邮件轰炸） */
+export const sendCodeLimiter = new RateLimiter(3, 60_000);
+
+/** 全局忘记密码申请速率限制器：每个 IP 每分钟 3 次（防滥用） */
+export const forgotPasswordLimiter = new RateLimiter(3, 60_000);

@@ -28,11 +28,19 @@ const SCRYPT_SALT_LEN = 16;
  *
  * 来源优先级：
  *   1. process.env.AUTH_SESSION_SECRET（生产环境必须设置）
- *   2. 开发环境回退：进程级随机密钥（重启后所有 session 失效）
+ *   2. 开发环境回退：进程级随机密钥，缓存于 globalThis
+ *      （解决 Next.js dev mode 重新加载模块导致密钥不一致的问题）
  *
  * 安全：生产环境必须通过环境变量提供稳定的随机密钥（≥ 32 字节）。
  */
-const SESSION_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET = process.env.AUTH_SESSION_SECRET || (() => {
+  const key = '__FZTBU_SESSION_SECRET__';
+  const g = globalThis as Record<string, unknown>;
+  if (typeof g[key] === 'string') return g[key] as string;
+  const secret = crypto.randomBytes(32).toString('hex');
+  g[key] = secret;
+  return secret;
+})();
 
 if (!process.env.AUTH_SESSION_SECRET && process.env.NODE_ENV === 'production') {
   console.warn(

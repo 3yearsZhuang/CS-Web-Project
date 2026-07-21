@@ -1,17 +1,19 @@
 /**
  * @file 注册 API 路由 — POST /api/auth/register
  *
- * 接收 { email, password }，校验后创建用户与 session，设置 cookie。
+ * 接收 { email, password, verificationCode }，校验验证码后创建用户与 session，设置 cookie。
  *
  * 安全控制（服务端强制）：
  *   - Content-Type 必须为 application/json
  *   - Origin / Referer 必须命中白名单
  *   - 每个 IP 每分钟最多 5 次注册（防垃圾账号注册）
  *   - 邮箱格式 + 密码长度（含上限）严格校验
+ *   - 验证码校验（6 位数字，10 分钟有效期，使用后立即失效）
  *   - Cookie 在生产环境启用 Secure 标志
  */
 import { NextResponse } from 'next/server';
 import { createUser, createSession } from '@/server/auth';
+import { verifyCode } from '@/server/verification-code';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
@@ -37,12 +39,18 @@ export async function POST(req: Request) {
   if (originErr) return originErr;
 
   // 2. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ email?: unknown; password?: unknown }>(req);
+  const parsed = await parseJsonBody<{
+    email?: unknown;
+    password?: unknown;
+    verificationCode?: unknown;
+  }>(req);
   if (!parsed.ok) return parsed.response;
   const body = parsed.body;
 
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
+  const verificationCode =
+    typeof body.verificationCode === 'string' ? body.verificationCode.trim() : '';
 
   // 3. 邮箱格式校验
   if (!EMAIL_REGEX.test(email)) {
@@ -66,7 +74,15 @@ export async function POST(req: Request) {
     });
   }
 
-  // 6. 创建用户
+  // 6. 验证码校验（6 位数字，10 分钟有效期，使用后立即失效）
+  if (!/^\d{6}$/.test(verificationCode)) {
+    return NextResponse.json({ error: '验证码错误或已过期' }, { status: 400 });
+  }
+  if (!verifyCode(email, verificationCode)) {
+    return NextResponse.json({ error: '验证码错误或已过期' }, { status: 400 });
+  }
+
+  // 7. 创建用户
   let user;
   try {
     user = createUser(email, password);
@@ -78,10 +94,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: '请求失败，请稍后再试' }, { status: 500 });
   }
 
-  // 7. 创建 session
+  // 8. 创建 session
   const token = createSession(user.id);
 
-  // 8. 设置 cookie（生产环境启用 Secure）
+  // 9. 设置 cookie（生产环境启用 Secure）
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });
   res.cookies.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
