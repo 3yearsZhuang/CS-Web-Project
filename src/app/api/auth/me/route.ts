@@ -2,19 +2,15 @@
  * @file 当前用户 API 路由 — GET /api/auth/me
  *
  * 从 cookie 读取 session，返回用户信息或 401。
+ * 返回完整 SafeUser（含 displayName, avatarUrl, avatarType）供前端展示。
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { getCookieValue } from '@/lib/security';
 
 export async function GET(req: Request) {
-  const cookieHeader = req.headers.get('cookie') || '';
-  const token = cookieHeader
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${AUTH_COOKIE_NAME}=`))
-    ?.split('=')[1];
-
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
@@ -24,5 +20,5 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
 
-  return NextResponse.json({ user: { id: data.user.id, email: data.user.email } });
+  return NextResponse.json({ user: data.user });
 }

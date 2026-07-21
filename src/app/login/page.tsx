@@ -89,8 +89,8 @@ async function resolveErrorMessage(res: Response | null, fallback: string): Prom
 /**
  * 登录/注册页面组件
  *
- * 登录流程：邮箱+密码 → POST /api/auth/login → 跳转首页
- * 注册流程：邮箱+密码+确认密码 → POST /api/auth/register → 跳转首页
+ * 登录流程：邮箱+密码 → POST /api/auth/login → 跳转个人主页
+ * 注册流程：邮箱+密码+确认密码 → POST /api/auth/register → 跳转个人主页
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -162,8 +162,8 @@ export default function LoginPage() {
         return;
       }
 
-      // 成功 — 跳转首页
-      router.push('/');
+      // 成功 — 跳转个人主页
+      router.push('/profile');
     } catch (err) {
       console.error('[Auth] 请求失败:', err instanceof Error ? err.message : err);
       const msg = await resolveErrorMessage(null, '请求失败，请稍后再试');

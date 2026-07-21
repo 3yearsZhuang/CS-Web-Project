@@ -35,6 +35,12 @@ const DUMMY_PASSWORD_HASH = (function () {
 export interface SafeUser {
   id: string;
   email: string;
+  displayName: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  avatarType: string; // 'initial' | 'preset' | 'uploaded'
+  githubUrl: string | null;
+  websiteUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,10 +57,16 @@ export interface SessionData {
 }
 
 /** 数据库 users 行结构 */
-interface UserRow {
+export interface UserRow {
   id: string;
   email: string;
   password_hash: string;
+  display_name: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  avatar_type: string | null;
+  github_url: string | null;
+  website_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -95,10 +107,16 @@ export function verifyPassword(password: string, stored: string): boolean {
 }
 
 /** 将数据库行转换为安全用户对象（剔除 password_hash） */
-function toSafeUser(row: UserRow): SafeUser {
+export function toSafeUser(row: UserRow): SafeUser {
   return {
     id: row.id,
     email: row.email,
+    displayName: row.display_name ?? null,
+    bio: row.bio ?? null,
+    avatarUrl: row.avatar_url ?? null,
+    avatarType: row.avatar_type ?? 'initial',
+    githubUrl: row.github_url ?? null,
+    websiteUrl: row.website_url ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

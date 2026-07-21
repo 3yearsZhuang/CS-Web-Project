@@ -21,8 +21,9 @@ let dbInstance: DB | null = null;
 /**
  * 初始化 schema（幂等，使用 CREATE TABLE IF NOT EXISTS）
  *
- * - users：用户表，存储邮箱与密码哈希
+ * - users：用户表，存储邮箱、密码哈希与个人资料
  * - sessions：会话表，存储 session token 与过期时间
+ * - activity_participations：活动参与记录
  */
 function initSchema(db: DB): void {
   db.exec(`
@@ -42,10 +43,44 @@ function initSchema(db: DB): void {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS activity_participations (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      activity_title TEXT NOT NULL,
+      activity_date TEXT NOT NULL,
+      role TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+    CREATE INDEX IF NOT EXISTS idx_activity_participations_user_id ON activity_participations(user_id);
   `);
+
+  // 增量迁移：为已存在的 users 表添加个人资料列
+  // SQLite 不支持 ADD COLUMN IF NOT EXISTS，需先查询现有列
+  const existingCols = new Set(
+    (db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+
+  const newCols: Array<{ name: string; def: string }> = [
+    { name: 'display_name', def: 'TEXT' },
+    { name: 'bio', def: 'TEXT' },
+    { name: 'avatar_url', def: 'TEXT' },
+    { name: 'avatar_type', def: "TEXT DEFAULT 'initial'" }, // 'initial' | 'preset' | 'uploaded'
+    { name: 'github_url', def: 'TEXT' },
+    { name: 'website_url', def: 'TEXT' },
+  ];
+
+  for (const col of newCols) {
+    if (!existingCols.has(col.name)) {
+      db.exec(`ALTER TABLE users ADD COLUMN ${col.name} ${col.def};`);
+    }
+  }
 }
 
 /**

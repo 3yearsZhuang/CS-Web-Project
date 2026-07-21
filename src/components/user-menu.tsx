@@ -1,0 +1,251 @@
+/**
+ * @file UserMenu 用户菜单组件
+ *
+ * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
+ *
+ * 设计原则：
+ *   - 未登录：显示"登录"按钮（与原有样式一致）
+ *   - 已登录：显示头像，点击展开下拉菜单
+ *   - 下拉菜单：更多 / 切换 / 退出
+ *   - 使用 motion 实现交错展开动画（与面包屑动画风格一致）
+ *
+ * 视觉层次：
+ *   - 头像 32×32 直角方形
+ *   - 下拉菜单：暗色背景 + 发丝线边框 + 交错展开
+ *   - 每项：[序号] 标签 → 操作
+ *
+ * 交互逻辑：
+ *   - 更多 → 跳转 /profile（个人页）
+ *   - 切换 → 登出并跳转 /login（切换账号）
+ *   - 退出 → 登出并留在当前页
+ *
+ * 移动端兼容：
+ *   - 头像尺寸不变，下拉菜单全宽适配
+ *   - 点击外部关闭
+ */
+
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'motion/react';
+import { Avatar } from './avatar';
+import type { User } from '@/lib/types';
+
+/** 下拉菜单项配置 */
+const MENU_ITEMS = [
+  {
+    key: 'more',
+    label: '更多',
+    en: 'More',
+    action: 'navigate' as const,
+    href: '/profile',
+  },
+  {
+    key: 'switch',
+    label: '切换',
+    en: 'Switch',
+    action: 'logout-navigate' as const,
+    href: '/login',
+  },
+  {
+    key: 'logout',
+    label: '退出',
+    en: 'Logout',
+    action: 'logout-stay' as const,
+    href: '',
+  },
+];
+
+/** 下拉菜单 variants — 与面包屑动画风格一致 */
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05, delayChildren: 0.05 },
+  },
+  exit: {
+    opacity: 0,
+    transition: { staggerChildren: 0.03, staggerDirection: -1 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: -8, filter: 'blur(4px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] as const },
+  },
+  exit: {
+    opacity: 0,
+    y: -4,
+    filter: 'blur(2px)',
+    transition: { duration: 0.15 },
+  },
+};
+
+/** 登出请求 */
+async function logout(): Promise<void> {
+  await fetch('/api/auth/logout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  }).catch(() => {
+    // 网络错误也不阻塞跳转
+  });
+}
+
+export function UserMenu() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // 获取当前用户
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) {
+          setUser(data?.user ?? null);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 点击外部关闭
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  // Esc 关闭
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [open]);
+
+  /** 处理菜单项点击 */
+  const handleAction = async (action: string, href: string) => {
+    setOpen(false);
+
+    if (action === 'navigate') {
+      router.push(href);
+    } else if (action === 'logout-navigate') {
+      await logout();
+      setUser(null);
+      router.push(href);
+    } else if (action === 'logout-stay') {
+      await logout();
+      setUser(null);
+      // 刷新当前页以更新 UI 状态
+      router.refresh();
+    }
+  };
+
+  // 加载中：显示占位
+  if (loading) {
+    return <div className="w-8 h-8 border border-[var(--border)] animate-pulse" />;
+  }
+
+  // 未登录：显示登录按钮（与原有样式一致）
+  if (!user) {
+    return (
+      <Link
+        href="/login"
+        className="px-4 py-2 text-[12px] font-mono uppercase tracking-wider bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity"
+      >
+        登录
+      </Link>
+    );
+  }
+
+  // 已登录：显示头像 + 下拉菜单
+  return (
+    <div ref={menuRef} className="relative">
+      <Avatar
+        email={user.email}
+        displayName={user.displayName}
+        avatarUrl={user.avatarUrl}
+        avatarType={user.avatarType}
+        size={32}
+        clickable
+        onClick={() => setOpen((v) => !v)}
+      />
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            variants={listVariants}
+            className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
+          >
+            {/* 用户信息头部 */}
+            <motion.div
+              variants={itemVariants}
+              className="px-4 py-3 border-b border-[var(--border)]"
+            >
+              <div className="meta-mono text-[10px] text-[var(--muted-foreground)] mb-1">
+                [ Account ]
+              </div>
+              <div className="text-[13px] text-[var(--foreground)] truncate">
+                {user.displayName || user.email}
+              </div>
+              {user.displayName && (
+                <div className="text-[11px] text-[var(--muted-foreground)] truncate mt-0.5">
+                  {user.email}
+                </div>
+              )}
+            </motion.div>
+
+            {/* 菜单项 */}
+            <div className="py-1">
+              {MENU_ITEMS.map((item, idx) => (
+                <motion.button
+                  key={item.key}
+                  variants={itemVariants}
+                  onClick={() => handleAction(item.action, item.href)}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--primary)]/[0.08] transition-colors group"
+                >
+                  <span className="meta-mono text-[10px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
+                    0{idx + 1}
+                  </span>
+                  <span className="text-[13px] text-[var(--foreground)]">
+                    {item.label}
+                  </span>
+                  <span className="meta-mono ml-auto text-[10px] text-[var(--muted-foreground)]">
+                    {item.en}
+                  </span>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -149,6 +149,25 @@ export function getClientIp(req: Request): string {
   return 'unknown';
 }
 
+/**
+ * 从请求的 Cookie 头中提取指定 cookie 的值
+ *
+ * 安全：仅返回匹配的值，不解析或执行。UUID 不含 = 所以 split('=')[1] 安全。
+ *
+ * @returns cookie 值或 null
+ */
+export function getCookieValue(req: Request, name: string): string | null {
+  const cookieHeader = req.headers.get('cookie') || '';
+  const found = cookieHeader
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${name}=`));
+  if (!found) return null;
+  // 取第一个 = 之后的所有内容（值可能包含 =，虽然我们的 token 不含）
+  const eqIdx = found.indexOf('=');
+  return eqIdx >= 0 ? found.slice(eqIdx + 1) : null;
+}
+
 /** 全局登录速率限制器：每个 IP+邮箱 每分钟 10 次 */
 export const loginRateLimiter = new RateLimiter(10, 60_000);
 

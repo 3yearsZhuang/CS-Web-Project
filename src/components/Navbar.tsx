@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { UserMenu } from '@/components/user-menu';
 
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About' },
@@ -18,7 +19,7 @@ const NAV_LINKS = [
  *
  * - 左侧：logo 图片 + 文字标识
  * - 中间：导航链接（当前路由琥珀下划线）
- * - 右侧：主题切换 + 登录按钮
+ * - 右侧：主题切换 + 用户菜单（未登录显示登录按钮，已登录显示头像下拉）
  * - 移动端：全屏抽屉式菜单
  */
 export function Navbar() {
@@ -89,13 +90,8 @@ export function Navbar() {
             {/* 分隔发丝线 */}
             <span className="h-4 w-px bg-[var(--border)] mx-2" />
 
-            {/* 登录按钮 */}
-            <Link
-              href="/login"
-              className="px-4 py-2 text-[12px] font-mono uppercase tracking-wider bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity"
-            >
-              登录
-            </Link>
+            {/* 用户菜单 — 未登录显示登录按钮，已登录显示头像下拉 */}
+            <UserMenu />
           </div>
 
           {/* 移动端右侧 — 主题切换 + 汉堡按钮 */}
@@ -150,13 +146,9 @@ export function Navbar() {
                 );
               })}
             </nav>
-            <Link
-              href="/login"
-              className="mt-8 inline-flex items-center justify-between px-6 py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] font-mono uppercase tracking-wider"
-            >
-              <span>登录 / 注册</span>
-              <span>→</span>
-            </Link>
+            <div className="mt-8">
+              <UserMenu />
+            </div>
           </div>
         </div>
       )}
