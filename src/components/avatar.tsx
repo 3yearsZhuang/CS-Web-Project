@@ -21,7 +21,6 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_AVATAR_URL } from '@/lib/avatar-presets';
 
 export interface AvatarProps {
   /** 用户邮箱（用于生成首字母回退） */
@@ -108,22 +107,5 @@ export function Avatar({
     >
       {initial}
     </div>
-  );
-}
-
-/**
- * 默认头像组件 — 用于未登录或匿名场景
- */
-export function DefaultAvatar({ size = 32 }: { size?: number }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={DEFAULT_AVATAR_URL}
-      alt="默认头像"
-      width={size}
-      height={size}
-      className="border border-[var(--border)]"
-      style={{ width: size, height: size }}
-    />
   );
 }

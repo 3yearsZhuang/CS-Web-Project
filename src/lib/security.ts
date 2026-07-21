@@ -173,3 +173,12 @@ export const loginRateLimiter = new RateLimiter(10, 60_000);
 
 /** 全局注册速率限制器：每个 IP 每分钟 5 次（注册更敏感） */
 export const registerRateLimiter = new RateLimiter(5, 60_000);
+
+/** 全局资料更新速率限制器：每个 IP 每分钟 10 次 */
+export const profileUpdateLimiter = new RateLimiter(10, 60_000);
+
+/** 全局预设头像选择速率限制器：每个 IP 每分钟 10 次 */
+export const avatarPresetLimiter = new RateLimiter(10, 60_000);
+
+/** 全局头像上传速率限制器：每个 IP 每分钟 5 次 */
+export const avatarUploadLimiter = new RateLimiter(5, 60_000);

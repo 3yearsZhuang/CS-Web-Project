@@ -9,6 +9,9 @@ import { getSession } from '@/server/auth';
 import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
 import { getCookieValue } from '@/lib/security';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
+
 export async function GET(req: Request) {
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {

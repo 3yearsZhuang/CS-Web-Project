@@ -11,5 +11,6 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    passWithNoTests: true,
   },
 });

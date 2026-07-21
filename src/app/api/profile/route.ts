@@ -17,7 +17,13 @@ import {
   parseJsonBody,
   assertAllowedOrigin,
   getCookieValue,
+  getClientIp,
+  jsonError,
+  profileUpdateLimiter,
 } from '@/lib/security';
+
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
 
 /** 从请求中提取已登录用户 ID，未登录返回 null */
 function getUserIdFromRequest(req: Request): string | null {
@@ -53,12 +59,22 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
 
-  // 3. Content-Type + JSON 解析
+  // 3. 速率限制
+  const ip = getClientIp(req);
+  const rateKey = `profile-update:${ip}`;
+  if (!profileUpdateLimiter.check(rateKey)) {
+    const retryAfter = profileUpdateLimiter.retryAfterSeconds(rateKey);
+    return jsonError('请求过于频繁，请稍后再试', 429, {
+      'Retry-After': String(retryAfter),
+    });
+  }
+
+  // 4. Content-Type + JSON 解析
   const parsed = await parseJsonBody<ProfileUpdate>(req);
   if (!parsed.ok) return parsed.response;
   const body = parsed.body;
 
-  // 4. 更新资料
+  // 5. 更新资料
   try {
     const user = updateProfile(userId, body);
     return NextResponse.json({ user });

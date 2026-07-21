@@ -4,7 +4,11 @@
  * 基于 better-sqlite3 + Node.js 内置 crypto 实现邮箱/密码认证。
  *
  * 密码哈希：scryptSync + 随机 16 字节 salt，格式 `salt:hash`（均为 hex）
- * Session：随机 UUID token，7 天有效期，存入 sessions 表
+ * Session：
+ *   - 原始 token = crypto.randomBytes(32).hex()（256 bit 熵）
+ *   - DB 中存储 token 的 HMAC-SHA256 签名值（使用 AUTH_SESSION_SECRET）
+ *   - Cookie 中存储原始 token；验证时对原始 token 求 HMAC 后查库
+ *   - 数据库泄露时无法直接复用 HMAC 值登录
  *
  * 时序抗性：authenticateUser 在用户不存在时执行一次 dummy scryptSync，
  * 均衡"用户不存在"与"密码错误"两条路径的响应时序，防止邮箱枚举。
@@ -18,6 +22,33 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** scrypt 参数 */
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_SALT_LEN = 16;
+
+/**
+ * Session 签名密钥（HMAC-SHA256）
+ *
+ * 来源优先级：
+ *   1. process.env.AUTH_SESSION_SECRET（生产环境必须设置）
+ *   2. 开发环境回退：进程级随机密钥（重启后所有 session 失效）
+ *
+ * 安全：生产环境必须通过环境变量提供稳定的随机密钥（≥ 32 字节）。
+ */
+const SESSION_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+if (!process.env.AUTH_SESSION_SECRET && process.env.NODE_ENV === 'production') {
+  console.warn(
+    '[Auth] 警告：AUTH_SESSION_SECRET 未设置，生产环境将使用进程级随机密钥，' +
+      '重启后所有 session 失效。请通过环境变量设置稳定的随机密钥。',
+  );
+}
+
+/**
+ * 使用 HMAC-SHA256 对 session token 签名
+ *
+ * 数据库仅存储 HMAC 值，即使数据库泄露攻击者也无法直接复用 token 登录。
+ */
+function hashSessionToken(token: string): string {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(token).digest('hex');
+}
 
 /**
  * 预生成的 dummy hash，用于用户不存在时执行一次等价 scryptSync，
@@ -132,7 +163,9 @@ export function createUser(email: string, password: string): SafeUser {
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email.toLowerCase());
   if (existing) {
-    throw new Error('EMAIL_EXISTS');
+    const err = new Error('EMAIL_EXISTS');
+    err.name = 'EMAIL_EXISTS';
+    throw err;
   }
 
   const id = crypto.randomUUID();
@@ -169,33 +202,41 @@ export function authenticateUser(email: string, password: string): SafeUser | nu
 }
 
 /**
- * 创建 session，返回 token（即 session id）
+ * 创建 session，返回原始 token（写入 Cookie）
+ *
+ * 安全：DB 中存储的是 token 的 HMAC 签名值，而非原始 token。
+ * 即使数据库泄露，攻击者也无法直接复用 HMAC 值登录。
  */
 export function createSession(userId: string): string {
   const db = getDb();
-  const sessionId = crypto.randomUUID();
+  // 原始 token：256 bit 熵的 hex 字符串（64 字符）
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  // DB 存储 HMAC，而非原始 token
+  const sessionId = hashSessionToken(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   db.prepare(
     'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)',
   ).run(sessionId, userId, expiresAt);
-  return sessionId;
+  return rawToken;
 }
 
 /**
  * 获取 session（含关联用户）
  *
+ * 安全：对传入 token 计算 HMAC 后查库，原始 token 不落库。
  * 过期或不存在时返回 null。过期 session 会被自动删除。
  */
 export function getSession(token: string): SessionData | null {
   const db = getDb();
-  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(token) as
+  const sessionId = hashSessionToken(token);
+  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId) as
     | SessionRow
     | undefined;
   if (!session) return null;
 
   // 过期检查
   if (new Date(session.expires_at).getTime() < Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(token);
+    db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
     return null;
   }
 
@@ -217,8 +258,11 @@ export function getSession(token: string): SessionData | null {
 
 /**
  * 删除 session（登出）
+ *
+ * 安全：对传入 token 计算 HMAC 后删除对应 DB 行。
  */
 export function deleteSession(token: string): void {
   const db = getDb();
-  db.prepare('DELETE FROM sessions WHERE id = ?').run(token);
+  const sessionId = hashSessionToken(token);
+  db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
 }

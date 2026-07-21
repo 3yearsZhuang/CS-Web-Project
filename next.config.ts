@@ -1,16 +1,75 @@
+/**
+ * @file Next.js 配置
+ *
+ * 安全配置：
+ *   - poweredByHeader: false  禁用 X-Powered-By 头，避免指纹识别
+ *   - headers()          全站安全响应头（CSP / HSTS / X-Frame-Options 等）
+ *
+ * 安全头清单：
+ *   - Content-Security-Policy   限制资源加载源，防 XSS 注入
+ *   - X-Content-Type-Options    nosniff，禁用 MIME 嗅探
+ *   - X-Frame-Options           DENY，防点击劫持
+ *   - Referrer-Policy           strict-origin-when-cross-origin
+ *   - Permissions-Policy        禁用敏感浏览器 API（摄像头/麦克风/地理位置）
+ *   - Strict-Transport-Security 强制 HTTPS（生产环境生效）
+ *
+ * CSP 说明：
+ *   - img-src 仅允许 'self' / data: / blob: — 项目所有图片均为同源（logo、
+ *     预设头像、用户上传头像），无外部图源
+ *   - style-src 允许 fonts.googleapis.com 用于 Google Fonts CSS @import
+ *   - font-src 允许 fonts.gstatic.com 用于 Google Fonts 字体文件
+ *   - script-src 包含 'unsafe-inline' 'unsafe-eval' 以支持 Next.js 内联脚本与开发热重载
+ *     生产环境可通过 nonce 进一步收紧（需要额外配置）
+ */
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // outputFileTracingRoot: path.resolve(__dirname, '../../'),  // Uncomment and add 'import path from "path"' if needed
-  /* config options here */
-  images: {
-    remotePatterns: [
+  // 禁用 X-Powered-By 头，避免暴露技术栈指纹
+  poweredByHeader: false,
+
+  async headers() {
+    return [
       {
-        protocol: 'https',
-        hostname: '*',
-        pathname: '/**',
+        // 全站安全响应头
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' https://fonts.gstatic.com",
+              "img-src 'self' data: blob:",
+              "connect-src 'self'",
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+            ].join('; '),
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+        ],
       },
-    ],
+    ];
   },
 };
 

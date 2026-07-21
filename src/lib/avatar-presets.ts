@@ -24,9 +24,6 @@ export const AVATAR_PRESETS: readonly AvatarPreset[] = [
   { id: 6, label: 'Target', url: '/avatars/presets/preset-6.svg' },
 ] as const;
 
-/** 默认头像 URL */
-export const DEFAULT_AVATAR_URL = '/avatars/default.svg';
-
 /** 根据 ID 获取预设头像 */
 export function getPresetById(id: number): AvatarPreset | undefined {
   return AVATAR_PRESETS.find((p) => p.id === id);

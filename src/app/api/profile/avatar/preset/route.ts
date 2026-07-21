@@ -16,7 +16,13 @@ import {
   parseJsonBody,
   assertAllowedOrigin,
   getCookieValue,
+  getClientIp,
+  jsonError,
+  avatarPresetLimiter,
 } from '@/lib/security';
+
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   // 1. Origin 白名单校验
@@ -34,18 +40,28 @@ export async function POST(req: Request) {
   }
   const userId = session.user.id;
 
-  // 3. Content-Type + JSON 解析
+  // 3. 速率限制
+  const ip = getClientIp(req);
+  const rateKey = `avatar-preset:${ip}`;
+  if (!avatarPresetLimiter.check(rateKey)) {
+    const retryAfter = avatarPresetLimiter.retryAfterSeconds(rateKey);
+    return jsonError('请求过于频繁，请稍后再试', 429, {
+      'Retry-After': String(retryAfter),
+    });
+  }
+
+  // 4. Content-Type + JSON 解析
   const parsed = await parseJsonBody<{ presetId?: unknown }>(req);
   if (!parsed.ok) return parsed.response;
   const body = parsed.body;
 
-  // 4. presetId 类型校验
+  // 5. presetId 类型校验
   const presetId = typeof body.presetId === 'number' ? body.presetId : parseInt(String(body.presetId), 10);
   if (!Number.isInteger(presetId)) {
     return NextResponse.json({ error: '预设 ID 必须为整数' }, { status: 400 });
   }
 
-  // 5. 设置预设头像
+  // 6. 设置预设头像
   try {
     const user = setPresetAvatar(userId, presetId);
     return NextResponse.json({ user });

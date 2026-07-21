@@ -7,11 +7,11 @@
  * 前置条件：必须先运行 `pnpm build` 生成 dist/server.js
  *
  * 环境变量：
- *   - DEPLOY_RUN_PORT — 自定义端口（默认 5000）
+ *   - DEPLOY_RUN_PORT — 自定义端口（默认 5100）
  *
  * 用法：
- *   pnpm start                          # 默认端口 5000
- *   DEPLOY_RUN_PORT=5100 pnpm start     # 指定端口 5100
+ *   pnpm start                          # 默认端口 5100
+ *   DEPLOY_RUN_PORT=3000 pnpm start     # 指定端口 3000
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,8 +20,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = resolve(__dirname, '..');
 
-/** 默认端口（macOS AirPlay 占用 5000 时可改用 5100） */
-const DEFAULT_PORT = 5000;
+/** 默认端口 5100 — macOS AirPlay 占用 5000，避免冲突 */
+const DEFAULT_PORT = 5100;
 const port = process.env.DEPLOY_RUN_PORT || process.env.PORT || DEFAULT_PORT;
 
 /** 主流程 */

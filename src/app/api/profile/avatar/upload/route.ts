@@ -20,12 +20,12 @@ import {
   assertAllowedOrigin,
   getCookieValue,
   getClientIp,
-  RateLimiter,
+  avatarUploadLimiter,
   jsonError,
 } from '@/lib/security';
 
-/** 头像上传速率限制器：每 IP 每分钟 5 次 */
-const avatarUploadLimiter = new RateLimiter(5, 60_000);
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   // 1. Origin 白名单校验

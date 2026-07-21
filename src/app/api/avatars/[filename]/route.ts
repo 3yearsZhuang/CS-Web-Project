@@ -12,6 +12,9 @@
  */
 import { readUploadedAvatar } from '@/server/profile';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ filename: string }> },

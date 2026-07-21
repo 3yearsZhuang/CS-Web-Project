@@ -15,19 +15,17 @@
 import { NextResponse } from 'next/server';
 import { deleteSession } from '@/server/auth';
 import { AUTH_COOKIE_NAME, COOKIE_SECURE } from '@/lib/auth-constants';
-import { assertAllowedOrigin } from '@/lib/security';
+import { assertAllowedOrigin, getCookieValue } from '@/lib/security';
+
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
+export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   // 1. Origin 白名单校验
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  const cookieHeader = req.headers.get('cookie') || '';
-  const token = cookieHeader
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${AUTH_COOKIE_NAME}=`))
-    ?.split('=')[1];
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
 
   if (token) {
     try {
