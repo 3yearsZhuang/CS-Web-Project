@@ -65,8 +65,7 @@ function toResetRequest(row: ResetRequestRow): PasswordResetRequest {
  * 创建忘记密码申请
  *
  * 如该邮箱已有 pending 申请，直接返回已有申请 id（避免重复刷库）。
- *
- * @returns { id }
+ * 返回 `{ id }`。
  */
 export function createResetRequest(email: string): { id: string } {
   const db = getDb();
@@ -102,7 +101,7 @@ export function createResetRequest(email: string): { id: string } {
  * 拉取前先清理过期数据，确保管理员看到的 pending 列表不包含
  * 已超时（>24h）的申请（清理逻辑见 db.ts cleanupExpiredData）。
  *
- * @param status 状态筛选，不传则返回全部
+ * status 为状态筛选，不传则返回全部。
  */
 export function listResetRequests(
   status?: ResetRequestStatus,
@@ -124,7 +123,9 @@ export function listResetRequests(
 }
 
 /**
- * 管理员批准密码重置申请
+ * 管理员批准密码重置申请 — 校验失败抛 Error('NOT_FOUND' | 'ALREADY_PROCESSED' | 'SELF_APPROVE')
+ *
+ * 成功时返回重置后的 SafeUser（重新从 DB 读取，确保 updatedAt 已刷新）。
  *
  * 流程：
  *   1. 查找申请，不存在抛 NOT_FOUND
@@ -135,9 +136,6 @@ export function listResetRequests(
  *   6. 删除该用户所有 session（强制重新登录）
  *   7. 更新申请状态
  *   8. 记录审计日志
- *
- * @returns 重置后的 SafeUser（重新从 DB 读取，确保 updatedAt 已刷新）
- * @throws Error('NOT_FOUND' | 'ALREADY_PROCESSED' | 'SELF_APPROVE')
  */
 export function approveResetRequest(
   adminId: string,
@@ -213,11 +211,7 @@ export function approveResetRequest(
   return toSafeUser(refreshed);
 }
 
-/**
- * 管理员拒绝密码重置申请
- *
- * @throws Error('NOT_FOUND' | 'ALREADY_PROCESSED')
- */
+/** 管理员拒绝密码重置申请 — 抛 Error('NOT_FOUND' | 'ALREADY_PROCESSED') */
 export function rejectResetRequest(
   adminId: string,
   requestId: string,

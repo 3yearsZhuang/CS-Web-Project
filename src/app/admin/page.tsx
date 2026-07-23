@@ -459,7 +459,7 @@ export default function AdminPage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch 函数已 useCallback 稳定化，仅依赖触发条件
   }, [router]);
 
   /** 搜索输入防抖（300ms） */
@@ -474,7 +474,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!currentUser) return;
     fetchUsers({ page: 1, search, role: roleFilter, active: activeFilter });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchUsers 已 useCallback 稳定化，仅依赖筛选条件
   }, [search, roleFilter, activeFilter]);
 
   /** 密码重置申请状态筛选变化时重新拉取（仅当已切到该 Tab） */
@@ -482,7 +482,7 @@ export default function AdminPage() {
     if (!currentUser) return;
     if (activeTab !== 'resets') return;
     fetchPasswordResets();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPasswordResets 已 useCallback 稳定化，仅依赖筛选条件
   }, [resetStatusFilter]);
 
   /** 活动类别筛选变化时重新拉取（仅当已切到该 Tab） */
@@ -490,7 +490,7 @@ export default function AdminPage() {
     if (!currentUser) return;
     if (activeTab !== 'events') return;
     fetchEvents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchEvents 已 useCallback 稳定化，仅依赖筛选条件
   }, [eventCategoryFilter]);
 
   /* ============= 行内操作 ============= */

@@ -1,5 +1,23 @@
 'use client';
 
+/**
+ * @file 全局导航 — 编辑式极简
+ *
+ * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
+ *
+ * 设计原则：
+ *   - 左侧 logo + 文字标识，中间导航链接（当前路由琥珀下划线）
+ *   - 右侧主题切换 + 用户菜单（未登录显示登录按钮，已登录显示头像下拉）
+ *
+ * 视觉层次：
+ *   - fixed top-0 全宽，bg-background + border-b 发丝线
+ *   - 导航链接 13px tracking-tight，active 时 primary 色加 1px 下划线
+ *
+ * 移动端兼容：
+ *   - <md 断点隐藏桌面导航，显示汉堡按钮 + 全屏抽屉菜单
+ *   - 抽屉菜单大号 44px display-serif 链接，body overflow 锁定
+ */
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -13,14 +31,6 @@ const NAV_LINKS = [
   { href: '/join', label: '加入', en: 'Join' },
 ];
 
-/**
- * 全局导航 — 编辑式极简
- *
- * - 左侧：logo 图片 + 文字标识
- * - 中间：导航链接（当前路由琥珀下划线）
- * - 右侧：主题切换 + 用户菜单（未登录显示登录按钮，已登录显示头像下拉）
- * - 移动端：全屏抽屉式菜单
- */
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);

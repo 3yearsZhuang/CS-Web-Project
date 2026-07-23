@@ -1,17 +1,20 @@
 'use client';
 
 /**
- * App Router 路由级 template — 包裹整个路由树
+ * @file App Router 路由级 template — 包裹整个路由树
  *
- * 与 layout.tsx 不同，template.tsx 在每次导航时都会重新挂载，
- * 这是 Next.js App Router 提供的用于路由过渡效果的官方机制。
+ * 设计参考：Next.js App Router template 机制 + motion AnimatePresence
  *
- * PageTransition 内部使用 AnimatePresence + usePathname 实现：
- *   1. pathname 变化 → AnimatePresence 检测到旧子树的 key 改变
- *   2. 旧子树执行 exit 动画（黑色遮罩覆盖 + 内容上滑消失）
- *   3. 新子树挂载：遮罩层从底部向上擦除 + 内容 scale-blur 进入
+ * 设计原则：
+ *   - template.tsx 在每次导航时重新挂载（区别于 layout.tsx），是路由过渡效果的官方挂载点
+ *   - PageTransition 用 AnimatePresence + usePathname 实现：pathname 变化触发旧子树 exit → 新子树挂载
+ *   - mode="wait" 确保退出动画完成后才挂载新页面
  *
- * 模式：mode="wait" 确保退出动画完成后才挂载新页面。
+ * 视觉层次：
+ *   - 过渡细节见 page-transition.tsx（遮罩擦除 + 内容 scale-blur 进入）
+ *
+ * 移动端兼容：
+ *   - 纯包裹组件，无断点差异
  *
  * 参考：https://motion.dev/docs/animate-presence
  */

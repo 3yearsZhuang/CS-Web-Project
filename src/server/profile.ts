@@ -142,11 +142,7 @@ export function getProfile(userId: string): {
   };
 }
 
-/**
- * 更新用户资料
- *
- * @throws Error('VALIDATION_ERROR') 输入校验失败
- */
+/** 更新用户资料 — 输入校验失败抛 Error('VALIDATION_ERROR') */
 export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
   const validation = validateProfileUpdate(update);
   if (!validation.ok) {
@@ -191,11 +187,7 @@ export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
   return toSafeUser(row);
 }
 
-/**
- * 设置预设头像
- *
- * @throws Error('INVALID_PRESET') 预设 ID 无效
- */
+/** 设置预设头像 — 预设 ID 无效时抛 Error('INVALID_PRESET') */
 export function setPresetAvatar(userId: string, presetId: number): SafeUser {
   if (!isValidPresetId(presetId)) {
     const err = new Error('无效的预设头像 ID');
@@ -224,7 +216,7 @@ export function setPresetAvatar(userId: string, presetId: number): SafeUser {
  *   - 文件名使用 userId + timestamp，不使用原始文件名
  *   - 存储路径限定在 data/avatars/ 下
  *
- * @throws Error('FILE_TOO_LARGE' | 'INVALID_TYPE' | 'SAVE_FAILED')
+ * 抛 Error('FILE_TOO_LARGE' | 'INVALID_TYPE' | 'SAVE_FAILED')。
  */
 export function saveUploadedAvatar(
   userId: string,

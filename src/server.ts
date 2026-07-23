@@ -91,20 +91,20 @@ app.prepare().then(() => {
       const parsedUrl = parse(req.url!, true);
       await handle(req, res, parsedUrl);
     } catch (err) {
-      console.error('Error occurred handling', req.url, err);
+      console.error('[Server] 请求处理失败:', req.url, err);
       res.statusCode = 500;
       res.end('Internal server error');
     }
   });
   server.once('error', err => {
-    console.error(err);
+    console.error('[Server] 监听失败:', err);
     process.exit(1);
   });
   server.listen(port, () => {
     console.log(
-      `> Server listening at http://${hostname}:${port} as ${
+      `[Server] 监听: http://${hostname}:${port} (${
         dev ? 'development' : process.env.NODE_ENV
-      } (trustProxy: ${trustProxy})`,
+      }, trustProxy: ${trustProxy})`,
     );
   });
 });

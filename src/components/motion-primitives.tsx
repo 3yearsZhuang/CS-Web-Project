@@ -1,14 +1,20 @@
 'use client';
 
 /**
- * 通用动画原语 — 供子页面复用
+ * @file 通用动画原语 — 供子页面复用
  *
  * 设计参考：明日方舟 ak.hypergryph.com 的章节标题/段落交错揭示
  *
- * 提供：
- *   - <StaggerContainer>  交错容器，控制子项 stagger 时序
- *   - <RevealItem>        通用揭示项（opacity + y + blur）
- *   - <RevealTitle>       标题专用（更大 scale + blur，影院级焦点拉近）
+ * 设计原则：
+ *   - 统一缓动 cubic-bezier(0.16, 1, 0.3, 1) — 工业感慢出
+ *   - StaggerContainer 控制子项 stagger 时序（默认 0.08s 间隔，0.1s 起始延迟）
+ *   - RevealItem 通用揭示（opacity + y + blur），RevealTitle 标题专用（更大 scale + blur）
+ *
+ * 视觉层次：
+ *   - RevealTitle 比 RevealItem 更大 blur（12px vs 6px）与 scale（1.015 vs 1），营造影院级焦点拉近
+ *
+ * 移动端兼容：
+ *   - 纯动画原语，无断点差异；duration/blur 通过 props 可自定义以适配不同场景
  *
  * 用法：
  *   <StaggerContainer>

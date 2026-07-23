@@ -1,8 +1,18 @@
 /**
  * @file 主题切换按钮 — 极简文字 toggle
  *
- * 设计：编辑式元数据风格，无图标，使用文字标签 [LIGHT] / [DARK]
- * 点击切换并保留在 localStorage（由 next-themes 管理）
+ * 设计参考：编辑式元数据风格，无图标，使用文字标签 [LIGHT] / [DARK]
+ *
+ * 设计原则：
+ *   - 点击切换并保留在 localStorage（由 next-themes 管理）
+ *   - mounted 前渲染占位 span，避免 hydration mismatch
+ *
+ * 视觉层次：
+ *   - meta-mono 字体，muted-foreground 色，hover 变 primary
+ *   - 图标 + 文字标签，标签 hidden md:inline（小屏仅图标）
+ *
+ * 移动端兼容：
+ *   - 文字标签在 <md 断点隐藏，仅保留图标
  */
 'use client';
 

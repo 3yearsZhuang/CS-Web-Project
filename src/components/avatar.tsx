@@ -82,7 +82,7 @@ export function Avatar({
         role={clickable ? 'button' : undefined}
         aria-label={clickable ? '用户菜单' : undefined}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- 头像 URL 为用户上传，next/image 需配置 remotePatterns */}
         <img
           src={avatarUrl}
           alt="头像"

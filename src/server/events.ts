@@ -172,23 +172,9 @@ export function listEvents(category?: EventCategory): EventItem[] {
 }
 
 /**
- * 查询单个活动（公开）
- */
-export function getEventById(id: string): EventItem | null {
-  const db = getDb();
-  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(id) as
-    | EventRow
-    | undefined;
-  return row ? toEventItem(row) : null;
-}
-
-/**
- * 创建活动（管理员）
+ * 创建活动（管理员）— 校验失败抛 Error('VALIDATION_ERROR')
  *
- * @param adminId 管理员 ID（用于审计）
- * @param input 活动数据
- * @returns 创建后的活动对象
- * @throws Error('VALIDATION_ERROR')
+ * adminId 用于审计日志，input 为活动数据，返回创建后的活动对象。
  */
 export function createEvent(adminId: string, input: EventInput): EventItem {
   const validationErr = validateInput(input);
@@ -230,11 +216,7 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   return toEventItem(row);
 }
 
-/**
- * 更新活动（管理员）
- *
- * @throws Error('NOT_FOUND' | 'VALIDATION_ERROR')
- */
+/** 更新活动（管理员）— 校验失败抛 Error('NOT_FOUND' | 'VALIDATION_ERROR') */
 export function updateEvent(
   adminId: string,
   eventId: string,
@@ -317,11 +299,7 @@ export function updateEvent(
   return toEventItem(row);
 }
 
-/**
- * 删除活动（管理员）
- *
- * @throws Error('NOT_FOUND')
- */
+/** 删除活动（管理员）— 不存在时抛 Error('NOT_FOUND') */
 export function deleteEvent(adminId: string, eventId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id, title, category FROM events WHERE id = ?').get(eventId) as
@@ -341,5 +319,3 @@ export function deleteEvent(adminId: string, eventId: string): void {
     category: existing.category,
   });
 }
-
-export { LIMITS as EVENT_LIMITS };

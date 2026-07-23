@@ -1,11 +1,20 @@
 /**
  * @file 根布局
  *
- * 全局 HTML 结构、SEO metadata、全局 Provider（ThemeProvider）、
- * 导航栏与页脚的挂载点。开发环境启用 react-dev-inspector。
+ * 设计参考：明日方舟 ak.hypergryph.com 的全屏沉浸式工业终端
  *
- * 主题：通过 next-themes 管理 .dark 类切换，localStorage 持久化。
- * 防闪烁脚本通过 next/script 的 beforeInteractive 策略注入，在 React hydrate 前执行。
+ * 设计原则：
+ *   - 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer 挂载点
+ *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化
+ *   - 防闪烁脚本通过 next/script beforeInteractive 在 React hydrate 前注入
+ *   - 开发环境启用 react-dev-inspector
+ *
+ * 视觉层次：
+ *   - ark-scanline 全局扫描线纹理叠加，增添工业终端质感
+ *   - bg-background + text-foreground 由 CSS 变量驱动双主题
+ *
+ * 移动端兼容：
+ *   - 布局结构本身无断点差异；导航栏与页脚各自处理移动端适配
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';

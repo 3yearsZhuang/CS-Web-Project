@@ -22,28 +22,34 @@ import {
   adminActionsLimiter,
 } from '@/lib/security';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
 
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // 1. 管理员身份校验
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
+  // 2. Origin 白名单校验
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
+  // 3. 速率限制
   const ip = getClientIp(req);
   if (!adminActionsLimiter.check(`events-put:${ip}`)) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
+  // 4. Content-Type + JSON 解析
   const { id } = await params;
   const parsed = await parseJsonBody<Partial<EventInput>>(req);
   if (!parsed.ok) return parsed.response;
   const body = parsed.body;
 
+  // 5. 构造输入
   const input: Partial<EventInput> = {};
   if (typeof body.category === 'string') input.category = body.category as EventInput['category'];
   if (body.month !== undefined) input.month = typeof body.month === 'string' ? body.month : null;
@@ -81,13 +87,15 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // 1. 管理员身份校验
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
-  // Origin 白名单 — DELETE 为状态变更，需校验防 CSRF（与其他写路由一致）
+  // 2. Origin 白名单校验（DELETE 为状态变更，需防 CSRF）
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
+  // 3. 速率限制
   const ip = getClientIp(req);
   if (!adminActionsLimiter.check(`events-delete:${ip}`)) {
     return jsonError('操作过于频繁，请稍后再试', 429);

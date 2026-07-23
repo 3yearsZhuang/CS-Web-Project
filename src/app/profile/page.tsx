@@ -534,7 +534,7 @@ export default function ProfilePage() {
                         }`}
                         title={preset.label}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- 预设头像为 SVG，next/image 需 dangerouslyAllowSVG */}
                         <img
                           src={preset.url}
                           alt={preset.label}

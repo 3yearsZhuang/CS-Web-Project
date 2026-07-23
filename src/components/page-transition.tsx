@@ -1,21 +1,24 @@
 'use client';
 
 /**
- * 路由级页面切换动画 — 明日方舟风格全屏过渡
+ * @file 路由级页面切换动画 — 明日方舟风格全屏过渡
  *
  * 设计参考：https://ak.hypergryph.com/#world
- *   1. 黑色遮罩层（ark-curtain）覆盖全屏，从底部向上擦除消失，营造「拉幕式」入场
- *   2. 内容层 motion.div：
- *      - 进入：opacity 0→1 + y 16→0 + scale 0.99→1 + blur 8px→0
- *      - 退出：opacity 1→0 + y 0→-12 + blur 4px（轻微上滑）
- *   3. 缓动 cubic-bezier(0.16, 1, 0.3, 1) — 工业感慢出
- *   4. mode="wait" 确保退出动画完成后才挂载新页面
+ *
+ * 设计原则：
+ *   - 黑色遮罩层覆盖全屏，从底部向上 clip-path 擦除，营造「拉幕式」入场
+ *   - 内容层进入：opacity + y + scale + blur；退出：快速上滑淡出
+ *   - mode="wait" 确保退出动画完成后才挂载新页面
+ *
+ * 视觉层次：
+ *   - 遮罩层 z-[60] pointer-events-none，不阻断交互
+ *   - 缓动 cubic-bezier(0.16, 1, 0.3, 1) — 工业感慢出
+ *
+ * 移动端兼容：
+ *   - 全屏遮罩 + clip-path 在所有断点行为一致，无差异化处理
  *
  * 时长：
- *   - 遮罩入场 0.4s（快速覆盖）
- *   - 遮罩擦除 0.8s（慢出）
- *   - 内容进入 0.7s
- *   - 内容退出 0.25s（快速消失）
+ *   - 遮罩擦除 0.8s（慢出） / 内容进入 0.7s / 内容退出 0.25s（快速消失）
  */
 import { motion, AnimatePresence, type Transition } from 'motion/react';
 import { usePathname } from 'next/navigation';

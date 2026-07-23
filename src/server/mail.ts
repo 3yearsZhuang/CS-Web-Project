@@ -41,7 +41,7 @@ const SMTP_FROM = process.env.SMTP_FROM || 'no-reply@fztbu.example';
  *
  * 开发环境（transporter 为 null）回退到 console.log，不实际发送邮件。
  */
-export async function sendMail(
+async function sendMail(
   to: string,
   subject: string,
   text: string,

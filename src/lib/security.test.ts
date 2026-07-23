@@ -139,7 +139,7 @@ describe('assertAllowedOrigin', () => {
     expect(result?.status).toBe(403);
   });
 
-  /* ============ 安全负例：防止 startsWith 前缀匹配被绕过 ============ */
+  /* ============= 安全负例：防止 startsWith 前缀匹配被绕过 ============= */
   // 旧实现使用 candidate.startsWith(base)，会被同形子域名绕过：
   // 攻击者注册 example.com.evil.com，Origin 为 https://example.com.evil.com
   // startsWith('https://example.com') 返回 true → 绕过白名单。

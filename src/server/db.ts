@@ -206,6 +206,8 @@ function initSchema(db: DB): void {
     -- 活动表：统一存储「年度计划」(plan) 和「往期回顾」(archive)
     -- category 区分类型；month/date/status 用于 plan；year 用于 archive
     -- topics/tags 为 JSON 数组字符串；sort_order 控制排序
+    -- capacity：活动容量上限（0 表示不限）；content_markdown：Markdown 格式详情内容
+    -- created_by：创建活动的管理员 user id
     CREATE TABLE IF NOT EXISTS events (
       id TEXT PRIMARY KEY,
       category TEXT NOT NULL,
@@ -218,8 +220,42 @@ function initSchema(db: DB): void {
       topics TEXT,
       tags TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      capacity INTEGER NOT NULL DEFAULT 0,
+      content_markdown TEXT,
+      created_by TEXT,
       created_at TEXT DEFAULT (datetime('now')),
-      updated_at TEXT DEFAULT (datetime('now'))
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    -- 活动报名表：用户-活动多对多
+    -- UNIQUE(user_id, event_id) 防止重复报名
+    CREATE TABLE IF NOT EXISTS event_registrations (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      event_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'registered', -- 'registered' | 'cancelled' | 'waitlisted'
+      registered_at TEXT DEFAULT (datetime('now')),
+      cancelled_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+      UNIQUE(user_id, event_id)
+    );
+
+    -- 站内通知表
+    -- type: 'system' | 'admin' | 'activity'
+    -- read: 是否已读
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      sender_id TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
@@ -233,6 +269,11 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_password_reset_requests_status ON password_reset_requests(status);
     CREATE INDEX IF NOT EXISTS idx_events_category ON events(category);
     CREATE INDEX IF NOT EXISTS idx_events_sort_order ON events(sort_order);
+    CREATE INDEX IF NOT EXISTS idx_event_registrations_event_id ON event_registrations(event_id);
+    CREATE INDEX IF NOT EXISTS idx_event_registrations_user_id ON event_registrations(user_id);
+    CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
+    CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
+    CREATE INDEX IF NOT EXISTS idx_users_github_id ON users(github_id);
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）

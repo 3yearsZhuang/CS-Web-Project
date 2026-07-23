@@ -48,9 +48,7 @@ interface VerificationCodeRow {
 }
 
 /**
- * 使用 HMAC-SHA256 哈希验证码
- *
- * @returns HMAC hex 字符串
+ * 使用 HMAC-SHA256 哈希验证码，返回 HMAC hex 字符串
  */
 function hashCode(code: string): string {
   return crypto.createHmac('sha256', CODE_HMAC_SECRET).update(code).digest('hex');
@@ -70,7 +68,7 @@ function verifyHashCode(code: string, stored: string): boolean {
 }
 
 /**
- * 生成 6 位随机数字验证码
+ * 生成 6 位随机数字验证码，返回明文验证码（仅用于日志，开发环境会输出到控制台）
  *
  * 流程：
  *   1. 清理过期验证码（控制表膨胀）
@@ -78,8 +76,6 @@ function verifyHashCode(code: string, stored: string): boolean {
  *   3. 生成 6 位随机数字
  *   4. 哈希后存 DB，有效期 10 分钟
  *   5. 调用 sendVerificationCode 发送邮件
- *
- * @returns 明文验证码（仅用于日志，开发环境会输出到控制台）
  */
 export async function generateCode(email: string): Promise<string> {
   const db = getDb();
@@ -119,7 +115,7 @@ export async function generateCode(email: string): Promise<string> {
  *   3. 对比哈希
  *   4. 校验成功后标记为 used（撤销，防重放）
  *
- * @returns true 表示校验成功
+ * 返回 true 表示校验成功。
  */
 export function verifyCode(email: string, code: string): boolean {
   const db = getDb();

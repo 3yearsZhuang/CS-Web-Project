@@ -125,11 +125,7 @@ interface SessionRow {
   created_at: string;
 }
 
-/**
- * 密码哈希 — scryptSync + 随机 salt
- *
- * @returns `saltHex:hashHex` 格式字符串
- */
+/** 密码哈希 — scryptSync + 随机 salt，返回 `saltHex:hashHex` 格式字符串 */
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(SCRYPT_SALT_LEN);
   const hash = crypto.scryptSync(password, salt, SCRYPT_KEYLEN);
@@ -170,11 +166,7 @@ export function toSafeUser(row: UserRow): SafeUser {
   };
 }
 
-/**
- * 创建新用户
- *
- * @throws 邮箱已存在时抛出 Error('EMAIL_EXISTS')
- */
+/** 创建新用户 — 邮箱已存在时抛 Error('EMAIL_EXISTS') */
 export function createUser(email: string, password: string): SafeUser {
   const db = getDb();
 
@@ -205,7 +197,7 @@ export function createUser(email: string, password: string): SafeUser {
  * 安全：被管理员禁用（is_active=0）的账号无法登录，但响应与密码错误一致，
  * 防止通过响应差异枚举禁用账号。
  *
- * @returns 用户对象（密码正确且账号启用时）或 null（用户不存在/密码错误/账号禁用）
+ * 返回用户对象（密码正确且账号启用时）或 null（用户不存在/密码错误/账号禁用）。
  */
 export function authenticateUser(email: string, password: string): SafeUser | null {
   const db = getDb();

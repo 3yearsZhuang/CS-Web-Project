@@ -22,16 +22,19 @@ import {
   adminActionsLimiter,
 } from '@/lib/security';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
-  // 管理员守卫
+  // 1. 管理员身份校验
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
-  // Origin 白名单 + 速率限制（与其他 admin GET 路由一致）
+  // 2. Origin 白名单校验
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
+
+  // 3. 速率限制
   const ip = getClientIp(req);
   if (!adminActionsLimiter.check(`events-list:${ip}`)) {
     return jsonError('操作过于频繁，请稍后再试', 429);
@@ -46,27 +49,27 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  // 管理员守卫
+  // 1. 管理员身份校验
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
-  // Origin 白名单
+  // 2. Origin 白名单校验
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 速率限制
+  // 3. 速率限制
   const ip = getClientIp(req);
   if (!adminActionsLimiter.check(`events-create:${ip}`)) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  // 解析请求体
+  // 4. Content-Type + JSON 解析
   const parsed = await parseJsonBody<EventInput>(req);
   if (!parsed.ok) return parsed.response;
 
   const body = parsed.body;
 
-  // 构造输入
+  // 5. 构造输入
   const input: EventInput = {
     category: body.category as EventCategory,
     month: typeof body.month === 'string' ? body.month : null,

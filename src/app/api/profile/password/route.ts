@@ -97,6 +97,5 @@ export async function POST(req: Request) {
     session.session.id,
   );
 
-  // 9. 返回
   return NextResponse.json({ ok: true });
 }

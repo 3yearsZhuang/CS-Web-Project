@@ -256,7 +256,7 @@ export function listAdminActions(adminId?: string, limit = 50): AdminAction[] {
 }
 
 /**
- * 管理员更新用户
+ * 管理员更新用户 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN')
  *
  * 自我保护：
  *   - 不能降级自己（role user→admin 时跳过）
@@ -264,8 +264,6 @@ export function listAdminActions(adminId?: string, limit = 50): AdminAction[] {
  * 最后管理员保护：
  *   - 不能降级最后一个 active admin
  *   - 不能禁用最后一个 active admin
- *
- * @throws Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN')
  */
 export function updateUserByAdmin(
   adminId: string,
@@ -428,14 +426,12 @@ export function updateUserByAdmin(
 }
 
 /**
- * 管理员重置用户密码
+ * 管理员重置用户密码 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND')
  *
  * 安全：
  *   - 新密码长度校验（与注册一致 6-1024）
  *   - 使用 scrypt 重新哈希
  *   - 重置后强制该用户所有 session 失效
- *
- * @throws Error('VALIDATION_ERROR' | 'NOT_FOUND')
  */
 export function resetUserPassword(
   adminId: string,
@@ -477,15 +473,13 @@ export function resetUserPassword(
 }
 
 /**
- * 管理员删除用户（硬删除）
+ * 管理员删除用户（硬删除）— 校验失败抛 Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN')
  *
  * 自我保护：不能删除自己
  * 最后管理员保护：不能删除最后一个 active admin
  * 级联清理：sessions / activity_participations（FK ON DELETE CASCADE）
  * 审计保留：admin_actions 的 admin_id FK 为 ON DELETE SET NULL，
  *           删除管理员后审计记录保留（admin_id 置 NULL），防销毁证据
- *
- * @throws Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN')
  */
 export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
   if (adminId === targetUserId) {

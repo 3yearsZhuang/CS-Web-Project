@@ -28,7 +28,7 @@ export function jsonError(message: string, status: number, extraHeaders?: Record
  * - 拒绝非 `application/json` 的 Content-Type（防止 text/plain / multipart CSRF）
  * - 拒绝 JSON 解析失败
  *
- * @returns 成功时返回 `{ ok: true, body }`；失败时返回 `{ ok: false, response }`
+ * 成功时返回 `{ ok: true, body }`；失败时返回 `{ ok: false, response }`。
  */
 export async function parseJsonBody<T = unknown>(req: Request): Promise<
   | { ok: true; body: T }
@@ -57,7 +57,7 @@ export async function parseJsonBody<T = unknown>(req: Request): Promise<
  * 前缀匹配会被形如 `https://example.com.evil.com` 的同形子域名绕过 ——
  * 攻击者注册 `example.com.evil.com` 即可伪装成受信来源。
  *
- * @returns null 表示通过；NextResponse 表示拒绝
+ * 返回 null 表示通过；NextResponse 表示拒绝。
  */
 export function assertAllowedOrigin(req: Request): NextResponse | null {
   const origin = req.headers.get('origin');
@@ -167,7 +167,7 @@ export class RateLimiter {
  * 此处的二次校验是纵深防御 — 即使 server.ts 未启用（如 Edge runtime 或直接调用），
  * 也不会信任 X-Forwarded-For。
  *
- * @returns 客户端 IP 字符串
+ * 返回客户端 IP 字符串。
  */
 export function getClientIp(req: Request): string {
   const trustProxy = process.env.TRUST_PROXY === 'true';
@@ -187,7 +187,7 @@ export function getClientIp(req: Request): string {
  *
  * 安全：仅返回匹配的值，不解析或执行。UUID 不含 = 所以 split('=')[1] 安全。
  *
- * @returns cookie 值或 null
+ * 返回 cookie 值或 null。
  */
 export function getCookieValue(req: Request, name: string): string | null {
   const cookieHeader = req.headers.get('cookie') || '';

@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server';
 import { listEvents, type EventCategory } from '@/server/events';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
