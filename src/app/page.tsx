@@ -113,7 +113,12 @@ export default function Home() {
          *   - 小手机 (<sm)         : 70vw ≤ 280px   紧凑、不遮挡标题
          *   - 大手机/平板 (sm~md)  : 80vw ≤ 480px   适中显示
          *   - 桌面 (md~lg)         : 55vw ≤ 600px   右侧大尺寸
-         *   - 大屏 (≥lg)           : 700px 固定     视觉占位 */}
+         *   - 大屏 (≥lg)           : 700px 固定     视觉占位
+         *
+         * 堆叠策略：父容器 z-auto（视觉下层，标题 z-10 可读），pointer-events-none 不拦截。
+         * 点击穿透由下方主标题区 motion.div 的 pointer-events-none 配合实现，
+         * 仅 CTA 按钮通过 pointer-events-auto 恢复可点击。MobiusRing 组件自身
+         * pointer-events-auto 接收环上的点击事件。 */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           {/* 移动端：小尺寸紧凑显示在 Hero 上方偏上 */}
           <div
@@ -196,9 +201,10 @@ export default function Home() {
           />
         </div>
 
-        {/* 顶部右对齐元数据 — 季节 + 招新状态 */}
+        {/* 顶部右对齐元数据 — 季节 + 招新状态
+         * pointer-events-none: 纯展示元素，不拦截莫比乌斯环点击 */}
         <motion.div
-          className="absolute top-28 sm:top-32 right-4 sm:right-6 md:right-8 hidden sm:block z-10"
+          className="absolute top-28 sm:top-32 right-4 sm:right-6 md:right-8 hidden sm:block z-10 pointer-events-none"
           initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.6 }}
@@ -210,9 +216,11 @@ export default function Home() {
           </div>
         </motion.div>
 
-        {/* 主标题区 — 交错入场 */}
+        {/* 主标题区 — 交错入场
+         * pointer-events-none: 让点击穿透到下层莫比乌斯环（z-auto），使环可点击
+         * CTA 按钮单独 pointer-events-auto 恢复可点击 */}
         <motion.div
-          className="relative max-w-[1600px] mx-auto w-full z-10"
+          className="relative max-w-[1600px] mx-auto w-full z-10 pointer-events-none"
           variants={containerVariants}
           initial="hidden"
           animate="visible"
@@ -253,21 +261,23 @@ export default function Home() {
                   </p>
                 </motion.div>
 
-                {/* CTA — 直角按钮，移动端水平排列 */}
+                {/* CTA — 直角按钮，移动端水平排列
+                 * pointer-events-auto: 父级 motion.div 是 pointer-events-none 让点击穿透到环，
+                 *                       按钮需要单独恢复可点击 */}
                 <motion.div
                   className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3"
                   variants={itemVariants}
                 >
                   <Link
                     href="/login"
-                    className="btn-glow inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity flex-1 md:flex-none md:max-w-[260px]"
+                    className="btn-glow pointer-events-auto inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>立即加入</span>
                     <span>→</span>
                   </Link>
                   <Link
                     href="/about"
-                    className="inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all flex-1 md:flex-none md:max-w-[260px]"
+                    className="pointer-events-auto inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>了解更多</span>
                     <span>→</span>

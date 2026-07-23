@@ -1,5 +1,5 @@
 /**
- * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥 + 悬停头像彩蛋
+ * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥 + 点击头像彩蛋
  *
  * 设计参考：logo 粉蓝渐变色调，融合明日方舟工业终端粒子质感
  *
@@ -7,12 +7,14 @@
  *   - 莫比乌斯环上均匀分布的粒子，持续稳定显示（取消时隐时现的呼吸/闪烁）
  *   - 固定俯视角度
  *   - 鼠标靠近时投影到环平面上的粒子向外推开，弹簧物理回弹（lerp）
- *   - 鼠标停留在环中心区域超过 2.5 秒，浮现随机管理员头像彩蛋
+ *   - 点击莫比乌斯环触发彩蛋：弹出随机管理员头像（标题同款 scale-blur-focus 动画）
+ *   - 头像显示 3 秒后自动淡出消失
  *   - 尊重 prefers-reduced-motion
  *
  * 视觉层次：
  *   - 透视投影：远小近大、远暗近亮（depthRatio 控制透明度）
  *   - 大粒子附带辉光（size > 1.2 且 alpha > 0.6 时绘制 3x 半径光晕）
+ *   - 头像浮层：backdrop-blur 半透明背景 + ark-corner-bracket 角标装饰
  *
  * 移动端兼容：
  *   - canvas pointer-events: none，触控通过 window touchmove 全局监听
@@ -75,7 +77,7 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 /**
- * 粒子莫比乌斯环组件 — 持续显示 + 鼠标排斥 + 中心悬停头像彩蛋
+ * 粒子莫比乌斯环组件 — 持续显示 + 鼠标排斥 + 点击头像彩蛋
  */
 export function MobiusRing({
   className = '',
@@ -384,10 +386,17 @@ export function MobiusRing({
   return (
     <div
       ref={containerRef}
-      className={`relative cursor-pointer pointer-events-auto ${className}`}
+      className={`relative cursor-pointer pointer-events-auto select-none ${className}`}
       onClick={handleRingClick}
       role="button"
-      aria-label="点击查看随机管理员"
+      aria-label="点击莫比乌斯环查看随机管理员"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleRingClick();
+        }
+      }}
     >
       <canvas
         ref={canvasRef}
@@ -396,12 +405,18 @@ export function MobiusRing({
         style={{ display: 'block' }}
       />
 
-      {/* 管理员头像浮层 — 点击触发，标题同款弹出动画，3秒后自动淡出 */}
+      {/* 管理员头像浮层 — 点击触发，标题同款弹出动画，3秒后自动淡出
+       * z-30: 确保浮层在 canvas 之上
+       * bg-background/85 + backdrop-blur: 半透明背景确保文字在粒子背景上可读
+       * pointer-events-none: 浮层不拦截点击，允许反复点击切换管理员 */}
       <AnimatePresence>
         {showAvatar && currentAdmin && (
           <motion.div
             key="admin-avatar"
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-3 z-10 pointer-events-none"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-3 z-30 pointer-events-none px-8 py-6 backdrop-blur-md border border-[var(--border)]"
+            style={{
+              background: 'color-mix(in srgb, var(--background) 85%, transparent)',
+            }}
             initial={{ opacity: 0, y: 24, scale: 1.02, filter: 'blur(14px)' }}
             animate={
               isHiding
