@@ -9,7 +9,6 @@ import { UserMenu } from '@/components/user-menu';
 
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About' },
-  { href: '/directions', label: '方向', en: 'Directions' },
   { href: '/events', label: '活动', en: 'Events' },
   { href: '/join', label: '加入', en: 'Join' },
 ];

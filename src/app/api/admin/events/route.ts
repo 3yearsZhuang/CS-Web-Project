@@ -6,7 +6,8 @@
  *
  * 安全控制：
  *   - 必须管理员登录（requireAdmin 守卫）
- *   - POST 需 Origin 白名单 + JSON Content-Type
+ *   - Origin 白名单（GET + POST，与其他 admin 路由一致）
+ *   - POST 需 JSON Content-Type
  *   - 速率限制（adminActionsLimiter）
  *   - 所有写操作记录审计日志（在 events.ts 中完成）
  */
@@ -28,6 +29,14 @@ export async function GET(req: Request) {
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
+  // Origin 白名单 + 速率限制（与其他 admin GET 路由一致）
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+  const ip = getClientIp(req);
+  if (!adminActionsLimiter.check(`events-list:${ip}`)) {
+    return jsonError('操作过于频繁，请稍后再试', 429);
+  }
+
   const url = new URL(req.url);
   const category = url.searchParams.get('category');
   const events = listEvents(
@@ -47,7 +56,7 @@ export async function POST(req: Request) {
 
   // 速率限制
   const ip = getClientIp(req);
-  if (!adminActionsLimiter.check(`events-post:${ip}`)) {
+  if (!adminActionsLimiter.check(`events-create:${ip}`)) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
@@ -56,10 +65,6 @@ export async function POST(req: Request) {
   if (!parsed.ok) return parsed.response;
 
   const body = parsed.body;
-  // 速率限制
-  if (!adminActionsLimiter.check(`events-create:${ip}`)) {
-    return jsonError('操作过于频繁，请稍后再试', 429);
-  }
 
   // 构造输入
   const input: EventInput = {

@@ -12,21 +12,78 @@
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
- *   [01] — About     →  Hero（一群 热爱 技术的人，聚在一起。）
+ *   [01] — About       →  Hero（一群 热爱 技术的人，聚在一起。）
  *   ─────────────────────────────────────────
- *   [02] — Belief    →  我们相信什么。（Project-First / Inclusive / Outcome-Driven）
- *   [03] — Numbers   →  八年沉淀，数字为证（200+ / 50+ / 30+ / 8）
- *   [04] — Next      →  CTA「开始报名 →」（直角琥珀色按钮）
+ *   [02] — Belief      →  我们相信什么。（Project-First / Inclusive / Outcome-Driven）
+ *   [03] — Directions  →  六大方向，覆盖主流技术领域。
+ *                          01 Web / 02 算法 / 03 AI / 04 系统 / 05 开源 / 06 创意
+ *   [04] — Next        →  CTA「开始报名 →」（直角琥珀色按钮）
+ *
+ * 说明：
+ *   - 原独立 /directions 页面已合并到本页 [03] 段落，减少页面跳转
+ *   - 原 [03] Numbers 数据栏已移除（按需求精简）
  *
  * 移动端兼容：
  *   - clamp 字号自适应
  *   - 12 栏栅格在小屏塌缩为单列（章节标记与正文垂直堆叠）
- *   - 数据栏在小屏退化为 2 列网格
+ *   - 方向列表的大号数字在小屏垂直堆叠
  */
 'use client';
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
+
+/** 六大技术方向数据（原 /directions 页面迁移） */
+const DIRECTIONS = [
+  {
+    num: '01',
+    name: 'Web 开发',
+    nameEn: 'Web Development',
+    tag: 'Frontend & Backend',
+    desc: '从静态页面到全栈应用，掌握现代 Web 开发完整链路：设计、构建、部署、运维。',
+    stack: ['React / Next.js', 'Vue / Nuxt', 'Node.js / Bun', 'PostgreSQL / Supabase'],
+  },
+  {
+    num: '02',
+    name: '算法竞赛',
+    nameEn: 'Competitive Programming',
+    tag: 'ACM / ICPC',
+    desc: '系统训练数据结构与算法，参与 ICPC、CCPC、蓝桥杯等高水平竞赛。',
+    stack: ['C++ / Rust', '动态规划', '图论 / 数论', 'Codeforces / AtCoder'],
+  },
+  {
+    num: '03',
+    name: '人工智能',
+    nameEn: 'AI & Machine Learning',
+    tag: 'ML / Deep Learning',
+    desc: '从经典机器学习到大模型微调，覆盖理论、工程与应用全栈。',
+    stack: ['PyTorch / JAX', ' Transformers', '计算机视觉', 'NLP / RAG'],
+  },
+  {
+    num: '04',
+    name: '系统与安全',
+    nameEn: 'Systems & Security',
+    tag: 'OS / Security',
+    desc: '深入操作系统内核，学习网络安全攻防，参与 CTF 竞赛。',
+    stack: ['Linux 内核', 'Rust / C', 'Pwn / Reverse', 'CTF / 渗透测试'],
+  },
+  {
+    num: '05',
+    name: '开源贡献',
+    nameEn: 'Open Source',
+    tag: 'Community',
+    desc: '学习开源协作流程，向知名项目提交 PR，建立个人技术影响力。',
+    stack: ['Git / GitHub', '代码审查', 'License / 治理', 'CNCF / Apache'],
+  },
+  {
+    num: '06',
+    name: '创意编程',
+    nameEn: 'Creative Coding',
+    tag: 'Generative Art',
+    desc: '用代码创造艺术：游戏开发、交互设计、生成艺术、WebGL 可视化。',
+    stack: ['p5.js / Three.js', 'WebGL / Shader', 'Unity / Godot', '生成艺术'],
+  },
+];
 
 export default function AboutPage() {
   return (
@@ -132,36 +189,79 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============ Section 03 — 数据 ============ */}
+      {/* ============ Section 03 — 六大技术方向（原 /directions 合并） ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
               <div className="section-marker">[ 03 ]</div>
-              <div className="meta-mono mt-2">Numbers</div>
+              <div className="meta-mono mt-2">Directions</div>
             </div>
             <div className="col-span-12 md:col-span-10">
               <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
-                八年沉淀，<span className="text-[var(--primary)]"> 数字为证</span>。
+                六大方向，
+                <br />
+                <span className="text-[var(--primary)]">覆盖</span>主流技术领域。
               </h2>
+              <RevealItem>
+                <p className="mt-8 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                  从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
+                  真实项目。成员可以
+                  <span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
+                  ，探索自己的兴趣边界。
+                </p>
+              </RevealItem>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-0 border-t border-[var(--border)]">
-            {[
-              { num: '200+', label: 'Active Members', sub: '现有成员' },
-              { num: '8', label: 'Years Since 2017', sub: '成立年数' },
-            ].map((stat, idx) => (
-              <div
-                key={stat.label}
-                className={`p-6 sm:p-8 border-b md:border-b-0 ${idx === 0 ? 'border-r' : ''} border-[var(--border)]`}
+          {/* 大号数字列表 — 替代卡片网格 */}
+          <div className="border-t border-[var(--border)]">
+            {DIRECTIONS.map((d) => (
+              <article
+                key={d.num}
+                className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
               >
-                <div className="display-serif text-[clamp(32px,5vw,64px)] text-[var(--foreground)] mb-2">
-                  {stat.num}
+                {/* 大号数字 — 衬线展示 */}
+                <div className="col-span-12 md:col-span-3">
+                  <div className="display-serif text-[clamp(64px,12vw,140px)] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors leading-none">
+                    {d.num}
+                  </div>
                 </div>
-                <div className="meta-mono text-[var(--primary)] mb-1">{stat.label}</div>
-                <div className="text-[12px] text-[var(--muted-foreground)]">{stat.sub}</div>
-              </div>
+
+                {/* 标题 + 标签 */}
+                <div className="col-span-12 md:col-span-4">
+                  <span className="meta-mono text-[var(--primary)] mb-3 block">{d.tag}</span>
+                  <h3 className="display-serif text-[clamp(24px,3vw,32px)] text-[var(--foreground)] mb-3">
+                    {d.name}
+                    <span className="text-[var(--muted-foreground)] text-[0.7em] ml-2">{d.nameEn}</span>
+                  </h3>
+                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-md">
+                    {d.desc}
+                  </p>
+                </div>
+
+                {/* 技术栈 */}
+                <div className="col-span-12 md:col-span-4 md:col-start-9 mt-4 md:mt-0">
+                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">Stack</div>
+                  <ul className="space-y-2">
+                    {d.stack.map((s) => (
+                      <li
+                        key={s}
+                        className="text-[13px] font-mono text-[var(--foreground)] border-b border-[var(--border)] py-2 flex items-center gap-3"
+                      >
+                        <span className="text-[var(--primary)]">·</span>
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="hidden md:block md:col-span-1 text-right">
+                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                    →
+                  </span>
+                </div>
+              </article>
             ))}
           </div>
         </div>

@@ -1,7 +1,7 @@
 /**
  * @file 全局页脚
  *
- * 展示 Logo、版权信息与导航链接（关于/方向/活动/加入）。
+ * 展示 Logo、版权信息与导航链接（关于/活动/加入）。
  */
 import Link from 'next/link';
 import Image from 'next/image';
@@ -33,12 +33,6 @@ export function Footer() {
               className="text-[12px] text-[#a0a0a8] hover:text-[#f0f0f0] transition-colors duration-300"
             >
               关于我们
-            </Link>
-            <Link
-              href="/directions"
-              className="text-[12px] text-[#a0a0a8] hover:text-[#f0f0f0] transition-colors duration-300"
-            >
-              技术方向
             </Link>
             <Link
               href="/events"

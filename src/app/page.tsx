@@ -234,7 +234,7 @@ export default function Home() {
                 className="ark-corner-bracket inline-block display-serif text-[clamp(40px,11vw,180px)] text-[var(--foreground)] mb-0"
                 variants={heroTitleVariants}
               >
-                探索<span className="text-[var(--primary)]"> 技术</span>
+                探索<span className="text-[var(--primary)]">技术</span>
                 <br />
                 的无限可能
               </motion.h1>

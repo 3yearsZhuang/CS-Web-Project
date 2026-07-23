@@ -3,12 +3,18 @@
  *
  * 覆盖 src/lib/security.ts 的入口点加固：
  *   - parseJsonBody       Content-Type + JSON 解析
- *   - assertAllowedOrigin Origin/Referer 白名单
+ *   - assertAllowedOrigin Origin/Referer 白名单（含子域名绕过安全负例）
  *   - RateLimiter         IP+key 速率限制
  *   - getCookieValue      Cookie 头解析
  *   - getClientIp         反向代理 IP 提取
+ *
+ * 安全测试重点（assertAllowedOrigin）：
+ *   - 同形子域名绕过（localhost:5100.evil.com）必须被拒绝
+ *   - 端口 / 协议敏感（不同端口、不同 https 协议必须拒绝）
+ *   - 格式错误 Origin 必须拒绝（非 200）
+ *   - 这些负例验证从 startsWith 前缀匹配改为 URL.origin 精确匹配的修复
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   jsonError,
   parseJsonBody,
@@ -132,6 +138,83 @@ describe('assertAllowedOrigin', () => {
     expect(result).not.toBeNull();
     expect(result?.status).toBe(403);
   });
+
+  /* ============ 安全负例：防止 startsWith 前缀匹配被绕过 ============ */
+  // 旧实现使用 candidate.startsWith(base)，会被同形子域名绕过：
+  // 攻击者注册 example.com.evil.com，Origin 为 https://example.com.evil.com
+  // startsWith('https://example.com') 返回 true → 绕过白名单。
+  // 新实现使用 URL.origin 精确匹配 scheme+host+port，以下负例验证修复。
+
+  it('拒绝同形子域名绕过（localhost:5100.evil.com）', () => {
+    const req = makeRequest({
+      headers: { Origin: 'http://localhost:5100.evil.com' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('拒绝攻击者注册的子域名（evil.com.localhost:5100）', () => {
+    const req = makeRequest({
+      headers: { Origin: 'http://evil.com.localhost:5100' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('拒绝不同端口（localhost:3000 vs 5100）', () => {
+    // 注意：默认白名单包含 5100 和 3000，此例用 5101 验证端口敏感
+    const req = makeRequest({
+      headers: { Origin: 'http://localhost:5101' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('拒绝不同协议（https vs http）', () => {
+    const req = makeRequest({
+      headers: { Origin: 'https://localhost:5100' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('拒绝 Origin 中嵌入路径（http://localhost:5100/evil）', () => {
+    // Origin 头规范上不应含 path，但攻击者可能构造；需确保不被绕过
+    const req = makeRequest({
+      headers: { Origin: 'http://localhost:5100/evil' },
+    });
+    // URL.origin 会忽略 path，所以这个实际会放行（同源）—— 验证语义正确
+    expect(assertAllowedOrigin(req)).toBeNull();
+  });
+
+  it('拒绝格式错误的 Origin（非 URL）', () => {
+    const req = makeRequest({
+      headers: { Origin: 'not-a-url' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('拒绝 Referer 同形子域名绕过', () => {
+    const req = makeRequest({
+      headers: { Referer: 'http://localhost:5100.evil.com/path' },
+    });
+    const result = assertAllowedOrigin(req);
+    expect(result).not.toBeNull();
+    expect(result?.status).toBe(403);
+  });
+
+  it('白名单内 Origin 带 trailing slash 放行', () => {
+    const req = makeRequest({
+      headers: { Origin: 'http://localhost:5100/' },
+    });
+    expect(assertAllowedOrigin(req)).toBeNull();
+  });
 });
 
 describe('RateLimiter', () => {
@@ -207,21 +290,68 @@ describe('getCookieValue', () => {
 });
 
 describe('getClientIp', () => {
-  it('优先使用 X-Forwarded-For 首个 IP', () => {
+  const originalTrustProxy = process.env.TRUST_PROXY;
+
+  afterEach(() => {
+    // 恢复 TRUST_PROXY 原始值，避免污染其他测试
+    if (originalTrustProxy === undefined) {
+      delete process.env.TRUST_PROXY;
+    } else {
+      process.env.TRUST_PROXY = originalTrustProxy;
+    }
+  });
+
+  it('TRUST_PROXY=true 时优先使用 X-Forwarded-For 首个 IP', () => {
+    process.env.TRUST_PROXY = 'true';
     const req = makeRequest({
       headers: { 'X-Forwarded-For': '1.2.3.4, 5.6.7.8' },
     });
     expect(getClientIp(req)).toBe('1.2.3.4');
   });
 
-  it('回退到 X-Real-IP', () => {
+  it('TRUST_PROXY=true 时回退到 X-Real-IP', () => {
+    process.env.TRUST_PROXY = 'true';
     const req = makeRequest({
       headers: { 'X-Real-IP': '9.9.9.9' },
     });
     expect(getClientIp(req)).toBe('9.9.9.9');
   });
 
-  it('无代理头时返回 unknown', () => {
+  it('TRUST_PROXY=true 且无代理头时返回 unknown', () => {
+    process.env.TRUST_PROXY = 'true';
+    const req = makeRequest();
+    expect(getClientIp(req)).toBe('unknown');
+  });
+
+  it('默认（非信任模式）忽略 X-Forwarded-For，防止伪造绕过限流', () => {
+    delete process.env.TRUST_PROXY;
+    const req = makeRequest({
+      headers: { 'X-Forwarded-For': '1.2.3.4, 5.6.7.8' },
+    });
+    expect(getClientIp(req)).toBe('unknown');
+  });
+
+  it('默认（非信任模式）使用 X-Real-IP（由 server.ts 从 socket 注入）', () => {
+    delete process.env.TRUST_PROXY;
+    const req = makeRequest({
+      headers: { 'X-Real-IP': '9.9.9.9' },
+    });
+    expect(getClientIp(req)).toBe('9.9.9.9');
+  });
+
+  it('默认（非信任模式）同时存在 XFF 和 X-Real-IP 时只信任 X-Real-IP', () => {
+    delete process.env.TRUST_PROXY;
+    const req = makeRequest({
+      headers: {
+        'X-Forwarded-For': 'forged.by.attacker',
+        'X-Real-IP': '9.9.9.9',
+      },
+    });
+    expect(getClientIp(req)).toBe('9.9.9.9');
+  });
+
+  it('默认（非信任模式）无代理头时返回 unknown', () => {
+    delete process.env.TRUST_PROXY;
     const req = makeRequest();
     expect(getClientIp(req)).toBe('unknown');
   });

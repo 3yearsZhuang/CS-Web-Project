@@ -1,0 +1,48 @@
+services:
+  # ============ 应用容器 ============
+  cs-website:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cs-website
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5100
+      - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+      - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+      - SQLITE_DB_PATH=/app/data/app.db
+    volumes:
+      # 持久化 SQLite 数据库 + 用户上传头像
+      - ./data:/app/data
+    networks:
+      - cs-net
+    # 不直接暴露端口，由 Caddy 反向代理
+    expose:
+      - "5100"
+
+  # ============ Caddy 反向代理（自动 HTTPS） ============
+  caddy:
+    image: caddy:2-alpine
+    container_name: cs-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - cs-net
+    depends_on:
+      - cs-website
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  cs-net:
+    driver: bridge

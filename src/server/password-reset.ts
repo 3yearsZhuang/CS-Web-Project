@@ -99,12 +99,16 @@ export function createResetRequest(email: string): { id: string } {
 /**
  * 列出密码重置申请
  *
+ * 拉取前先清理过期数据，确保管理员看到的 pending 列表不包含
+ * 已超时（>24h）的申请（清理逻辑见 db.ts cleanupExpiredData）。
+ *
  * @param status 状态筛选，不传则返回全部
  */
 export function listResetRequests(
   status?: ResetRequestStatus,
 ): PasswordResetRequest[] {
   const db = getDb();
+  cleanupExpiredData(db);
   if (status) {
     const rows = db
       .prepare(

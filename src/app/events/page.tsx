@@ -120,7 +120,7 @@ export default function EventsPage() {
                 <RevealTitle>
                   <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
                     一年的
-                    <span className="text-[var(--primary)]"> 节奏</span>
+                    <span className="text-[var(--primary)]">节奏</span>
                     ，
                     <br />
                     由活动串联。

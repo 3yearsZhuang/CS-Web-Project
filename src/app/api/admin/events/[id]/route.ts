@@ -6,7 +6,8 @@
  *
  * 安全控制：
  *   - 必须管理员登录（requireAdmin 守卫）
- *   - Origin 白名单 + JSON Content-Type（PUT）
+ *   - Origin 白名单（PUT + DELETE，DELETE 为状态变更亦需校验）
+ *   - JSON Content-Type（PUT）
  *   - 速率限制（adminActionsLimiter）
  *   - 审计日志（在 events.ts 中完成）
  */
@@ -82,6 +83,10 @@ export async function DELETE(
 ) {
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
+
+  // Origin 白名单 — DELETE 为状态变更，需校验防 CSRF（与其他写路由一致）
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
 
   const ip = getClientIp(req);
   if (!adminActionsLimiter.check(`events-delete:${ip}`)) {

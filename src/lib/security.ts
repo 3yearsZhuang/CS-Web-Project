@@ -53,6 +53,10 @@ export async function parseJsonBody<T = unknown>(req: Request): Promise<
  * 检查顺序：Origin → Referer。两者都缺失时放行（同源浏览器请求可能不带 Origin）；
  * 任一存在但不在白名单内时拒绝。
  *
+ * 安全：使用精确 origin 匹配（scheme + host + port），而非 `startsWith` 前缀匹配。
+ * 前缀匹配会被形如 `https://example.com.evil.com` 的同形子域名绕过 ——
+ * 攻击者注册 `example.com.evil.com` 即可伪装成受信来源。
+ *
  * @returns null 表示通过；NextResponse 表示拒绝
  */
 export function assertAllowedOrigin(req: Request): NextResponse | null {
@@ -61,11 +65,26 @@ export function assertAllowedOrigin(req: Request): NextResponse | null {
   const candidate = origin || referer;
 
   if (!candidate) {
-    // 同源 GET/POST 浏览器请求可能不带 Origin/Referer；放行由其他控制（CSRF token、SameSite）兜底
+    // 同源 GET/POST 浏览器请求可能不带 Origin/Referer；放行由 SameSite cookie 兜底
     return null;
   }
 
-  const allowed = ALLOWED_ORIGINS.some((base) => candidate.startsWith(base));
+  // 精确匹配：解析 candidate 的 scheme+host+port，与白名单逐一比较
+  let candidateOrigin: string;
+  try {
+    candidateOrigin = new URL(candidate).origin;
+  } catch {
+    // Origin/Referer 解析失败 → 视为非法来源
+    return jsonError('请求来源不合法', 403);
+  }
+
+  const allowed = ALLOWED_ORIGINS.some((base) => {
+    try {
+      return new URL(base).origin === candidateOrigin;
+    } catch {
+      return false;
+    }
+  });
   if (!allowed) {
     return jsonError('请求来源不合法', 403);
   }
@@ -136,14 +155,28 @@ export class RateLimiter {
 }
 
 /**
- * 从请求中提取客户端 IP（用于速率限制 key）
+ * 从请求中获取客户端 IP
  *
- * 优先级：X-Forwarded-For（反向代理）→ X-Real-IP → socket
- * 注意：X-Forwarded-For 可被客户端伪造，需在反向代理层覆盖
+ * 两种模式：
+ *   - TRUST_PROXY=true（信任反向代理）：读取 X-Forwarded-For 首个 IP，
+ *     回退到 X-Real-IP。适用于 Cloudflare / Nginx 等可信代理后的部署。
+ *   - 默认（不信任代理）：仅读取 X-Real-IP（由 server.ts 从 socket 注入），
+ *     忽略客户端伪造的 X-Forwarded-For，防止绕过限流。
+ *
+ * 安全：server.ts 在非信任模式下已删除客户端传入的代理头并注入真实 socket IP，
+ * 此处的二次校验是纵深防御 — 即使 server.ts 未启用（如 Edge runtime 或直接调用），
+ * 也不会信任 X-Forwarded-For。
+ *
+ * @returns 客户端 IP 字符串
  */
 export function getClientIp(req: Request): string {
-  const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0].trim();
+  const trustProxy = process.env.TRUST_PROXY === 'true';
+  if (trustProxy) {
+    // 信任反向代理链：X-Forwarded-For 首个 IP 为客户端真实 IP
+    const fwd = req.headers.get('x-forwarded-for');
+    if (fwd) return fwd.split(',')[0].trim();
+  }
+  // 非信任模式：仅读取 server.ts 注入的 X-Real-IP（socket 对端地址）
   const real = req.headers.get('x-real-ip');
   if (real) return real.trim();
   return 'unknown';
