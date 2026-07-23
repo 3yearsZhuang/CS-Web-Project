@@ -85,12 +85,12 @@ export default function AboutPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
+      <section data-section-nav="00|About" className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
           <StaggerContainer>
             <div className="grid grid-cols-12 gap-0">
               <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-                <div className="section-marker">[ 01 ]</div>
+                <div className="section-marker">[ 00 ]</div>
                 <div className="meta-mono mt-2">About</div>
               </div>
               <div className="col-span-12 md:col-span-10">
@@ -116,12 +116,12 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============ Section 02 — 我们相信什么 ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+      {/* ============ Section 01 — 我们相信什么 ============ */}
+      <section data-section-nav="01|我们相信什么" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 02 ]</div>
+              <div className="section-marker">[ 01 ]</div>
               <div className="meta-mono mt-2">Belief</div>
             </div>
             <div className="col-span-12 md:col-span-10">
@@ -185,12 +185,12 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============ Section 03 — 六大技术方向（原 /directions 合并） ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+      {/* ============ Section 02 — 六大技术方向（原 /directions 合并） ============ */}
+      <section data-section-nav="02|六大方向" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 03 ]</div>
+              <div className="section-marker">[ 02 ]</div>
               <div className="meta-mono mt-2">Directions</div>
             </div>
             <div className="col-span-12 md:col-span-10">
@@ -264,11 +264,11 @@ export default function AboutPage() {
       </section>
 
       {/* ============ CTA ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
+      <section data-section-nav="03|准备好加入了吗" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 04 ]</div>
+              <div className="section-marker">[ 03 ]</div>
               <div className="meta-mono mt-2">Next</div>
             </div>
             <div className="col-span-12 md:col-span-10">

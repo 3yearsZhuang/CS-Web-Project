@@ -87,14 +87,17 @@ export default function Home() {
       <div className="fixed top-16 left-0 right-0 z-10 pointer-events-none">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 py-4 flex justify-between items-center text-[var(--muted-foreground)]">
           <span className="section-marker">[ 00 ] — Index</span>
-          <span className="ark-divider hidden md:inline-flex">
-            Computer Association / Est. 2017
-          </span>
+          {/* ark-divider 的 display:inline-flex 会覆盖 Tailwind hidden，用外层包裹控制显隐 */}
+          <div className="hidden md:block">
+            <span className="ark-divider">
+              Computer Association / Est. 2017
+            </span>
+          </div>
         </div>
       </div>
 
       {/* ============ Hero 区 — 单屏沉浸 ============ */}
-      <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 md:px-8 pt-28 sm:pt-32 pb-12 overflow-hidden">
+      <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 md:px-8 pt-28 sm:pt-32 pb-16 sm:pb-20 overflow-hidden">
         {/* 12 栏栅格背景发丝线 — 极淡背景纹理 */}
         <div
           className="absolute inset-0 opacity-50 pointer-events-none"
@@ -112,18 +115,18 @@ export default function Home() {
          *   - 桌面 (md~lg)         : 55vw ≤ 600px   右侧大尺寸
          *   - 大屏 (≥lg)           : 700px 固定     视觉占位 */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          {/* 移动端：小尺寸紧凑显示在 Hero 上方 */}
+          {/* 移动端：小尺寸紧凑显示在 Hero 上方偏上 */}
           <div
-            className="sm:hidden absolute top-[12%] left-1/2 -translate-x-1/2"
-            style={{ width: '70vw', height: '70vw', maxWidth: '280px', maxHeight: '280px' }}
+            className="sm:hidden absolute top-[8%] left-1/2 -translate-x-1/2"
+            style={{ width: '75vw', height: '75vw', maxWidth: '320px', maxHeight: '320px' }}
           >
             <MobiusRing
-              className="w-full h-full opacity-70"
-              particleCount={900}
-              radius={140}
-              width={38}
-              repelRadius={110}
-              repelStrength={45}
+              className="w-full h-full opacity-60"
+              particleCount={800}
+              radius={130}
+              width={36}
+              repelRadius={100}
+              repelStrength={40}
             />
           </div>
 
@@ -175,16 +178,17 @@ export default function Home() {
           {/* 渐变遮罩 — 让环与背景融合
            * 桌面端：从左到右淡出（与文字区融合）
            * 移动端：顶部底部淡出（避免与文字冲突）
+           * pointer-events-none 确保不阻挡莫比乌斯环点击
            */}
           <div
-            className="hidden md:block absolute inset-0"
+            className="hidden md:block absolute inset-0 pointer-events-none"
             style={{
               background:
                 'linear-gradient(to right, var(--background) 0%, var(--background) 30%, transparent 70%)',
             }}
           />
           <div
-            className="md:hidden absolute inset-0"
+            className="md:hidden absolute inset-0 pointer-events-none"
             style={{
               background:
                 'linear-gradient(to bottom, transparent 0%, var(--background) 60%, var(--background) 100%)',
@@ -218,7 +222,7 @@ export default function Home() {
             <div className="col-span-12 md:col-span-9">
               {/* 小标签 — 工业感 // 分隔 */}
               <motion.div
-                className="ark-divider mb-6 sm:mb-8"
+                className="ark-divider mb-6 sm:mb-8 md:mb-10"
                 variants={itemVariants}
               >
                 A Community of Code, Curiosity &amp; Craft
@@ -226,7 +230,7 @@ export default function Home() {
 
               {/* 大标题 — 影院级 scale-blur-focus 入场 */}
               <motion.h1
-                className="ark-corner-bracket inline-block display-serif text-[clamp(40px,11vw,180px)] text-[var(--foreground)] mb-0"
+                className="ark-corner-bracket inline-block display-serif text-[clamp(38px,10vw,180px)] text-[var(--foreground)] mb-0 leading-[1.05] tracking-tight"
                 variants={heroTitleVariants}
               >
                 探索<span className="text-[var(--primary)]">技术</span>
@@ -234,13 +238,13 @@ export default function Home() {
                 的无限可能
               </motion.h1>
 
-              {/* 副文案 */}
-              <div className="mt-8 sm:mt-12 grid grid-cols-12 gap-4 sm:gap-8 items-start">
+              {/* 副文案 + CTA — 更大间距，层次分明 */}
+              <div className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-12 gap-6 sm:gap-8 items-start">
                 <motion.div
-                  className="col-span-12 md:col-span-7"
+                  className="col-span-12 md:col-span-6"
                   variants={itemVariants}
                 >
-                  <p className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,18px)] leading-[1.7] max-w-xl">
+                  <p className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,17px)] leading-[1.8] max-w-xl">
                     我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
                     <span className="text-[var(--foreground)] font-medium">
                       {' '}
@@ -249,21 +253,21 @@ export default function Home() {
                   </p>
                 </motion.div>
 
-                {/* CTA — 直角按钮，移动端垂直堆叠 */}
+                {/* CTA — 直角按钮，移动端水平排列 */}
                 <motion.div
-                  className="col-span-12 md:col-span-5 flex flex-col sm:flex-row md:flex-col gap-3"
+                  className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3"
                   variants={itemVariants}
                 >
                   <Link
                     href="/login"
-                    className="btn-glow inline-flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity"
+                    className="btn-glow inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>立即加入</span>
                     <span>→</span>
                   </Link>
                   <Link
                     href="/about"
-                    className="inline-flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all"
+                    className="inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>了解更多</span>
                     <span>→</span>
@@ -278,7 +282,7 @@ export default function Home() {
 
           {/* 单条琥珀色细线 — 工业感横向擦除 */}
           <motion.div
-            className="mt-16 sm:mt-24 h-[1px] bg-[var(--primary)] origin-left"
+            className="mt-12 sm:mt-16 md:mt-24 h-[1px] bg-[var(--primary)] origin-left"
             initial={{ scaleX: 0, opacity: 0 }}
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{ duration: 1.2, ease: EASE, delay: 1 }}

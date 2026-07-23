@@ -1,13 +1,14 @@
 /**
- * @file 粒子莫比乌斯环 — Canvas 2D 静止 + 鼠标排斥
+ * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥 + 悬停头像彩蛋
  *
  * 设计参考：logo 粉蓝渐变色调，融合明日方舟工业终端粒子质感
  *
  * 设计原则：
- *   - 莫比乌斯环上均匀分布的粒子，整体保持静止（仅微弱呼吸）
- *   - 固定俯视角度（取消自由旋转）
+ *   - 莫比乌斯环上均匀分布的粒子，持续稳定显示（取消时隐时现的呼吸/闪烁）
+ *   - 固定俯视角度
  *   - 鼠标靠近时投影到环平面上的粒子向外推开，弹簧物理回弹（lerp）
- *   - 尊重 prefers-reduced-motion（呼吸停止，仅保留鼠标排斥）
+ *   - 鼠标停留在环中心区域超过 2.5 秒，浮现随机管理员头像彩蛋
+ *   - 尊重 prefers-reduced-motion
  *
  * 视觉层次：
  *   - 透视投影：远小近大、远暗近亮（depthRatio 控制透明度）
@@ -15,7 +16,7 @@
  *
  * 移动端兼容：
  *   - canvas pointer-events: none，触控通过 window touchmove 全局监听
- *   - 尺寸由父容器 className 控制（首页按断点差异化：<sm 280 / sm-md 480 / md-lg 600 / ≥lg 700）
+ *   - 尺寸由父容器 className 控制
  *
  * 莫比乌斯环参数方程：
  *   x = (R + v * cos(u/2)) * cos(u)
@@ -25,7 +26,10 @@
  */
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Avatar } from '@/components/avatar';
+import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/admin-avatars';
 
 /** logo 调色板 — 粉蓝渐变 */
 const PALETTE = [
@@ -44,11 +48,9 @@ interface Particle {
   size: number;
   color: string;
   phase: number;
-  // 当前位移偏移（被鼠标推开的方向）
   offsetX: number;
   offsetY: number;
   offsetZ: number;
-  // 目标偏移（受鼠标影响计算出的应有位置）
   targetOffsetX: number;
   targetOffsetY: number;
   targetOffsetZ: number;
@@ -73,7 +75,7 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 /**
- * 粒子莫比乌斯环组件 — 静止 + 鼠标排斥
+ * 粒子莫比乌斯环组件 — 持续显示 + 鼠标排斥 + 中心悬停头像彩蛋
  */
 export function MobiusRing({
   className = '',
@@ -84,13 +86,49 @@ export function MobiusRing({
   repelStrength = 60,
 }: MobiusRingProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<number>(0);
-  // 鼠标位置（屏幕坐标，相对 canvas）
   const mouseRef = useRef<{ x: number; y: number; active: boolean }>({
     x: 0,
     y: 0,
     active: false,
   });
+  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showAvatar, setShowAvatar] = useState(false);
+  const [isHiding, setIsHiding] = useState(false);
+  const [currentAdmin, setCurrentAdmin] = useState<AdminAvatar | null>(null);
+
+  /** 随机选取一位管理员 */
+  const pickRandomAdmin = useCallback(() => {
+    const idx = Math.floor(Math.random() * ADMIN_AVATARS.length);
+    return ADMIN_AVATARS[idx];
+  }, []);
+
+  /** 清除自动隐藏计时器 */
+  const clearAutoHideTimer = useCallback(() => {
+    if (autoHideTimerRef.current) {
+      clearTimeout(autoHideTimerRef.current);
+      autoHideTimerRef.current = null;
+    }
+  }, []);
+
+  /** 点击莫比乌斯环 — 触发彩蛋：弹出随机管理员头像，3秒后自动淡出 */
+  const handleRingClick = useCallback(() => {
+    clearAutoHideTimer();
+    setIsHiding(false);
+    setCurrentAdmin(pickRandomAdmin());
+    setShowAvatar(true);
+
+    // 3 秒后触发淡出，淡出动画完成后隐藏
+    autoHideTimerRef.current = setTimeout(() => {
+      setIsHiding(true);
+      // 淡出动画 0.5s 后完全隐藏
+      setTimeout(() => {
+        setShowAvatar(false);
+        setIsHiding(false);
+      }, 500);
+    }, 3000);
+  }, [clearAutoHideTimer, pickRandomAdmin]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -119,15 +157,13 @@ export function MobiusRing({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    // 固定俯仰角（取消自由旋转）
-    const rotationX = -0.4; // 略微俯视
-    const rotationY = 0.2; // 略微偏转，让环不正面朝观众
+    const rotationX = -0.4;
+    const rotationY = 0.2;
     const cosY = Math.cos(rotationY);
     const sinY = Math.sin(rotationY);
     const cosX = Math.cos(rotationX);
     const sinX = Math.sin(rotationX);
 
-    // 初始化粒子
     const particles: Particle[] = [];
     for (let i = 0; i < particleCount; i++) {
       const u = (i / particleCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
@@ -147,9 +183,6 @@ export function MobiusRing({
       });
     }
 
-    /**
-     * 计算粒子在 3D 空间中的位置（应用莫比乌斯环参数方程 + 当前偏移）
-     */
     const getParticlePos = (p: Particle) => {
       const halfU = p.u * 0.5;
       const cosHalfU = Math.cos(halfU);
@@ -162,15 +195,10 @@ export function MobiusRing({
       };
     };
 
-    /**
-     * 应用旋转 + 透视投影，返回屏幕坐标与可见性
-     */
     const project = (pos: { x: number; y: number; z: number }) => {
-      // 绕 Y 轴旋转
       const x1 = pos.x * cosY + pos.z * sinY;
       const z1 = -pos.x * sinY + pos.z * cosY;
       const y1 = pos.y;
-      // 绕 X 轴倾斜
       const y2 = y1 * cosX - z1 * sinX;
       const z2 = y1 * sinX + z1 * cosX;
       const x2 = x1;
@@ -189,13 +217,9 @@ export function MobiusRing({
       };
     };
 
-    /**
-     * 更新粒子目标偏移 — 根据鼠标位置排斥
-     */
     const updateTargetOffsets = () => {
       const mouse = mouseRef.current;
       if (!mouse.active) {
-        // 鼠标离开时所有偏移归零
         for (const p of particles) {
           p.targetOffsetX = 0;
           p.targetOffsetY = 0;
@@ -214,20 +238,16 @@ export function MobiusRing({
           continue;
         }
 
-        // 屏幕距离
         const dx = projected.x - mouse.x;
         const dy = projected.y - mouse.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
 
         if (dist < repelRadius && dist > 0.01) {
-          // 排斥强度随距离衰减
           const force = (1 - dist / repelRadius) * repelStrength;
-          // 推开方向（屏幕坐标归一化）
           const nx = dx / dist;
           const ny = dy / dist;
-          // 将屏幕方向反推为 3D 偏移（粗略：x 直接映射，y 考虑 X 轴旋转）
           p.targetOffsetX = nx * force;
-          p.targetOffsetY = ny * force * cosX; // 抵消 X 旋转的影响
+          p.targetOffsetY = ny * force * cosX;
           p.targetOffsetZ = ny * force * sinX;
         } else {
           p.targetOffsetX = 0;
@@ -245,10 +265,8 @@ export function MobiusRing({
 
       ctx.clearRect(0, 0, widthPx, heightPx);
 
-      // 更新目标偏移
       updateTargetOffsets();
 
-      // 平滑过渡到目标偏移（弹簧回弹）
       const lerpFactor = prefersReducedMotion ? 0.2 : 0.12;
       for (const p of particles) {
         p.offsetX += (p.targetOffsetX - p.offsetX) * lerpFactor * dt;
@@ -256,7 +274,6 @@ export function MobiusRing({
         p.offsetZ += (p.targetOffsetZ - p.offsetZ) * lerpFactor * dt;
       }
 
-      // 投影并排序
       const projected: Array<{
         x: number;
         y: number;
@@ -266,17 +283,14 @@ export function MobiusRing({
         z: number;
       }> = [];
 
-      const breath = prefersReducedMotion ? 1 : 0.6 + 0.4 * Math.sin(time * 0.0008);
-
       for (const p of particles) {
         const pos = getParticlePos(p);
         const proj = project(pos);
         if (!proj) continue;
 
         const depthRatio = (proj.z + radius) / (2 * radius);
-        const baseAlpha = (0.25 + (1 - depthRatio) * 0.75);
-        const flicker = 0.7 + 0.3 * Math.sin(time * 0.001 + p.phase);
-        const alpha = baseAlpha * flicker * breath;
+        const baseAlpha = 0.4 + (1 - depthRatio) * 0.6;
+        const alpha = baseAlpha;
 
         projected.push({
           x: proj.x,
@@ -310,8 +324,6 @@ export function MobiusRing({
 
     animationRef.current = requestAnimationFrame(render);
 
-    // 监听 window 事件（canvas pointer-events 为 none，需要全局监听）
-    // 仅当鼠标/触摸在 canvas 范围内时触发排斥
     const handleWindowMouseMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
       if (
@@ -365,12 +377,64 @@ export function MobiusRing({
     };
   }, [particleCount, radius, width, repelRadius, repelStrength]);
 
+  useEffect(() => {
+    return () => clearAutoHideTimer();
+  }, [clearAutoHideTimer]);
+
   return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      aria-hidden="true"
-      style={{ display: 'block' }}
-    />
+    <div
+      ref={containerRef}
+      className={`relative cursor-pointer pointer-events-auto ${className}`}
+      onClick={handleRingClick}
+      role="button"
+      aria-label="点击查看随机管理员"
+    >
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full"
+        aria-hidden="true"
+        style={{ display: 'block' }}
+      />
+
+      {/* 管理员头像浮层 — 点击触发，标题同款弹出动画，3秒后自动淡出 */}
+      <AnimatePresence>
+        {showAvatar && currentAdmin && (
+          <motion.div
+            key="admin-avatar"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-3 z-10 pointer-events-none"
+            initial={{ opacity: 0, y: 24, scale: 1.02, filter: 'blur(14px)' }}
+            animate={
+              isHiding
+                ? { opacity: 0, y: -12, scale: 0.95, filter: 'blur(8px)' }
+                : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
+            }
+            exit={{ opacity: 0, scale: 0.95, filter: 'blur(8px)' }}
+            transition={
+              isHiding
+                ? { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
+                : { duration: 1.0, ease: [0.16, 1, 0.3, 1] }
+            }
+          >
+            <div className="ark-corner-bracket">
+              <Avatar
+                email={currentAdmin.qq}
+                displayName={currentAdmin.name}
+                avatarUrl={getAdminAvatarUrl(currentAdmin, 140)}
+                size={72}
+                className="border-[var(--primary)]"
+              />
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span className="display-serif text-[18px] text-[var(--foreground)]">
+                {currentAdmin.name}
+              </span>
+              <span className="meta-mono text-[var(--primary)]">
+                {currentAdmin.grade} {currentAdmin.position}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

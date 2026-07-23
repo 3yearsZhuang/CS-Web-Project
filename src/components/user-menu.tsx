@@ -27,7 +27,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Avatar } from './avatar';
@@ -108,14 +108,17 @@ async function logout(): Promise<void> {
 
 export function UserMenu() {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // 获取当前用户
+  // 获取当前用户 — 首次挂载 + 每次路由变化都重新获取
+  // 解决登录后从 /login 跳回时 Navbar（持久化在 layout）未更新的问题
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     fetch('/api/auth/me')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -132,7 +135,7 @@ export function UserMenu() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [pathname]);
 
   // 点击外部关闭
   useEffect(() => {
@@ -211,7 +214,7 @@ export function UserMenu() {
             animate="visible"
             exit="exit"
             variants={listVariants}
-            className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
+            className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] sm:min-w-[240px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
           >
             {/* 用户信息头部 */}
             <motion.div

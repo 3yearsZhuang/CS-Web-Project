@@ -2,24 +2,24 @@
  * 全局样式与主题变量 — 编辑式技术极简 (Editorial Tech Minimalism)
  *
  * 设计原则：
- * - 单一琥珀金 #d4a574 作为唯一强调色，其余场景使用黑白灰阶
+ * - 紫罗兰 #7c3aed 作为浅色模式强调色，琥珀金 #d4a574 作为深色模式强调色
  * - Fraunces 变体衬线作为展示字体，JetBrains Mono 作为元数据字体
  * - 严格 12 栏栅格 + 数字章节标记 + 1px 发丝线
  * - 克制动效：clip-path 揭示 + 字符级文字动画
  *
- * 主题色：琥珀金 #d4a574（唯一强调色）
+ * 主题色：浅色模式紫罗兰 #7c3aed / 深色模式琥珀金 #d4a574
  */
 
 /* 字体加载 — Google Fonts @import 必须在 Tailwind 之前
  *
- * 字体策略：
+ * 字体策略（编辑式技术极简）：
  * - Fraunces (variable serif) — 英文展示衬线
  * - Noto Serif SC — 中文展示衬线（与 Fraunces 配对，保证中英衬线视觉一致）
  * - Manrope — 英文正文（几何人文 sans，比 Inter 更有性格）
- * - Noto Sans SC — 中文正文 fallback（跨平台一致）
+ * - Noto Sans SC — 中文正文（思源黑体，跨平台一致，比系统字体更有设计感）
  * - JetBrains Mono — 等宽元数据
  */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@300..800&family=Noto+Serif+SC:wght@300..700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@300..800&family=Noto+Serif+SC:wght@200..900&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -66,7 +66,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --font-sans:
-    'Manrope', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB',
+    'Manrope', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono:
@@ -80,39 +80,47 @@
 /**
  * 设计系统主题变量 — 双主题（浅色为默认，深色通过 .dark 类切换）
  *
- * 浅色：象牙白底 + 深褐文字 + 琥珀强调 — 编辑式纸质感
+ * 浅色：浅粉底 + 深黑紫文字 + 紫罗兰强调 — 柔和现代
  * 深色：纯黑底 + 暖白文字 + 琥珀强调 — 深邃技术感
  */
 
-/* 浅色主题（默认） — 象牙白 + 深褐 */
+/* 浅色主题（默认） — 浅粉底 + 深黑紫 + 紫罗兰强调
+ *
+ * 设计要点：
+ *   - 背景：浅粉 #fdf5f7，温暖柔和，比纯白更有氛围
+ *   - 前景：深黑紫 #1e1233，带紫调的深色，比纯黑更有深度
+ *   - 强调色：紫罗兰 #7c3aed（violet-600），大胆鲜明
+ *   - 次级色：暖粉灰阶，层次分明
+ *   - 边框：紫调发丝线，融合背景
+ */
 :root {
   --radius: 0.25rem;
-  --background: #fafaf7; /* 象牙白，带极淡暖调 */
-  --foreground: #1a1814; /* 深褐黑，非纯黑 */
+  --background: #fdf5f7; /* 浅粉底，温暖柔和 */
+  --foreground: #1e1233; /* 深黑紫，比纯黑更有深度 */
   --card: #ffffff;
-  --card-foreground: #1a1814;
+  --card-foreground: #1e1233;
   --popover: #ffffff;
-  --popover-foreground: #1a1814;
-  --primary: #b8865a; /* 琥珀金（浅色模式略深以维持对比度） */
+  --popover-foreground: #1e1233;
+  --primary: #7c3aed; /* 紫罗兰（violet-600），大胆鲜明 */
   --primary-foreground: #ffffff;
-  --secondary: #f0efe9;
-  --secondary-foreground: #1a1814;
-  --muted: #f5f4ee;
-  --muted-foreground: #6b6862; /* 中性褐灰 */
-  --accent: #ebe9e1;
-  --accent-foreground: #1a1814;
+  --secondary: #f0e8ee; /* 暖粉灰 */
+  --secondary-foreground: #1e1233;
+  --muted: #f8eef2; /* 浅粉灰 */
+  --muted-foreground: #6b5572; /* 紫灰，可读性好 */
+  --accent: #f3e8f0; /* 淡紫粉 */
+  --accent-foreground: #1e1233;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: rgba(26, 24, 20, 0.1); /* 深色发丝线，浅背景上可见 */
-  --input: rgba(26, 24, 20, 0.12);
-  --ring: #b8865a;
-  --chart-1: #b8865a;
-  --chart-2: #4a9d99;
-  --chart-3: #c66b4a;
-  --chart-4: #a55b8e;
-  --chart-5: #6b8299;
+  --border: rgba(30, 18, 51, 0.08); /* 紫调发丝线 */
+  --input: rgba(30, 18, 51, 0.1);
+  --ring: #7c3aed;
+  --chart-1: #7c3aed;
+  --chart-2: #ec4899;
+  --chart-3: #14b8a6;
+  --chart-4: #6366f1;
+  --chart-5: #8b5cf6;
 
   /* 主题切换 token — 用于卡片悬停的细微叠加色 */
-  --hover-overlay: rgba(0, 0, 0, 0.02);
+  --hover-overlay: rgba(0, 0, 0, 0.015);
 }
 
 /* 深色主题（通过 .dark 类激活） */

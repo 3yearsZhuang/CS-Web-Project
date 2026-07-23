@@ -326,12 +326,12 @@ export default function NotificationsPage() {
 
   return (
     <main className="relative pt-16">
-      <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-20">
+      <section data-section-nav="00|Notifications" className="px-4 sm:px-6 md:px-8 py-16 sm:py-20">
         <div className="max-w-[1200px] mx-auto">
           <StaggerContainer>
             <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
               <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-                <div className="section-marker">[ 01 ]</div>
+                <div className="section-marker">[ 00 ]</div>
                 <div className="meta-mono mt-2">Notifications</div>
               </div>
               <div className="col-span-12 md:col-span-10">

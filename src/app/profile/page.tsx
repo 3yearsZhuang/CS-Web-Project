@@ -411,12 +411,12 @@ export default function ProfilePage() {
   return (
     <main className="relative pt-16">
       {/* ============ [01] Hero — 身份信息 ============ */}
-      <section className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh] flex flex-col justify-center">
+      <section data-section-nav="00|身份信息" className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh] flex flex-col justify-center">
         <div className="max-w-[1600px] mx-auto w-full">
           <StaggerContainer>
             <div className="grid grid-cols-12 gap-0 items-center">
               <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-                <div className="section-marker">[ 01 ]</div>
+                <div className="section-marker">[ 00 ]</div>
                 <div className="meta-mono mt-2">Identity</div>
               </div>
               <div className="col-span-12 md:col-span-10">
@@ -465,11 +465,11 @@ export default function ProfilePage() {
       </section>
 
       {/* ============ [02] 资料与头像 — 合并 section ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+      <section data-section-nav="01|资料与头像" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 02 ]</div>
+              <div className="section-marker">[ 01 ]</div>
               <div className="meta-mono mt-2">Profile & Avatar</div>
             </div>
             <div className="col-span-12 md:col-span-10">
@@ -736,11 +736,11 @@ export default function ProfilePage() {
       </section>
 
       {/* ============ [03] 修改密码 ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+      <section data-section-nav="02|修改密码" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 03 ]</div>
+              <div className="section-marker">[ 02 ]</div>
               <div className="meta-mono mt-2">Security</div>
             </div>
             <div className="col-span-12 md:col-span-10">
@@ -866,11 +866,11 @@ export default function ProfilePage() {
       </section>
 
       {/* ============ [04] 活动参与记录 ============ */}
-      <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+      <section data-section-nav="03|活动" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto">
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 04 ]</div>
+              <div className="section-marker">[ 03 ]</div>
               <div className="meta-mono mt-2">Activity</div>
             </div>
             <div className="col-span-12 md:col-span-10">

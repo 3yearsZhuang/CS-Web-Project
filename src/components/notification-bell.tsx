@@ -274,7 +274,7 @@ export function NotificationBell() {
             animate="visible"
             exit="exit"
             variants={listVariants}
-            className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[320px] max-w-[380px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
+            className="absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-[calc(100%+8px)] z-50 w-[85vw] sm:w-auto sm:min-w-[320px] sm:max-w-[380px] max-h-[70vh] border border-[var(--border)] bg-[var(--background)] shadow-lg"
           >
             <motion.div
               variants={itemVariants}

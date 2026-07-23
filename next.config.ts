@@ -14,8 +14,9 @@
  *   - Strict-Transport-Security 强制 HTTPS（生产环境生效）
  *
  * CSP 说明：
- *   - img-src 仅允许 'self' / data: / blob: — 项目所有图片均为同源（logo、
- *     预设头像、用户上传头像），无外部图源
+ *   - img-src 允许 'self' / data: / blob: / QQ 头像 CDN (q*.qlogo.cn)
+ *     — 项目图片为同源（logo、预设头像），用户上传头像为同源，
+ *       QQ 头像彩蛋需要加载 qlogo.cn 外部图源
  *   - style-src 允许 fonts.googleapis.com 用于 Google Fonts CSS @import
  *   - font-src 允许 fonts.gstatic.com 用于 Google Fonts 字体文件
  *   - script-src 包含 'unsafe-inline' 'unsafe-eval' 以支持 Next.js 内联脚本与开发热重载
@@ -40,7 +41,7 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob:",
+              "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
               "connect-src 'self'",
               "frame-ancestors 'none'",
               "base-uri 'self'",

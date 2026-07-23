@@ -1,122 +1,294 @@
 'use client';
 
 /**
- * @file 路由级页面切换动画 — 明日方舟风格全屏过渡
+ * @file 路由级页面切换动画 — 莫比乌斯环进度遮罩
  *
- * 设计参考：https://ak.hypergryph.com/#world
+ * 架构：挂载在 layout.tsx（持久化），不在 SPA 导航时重挂载。
  *
- * 设计原则：
- *   - 黑色遮罩层覆盖全屏，从底部向上 clip-path 擦除，营造「拉幕式」入场
- *   - 内容层进入：opacity + y + scale + blur；退出：快速上滑淡出
- *   - mode="wait" 确保退出动画完成后才挂载新页面
+ * 动画策略：
+ *   - 首次挂载（整页加载）：完整 2s 遮罩动画（仪式感入场）
+ *   - SPA 路由切换：0.2s 加速版本（快速过渡不拖沓）
  *
  * 视觉层次：
- *   - 遮罩层 z-[60] pointer-events-none，不阻断交互
- *   - 缓动 cubic-bezier(0.16, 1, 0.3, 1) — 工业感慢出
- *
- * 移动端兼容：
- *   - 全屏遮罩 + clip-path 在所有断点行为一致，无差异化处理
- *
- * 时长：
- *   - 遮罩擦除 0.8s（慢出） / 内容进入 0.7s / 内容退出 0.25s（快速消失）
+ *   - 遮罩层 z-[70] pointer-events-none
+ *   - 中心：莫比乌斯环（canvas） + 百分比数字（display-serif）
+ *   - 两侧：进度条从左右边缘向中心延伸
+ *   - 缓动：cubic-bezier(0.16, 1, 0.3, 1)
  */
-import { motion, AnimatePresence, type Transition } from 'motion/react';
+import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const EASE_OUT_QUART = [0.25, 1, 0.5, 1] as const;
 
-const CURTAIN_TRANSITION: Transition = {
-  duration: 0.8,
-  ease: EASE,
-};
+/** 首次加载动画时长（秒） */
+const FIRST_LOAD_DURATION = 2.0;
+/** 路由切换动画时长（秒） */
+const ROUTE_CHANGE_DURATION = 0.2;
 
-const ENTER_TRANSITION: Transition = {
-  duration: 0.7,
-  ease: EASE,
-};
+/**
+ * 简易莫比乌斯环 Canvas — 用于切换遮罩中心装饰
+ */
+function MiniMobiusRing({ size = 120 }: { size?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-const EXIT_TRANSITION: Transition = {
-  duration: 0.25,
-  ease: EASE_OUT_QUART,
-};
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
 
-/** 遮罩层变体 — 从底部 100% clip 到 0% */
-const curtainVariants = {
-  enter: {
-    clipPath: 'inset(0 0 0 0)',
-  },
-  exit: {
-    clipPath: 'inset(0 0 100% 0)',
-    transition: CURTAIN_TRANSITION,
-  },
-};
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-/** 内容层变体 */
-const contentVariants = {
-  initial: {
-    opacity: 0,
-    y: 16,
-    scale: 0.99,
-    filter: 'blur(8px)',
-  },
-  enter: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    filter: 'blur(0px)',
-    transition: ENTER_TRANSITION,
-  },
-  exit: {
-    opacity: 0,
-    y: -12,
-    scale: 1,
-    filter: 'blur(4px)',
-    transition: EXIT_TRANSITION,
-  },
-} as const;
+    const PALETTE = ['#a0d0f0', '#80a0f0', '#5080e0', '#f0b0c0', '#f0c0d0'];
+    const particleCount = 400;
+    const radius = size * 0.32;
+    const ringWidth = size * 0.1;
+    const rotationX = -0.4;
+    const rotationY = 0.2;
+    const cosY = Math.cos(rotationY);
+    const sinY = Math.sin(rotationY);
+    const cosX = Math.cos(rotationX);
+    const sinX = Math.sin(rotationX);
+
+    const particles: Array<{
+      u: number;
+      v: number;
+      size: number;
+      color: string;
+    }> = [];
+
+    for (let i = 0; i < particleCount; i++) {
+      const u = (i / particleCount) * Math.PI * 2;
+      const v = (Math.random() * 2 - 1) * ringWidth;
+      particles.push({
+        u,
+        v,
+        size: 0.6 + Math.random() * 1.2,
+        color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+      });
+    }
+
+    let animationId = 0;
+    const startTime = performance.now();
+
+    const render = (time: number) => {
+      const elapsed = (time - startTime) * 0.0003;
+      ctx.clearRect(0, 0, size, size);
+
+      const projected: Array<{
+        x: number;
+        y: number;
+        size: number;
+        alpha: number;
+        color: string;
+        z: number;
+      }> = [];
+
+      for (const p of particles) {
+        const u = p.u + elapsed;
+        const halfU = u * 0.5;
+        const cosHalfU = Math.cos(halfU);
+        const sinHalfU = Math.sin(halfU);
+        const r = radius + p.v * cosHalfU;
+        const x = r * Math.cos(u);
+        const y = r * Math.sin(u);
+        const z = p.v * sinHalfU;
+
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y1 = y;
+        const y2 = y1 * cosX - z1 * sinX;
+        const z2 = y1 * sinX + z1 * cosX;
+        const x2 = x1;
+
+        const focal = 400;
+        const scale = focal / (focal + z2 + radius);
+        if (scale <= 0) continue;
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const depthRatio = (z2 + radius) / (2 * radius);
+        const alpha = 0.3 + (1 - depthRatio) * 0.7;
+
+        projected.push({
+          x: cx + x2 * scale,
+          y: cy + y2 * scale,
+          size: p.size * scale,
+          alpha: Math.max(0, Math.min(1, alpha)),
+          color: p.color,
+          z: z2,
+        });
+      }
+
+      projected.sort((a, b) => b.z - a.z);
+
+      for (const p of projected) {
+        const r = Math.max(0.2, p.size);
+        ctx.beginPath();
+        const hex = p.color.replace('#', '');
+        const red = parseInt(hex.slice(0, 2), 16);
+        const green = parseInt(hex.slice(2, 4), 16);
+        const blue = parseInt(hex.slice(4, 6), 16);
+        ctx.fillStyle = `rgba(${red}, ${green}, ${blue}, ${p.alpha})`;
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      animationId = requestAnimationFrame(render);
+    };
+
+    animationId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(animationId);
+  }, [size]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{ width: size, height: size, display: 'block' }}
+      aria-hidden="true"
+    />
+  );
+}
 
 interface PageTransitionProps {
   children: ReactNode;
 }
 
 /**
- * 路由切换动画容器 — 在 template.tsx 中包裹 children
+ * 路由切换动画容器 — 莫比乌斯环进度遮罩
  *
- * 每次路由变化时：
- *   1. 旧内容执行 exit（上滑 + blur + opacity 淡出，0.25s）
- *   2. 新页面挂载，黑色遮罩层覆盖全屏（瞬间）
- *   3. 遮罩层从底部向上 clip-path 擦除（0.8s 慢出）
- *   4. 同时新内容进入（opacity + y + scale + blur，0.7s）
+ * 挂载在 layout.tsx，组件在 SPA 导航时不会重挂载。
+ *
+ * 切换流程：
+ *   1. 首次挂载（整页加载）：遮罩立即显示，百分比 0→100 用时 2s
+ *   2. SPA 路由变化：遮罩淡入，百分比 0→100 用时 0.2s
+ *   3. 百分比到 100 后短暂停留，遮罩淡出
  */
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname();
+  const progress = useMotionValue(0);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const isFirstMountRef = useRef(true);
+  const prevPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    // 首次挂载（整页加载）— 播放完整 2s 动画
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      prevPathRef.current = pathname;
+      progress.set(0);
+      setIsTransitioning(true);
+
+      const controls = animate(progress, 100, {
+        duration: FIRST_LOAD_DURATION,
+        ease: EASE,
+        onComplete: () => {
+          setTimeout(() => setIsTransitioning(false), 200);
+        },
+      });
+      return () => controls.stop();
+    }
+
+    // SPA 路由切换 — 播放 0.2s 加速版
+    if (pathname === prevPathRef.current) return;
+    prevPathRef.current = pathname;
+
+    progress.set(0);
+    setIsTransitioning(true);
+
+    const controls = animate(progress, 100, {
+      duration: ROUTE_CHANGE_DURATION,
+      ease: EASE,
+      onComplete: () => {
+        setTimeout(() => setIsTransitioning(false), 30);
+      },
+    });
+
+    return () => controls.stop();
+  }, [pathname, progress]);
+
+  const percentDisplay = useTransform(progress, (v) => `${Math.round(v)}%`);
+  const barLeftWidth = useTransform(progress, (v) => `${50 - v * 0.5}%`);
+  const barRightWidth = useTransform(progress, (v) => `${50 - v * 0.5}%`);
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={pathname}
-        className="relative"
-        variants={contentVariants}
-        initial="initial"
-        animate="enter"
-        exit="exit"
-        style={{ willChange: 'transform, opacity, filter' }}
-      >
-        {/* 明日方舟风格遮罩层 — 从底部向上擦除消失 */}
+    <>
+      <AnimatePresence>
+        {isTransitioning && (
+          <motion.div
+            key="transition-overlay"
+            className="fixed inset-0 z-[70] flex flex-col items-center justify-center pointer-events-none"
+            style={{ backgroundColor: 'var(--background)' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.02, filter: 'blur(8px)' }}
+            transition={{ duration: 0.15, ease: EASE }}
+          >
+            <div className="relative flex flex-col items-center">
+              <div className="relative">
+                <MiniMobiusRing size={140} />
+                <motion.div
+                  className="absolute inset-0 flex items-center justify-center"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.05, duration: 0.2, ease: EASE }}
+                >
+                  <motion.span
+                    className="display-serif text-[32px] text-[var(--foreground)] tabular-nums"
+                    style={{ opacity: 0.9 }}
+                  >
+                    {percentDisplay}
+                  </motion.span>
+                </motion.div>
+              </div>
+
+              <div className="mt-8 w-[280px] relative h-[2px] flex items-center">
+                <motion.div
+                  className="absolute left-0 top-0 h-full bg-[var(--primary)] origin-left"
+                  style={{ width: barLeftWidth }}
+                />
+                <motion.div
+                  className="absolute right-0 top-0 h-full bg-[var(--primary)] origin-right"
+                  style={{ width: barRightWidth }}
+                />
+                <motion.div
+                  className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[var(--primary)]"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.05, duration: 0.2 }}
+                />
+              </div>
+
+              <motion.div
+                className="mt-4 meta-mono text-[var(--muted-foreground)]"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.05, duration: 0.2 }}
+              >
+                LOADING...
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          className="fixed inset-0 z-[60] pointer-events-none"
-          style={{
-            backgroundColor: 'var(--background)',
-            willChange: 'clip-path',
-          }}
-          variants={curtainVariants}
-          initial="enter"
-          animate="exit"
-        />
-        {children}
-      </motion.div>
-    </AnimatePresence>
+          key={pathname}
+          className="relative"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.12, ease: EASE }}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 }

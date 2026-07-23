@@ -22,6 +22,8 @@ import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ThemeProvider } from '@/components/theme-provider';
+import { PageTransition } from '@/components/page-transition';
+import { SectionNav } from '@/components/section-nav';
 import './globals.css';
 
 /** 全局 SEO 元数据 */
@@ -119,7 +121,8 @@ export default function RootLayout({
         {isDev && <Inspector />}
         <ThemeProvider>
           <Navbar />
-          {children}
+          <PageTransition>{children}</PageTransition>
+          <SectionNav />
           <Footer />
         </ThemeProvider>
       </body>
