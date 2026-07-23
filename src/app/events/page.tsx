@@ -19,6 +19,10 @@
  *   [03] — Archive          →  往期回顾（2025 / 2024 卡片网格）
  *   [04] — Next             →  CTA「加入我们 →」（直角琥珀色按钮）
  *
+ * 数据流：
+ *   - GET /api/events?category=plan  →  年度计划
+ *   - GET /api/events?category=archive →  往期回顾
+ *
  * 移动端兼容：
  *   - clamp 字号自适应（月份最大 80px）
  *   - 12 栏栅格在小屏塌缩为单列（月份 / 状态 / 详情垂直堆叠）
@@ -28,8 +32,79 @@
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+/** 活动项（与后端 EventItem 一致） */
+interface EventItem {
+  id: string;
+  category: 'plan' | 'archive';
+  month: string | null;
+  date: string | null;
+  title: string;
+  description: string | null;
+  status: 'upcoming' | 'ongoing' | 'ended' | null;
+  year: string | null;
+  topics: string[];
+  tags: string[];
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export default function EventsPage() {
+  const [plans, setPlans] = useState<EventItem[]>([]);
+  const [archives, setArchives] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch('/api/events?category=plan').then((r) => r.json()),
+      fetch('/api/events?category=archive').then((r) => r.json()),
+    ])
+      .then(([planData, archiveData]) => {
+        if (cancelled) return;
+        setPlans(planData.events ?? []);
+        setArchives(archiveData.events ?? []);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError('加载失败，请稍后再试');
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 加载中状态
+  if (loading) {
+    return (
+      <main className="relative pt-16 min-h-screen flex items-center justify-center">
+        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+      </main>
+    );
+  }
+
+  // 错误状态
+  if (error) {
+    return (
+      <main className="relative pt-16 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="meta-mono text-[var(--destructive)] mb-4">{error}</div>
+          <button
+            onClick={() => window.location.reload()}
+            className="meta-mono text-[var(--primary)] underline-grow"
+          >
+            重试
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
@@ -70,74 +145,81 @@ export default function EventsPage() {
           <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
             <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
               <div className="section-marker">[ 02 ]</div>
-              <div className="meta-mono mt-2">Timeline / 2026</div>
+              <div className="meta-mono mt-2">Timeline</div>
             </div>
             <div className="col-span-12 md:col-span-10">
               <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
-                2026 <span className="text-[var(--primary)]">年度计划</span>
+                年度 <span className="text-[var(--primary)]">计划</span>
               </h2>
             </div>
           </div>
 
           {/* 时间轴 — 左侧大号月份 + 右侧事件详情 */}
           <div className="border-t border-[var(--border)]">
-            {EVENTS.map((event) => (
-              <article
-                key={event.id}
-                className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
-              >
-                {/* 月份 — 大号衬线 */}
-                <div className="col-span-12 md:col-span-3">
-                  <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
-                    {event.month}
-                  </div>
-                  <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
-                </div>
-
-                {/* 状态 — 垂直分隔 */}
-                <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
-                  <div className="meta-mono mb-2">Status</div>
-                  <div
-                    className={`text-[13px] font-mono ${
-                      event.status === 'upcoming'
-                        ? 'text-[var(--primary)]'
-                        : event.status === 'ongoing'
-                          ? 'text-[var(--primary)]'
-                          : 'text-[var(--muted-foreground)]'
-                    }`}
-                  >
-                    {event.status === 'upcoming' && '○ Upcoming'}
-                    {event.status === 'ongoing' && '● Ongoing'}
-                    {event.status === 'ended' && '— Ended'}
-                  </div>
-                </div>
-
-                {/* 标题 + 描述 */}
-                <div className="col-span-12 md:col-span-6">
-                  <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
-                    {event.title}
-                  </h3>
-                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
-                    {event.desc}
-                  </p>
-                  {event.topics && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {event.topics.map((t) => (
-                        <span key={t} className="tag-badge">
-                          {t}
-                        </span>
-                      ))}
+            {plans.length === 0 ? (
+              <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
+                暂无年度计划
+              </div>
+            ) : (
+              plans.map((event) => (
+                <article
+                  key={event.id}
+                  className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+                >
+                  {/* 月份 — 大号衬线 */}
+                  <div className="col-span-12 md:col-span-3">
+                    <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
+                      {event.month ?? '—'}
                     </div>
-                  )}
-                </div>
+                    <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
+                  </div>
 
-                <div className="hidden md:block md:col-span-1 text-right">
-                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
-                    →
-                  </span>
-                </div>
-              </article>
-            ))}
+                  {/* 状态 — 垂直分隔 */}
+                  <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
+                    <div className="meta-mono mb-2">Status</div>
+                    <div
+                      className={`text-[13px] font-mono ${
+                        event.status === 'upcoming'
+                          ? 'text-[var(--primary)]'
+                          : event.status === 'ongoing'
+                            ? 'text-[var(--primary)]'
+                            : 'text-[var(--muted-foreground)]'
+                      }`}
+                    >
+                      {event.status === 'upcoming' && '○ Upcoming'}
+                      {event.status === 'ongoing' && '● Ongoing'}
+                      {event.status === 'ended' && '— Ended'}
+                      {!event.status && '—'}
+                    </div>
+                  </div>
+
+                  {/* 标题 + 描述 */}
+                  <div className="col-span-12 md:col-span-6">
+                    <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
+                      {event.title}
+                    </h3>
+                    <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
+                      {event.description}
+                    </p>
+                    {event.topics.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {event.topics.map((t) => (
+                          <span key={t} className="tag-badge">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="hidden md:block md:col-span-1 text-right">
+                    <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                      →
+                    </span>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -158,27 +240,35 @@ export default function EventsPage() {
           </div>
 
           <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
-            {ARCHIVE.map((a) => (
-              <article
-                key={a.title}
-                className="col-span-12 md:col-span-6 p-6 sm:p-8 md:p-12 border-b md:border-b-0 md:[&:nth-child(odd)]:border-r border-[var(--border)] card-minimal"
-              >
-                <div className="meta-mono mb-4 text-[var(--muted-foreground)]">{a.year}</div>
-                <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-4">
-                  {a.title}
-                </h3>
-                <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] mb-4">
-                  {a.desc}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {a.tags.map((t) => (
-                    <span key={t} className="tag-badge">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            ))}
+            {archives.length === 0 ? (
+              <div className="col-span-12 py-12 text-center meta-mono text-[var(--muted-foreground)]">
+                暂无往期回顾
+              </div>
+            ) : (
+              archives.map((a) => (
+                <article
+                  key={a.id}
+                  className="col-span-12 md:col-span-6 p-6 sm:p-8 md:p-12 border-b md:border-b-0 md:[&:nth-child(odd)]:border-r border-[var(--border)] card-minimal"
+                >
+                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">{a.year}</div>
+                  <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-4">
+                    {a.title}
+                  </h3>
+                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] mb-4">
+                    {a.description}
+                  </p>
+                  {a.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {a.tags.map((t) => (
+                        <span key={t} className="tag-badge">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -213,78 +303,3 @@ export default function EventsPage() {
     </main>
   );
 }
-
-const EVENTS = [
-  {
-    id: '01',
-    month: 'Sep',
-    date: '2026.09.15',
-    title: '秋季招新',
-    desc: '面向全校新生与老生的招新活动。包含宣讲会、技术展示、自由交流三个环节。',
-    status: 'upcoming',
-    topics: ['Recruiting', 'Open House'],
-  },
-  {
-    id: '02',
-    month: 'Oct',
-    date: '2026.10.05',
-    title: '迎新茶话会',
-    desc: '新成员破冰活动，了解协会运作方式，认识各组导师与学长学姐。',
-    status: 'upcoming',
-    topics: ['Onboarding'],
-  },
-  {
-    id: '03',
-    month: 'Nov',
-    date: '2026.11.20',
-    title: '校内黑客松',
-    desc: '24 小时限时开发竞赛，主题为「AI for Education」。开放全校学生参与。',
-    status: 'upcoming',
-    topics: ['Hackathon', '24h'],
-  },
-  {
-    id: '04',
-    month: 'Dec',
-    date: '2026.12.15',
-    title: '年终技术分享',
-    desc: '各组展示年度成果，评选优秀项目与新星成员。',
-    status: 'upcoming',
-    topics: ['Showcase', 'Awards'],
-  },
-  {
-    id: '05',
-    month: 'May',
-    date: '2026.05.10',
-    title: '春季技术周',
-    desc: '为期一周的技术讲座系列，邀请校内外工程师分享前沿话题。',
-    status: 'ended',
-    topics: ['Talks', 'Week-long'],
-  },
-];
-
-const ARCHIVE = [
-  {
-    year: '2025',
-    title: 'AI Hackathon 2025',
-    desc: '48 小时 AI 应用开发竞赛，共 36 支队伍参与，产出 12 个可演示项目。',
-    tags: ['Hackathon', 'AI', '48h'],
-  },
-  {
-    year: '2025',
-    title: 'Open Source Day',
-    desc: '邀请开源项目维护者现场指导首次 PR 提交，当天共合并 28 个 PR。',
-    tags: ['Open Source', 'PR', 'Mentoring'],
-  },
-  {
-    year: '2024',
-    title: 'CS Boot Camp',
-    desc: '面向零基础新生的 7 天入门训练营，覆盖 Web、算法、Git 基础。',
-    tags: ['Bootcamp', 'Beginner'],
-  },
-  {
-    year: '2024',
-    title: 'ICPC Regional',
-    desc: '承办 ICPC 亚洲区域赛分站，协会 3 支队伍获银奖。',
-    tags: ['ICPC', 'Silver'],
-  },
-];

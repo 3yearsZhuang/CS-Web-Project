@@ -19,6 +19,9 @@
  *   [02] — Password Resets  →  工具栏（状态筛选）+ 表格（邮箱 / 状态 / 申请时间 / 处理时间 / 备注 / 操作）
  *   模态框（批准确认 / 拒绝备注）
  *
+ *   [03] — Activities   →  工具栏（类别筛选 / 新建）+ 表格（标题 / 类别 / 月份年份 / 状态 / 排序 / 更新时间 / 操作）
+ *   模态框（创建 / 编辑 / 删除确认）
+ *
  * 数据流：
  *   - GET /api/auth/me                      获取当前用户（管理员校验 + 自身 id）
  *   - GET /api/admin/users                  用户列表（搜索 / 筛选 / 分页）
@@ -28,6 +31,10 @@
  *   - GET /api/admin/password-resets        密码重置申请列表（状态筛选）
  *   - POST /api/admin/password-resets/:id/approve  批准（密码重置为 FZTBU_CS）
  *   - POST /api/admin/password-resets/:id/reject   拒绝
+ *   - GET /api/admin/events                 活动列表（类别筛选）
+ *   - POST /api/admin/events                创建活动
+ *   - PUT /api/admin/events/:id             更新活动
+ *   - DELETE /api/admin/events/:id          删除活动
  *
  * 访问控制：
  *   - 客户端组件，未登录（401）重定向到 /login
@@ -88,6 +95,37 @@ interface PasswordResetRequest {
   admin_note: string | null;
   created_at: string;
   resolved_at: string | null;
+}
+
+/** 活动项（与后端 EventItem 一致） */
+interface EventItem {
+  id: string;
+  category: 'plan' | 'archive';
+  month: string | null;
+  date: string | null;
+  title: string;
+  description: string | null;
+  status: 'upcoming' | 'ongoing' | 'ended' | null;
+  year: string | null;
+  topics: string[];
+  tags: string[];
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 活动编辑表单 */
+interface EventForm {
+  category: 'plan' | 'archive';
+  month: string;
+  date: string;
+  title: string;
+  description: string;
+  status: 'upcoming' | 'ongoing' | 'ended' | '';
+  year: string;
+  topicsStr: string;
+  tagsStr: string;
+  sortOrder: number;
 }
 
 /* ============= 常量与工具 ============= */
@@ -160,10 +198,14 @@ type Modal =
   | { type: 'reset'; user: SafeUser }
   | { type: 'delete'; user: SafeUser }
   | { type: 'approve'; request: PasswordResetRequest }
-  | { type: 'reject'; request: PasswordResetRequest };
+  | { type: 'reject'; request: PasswordResetRequest }
+  | { type: 'eventCreate' }
+  | { type: 'eventEdit'; event: EventItem }
+  | { type: 'eventDelete'; event: EventItem };
 
-type AdminTab = 'users' | 'resets';
+type AdminTab = 'users' | 'resets' | 'events';
 type ResetStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
+type EventCategoryFilter = 'all' | 'plan' | 'archive';
 
 interface Toast {
   id: number;
@@ -224,6 +266,16 @@ export default function AdminPage() {
   const [resetActionError, setResetActionError] = useState<string | null>(null);
   const [approveNote, setApproveNote] = useState('');
   const [rejectNote, setRejectNote] = useState('');
+
+  // 活动管理
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [eventCategoryFilter, setEventCategoryFilter] = useState<EventCategoryFilter>('all');
+  const [eventListLoading, setEventListLoading] = useState(false);
+  const [eventListError, setEventListError] = useState<string | null>(null);
+  const [eventForm, setEventForm] = useState<EventForm | null>(null);
+  const [eventSaving, setEventSaving] = useState(false);
+  const [eventError, setEventError] = useState<string | null>(null);
+  const [eventDeleteSaving, setEventDeleteSaving] = useState(false);
 
   /** 推送一条 toast（3.5s 后自动清除） */
   const pushToast = useCallback((type: 'success' | 'error', text: string) => {
@@ -321,15 +373,52 @@ export default function AdminPage() {
     [resetStatusFilter, router],
   );
 
-  /** 切换 Tab（切到 resets 时按需拉取） */
+  /** 拉取活动列表（GET /api/admin/events） */
+  const fetchEvents = useCallback(
+    async (category?: EventCategoryFilter) => {
+      const c = category ?? eventCategoryFilter;
+      setEventListLoading(true);
+      setEventListError(null);
+      try {
+        const params = new URLSearchParams();
+        if (c !== 'all') params.set('category', c);
+        const res = await fetch(`/api/admin/events?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        if (res.status === 403) {
+          setForbidden(true);
+          return;
+        }
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(data?.error || '加载失败');
+        }
+        const data = (await res.json()) as { events: EventItem[] };
+        setEvents(data.events ?? []);
+      } catch (err) {
+        setEventListError(err instanceof Error ? err.message : '加载失败');
+      } finally {
+        setEventListLoading(false);
+      }
+    },
+    [eventCategoryFilter, router],
+  );
+
+  /** 切换 Tab（切到 resets / events 时按需拉取） */
   const switchTab = useCallback(
     (tab: AdminTab) => {
       setActiveTab(tab);
       if (tab === 'resets') {
         fetchPasswordResets();
+      } else if (tab === 'events') {
+        fetchEvents();
       }
     },
-    [fetchPasswordResets],
+    [fetchPasswordResets, fetchEvents],
   );
 
   /** 初次加载：校验管理员身份 */
@@ -396,6 +485,14 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetStatusFilter]);
 
+  /** 活动类别筛选变化时重新拉取（仅当已切到该 Tab） */
+  useEffect(() => {
+    if (!currentUser) return;
+    if (activeTab !== 'events') return;
+    fetchEvents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventCategoryFilter]);
+
   /* ============= 行内操作 ============= */
 
   const isSelf = useCallback(
@@ -441,6 +538,9 @@ export default function AdminPage() {
     setApproveNote('');
     setRejectNote('');
     setResetActionError(null);
+    setEventForm(null);
+    setEventError(null);
+    setEventDeleteSaving(false);
   };
 
   /** 提交编辑 */
@@ -635,6 +735,199 @@ export default function AdminPage() {
     }
   };
 
+  /* ============= 活动：行内操作 ============= */
+
+  /** 活动类别中文标签 */
+  const eventCategoryLabel = (c: 'plan' | 'archive'): string =>
+    c === 'plan' ? '年度计划' : '往期回顾';
+
+  /** 活动状态中文标签 */
+  const eventStatusLabel = (s: EventItem['status']): string =>
+    s === 'upcoming' ? '即将开始' : s === 'ongoing' ? '进行中' : s === 'ended' ? '已结束' : '—';
+
+  /** 默认活动表单 */
+  const blankEventForm = (): EventForm => ({
+    category: 'plan',
+    month: '',
+    date: '',
+    title: '',
+    description: '',
+    status: '',
+    year: '',
+    topicsStr: '',
+    tagsStr: '',
+    sortOrder: 0,
+  });
+
+  /** 将 EventItem 转为表单值 */
+  const eventToForm = (e: EventItem): EventForm => ({
+    category: e.category,
+    month: e.month ?? '',
+    date: e.date ?? '',
+    title: e.title,
+    description: e.description ?? '',
+    status: e.status ?? '',
+    year: e.year ?? '',
+    topicsStr: e.topics.join(', '),
+    tagsStr: e.tags.join(', '),
+    sortOrder: e.sortOrder,
+  });
+
+  /** 将表单字符串切分为标签数组（trim + 去重 + 去空） */
+  const splitTags = (s: string): string[] =>
+    Array.from(
+      new Set(
+        s
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+      ),
+    );
+
+  /** 打开创建活动模态框 */
+  const openEventCreate = () => {
+    setEventForm(blankEventForm());
+    setEventError(null);
+    setModal({ type: 'eventCreate' });
+  };
+
+  /** 打开编辑活动模态框 */
+  const openEventEdit = (event: EventItem) => {
+    setEventForm(eventToForm(event));
+    setEventError(null);
+    setModal({ type: 'eventEdit', event });
+  };
+
+  /** 打开删除活动确认模态框 */
+  const openEventDelete = (event: EventItem) => {
+    setEventDeleteSaving(false);
+    setEventError(null);
+    setModal({ type: 'eventDelete', event });
+  };
+
+  /** 提交创建/编辑活动 */
+  const handleEventSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (modal.type !== 'eventCreate' && modal.type !== 'eventEdit') return;
+    if (!eventForm) return;
+
+    // 客户端校验
+    if (!eventForm.title.trim()) {
+      setEventError('标题不能为空');
+      return;
+    }
+    if (eventForm.title.length > 120) {
+      setEventError('标题不能超过 120 字符');
+      return;
+    }
+    if (eventForm.description.length > 500) {
+      setEventError('描述不能超过 500 字符');
+      return;
+    }
+    if (eventForm.month.length > 8) {
+      setEventError('月份不能超过 8 字符');
+      return;
+    }
+    if (eventForm.date.length > 32) {
+      setEventError('日期不能超过 32 字符');
+      return;
+    }
+    if (eventForm.year.length > 8) {
+      setEventError('年份不能超过 8 字符');
+      return;
+    }
+    const topics = splitTags(eventForm.topicsStr);
+    const tags = splitTags(eventForm.tagsStr);
+    if (topics.length > 10) {
+      setEventError('主题数量不能超过 10');
+      return;
+    }
+    if (tags.length > 10) {
+      setEventError('标签数量不能超过 10');
+      return;
+    }
+    if (topics.some((t) => t.length > 40) || tags.some((t) => t.length > 40)) {
+      setEventError('单个主题 / 标签不能超过 40 字符');
+      return;
+    }
+
+    const payload = {
+      category: eventForm.category,
+      month: eventForm.month || null,
+      date: eventForm.date || null,
+      title: eventForm.title,
+      description: eventForm.description || null,
+      status: eventForm.status || null,
+      year: eventForm.year || null,
+      topics,
+      tags,
+      sortOrder: Number.isFinite(eventForm.sortOrder) ? eventForm.sortOrder : 0,
+    };
+
+    setEventSaving(true);
+    setEventError(null);
+    try {
+      const url =
+        modal.type === 'eventCreate'
+          ? '/api/admin/events'
+          : `/api/admin/events/${modal.event.id}`;
+      const method = modal.type === 'eventCreate' ? 'POST' : 'PUT';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        event?: EventItem;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.event) {
+        setEventError(data?.error || '保存失败，请稍后再试');
+        return;
+      }
+      // 就地更新列表
+      setEvents((prev) => {
+        const idx = prev.findIndex((it) => it.id === data.event!.id);
+        if (idx === -1) return [...prev, data.event!];
+        const next = [...prev];
+        next[idx] = data.event!;
+        return next;
+      });
+      pushToast(
+        'success',
+        modal.type === 'eventCreate' ? `已创建活动「${data.event.title}」` : `已更新活动「${data.event.title}」`,
+      );
+      closeModal();
+    } catch {
+      setEventError('网络错误，请稍后再试');
+    } finally {
+      setEventSaving(false);
+    }
+  };
+
+  /** 提交删除活动 */
+  const handleEventDelete = async () => {
+    if (modal.type !== 'eventDelete') return;
+    const target = modal.event;
+    setEventDeleteSaving(true);
+    setEventError(null);
+    try {
+      const res = await fetch(`/api/admin/events/${target.id}`, { method: 'DELETE' });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        setEventError(data?.error || '删除失败，请稍后再试');
+        return;
+      }
+      setEvents((prev) => prev.filter((it) => it.id !== target.id));
+      pushToast('success', `已删除活动「${target.title}」`);
+      closeModal();
+    } catch {
+      setEventError('网络错误，请稍后再试');
+    } finally {
+      setEventDeleteSaving(false);
+    }
+  };
+
   /* ============= 渲染：加载中 ============= */
   if (authLoading) {
     return (
@@ -696,12 +989,26 @@ export default function AdminPage() {
                     <div className="section-marker">[ 02 ]</div>
                     <div className="meta-mono mt-2">Password Resets</div>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('events')}
+                    className={`focus-amber text-left transition-opacity ${
+                      activeTab === 'events' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                    }`}
+                  >
+                    <div className="section-marker">[ 03 ]</div>
+                    <div className="meta-mono mt-2">Activities</div>
+                  </button>
                 </div>
               </div>
               <div className="col-span-12 md:col-span-10">
                 <RevealTitle>
                   <h1 className="display-serif text-[clamp(32px,6vw,72px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                    {activeTab === 'users' ? '用户管理' : '密码重置申请'}
+                    {activeTab === 'users'
+                      ? '用户管理'
+                      : activeTab === 'resets'
+                        ? '密码重置申请'
+                        : '活动管理'}
                     <span className="text-[var(--muted-foreground)]"> / Admin</span>
                   </h1>
                 </RevealTitle>
@@ -1289,6 +1596,346 @@ export default function AdminPage() {
                 </RevealItem>
               </>
             )}
+
+            {/* ============ Tab 03 — 活动管理 ============ */}
+            {activeTab === 'events' && (
+              <>
+                {/* 工具栏：类别筛选 + 新建按钮 */}
+                <RevealItem>
+                  <div className="border-t border-[var(--border)] border-b border-[var(--border)] py-5 sm:py-6 mb-0">
+                    <div className="grid grid-cols-12 gap-4 sm:gap-6 items-center">
+                      {/* 类别筛选 */}
+                      <div className="col-span-12 md:col-span-7">
+                        <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ Category ]</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { v: 'all', label: '全部' },
+                              { v: 'plan', label: '年度计划' },
+                              { v: 'archive', label: '往期回顾' },
+                            ] as { v: EventCategoryFilter; label: string }[]
+                          ).map((c) => (
+                            <button
+                              key={c.v}
+                              type="button"
+                              onClick={() => setEventCategoryFilter(c.v)}
+                              className={`focus-amber px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+                                eventCategoryFilter === c.v
+                                  ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
+                                  : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
+                              }`}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 新建 + 刷新 */}
+                      <div className="col-span-12 md:col-span-5 flex items-center md:justify-end gap-4">
+                        <button
+                          type="button"
+                          onClick={openEventCreate}
+                          className="btn-glow focus-amber inline-flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity"
+                        >
+                          <span className="text-[14px] leading-none">+</span>
+                          New Event
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => fetchEvents()}
+                          disabled={eventListLoading}
+                          className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] underline-grow disabled:opacity-30"
+                        >
+                          {eventListLoading ? 'Loading' : 'Refresh'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </RevealItem>
+
+                {/* 列表区 */}
+                <RevealItem>
+                  {/* 错误状态 */}
+                  {eventListError && (
+                    <div className="p-4 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono leading-relaxed text-[var(--destructive)]">
+                      [ Error ] {eventListError}
+                      <button
+                        type="button"
+                        onClick={() => fetchEvents()}
+                        className="focus-amber ml-3 underline hover:opacity-80"
+                      >
+                        重试
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 加载中 */}
+                  {eventListLoading && events.length === 0 && (
+                    <div className="py-20 flex items-center justify-center">
+                      <div className="flex items-center gap-3">
+                        <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                        <span className="meta-mono text-[var(--muted-foreground)]">Loading events...</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 空状态 */}
+                  {!eventListLoading && !eventListError && events.length === 0 && (
+                    <div className="py-20 text-center">
+                      <div className="meta-mono text-[var(--muted-foreground)] mb-4">[ No Event ]</div>
+                      <p className="text-[14px] text-[var(--muted-foreground)] mb-6">
+                        还没有任何活动，点击下方按钮创建第一条。
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openEventCreate}
+                        className="btn-glow focus-amber inline-flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity"
+                      >
+                        <span className="text-[14px] leading-none">+</span>
+                        New Event
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 桌面表格（md+） */}
+                  {!eventListError && events.length > 0 && (
+                    <div className="hidden md:block">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="border-b border-[var(--border)]">
+                            <th className="text-left meta-mono py-3 pr-4 w-[30%]">Title</th>
+                            <th className="text-left meta-mono py-3 pr-4">Category</th>
+                            <th className="text-left meta-mono py-3 pr-4">Month / Year</th>
+                            <th className="text-left meta-mono py-3 pr-4">Status</th>
+                            <th className="text-left meta-mono py-3 pr-4">Sort</th>
+                            <th className="text-left meta-mono py-3 pr-4">Updated</th>
+                            <th className="text-right meta-mono py-3 pl-4">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {events.map((ev) => (
+                            <tr
+                              key={ev.id}
+                              className="border-b border-[var(--border)] card-minimal align-middle"
+                            >
+                              {/* Title */}
+                              <td className="py-4 pr-4">
+                                <div className="text-[14px] text-[var(--foreground)] truncate font-mono break-all">
+                                  {ev.title}
+                                </div>
+                                {ev.description && (
+                                  <div className="meta-mono mt-1 text-[var(--muted-foreground)] line-clamp-2 break-all">
+                                    {ev.description}
+                                  </div>
+                                )}
+                                {(ev.topics.length > 0 || ev.tags.length > 0) && (
+                                  <div className="mt-2 flex flex-wrap gap-1">
+                                    {ev.topics.map((t) => (
+                                      <span
+                                        key={`t-${t}`}
+                                        className="meta-mono px-1.5 py-0.5 border border-[var(--border)] text-[10px] text-[var(--muted-foreground)]"
+                                      >
+                                        {t}
+                                      </span>
+                                    ))}
+                                    {ev.tags.map((t) => (
+                                      <span
+                                        key={`g-${t}`}
+                                        className="meta-mono px-1.5 py-0.5 border border-[var(--primary)]/30 text-[10px] text-[var(--primary)]"
+                                      >
+                                        #{t}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                              {/* Category */}
+                              <td className="py-4 pr-4">
+                                <span
+                                  className={`meta-mono ${
+                                    ev.category === 'plan'
+                                      ? 'text-[var(--primary)]'
+                                      : 'text-[var(--muted-foreground)]'
+                                  }`}
+                                >
+                                  {ev.category === 'plan' ? '● Plan' : '○ Archive'}
+                                </span>
+                              </td>
+                              {/* Month / Year */}
+                              <td className="py-4 pr-4 meta-mono">
+                                {ev.category === 'plan' ? (
+                                  <span>
+                                    {ev.month || '—'}
+                                    {ev.date && (
+                                      <span className="block text-[var(--muted-foreground)] mt-0.5">
+                                        {ev.date}
+                                      </span>
+                                    )}
+                                  </span>
+                                ) : (
+                                  <span>{ev.year || '—'}</span>
+                                )}
+                              </td>
+                              {/* Status */}
+                              <td className="py-4 pr-4">
+                                <span
+                                  className={`meta-mono ${
+                                    ev.status === 'upcoming'
+                                      ? 'text-[var(--primary)]'
+                                      : ev.status === 'ongoing'
+                                        ? 'text-[var(--foreground)]'
+                                        : ev.status === 'ended'
+                                          ? 'text-[var(--muted-foreground)]'
+                                          : 'text-[var(--muted-foreground)]'
+                                  }`}
+                                >
+                                  {ev.status === 'upcoming'
+                                    ? '● Upcoming'
+                                    : ev.status === 'ongoing'
+                                      ? '● Ongoing'
+                                      : ev.status === 'ended'
+                                        ? '● Ended'
+                                        : '—'}
+                                </span>
+                              </td>
+                              {/* Sort */}
+                              <td className="py-4 pr-4 meta-mono text-[var(--muted-foreground)]">
+                                {ev.sortOrder}
+                              </td>
+                              {/* Updated */}
+                              <td className="py-4 pr-4 meta-mono">{formatDate(ev.updatedAt)}</td>
+                              {/* Actions */}
+                              <td className="py-4 pl-4">
+                                <div className="flex items-center justify-end gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEventEdit(ev)}
+                                    className="focus-amber meta-mono text-[var(--foreground)] hover:text-[var(--primary)] underline-grow"
+                                  >
+                                    编辑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEventDelete(ev)}
+                                    className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--destructive)] underline-grow"
+                                  >
+                                    删除
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* 移动端卡片列表（< md） */}
+                  {!eventListError && events.length > 0 && (
+                    <div className="md:hidden divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                      {events.map((ev) => (
+                        <div key={ev.id} className="p-4 card-minimal">
+                          <div className="flex items-start justify-between gap-3 mb-2">
+                            <div className="text-[14px] text-[var(--foreground)] truncate font-mono break-all">
+                              {ev.title}
+                            </div>
+                            <span
+                              className={`meta-mono shrink-0 ${
+                                ev.category === 'plan'
+                                  ? 'text-[var(--primary)]'
+                                  : 'text-[var(--muted-foreground)]'
+                              }`}
+                            >
+                              {eventCategoryLabel(ev.category)}
+                            </span>
+                          </div>
+                          {ev.description && (
+                            <div className="meta-mono mb-3 text-[var(--muted-foreground)] line-clamp-2 break-all">
+                              {ev.description}
+                            </div>
+                          )}
+                          <div className="grid grid-cols-2 gap-2 mb-3">
+                            <div>
+                              <div className="meta-mono text-[var(--muted-foreground)]">
+                                {ev.category === 'plan' ? 'Month' : 'Year'}
+                              </div>
+                              <div className="meta-mono mt-1 text-[var(--foreground)]">
+                                {ev.category === 'plan'
+                                  ? ev.month || '—'
+                                  : ev.year || '—'}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="meta-mono text-[var(--muted-foreground)]">Status</div>
+                              <div
+                                className={`meta-mono mt-1 ${
+                                  ev.status === 'upcoming'
+                                    ? 'text-[var(--primary)]'
+                                    : ev.status === 'ended'
+                                      ? 'text-[var(--muted-foreground)]'
+                                      : 'text-[var(--foreground)]'
+                                }`}
+                              >
+                                {eventStatusLabel(ev.status)}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="meta-mono text-[var(--muted-foreground)]">Sort</div>
+                              <div className="meta-mono mt-1 text-[var(--foreground)]">
+                                {ev.sortOrder}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="meta-mono text-[var(--muted-foreground)]">Updated</div>
+                              <div className="meta-mono mt-1 text-[var(--foreground)]">
+                                {formatDate(ev.updatedAt)}
+                              </div>
+                            </div>
+                          </div>
+                          {(ev.topics.length > 0 || ev.tags.length > 0) && (
+                            <div className="flex flex-wrap gap-1 mb-3">
+                              {ev.topics.map((t) => (
+                                <span
+                                  key={`m-t-${t}`}
+                                  className="meta-mono px-1.5 py-0.5 border border-[var(--border)] text-[10px] text-[var(--muted-foreground)]"
+                                >
+                                  {t}
+                                </span>
+                              ))}
+                              {ev.tags.map((t) => (
+                                <span
+                                  key={`m-g-${t}`}
+                                  className="meta-mono px-1.5 py-0.5 border border-[var(--primary)]/30 text-[10px] text-[var(--primary)]"
+                                >
+                                  #{t}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-4">
+                            <button
+                              type="button"
+                              onClick={() => openEventEdit(ev)}
+                              className="focus-amber meta-mono text-[var(--foreground)] hover:text-[var(--primary)] underline-grow"
+                            >
+                              编辑
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEventDelete(ev)}
+                              className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--destructive)] underline-grow ml-auto"
+                            >
+                              删除
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </RevealItem>
+              </>
+            )}
           </StaggerContainer>
         </div>
       </section>
@@ -1642,6 +2289,273 @@ export default function AdminPage() {
                   <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
                 )}
                 {resetActionLoading ? 'Processing...' : 'Confirm Reject →'}
+              </button>
+              <button
+                type="button"
+                onClick={closeModal}
+                className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </ModalShell>
+      )}
+
+      {/* ============ 模态框：创建 / 编辑活动 ============ */}
+      {(modal.type === 'eventCreate' || modal.type === 'eventEdit') && eventForm && (
+        <ModalShell
+          title={modal.type === 'eventCreate' ? '[ Create Event ]' : '[ Edit Event ]'}
+          onClose={closeModal}
+        >
+          <form onSubmit={handleEventSubmit} className="space-y-6">
+            {/* 类别切换 */}
+            <div>
+              <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ Category ]</div>
+              <div className="flex gap-1.5">
+                {(['plan', 'archive'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setEventForm((f) => ({ ...f!, category: c }))}
+                    className={`focus-amber px-4 py-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+                      eventForm.category === c
+                        ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
+                        : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
+                    }`}
+                  >
+                    {eventCategoryLabel(c)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 标题 */}
+            <Field label="Title" count={`${eventForm.title.length}/120`}>
+              <input
+                type="text"
+                value={eventForm.title}
+                maxLength={120}
+                onChange={(e) => setEventForm((f) => ({ ...f!, title: e.target.value }))}
+                className={INPUT_CLASS}
+                placeholder="例如：秋季招新"
+                autoFocus
+              />
+            </Field>
+
+            {/* 描述 */}
+            <Field label="Description" count={`${eventForm.description.length}/500`}>
+              <textarea
+                value={eventForm.description}
+                maxLength={500}
+                rows={3}
+                onChange={(e) => setEventForm((f) => ({ ...f!, description: e.target.value }))}
+                className={`${INPUT_CLASS} resize-none`}
+                placeholder="一句话介绍活动内容"
+              />
+            </Field>
+
+            {/* 月份 / 日期（plan 专属） */}
+            {eventForm.category === 'plan' && (
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Month" count={`${eventForm.month.length}/8`}>
+                  <input
+                    type="text"
+                    value={eventForm.month}
+                    maxLength={8}
+                    onChange={(e) => setEventForm((f) => ({ ...f!, month: e.target.value }))}
+                    className={INPUT_CLASS}
+                    placeholder="Sep"
+                  />
+                </Field>
+                <Field label="Date" count={`${eventForm.date.length}/32`}>
+                  <input
+                    type="text"
+                    value={eventForm.date}
+                    maxLength={32}
+                    onChange={(e) => setEventForm((f) => ({ ...f!, date: e.target.value }))}
+                    className={INPUT_CLASS}
+                    placeholder="2026.09.15"
+                  />
+                </Field>
+              </div>
+            )}
+
+            {/* 年份（archive 专属） */}
+            {eventForm.category === 'archive' && (
+              <Field label="Year" count={`${eventForm.year.length}/8`}>
+                <input
+                  type="text"
+                  value={eventForm.year}
+                  maxLength={8}
+                  onChange={(e) => setEventForm((f) => ({ ...f!, year: e.target.value }))}
+                  className={INPUT_CLASS}
+                  placeholder="2025"
+                />
+              </Field>
+            )}
+
+            {/* 状态（plan 专属） */}
+            {eventForm.category === 'plan' && (
+              <div>
+                <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ Status ]</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { v: '', label: '未设置' },
+                      { v: 'upcoming', label: '即将开始' },
+                      { v: 'ongoing', label: '进行中' },
+                      { v: 'ended', label: '已结束' },
+                    ] as { v: EventForm['status']; label: string }[]
+                  ).map((s) => (
+                    <button
+                      key={s.v || 'none'}
+                      type="button"
+                      onClick={() => setEventForm((f) => ({ ...f!, status: s.v }))}
+                      className={`focus-amber px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+                        eventForm.status === s.v
+                          ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 主题（逗号分隔） */}
+            <Field label="Topics" count={`${splitTags(eventForm.topicsStr).length}/10`}>
+              <input
+                type="text"
+                value={eventForm.topicsStr}
+                onChange={(e) => setEventForm((f) => ({ ...f!, topicsStr: e.target.value }))}
+                className={INPUT_CLASS}
+                placeholder="Recruiting, Open House"
+              />
+              <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                多个主题用英文逗号分隔，单个不超过 40 字符
+              </p>
+            </Field>
+
+            {/* 标签（逗号分隔） */}
+            <Field label="Tags" count={`${splitTags(eventForm.tagsStr).length}/10`}>
+              <input
+                type="text"
+                value={eventForm.tagsStr}
+                onChange={(e) => setEventForm((f) => ({ ...f!, tagsStr: e.target.value }))}
+                className={INPUT_CLASS}
+                placeholder="Hackathon, 24h"
+              />
+              <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                多个标签用英文逗号分隔，单个不超过 40 字符
+              </p>
+            </Field>
+
+            {/* 排序 */}
+            <Field label="Sort Order">
+              <input
+                type="number"
+                value={eventForm.sortOrder}
+                onChange={(e) =>
+                  setEventForm((f) => ({
+                    ...f!,
+                    sortOrder: Number.isNaN(e.target.valueAsNumber)
+                      ? 0
+                      : e.target.valueAsNumber,
+                  }))
+                }
+                className={INPUT_CLASS}
+                placeholder="0"
+              />
+              <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                数字越小越靠前，同类别内按此值升序排列
+              </p>
+            </Field>
+
+            {eventError && (
+              <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
+                {eventError}
+              </div>
+            )}
+
+            <div className="flex items-center gap-4 pt-2">
+              <button
+                type="submit"
+                disabled={eventSaving}
+                className="btn-glow focus-amber inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                {eventSaving && (
+                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
+                )}
+                {eventSaving
+                  ? 'Saving...'
+                  : modal.type === 'eventCreate'
+                    ? 'Create Event →'
+                    : 'Save Changes →'}
+              </button>
+              <button
+                type="button"
+                onClick={closeModal}
+                className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
+              >
+                取消
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {/* ============ 模态框：删除活动确认 ============ */}
+      {modal.type === 'eventDelete' && (
+        <ModalShell title="[ Delete Event ]" onClose={closeModal}>
+          <div className="space-y-6">
+            <p className="text-[14px] text-[var(--foreground)] leading-relaxed">
+              确认删除该活动？此操作不可撤销。
+            </p>
+            <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
+              <div className="flex items-center gap-2 mb-1">
+                <span
+                  className={`meta-mono ${
+                    modal.event.category === 'plan'
+                      ? 'text-[var(--primary)]'
+                      : 'text-[var(--muted-foreground)]'
+                  }`}
+                >
+                  [{eventCategoryLabel(modal.event.category)}]
+                </span>
+                <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
+                  {modal.event.title}
+                </div>
+              </div>
+              {modal.event.description && (
+                <div className="meta-mono text-[var(--muted-foreground)] break-all">
+                  {modal.event.description}
+                </div>
+              )}
+            </div>
+            <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[11px] font-mono leading-relaxed text-[var(--destructive)]">
+              公开活动页（/events）将立即移除该条目。
+            </div>
+
+            {eventError && (
+              <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
+                {eventError}
+              </div>
+            )}
+
+            <div className="flex items-center gap-4 pt-2">
+              <button
+                type="button"
+                disabled={eventDeleteSaving}
+                onClick={handleEventDelete}
+                className="btn-glow focus-amber inline-flex items-center gap-3 px-6 py-3 bg-[var(--destructive)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                {eventDeleteSaving && (
+                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
+                )}
+                {eventDeleteSaving ? 'Deleting...' : 'Confirm Delete →'}
               </button>
               <button
                 type="button"

@@ -10,6 +10,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 
 export type DB = Database.Database;
 
@@ -84,6 +85,54 @@ export function cleanupExpiredData(db: DB): void {
 }
 
 /**
+ * 首次创建 events 表时，将 /events 页面的硬编码数据导入 DB
+ *
+ * 幂等：仅当 events 表为空时执行。后续管理员可自由增删改。
+ */
+function seedEventsIfEmpty(db: DB): void {
+  const count = db.prepare('SELECT COUNT(*) as cnt FROM events').get() as { cnt: number };
+  if (count.cnt > 0) return;
+
+  const insert = db.prepare(
+    `INSERT INTO events (id, category, month, date, title, description, status, year, topics, tags, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+
+  const plans: Array<{
+    month: string; date: string; title: string; desc: string;
+    status: string; topics: string[];
+  }> = [
+    { month: 'Sep', date: '2026.09.15', title: '秋季招新', desc: '面向全校新生与老生的招新活动。包含宣讲会、技术展示、自由交流三个环节。', status: 'upcoming', topics: ['Recruiting', 'Open House'] },
+    { month: 'Oct', date: '2026.10.05', title: '迎新茶话会', desc: '新成员破冰活动，了解协会运作方式，认识各组导师与学长学姐。', status: 'upcoming', topics: ['Onboarding'] },
+    { month: 'Nov', date: '2026.11.20', title: '校内黑客松', desc: '24 小时限时开发竞赛，主题为「AI for Education」。开放全校学生参与。', status: 'upcoming', topics: ['Hackathon', '24h'] },
+    { month: 'Dec', date: '2026.12.15', title: '年终技术分享', desc: '各组展示年度成果，评选优秀项目与新星成员。', status: 'upcoming', topics: ['Showcase', 'Awards'] },
+    { month: 'May', date: '2026.05.10', title: '春季技术周', desc: '为期一周的技术讲座系列，邀请校内外工程师分享前沿话题。', status: 'ended', topics: ['Talks', 'Week-long'] },
+  ];
+
+  const archives: Array<{
+    year: string; title: string; desc: string; tags: string[];
+  }> = [
+    { year: '2025', title: 'AI Hackathon 2025', desc: '48 小时 AI 应用开发竞赛，共 36 支队伍参与，产出 12 个可演示项目。', tags: ['Hackathon', 'AI', '48h'] },
+    { year: '2025', title: 'Open Source Day', desc: '邀请开源项目维护者现场指导首次 PR 提交，当天共合并 28 个 PR。', tags: ['Open Source', 'PR', 'Mentoring'] },
+    { year: '2024', title: 'CS Boot Camp', desc: '面向零基础新生的 7 天入门训练营，覆盖 Web、算法、Git 基础。', tags: ['Bootcamp', 'Beginner'] },
+    { year: '2024', title: 'ICPC Regional', desc: '承办 ICPC 亚洲区域赛分站，协会 3 支队伍获银奖。', tags: ['ICPC', 'Silver'] },
+  ];
+
+  plans.forEach((p, i) => {
+    insert.run(
+      crypto.randomUUID(), 'plan', p.month, p.date, p.title, p.desc, p.status,
+      null, JSON.stringify(p.topics), null, i,
+    );
+  });
+  archives.forEach((a, i) => {
+    insert.run(
+      crypto.randomUUID(), 'archive', null, null, a.title, a.desc, null,
+      a.year, null, JSON.stringify(a.tags), i,
+    );
+  });
+}
+
+/**
  * 初始化 schema（幂等，使用 CREATE TABLE IF NOT EXISTS）
  *
  * - users：用户表，存储邮箱、密码哈希与个人资料
@@ -154,6 +203,25 @@ function initSchema(db: DB): void {
       FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
+    -- 活动表：统一存储「年度计划」(plan) 和「往期回顾」(archive)
+    -- category 区分类型；month/date/status 用于 plan；year 用于 archive
+    -- topics/tags 为 JSON 数组字符串；sort_order 控制排序
+    CREATE TABLE IF NOT EXISTS events (
+      id TEXT PRIMARY KEY,
+      category TEXT NOT NULL,
+      month TEXT,
+      date TEXT,
+      title TEXT NOT NULL,
+      description TEXT,
+      status TEXT,
+      year TEXT,
+      topics TEXT,
+      tags TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -163,7 +231,12 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes(email);
     CREATE INDEX IF NOT EXISTS idx_verification_codes_expires_at ON verification_codes(expires_at);
     CREATE INDEX IF NOT EXISTS idx_password_reset_requests_status ON password_reset_requests(status);
+    CREATE INDEX IF NOT EXISTS idx_events_category ON events(category);
+    CREATE INDEX IF NOT EXISTS idx_events_sort_order ON events(sort_order);
   `);
+
+  // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
+  seedEventsIfEmpty(db);
 
   // 迁移：若 admin_actions 表使用旧 schema（admin_id NOT NULL + CASCADE），
   // 重建为 admin_id 可空 + SET NULL，保留审计记录不被级联删除

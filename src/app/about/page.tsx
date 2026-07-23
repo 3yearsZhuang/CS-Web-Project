@@ -147,16 +147,14 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-0 border-t border-[var(--border)]">
+          <div className="grid grid-cols-2 gap-0 border-t border-[var(--border)]">
             {[
               { num: '200+', label: 'Active Members', sub: '现有成员' },
-              { num: '50+', label: 'Projects Shipped', sub: '已发布项目' },
-              { num: '30+', label: 'Awards Won', sub: '获奖记录' },
               { num: '8', label: 'Years Since 2017', sub: '成立年数' },
             ].map((stat, idx) => (
               <div
                 key={stat.label}
-                className={`p-6 sm:p-8 border-b md:border-b-0 ${idx < 3 ? 'md:border-r' : ''} ${idx % 2 === 0 ? 'border-r md:border-r' : ''} border-[var(--border)]`}
+                className={`p-6 sm:p-8 border-b md:border-b-0 ${idx === 0 ? 'border-r' : ''} border-[var(--border)]`}
               >
                 <div className="display-serif text-[clamp(32px,5vw,64px)] text-[var(--foreground)] mb-2">
                   {stat.num}
