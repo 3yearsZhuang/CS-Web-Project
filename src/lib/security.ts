@@ -224,3 +224,6 @@ export const sendCodeLimiter = new RateLimiter(3, 60_000);
 
 /** 全局忘记密码申请速率限制器：每个 IP 每分钟 3 次（防滥用） */
 export const forgotPasswordLimiter = new RateLimiter(3, 60_000);
+
+/** 全局认证操作速率限制器：每个 IP 每分钟 20 次 */
+export const authRateLimiter = new RateLimiter(20, 60_000);

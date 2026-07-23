@@ -273,7 +273,6 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_event_registrations_user_id ON event_registrations(user_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
-    CREATE INDEX IF NOT EXISTS idx_users_github_id ON users(github_id);
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
@@ -288,31 +287,56 @@ function initSchema(db: DB): void {
 
   // 增量迁移：为已存在的 users 表添加个人资料列
   // SQLite 不支持 ADD COLUMN IF NOT EXISTS，需先查询现有列
-  const existingCols = new Set(
+  const existingUsersCols = new Set(
     (db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map(
       (row) => row.name,
     ),
   );
 
-  const newCols: Array<{ name: string; def: string }> = [
+  const newUserCols: Array<{ name: string; def: string }> = [
     { name: 'display_name', def: 'TEXT' },
     { name: 'bio', def: 'TEXT' },
     { name: 'avatar_url', def: 'TEXT' },
-    { name: 'avatar_type', def: "TEXT DEFAULT 'initial'" }, // 'initial' | 'preset' | 'uploaded'
+    { name: 'avatar_type', def: "TEXT DEFAULT 'initial'" },
     { name: 'github_url', def: 'TEXT' },
     { name: 'website_url', def: 'TEXT' },
-    // 身份与访问控制（identity-and-secrets）：
-    //   - role：角色，'user'（默认）或 'admin'
-    //   - is_active：账号是否启用，1=启用 0=禁用（软删除）
     { name: 'role', def: "TEXT NOT NULL DEFAULT 'user'" },
     { name: 'is_active', def: 'INTEGER NOT NULL DEFAULT 1' },
+    // SQLite 不支持 ALTER TABLE ADD COLUMN 时加 UNIQUE，
+    // github_id 列先以普通 TEXT 添加，再通过索引实现唯一性约束。
+    { name: 'github_id', def: 'TEXT' },
   ];
 
-  for (const col of newCols) {
-    if (!existingCols.has(col.name)) {
+  for (const col of newUserCols) {
+    if (!existingUsersCols.has(col.name)) {
       db.exec(`ALTER TABLE users ADD COLUMN ${col.name} ${col.def};`);
     }
   }
+
+  // 增量迁移：为已存在的 events 表添加新列
+  const existingEventsCols = new Set(
+    (db.prepare('PRAGMA table_info(events)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+
+  const newEventCols: Array<{ name: string; def: string }> = [
+    { name: 'capacity', def: 'INTEGER NOT NULL DEFAULT 0' },
+    { name: 'content_markdown', def: 'TEXT' },
+    { name: 'created_by', def: 'TEXT' },
+  ];
+
+  for (const col of newEventCols) {
+    if (!existingEventsCols.has(col.name)) {
+      db.exec(`ALTER TABLE events ADD COLUMN ${col.name} ${col.def};`);
+    }
+  }
+
+  // 增量迁移之后创建索引（确保列已存在）
+  // 使用唯一索引实现 github_id 的唯一性约束（SQLite ALTER TABLE 不支持 ADD COLUMN UNIQUE）
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users(github_id);
+  `);
 }
 
 /**

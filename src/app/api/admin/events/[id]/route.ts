@@ -65,6 +65,10 @@ export async function PUT(
   if (Array.isArray(body.tags))
     input.tags = body.tags.filter((t) => typeof t === 'string');
   if (typeof body.sortOrder === 'number') input.sortOrder = body.sortOrder;
+  if (typeof body.capacity === 'number') input.capacity = body.capacity;
+  if (body.contentMarkdown !== undefined)
+    input.contentMarkdown =
+      typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null;
 
   try {
     const event = updateEvent(admin.user.id, id, input);

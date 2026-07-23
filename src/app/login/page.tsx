@@ -20,6 +20,8 @@
  *   [03] Confirm                  ←  确认密码（仅注册模式）
  *   [04] Verify Code              ←  验证码（仅注册模式）
  *   [Sign In → / Create Account →]  ←  直角琥珀色按钮
+ *   — OR —                        ←  分隔线
+ *   [ 使用 GitHub 登录 ]          ←  GitHub OAuth 登录按钮
  *   Forgot Password?              ←  忘记密码入口（仅登录模式）
  *
  * 认证方案：
@@ -28,6 +30,8 @@
  *   - 注册：POST /api/auth/register（需验证码，409 时自动切回登录模式）
  *   - 发送验证码：POST /api/auth/send-code
  *   - 忘记密码：POST /api/auth/forgot-password（提交申请，管理员审批）
+ *   - GitHub OAuth：GET /api/auth/oauth/github → 302 重定向到 GitHub 授权页
+ *   - OAuth 错误：?error=oauth_state / oauth_failed / oauth_unknown
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -38,9 +42,10 @@
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, useMemo, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { EMAIL_REGEX } from '@/lib/auth-constants';
+import { Github } from 'lucide-react';
 
 /** 密码强度等级 */
 type PasswordStrength = {
@@ -72,6 +77,13 @@ function getPasswordStrength(password: string): PasswordStrength {
   };
 }
 
+/** OAuth 错误消息映射 */
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  oauth_state: '授权状态验证失败，请重试',
+  oauth_failed: 'GitHub 登录失败，请稍后重试',
+  oauth_unknown: '登录失败，请稍后重试',
+};
+
 /**
  * 根据 fetch 错误与 HTTP 响应推断前端错误文案
  */
@@ -97,6 +109,7 @@ async function resolveErrorMessage(res: Response | null, fallback: string): Prom
  */
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -114,6 +127,13 @@ export default function LoginPage() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState(false);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    const oauthError = searchParams.get('error');
+    if (oauthError && OAUTH_ERROR_MESSAGES[oauthError]) {
+      setError(OAUTH_ERROR_MESSAGES[oauthError]);
+    }
+  }, [searchParams]);
 
   // 密码强度
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
@@ -486,6 +506,22 @@ export default function LoginPage() {
                 ? 'Sign In →'
                 : 'Create Account →'}
           </button>
+
+          {/* OR 分隔线 */}
+          <div className="flex items-center gap-4">
+            <div className="flex-1 h-px bg-[var(--border)]" />
+            <span className="meta-mono text-[var(--muted-foreground)] text-[12px]">— OR —</span>
+            <div className="flex-1 h-px bg-[var(--border)]" />
+          </div>
+
+          {/* GitHub 登录按钮 */}
+          <Link
+            href="/api/auth/oauth/github"
+            className="flex items-center justify-center gap-3 w-full py-4 border border-[var(--border)] bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-[13px] font-mono hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+          >
+            <Github className="w-5 h-5" />
+            使用 GitHub 登录
+          </Link>
         </form>
 
         {/* Toggle login/register */}

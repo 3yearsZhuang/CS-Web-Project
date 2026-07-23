@@ -16,23 +16,27 @@
  *   ─────────────────────────────────────────
  *   [02] — Timeline / 2026  →  2026 年度计划（Sep 招新 → Dec 年终分享）
  *                              ○ Upcoming / ● Ongoing / — Ended
+ *                              筛选区：搜索 + 状态 + 标签
  *   [03] — Archive          →  往期回顾（2025 / 2024 卡片网格）
  *   [04] — Next             →  CTA「加入我们 →」（直角琥珀色按钮）
  *
  * 数据流：
- *   - GET /api/events?category=plan  →  年度计划
- *   - GET /api/events?category=archive →  往期回顾
+ *   - GET /api/events?category=plan&status=&search=&tag=  →  年度计划
+ *   - GET /api/events?category=archive&status=&search=&tag= →  往期回顾
+ *   - 后端返回格式：{ events, total, page, pageSize, totalPages }
+ *     （旧 API 仅传 category 时返回 { events } 兼容格式）
  *
  * 移动端兼容：
  *   - clamp 字号自适应（月份最大 80px）
  *   - 12 栏栅格在小屏塌缩为单列（月份 / 状态 / 详情垂直堆叠）
  *   - Archive 卡片在小屏退化为单列
+ *   - 筛选项小屏垂直堆叠，搜索框全宽，状态按钮可横向滚动
  */
 'use client';
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 /** 活动项（与后端 EventItem 一致） */
 interface EventItem {
@@ -51,22 +55,81 @@ interface EventItem {
   updatedAt: string;
 }
 
+/** 状态选项 */
+const STATUS_OPTIONS: { value: '' | 'upcoming' | 'ongoing' | 'ended'; label: string }[] = [
+  { value: '', label: '全部' },
+  { value: 'upcoming', label: '即将开始' },
+  { value: 'ongoing', label: '进行中' },
+  { value: 'ended', label: '已结束' },
+];
+
+/** 从活动列表中收集所有唯一标签 */
+function collectAllTags(events: EventItem[]): string[] {
+  const tagSet = new Set<string>();
+  events.forEach((e) => {
+    e.tags.forEach((t) => tagSet.add(t));
+  });
+  return Array.from(tagSet).sort();
+}
+
+/** 防抖 hook */
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
 export default function EventsPage() {
   const [plans, setPlans] = useState<EventItem[]>([]);
   const [archives, setArchives] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [searchInput, setSearchInput] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'' | 'upcoming' | 'ongoing' | 'ended'>('');
+  const [selectedTag, setSelectedTag] = useState<string>('');
+
+  const debouncedSearch = useDebounce(searchInput, 300);
+
+  const allTags = useMemo(() => {
+    return collectAllTags([...plans, ...archives]);
+  }, [plans, archives]);
+
+  const fetchEvents = useCallback(
+    async (category: 'plan' | 'archive'): Promise<EventItem[]> => {
+      const params = new URLSearchParams();
+      params.set('category', category);
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (statusFilter) params.set('status', statusFilter);
+      if (selectedTag) params.set('tag', selectedTag);
+
+      const res = await fetch(`/api/events?${params.toString()}`);
+      if (!res.ok) throw new Error('加载失败');
+      const data = await res.json();
+      return data.events ?? [];
+    },
+    [debouncedSearch, statusFilter, selectedTag],
+  );
+
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      fetch('/api/events?category=plan').then((r) => r.json()),
-      fetch('/api/events?category=archive').then((r) => r.json()),
-    ])
+    setLoading(true);
+    setError(null);
+
+    Promise.all([fetchEvents('plan'), fetchEvents('archive')])
       .then(([planData, archiveData]) => {
         if (cancelled) return;
-        setPlans(planData.events ?? []);
-        setArchives(archiveData.events ?? []);
+        setPlans(planData);
+        setArchives(archiveData);
         setLoading(false);
       })
       .catch(() => {
@@ -74,13 +137,17 @@ export default function EventsPage() {
         setError('加载失败，请稍后再试');
         setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchEvents]);
 
-  // 加载中状态
-  if (loading) {
+  const handleTagClick = (tag: string) => {
+    setSelectedTag((prev) => (prev === tag ? '' : tag));
+  };
+
+  if (loading && plans.length === 0 && archives.length === 0) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
         <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
@@ -88,8 +155,7 @@ export default function EventsPage() {
     );
   }
 
-  // 错误状态
-  if (error) {
+  if (error && plans.length === 0 && archives.length === 0) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -154,70 +220,136 @@ export default function EventsPage() {
             </div>
           </div>
 
+          {/* 筛选区域 */}
+          <div className="border-t border-b border-[var(--border)] py-6 mb-0">
+            <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+              {/* 搜索框 */}
+              <div className="flex-1 w-full">
+                <div className="meta-mono mb-2">Search</div>
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="搜索活动..."
+                  className="w-full bg-transparent border border-[var(--border)] px-4 py-2.5 text-[13px] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] font-mono transition-colors"
+                />
+              </div>
+
+              {/* 状态筛选 */}
+              <div className="flex-shrink-0">
+                <div className="meta-mono mb-2">Status</div>
+                <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+                  {STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setStatusFilter(opt.value)}
+                      className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
+                        statusFilter === opt.value
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                          : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 标签筛选 */}
+            {allTags.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                <div className="meta-mono mb-3">Tags</div>
+                <div className="flex flex-wrap gap-2">
+                  {allTags.map((tag) => (
+                    <button
+                      key={tag}
+                      onClick={() => handleTagClick(tag)}
+                      className={`tag-badge cursor-pointer transition-colors ${
+                        selectedTag === tag
+                          ? 'border-[var(--primary)] text-[var(--primary)]'
+                          : 'hover:border-[var(--primary)] hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* 时间轴 — 左侧大号月份 + 右侧事件详情 */}
           <div className="border-t border-[var(--border)]">
-            {plans.length === 0 ? (
+            {loading ? (
+              <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
+                Loading...
+              </div>
+            ) : plans.length === 0 ? (
               <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
                 暂无年度计划
               </div>
             ) : (
               plans.map((event) => (
-                <article
+                <Link
                   key={event.id}
-                  className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+                  href={`/events/${event.id}`}
+                  className="block group cursor-pointer"
                 >
-                  {/* 月份 — 大号衬线 */}
-                  <div className="col-span-12 md:col-span-3">
-                    <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
-                      {event.month ?? '—'}
-                    </div>
-                    <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
-                  </div>
-
-                  {/* 状态 — 垂直分隔 */}
-                  <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
-                    <div className="meta-mono mb-2">Status</div>
-                    <div
-                      className={`text-[13px] font-mono ${
-                        event.status === 'upcoming'
-                          ? 'text-[var(--primary)]'
-                          : event.status === 'ongoing'
-                            ? 'text-[var(--primary)]'
-                            : 'text-[var(--muted-foreground)]'
-                      }`}
-                    >
-                      {event.status === 'upcoming' && '○ Upcoming'}
-                      {event.status === 'ongoing' && '● Ongoing'}
-                      {event.status === 'ended' && '— Ended'}
-                      {!event.status && '—'}
-                    </div>
-                  </div>
-
-                  {/* 标题 + 描述 */}
-                  <div className="col-span-12 md:col-span-6">
-                    <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
-                      {event.title}
-                    </h3>
-                    <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
-                      {event.description}
-                    </p>
-                    {event.topics.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {event.topics.map((t) => (
-                          <span key={t} className="tag-badge">
-                            {t}
-                          </span>
-                        ))}
+                  <article className="grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal">
+                    {/* 月份 — 大号衬线 */}
+                    <div className="col-span-12 md:col-span-3">
+                      <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
+                        {event.month ?? '—'}
                       </div>
-                    )}
-                  </div>
+                      <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
+                    </div>
 
-                  <div className="hidden md:block md:col-span-1 text-right">
-                    <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
-                      →
-                    </span>
-                  </div>
-                </article>
+                    {/* 状态 — 垂直分隔 */}
+                    <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
+                      <div className="meta-mono mb-2">Status</div>
+                      <div
+                        className={`text-[13px] font-mono ${
+                          event.status === 'upcoming'
+                            ? 'text-[var(--primary)]'
+                            : event.status === 'ongoing'
+                              ? 'text-[var(--primary)]'
+                              : 'text-[var(--muted-foreground)]'
+                        }`}
+                      >
+                        {event.status === 'upcoming' && '○ Upcoming'}
+                        {event.status === 'ongoing' && '● Ongoing'}
+                        {event.status === 'ended' && '— Ended'}
+                        {!event.status && '—'}
+                      </div>
+                    </div>
+
+                    {/* 标题 + 描述 */}
+                    <div className="col-span-12 md:col-span-6">
+                      <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
+                        {event.title}
+                      </h3>
+                      <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
+                        {event.description}
+                      </p>
+                      {event.topics.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {event.topics.map((t) => (
+                            <span key={t} className="tag-badge">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="hidden md:block md:col-span-1 text-right">
+                      <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                        →
+                      </span>
+                    </div>
+                  </article>
+                </Link>
               ))
             )}
           </div>
@@ -240,33 +372,43 @@ export default function EventsPage() {
           </div>
 
           <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
-            {archives.length === 0 ? (
+            {loading ? (
+              <div className="col-span-12 py-12 text-center meta-mono text-[var(--muted-foreground)]">
+                Loading...
+              </div>
+            ) : archives.length === 0 ? (
               <div className="col-span-12 py-12 text-center meta-mono text-[var(--muted-foreground)]">
                 暂无往期回顾
               </div>
             ) : (
               archives.map((a) => (
-                <article
+                <Link
                   key={a.id}
-                  className="col-span-12 md:col-span-6 p-6 sm:p-8 md:p-12 border-b md:border-b-0 md:[&:nth-child(odd)]:border-r border-[var(--border)] card-minimal"
+                  href={`/events/${a.id}`}
+                  className="col-span-12 md:col-span-6 block group cursor-pointer"
                 >
-                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">{a.year}</div>
-                  <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-4">
-                    {a.title}
-                  </h3>
-                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] mb-4">
-                    {a.description}
-                  </p>
-                  {a.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {a.tags.map((t) => (
-                        <span key={t} className="tag-badge">
-                          {t}
-                        </span>
-                      ))}
+                  <article className="p-6 sm:p-8 md:p-12 border-b md:border-b-0 md:[&:nth-child(odd)]:border-r border-[var(--border)] card-minimal h-full">
+                    <div className="meta-mono mb-4 text-[var(--muted-foreground)]">{a.year}</div>
+                    <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-4">
+                      {a.title}
+                    </h3>
+                    <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] mb-4">
+                      {a.description}
+                    </p>
+                    {a.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {a.tags.map((t) => (
+                          <span key={t} className="tag-badge">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mt-6 meta-mono text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity">
+                      查看详情 →
                     </div>
-                  )}
-                </article>
+                  </article>
+                </Link>
               ))
             )}
           </div>

@@ -14,6 +14,7 @@
 import { NextResponse } from 'next/server';
 import { createUser, createSession } from '@/server/auth';
 import { verifyCode } from '@/server/verification-code';
+import { notifyWelcome } from '@/server/notifications';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
@@ -97,7 +98,14 @@ export async function POST(req: Request) {
   // 8. 创建 session
   const token = createSession(user.id);
 
-  // 9. 设置 cookie（生产环境启用 Secure）
+  // 9. 发送欢迎通知（非关键路径，失败不影响注册）
+  try {
+    notifyWelcome(user.id);
+  } catch (err) {
+    console.error('[Notifications] 发送欢迎通知失败:', err);
+  }
+
+  // 10. 设置 cookie（生产环境启用 Secure）
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });
   res.cookies.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,

@@ -32,6 +32,9 @@ interface EventRow {
   topics: string | null;
   tags: string | null;
   sort_order: number;
+  capacity: number;
+  content_markdown: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +52,10 @@ export interface EventItem {
   topics: string[];
   tags: string[];
   sortOrder: number;
+  capacity: number;
+  contentMarkdown: string | null;
+  createdBy: string | null;
+  registeredCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -65,6 +72,40 @@ export interface EventInput {
   topics?: string[];
   tags?: string[];
   sortOrder?: number;
+  capacity?: number;
+  contentMarkdown?: string | null;
+}
+
+/** 活动报名状态 */
+export type RegistrationStatus = 'registered' | 'cancelled' | 'waitlisted';
+
+/** 活动报名记录（公开对象） */
+export interface EventRegistration {
+  id: string;
+  userId: string;
+  eventId: string;
+  status: RegistrationStatus;
+  registeredAt: string;
+  cancelledAt: string | null;
+}
+
+/** 数据库 event_registrations 行结构 */
+interface EventRegistrationRow {
+  id: string;
+  user_id: string;
+  event_id: string;
+  status: string;
+  registered_at: string;
+  cancelled_at: string | null;
+}
+
+/** listEvents 分页结果 */
+export interface PaginatedEvents {
+  events: EventItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 /** 字段长度限制 */
@@ -106,8 +147,25 @@ function toEventItem(row: EventRow): EventItem {
     topics,
     tags,
     sortOrder: row.sort_order,
+    capacity: row.capacity ?? 0,
+    contentMarkdown: row.content_markdown ?? null,
+    createdBy: row.created_by ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+/** 将报名 DB 行转换为公开对象 */
+function toEventRegistration(row: EventRegistrationRow): EventRegistration {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    eventId: row.event_id,
+    status: (['registered', 'cancelled', 'waitlisted'].includes(row.status)
+      ? row.status
+      : 'registered') as RegistrationStatus,
+    registeredAt: row.registered_at,
+    cancelledAt: row.cancelled_at ?? null,
   };
 }
 
@@ -151,30 +209,129 @@ function validateInput(input: EventInput): string | null {
   if (topicsArr.some((t) => t.length > LIMITS.TAG_MAX)) {
     return `单个主题不能超过 ${LIMITS.TAG_MAX} 字符`;
   }
+  if (input.capacity !== undefined && input.capacity < 0) {
+    return '活动容量不能为负数';
+  }
+  if (input.capacity !== undefined && !Number.isInteger(input.capacity)) {
+    return '活动容量必须为整数';
+  }
   return null;
 }
 
+interface ListEventsFilters {
+  category?: EventCategory;
+  status?: EventStatus | null;
+  search?: string;
+  tag?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 /**
- * 查询活动列表（公开，按 category 过滤）
+ * 查询活动列表（公开）
  *
- * 按 sort_order 升序排列。
+ * 支持按 category、status、搜索关键词、标签筛选。
+ * 传入 page 或 pageSize 时返回分页结果，否则返回数组（保持向后兼容）。
+ * 默认 pageSize 为 50，上限 200。
  */
-export function listEvents(category?: EventCategory): EventItem[] {
+export function listEvents(filters?: ListEventsFilters): PaginatedEvents;
+export function listEvents(category?: EventCategory): EventItem[];
+export function listEvents(
+  filtersOrCategory?: ListEventsFilters | EventCategory,
+): EventItem[] | PaginatedEvents {
   const db = getDb();
-  const rows = category
-    ? db
-        .prepare('SELECT * FROM events WHERE category = ? ORDER BY sort_order ASC')
-        .all(category) as EventRow[]
-    : db
-        .prepare('SELECT * FROM events ORDER BY category ASC, sort_order ASC')
-        .all() as EventRow[];
-  return rows.map(toEventItem);
+
+  let filters: ListEventsFilters = {};
+  if (typeof filtersOrCategory === 'string') {
+    filters.category = filtersOrCategory;
+  } else if (filtersOrCategory) {
+    filters = filtersOrCategory;
+  }
+
+  const hasPagination = filters.page !== undefined || filters.pageSize !== undefined;
+
+  const whereClauses: string[] = [];
+  const params: unknown[] = [];
+
+  if (filters.category) {
+    whereClauses.push('category = ?');
+    params.push(filters.category);
+  }
+  if (filters.status) {
+    whereClauses.push('status = ?');
+    params.push(filters.status);
+  }
+  if (filters.search && filters.search.trim()) {
+    whereClauses.push('(title LIKE ? OR description LIKE ?)');
+    const searchTerm = `%${filters.search.trim()}%`;
+    params.push(searchTerm, searchTerm);
+  }
+  if (filters.tag && filters.tag.trim()) {
+    whereClauses.push('tags LIKE ?');
+    params.push(`%"${filters.tag.trim()}"%`);
+  }
+
+  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+  if (!hasPagination) {
+    const rows = db
+      .prepare(
+        `SELECT * FROM events ${whereSql} ORDER BY category ASC, sort_order ASC`,
+      )
+      .all(...params) as EventRow[];
+    return rows.map(toEventItem);
+  }
+
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.min(200, Math.max(1, filters.pageSize ?? 50));
+  const offset = (page - 1) * pageSize;
+
+  const totalRow = db
+    .prepare(`SELECT COUNT(*) as count FROM events ${whereSql}`)
+    .get(...params) as { count: number };
+  const total = totalRow.count;
+  const totalPages = Math.ceil(total / pageSize);
+
+  const rows = db
+    .prepare(
+      `SELECT * FROM events ${whereSql} ORDER BY category ASC, sort_order ASC LIMIT ? OFFSET ?`,
+    )
+    .all(...params, pageSize, offset) as EventRow[];
+
+  return {
+    events: rows.map(toEventItem),
+    total,
+    page,
+    pageSize,
+    totalPages,
+  };
+}
+
+/**
+ * 根据 ID 查询单个活动
+ *
+ * 找不到时返回 null，可选择是否填充 registeredCount（详情页常用）。
+ */
+export function getEventById(
+  eventId: string,
+  options?: { withRegisteredCount?: boolean },
+): EventItem | null {
+  const db = getDb();
+  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId) as
+    | EventRow
+    | undefined;
+  if (!row) return null;
+  const event = toEventItem(row);
+  if (options?.withRegisteredCount) {
+    event.registeredCount = getRegisteredCount(eventId);
+  }
+  return event;
 }
 
 /**
  * 创建活动（管理员）— 校验失败抛 Error('VALIDATION_ERROR')
  *
- * adminId 用于审计日志，input 为活动数据，返回创建后的活动对象。
+ * adminId 用于审计日志和 created_by，input 为活动数据，返回创建后的活动对象。
  */
 export function createEvent(adminId: string, input: EventInput): EventItem {
   const validationErr = validateInput(input);
@@ -190,8 +347,8 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   const tagsStr = input.tags?.length ? JSON.stringify(input.tags) : null;
 
   db.prepare(
-    `INSERT INTO events (id, category, month, date, title, description, status, year, topics, tags, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO events (id, category, month, date, title, description, status, year, topics, tags, sort_order, capacity, content_markdown, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     input.category,
@@ -204,6 +361,9 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
     topicsStr,
     tagsStr,
     input.sortOrder ?? 0,
+    input.capacity ?? 0,
+    input.contentMarkdown ?? null,
+    adminId,
   );
 
   logAdminAction(adminId, 'create_event', null, {
@@ -248,6 +408,11 @@ export function updateEvent(
     topics: input.topics !== undefined ? input.topics : undefined,
     tags: input.tags !== undefined ? input.tags : undefined,
     sortOrder: input.sortOrder !== undefined ? input.sortOrder : existing.sort_order,
+    capacity: input.capacity !== undefined ? input.capacity : existing.capacity,
+    contentMarkdown:
+      input.contentMarkdown !== undefined
+        ? input.contentMarkdown
+        : existing.content_markdown,
   };
   // topics/tags 若未传入则沿用原值
   if (input.topics === undefined && existing.topics) {
@@ -278,7 +443,8 @@ export function updateEvent(
   db.prepare(
     `UPDATE events
      SET month = ?, date = ?, title = ?, description = ?, status = ?, year = ?,
-         topics = ?, tags = ?, sort_order = ?, updated_at = datetime('now')
+         topics = ?, tags = ?, sort_order = ?, capacity = ?, content_markdown = ?,
+         updated_at = datetime('now')
      WHERE id = ?`,
   ).run(
     merged.month ?? null,
@@ -290,6 +456,8 @@ export function updateEvent(
     topicsStr,
     tagsStr,
     merged.sortOrder ?? 0,
+    merged.capacity ?? 0,
+    merged.contentMarkdown ?? null,
     eventId,
   );
 
@@ -318,4 +486,173 @@ export function deleteEvent(adminId: string, eventId: string): void {
     title: existing.title,
     category: existing.category,
   });
+}
+
+/**
+ * 获取活动已报名人数（status 为 registered 的记录数）
+ */
+export function getRegisteredCount(eventId: string): number {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) as count FROM event_registrations WHERE event_id = ? AND status = 'registered'",
+    )
+    .get(eventId) as { count: number };
+  return row.count;
+}
+
+/**
+ * 查询用户在某活动中的报名记录
+ *
+ * 找不到时返回 null。
+ */
+export function getUserRegistration(
+  userId: string,
+  eventId: string,
+): EventRegistration | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      'SELECT * FROM event_registrations WHERE user_id = ? AND event_id = ?',
+    )
+    .get(userId, eventId) as EventRegistrationRow | undefined;
+  if (!row) return null;
+  return toEventRegistration(row);
+}
+
+/**
+ * 查询某活动的所有报名记录（管理员用）
+ *
+ * 按注册时间升序排列。
+ */
+export function getEventRegistrations(eventId: string): EventRegistration[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      'SELECT * FROM event_registrations WHERE event_id = ? ORDER BY registered_at ASC',
+    )
+    .all(eventId) as EventRegistrationRow[];
+  return rows.map(toEventRegistration);
+}
+
+/**
+ * 用户报名活动
+ *
+ * 检查活动是否存在、用户是否已报名、活动是否已满。
+ * 已取消的报名会重新激活。
+ * 抛错：NOT_FOUND、ALREADY_REGISTERED、FULL
+ */
+export function registerEvent(
+  userId: string,
+  eventId: string,
+): { ok: boolean; registration?: EventRegistration; error?: string } {
+  const db = getDb();
+
+  const eventRow = db.prepare('SELECT capacity FROM events WHERE id = ?').get(eventId) as
+    | { capacity: number }
+    | undefined;
+  if (!eventRow) {
+    const err = new Error('活动不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  const existing = db
+    .prepare(
+      'SELECT * FROM event_registrations WHERE user_id = ? AND event_id = ?',
+    )
+    .get(userId, eventId) as EventRegistrationRow | undefined;
+
+  if (existing) {
+    if (existing.status === 'registered') {
+      const err = new Error('已报名该活动');
+      err.name = 'ALREADY_REGISTERED';
+      throw err;
+    }
+    if (existing.status === 'cancelled') {
+      if (eventRow.capacity > 0) {
+        const registered = getRegisteredCount(eventId);
+        if (registered >= eventRow.capacity) {
+          const err = new Error('活动名额已满');
+          err.name = 'FULL';
+          throw err;
+        }
+      }
+      db.prepare(
+        "UPDATE event_registrations SET status = 'registered', cancelled_at = NULL WHERE id = ?",
+      ).run(existing.id);
+      const updated = db
+        .prepare('SELECT * FROM event_registrations WHERE id = ?')
+        .get(existing.id) as EventRegistrationRow;
+      return { ok: true, registration: toEventRegistration(updated) };
+    }
+  }
+
+  if (eventRow.capacity > 0) {
+    const registered = getRegisteredCount(eventId);
+    if (registered >= eventRow.capacity) {
+      const err = new Error('活动名额已满');
+      err.name = 'FULL';
+      throw err;
+    }
+  }
+
+  const id = crypto.randomUUID();
+  db.prepare(
+    `INSERT INTO event_registrations (id, user_id, event_id, status)
+     VALUES (?, ?, ?, 'registered')`,
+  ).run(id, userId, eventId);
+
+  const row = db
+    .prepare('SELECT * FROM event_registrations WHERE id = ?')
+    .get(id) as EventRegistrationRow;
+  return { ok: true, registration: toEventRegistration(row) };
+}
+
+/**
+ * 取消活动报名
+ *
+ * 将报名状态改为 cancelled 并设置 cancelled_at。
+ * 抛错：NOT_FOUND、ALREADY_CANCELLED
+ */
+export function cancelEventRegistration(userId: string, eventId: string): void {
+  const db = getDb();
+  const existing = db
+    .prepare(
+      'SELECT * FROM event_registrations WHERE user_id = ? AND event_id = ?',
+    )
+    .get(userId, eventId) as EventRegistrationRow | undefined;
+
+  if (!existing) {
+    const err = new Error('报名记录不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+  if (existing.status === 'cancelled') {
+    const err = new Error('报名已取消');
+    err.name = 'ALREADY_CANCELLED';
+    throw err;
+  }
+
+  db.prepare(
+    "UPDATE event_registrations SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?",
+  ).run(existing.id);
+}
+
+/**
+ * 获取用户已报名且状态为 registered 的活动列表
+ *
+ * 按报名时间倒序排列。
+ */
+export function getUserRegisteredEvents(userId: string): EventItem[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT e.* FROM events e
+       INNER JOIN event_registrations r ON e.id = r.event_id
+       WHERE r.user_id = ? AND r.status = 'registered'
+       ORDER BY r.registered_at DESC`,
+    )
+    .all(userId) as EventRow[];
+  return rows.map(toEventItem);
 }

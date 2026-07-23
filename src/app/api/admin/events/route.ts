@@ -81,6 +81,8 @@ export async function POST(req: Request) {
     topics: Array.isArray(body.topics) ? body.topics.filter((t) => typeof t === 'string') : [],
     tags: Array.isArray(body.tags) ? body.tags.filter((t) => typeof t === 'string') : [],
     sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : 0,
+    capacity: typeof body.capacity === 'number' ? body.capacity : 0,
+    contentMarkdown: typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null,
   };
 
   try {

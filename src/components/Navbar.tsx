@@ -23,6 +23,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { NotificationBell } from '@/components/notification-bell';
 import { UserMenu } from '@/components/user-menu';
 
 const NAV_LINKS = [
@@ -96,6 +97,9 @@ export function Navbar() {
             {/* 主题切换按钮 */}
             <ThemeToggle />
 
+            {/* 通知铃铛 */}
+            <NotificationBell />
+
             {/* 分隔发丝线 */}
             <span className="h-4 w-px bg-[var(--border)] mx-2" />
 
@@ -103,9 +107,10 @@ export function Navbar() {
             <UserMenu />
           </div>
 
-          {/* 移动端右侧 — 主题切换 + 汉堡按钮 */}
+          {/* 移动端右侧 — 主题切换 + 通知 + 汉堡按钮 */}
           <div className="flex md:hidden items-center gap-2">
             <ThemeToggle />
+            <NotificationBell />
             <button
               onClick={() => setMobileOpen((v) => !v)}
               className="flex flex-col gap-[5px] p-2 focus-amber"
