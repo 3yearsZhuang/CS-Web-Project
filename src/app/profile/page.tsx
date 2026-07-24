@@ -1,28 +1,37 @@
 /**
- * @file 个人主页 — 资料与安全设置
+ * @file 个人主页 — 资料 / 安全 / 活动
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
+ * 设计参考：
+ * - 明日方舟 ak.hypergryph.com 的工业终端质感
+ * - /admin 分模块展示 — 左侧竖向 tab + 右侧内容区
  *
  * 设计原则：
- *   - 合并头像选择与资料编辑为统一 section
- *   - 新增密码修改功能
- *   - 保持与其他页面一致的视觉语言
+ *   - 左侧 tab 导航 + 右侧内容区，与 /admin 布局一致
+ *   - 00 Hero 身份区保留全屏展示，下方三个模块合并为 tab 切换
+ *   - 保持编辑式极简风格：数字章节标记 + 12 栏栅格 + 工业双斜杠
+ *   - StaggerContainer / RevealTitle / RevealItem 交错揭示动效
  *
  * 视觉层次：
- *   - 12 栏栅格 + section-marker 编号
- *   - 琥珀金强调色用于交互元素
- *   - 等宽字体用于元数据
+ *   [ 00 ] Identity — 身份信息 Hero（头像 + 昵称 + 邮箱 + 简介）
+ *   ─────────────────────────────────────────
+ *   [ 01 ] Profile   ←┐
+ *   [ 02 ] Security   ├─  左侧竖向 tab 导航
+ *   [ 03 ] Activity  ←┘
+ *   ─────────────────────────────────────────
+ *   右侧内容区 — 大标题 + 对应 tab 的表单/列表
  *
  * 移动端兼容：
- *   - 头像与资料在小屏幕下垂直排列
- *   - 表单宽度自适应
+ *   - 小屏幕下左侧 tab 变为横向排列
+ *   - 表单与列表自适应宽度
+ *   - 头像选择栅格在小屏调整列数
  */
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
 import { AVATAR_PRESETS } from '@/lib/avatar-presets';
 import type { User, ActivityParticipation } from '@/lib/types';
@@ -77,8 +86,17 @@ interface PasswordForm {
   confirmPassword: string;
 }
 
-export default function ProfilePage() {
+type ProfileTab = 'profile' | 'security' | 'activity';
+
+function ProfileContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Tab 切换（资料 / 安全 / 活动）
+  const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
+
+  // GitHub 自动绑定提示
+  const [githubBound, setGithubBound] = useState(false);
 
   // 数据状态
   const [user, setUser] = useState<User | null>(null);
@@ -121,6 +139,13 @@ export default function ProfilePage() {
 
   /** 初次加载：获取个人资料 */
   useEffect(() => {
+    // 检测 GitHub 自动绑定提示
+    if (searchParams.get('github_bound') === '1') {
+      setGithubBound(true);
+      // 清除 URL 参数，避免刷新后重复显示
+      router.replace('/profile');
+    }
+
     let cancelled = false;
     fetch('/api/profile')
       .then(async (res) => {
@@ -157,6 +182,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams 仅用于初始检测，router 稳定
   }, [router]);
 
   /** 提交资料更新 */
@@ -411,8 +437,9 @@ export default function ProfilePage() {
   return (
     <main className="relative pt-16">
       {/* ============ [01] Hero — 身份信息 ============ */}
-      <section data-section-nav="00|身份信息" className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh] flex flex-col justify-center">
-        <div className="max-w-[1600px] mx-auto w-full">
+      <section data-section-nav="00|身份信息" className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh] flex flex-col justify-center overflow-hidden">
+        <PageHeaderBackground pageKey="profile" />
+        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
           <StaggerContainer>
             <div className="grid grid-cols-12 gap-0 items-center">
               <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
@@ -464,477 +491,532 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {/* ============ [02] 资料与头像 — 合并 section ============ */}
-      <section data-section-nav="01|资料与头像" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">Profile & Avatar</div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(26px,4.5vw,48px)] text-[var(--foreground)]">
-                资料与头像
-                <span className="text-[var(--muted-foreground)]"> / Profile & Avatar</span>
-              </h2>
-            </div>
-          </div>
-
-          {/* 左侧头像选择 + 右侧资料表单 */}
-          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
-            {/* ---- 左：头像选择区（即时生效） ---- */}
-            <div className="col-span-12 md:col-span-5 p-6 sm:p-8 md:py-10 md:border-r md:border-[var(--border)] space-y-10">
-              {/* 当前头像 */}
-              <div>
-                <div className="meta-mono mb-4 flex items-center justify-between text-[var(--muted-foreground)]">
-                  <span>[ Current ]</span>
-                  <span className="ark-divider">Avatar</span>
-                </div>
-                <div className="flex items-center gap-6">
-                  <Avatar
-                    email={user.email}
-                    displayName={user.displayName}
-                    avatarUrl={user.avatarUrl}
-                    avatarType={user.avatarType}
-                    size={96}
-                  />
-                  <div className="meta-mono text-[12px] text-[var(--muted-foreground)]">
-                    <div>
-                      Type:{' '}
-                      <span className="text-[var(--foreground)]">{user.avatarType}</span>
-                    </div>
-                    <div className="mt-1">
-                      Updated: {formatDate(user.updatedAt)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 预设头像选择 */}
-              <div>
-                <div className="meta-mono mb-4 flex items-center justify-between text-[var(--muted-foreground)]">
-                  <span>[ Presets ]</span>
-                  <span>06 options</span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-3 gap-3">
-                  {AVATAR_PRESETS.map((preset) => {
-                    const selected =
-                      user.avatarType === 'preset' &&
-                      user.avatarUrl === preset.url;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        disabled={avatarSaving}
-                        onClick={() => handlePresetSelect(preset.id)}
-                        className={`group relative aspect-square p-3 border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
-                          selected
-                            ? 'border-[var(--primary)] bg-[var(--primary)]/[0.06]'
-                            : 'border-[var(--border)] hover:border-[var(--primary)]/60'
-                        }`}
-                        title={preset.label}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- 预设头像为 SVG，next/image 需 dangerouslyAllowSVG */}
-                        <img
-                          src={preset.url}
-                          alt={preset.label}
-                          className="w-full h-full object-contain"
-                        />
-                        <div className="absolute bottom-1 left-2 meta-mono text-[9px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
-                          {preset.label}
-                        </div>
-                        {selected && (
-                          <div className="absolute top-1 right-1 meta-mono text-[9px] text-[var(--primary)]">
-                            ●
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 上传自定义头像 */}
-              <div>
-                <div className="meta-mono mb-4 text-[var(--muted-foreground)]">
-                  [ Upload ]
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+      {/* ============ [01] Tab 区域 — 资料 / 安全 / 活动 ============ */}
+      <section data-section-nav="01|资料" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto w-full">
+          <StaggerContainer>
+            {/* 标题 + Tab 导航区 */}
+            <div className="grid grid-cols-12 gap-0 items-end mb-10 sm:mb-16">
+              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+                {/* Tab 切换 — section-marker 风格（竖向） */}
+                <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
                   <button
                     type="button"
-                    disabled={avatarSaving}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="btn-glow inline-flex items-center gap-3 px-6 py-3 border border-[var(--border)] bg-transparent text-[var(--foreground)] text-[12px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                  >
-                    {avatarSaving && (
-                      <span className="w-3 h-3 border border-[var(--current)] border-t-transparent rounded-full animate-spin" />
-                    )}
-                    {avatarSaving ? 'Uploading...' : 'Choose File →'}
-                  </button>
-                  <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
-                    JPEG / PNG / WebP / GIF · ≤ 2MB
-                  </span>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={handleAvatarUpload}
-                    className="hidden"
-                  />
-                </div>
-                {avatarMessage && (
-                  <div
-                    className={`mt-4 p-3 border-l-2 text-[12px] font-mono leading-relaxed ${
-                      avatarMessage.type === 'success'
-                        ? 'border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[var(--primary)]'
-                        : 'border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[var(--destructive)]'
+                    onClick={() => setActiveTab('profile')}
+                    className={`focus-amber text-left transition-opacity shrink-0 ${
+                      activeTab === 'profile' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
                     }`}
                   >
-                    {avatarMessage.text}
+                    <div className="section-marker">[ 01 ]</div>
+                    <div className="meta-mono mt-2">Profile</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('security')}
+                    className={`focus-amber text-left transition-opacity shrink-0 ${
+                      activeTab === 'security' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                    }`}
+                  >
+                    <div className="section-marker">[ 02 ]</div>
+                    <div className="meta-mono mt-2">Security</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('activity')}
+                    className={`focus-amber text-left transition-opacity shrink-0 ${
+                      activeTab === 'activity' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                    }`}
+                  >
+                    <div className="section-marker">[ 03 ]</div>
+                    <div className="meta-mono mt-2">Activity</div>
+                  </button>
+                </div>
+              </div>
+              <div className="col-span-12 md:col-span-10">
+                <RevealTitle>
+                  <h1 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                    {activeTab === 'profile'
+                      ? '资料与头像'
+                      : activeTab === 'security'
+                        ? '账号安全'
+                        : '活动记录'}
+                    <span className="text-[var(--muted-foreground)]">
+                      {' '}
+                      /{' '}
+                      {activeTab === 'profile'
+                        ? 'Profile & Avatar'
+                        : activeTab === 'security'
+                          ? 'Security'
+                          : 'Activity'}
+                    </span>
+                  </h1>
+                </RevealTitle>
+                <RevealItem>
+                  <div className="mt-4 meta-mono text-[12px] text-[var(--muted-foreground)]">
+                    <span className="ark-divider">USER PANEL</span>
                   </div>
-                )}
+                </RevealItem>
               </div>
             </div>
+          </StaggerContainer>
 
-            {/* ---- 右：资料表单（需点击保存） ---- */}
-            <div className="col-span-12 md:col-span-7 p-6 sm:p-8 md:py-10">
-              <form onSubmit={handleProfileSubmit} className="space-y-8">
-                {/* Display Name */}
+          {/* GitHub 自动绑定提示 */}
+          {githubBound && (
+            <div className="mb-6 p-4 border-l-2 border-[var(--primary)] bg-[var(--primary)]/[0.06] flex items-start gap-3">
+              <span className="meta-mono text-[var(--primary)] text-[12px] shrink-0">[ BOUND ]</span>
+              <div className="flex-1">
+                <p className="text-[13px] text-[var(--foreground)] leading-relaxed">
+                  GitHub 账号已自动绑定到你的现有账号（邮箱匹配）。
+                </p>
+                <p className="text-[11px] font-mono text-[var(--muted-foreground)] mt-1">
+                  以后可使用 GitHub 登录或邮箱密码登录此账号。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGithubBound(false)}
+                className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* ============ Tab 01 — 资料与头像 ============ */}
+          {activeTab === 'profile' && (
+            <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+              {/* ---- 左：头像选择区（即时生效） ---- */}
+              <div className="col-span-12 md:col-span-5 p-6 sm:p-8 md:py-10 md:border-r md:border-[var(--border)] space-y-10">
+                {/* 当前头像 */}
                 <div>
-                  <label
-                    htmlFor="displayName"
-                    className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
-                  >
-                    <span>[ 01 ] Display Name</span>
-                    <span>
-                      {form.displayName.length}/{LIMITS.DISPLAY_NAME_MAX}
-                    </span>
-                  </label>
-                  <input
-                    id="displayName"
-                    type="text"
-                    value={form.displayName}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, displayName: e.target.value }))
-                    }
-                    maxLength={LIMITS.DISPLAY_NAME_MAX}
-                    className={INPUT_CLASS}
-                    placeholder="如何称呼你？"
-                  />
+                  <div className="meta-mono mb-4 flex items-center justify-between text-[var(--muted-foreground)]">
+                    <span>[ Current ]</span>
+                    <span className="ark-divider">Avatar</span>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <Avatar
+                      email={user.email}
+                      displayName={user.displayName}
+                      avatarUrl={user.avatarUrl}
+                      avatarType={user.avatarType}
+                      size={96}
+                    />
+                    <div className="meta-mono text-[12px] text-[var(--muted-foreground)]">
+                      <div>
+                        Type:{' '}
+                        <span className="text-[var(--foreground)]">{user.avatarType}</span>
+                      </div>
+                      <div className="mt-1">
+                        Updated: {formatDate(user.updatedAt)}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Bio */}
+                {/* 预设头像选择 */}
                 <div>
-                  <label
-                    htmlFor="bio"
-                    className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
-                  >
-                    <span>[ 02 ] Bio</span>
-                    <span>
-                      {form.bio.length}/{LIMITS.BIO_MAX}
-                    </span>
-                  </label>
-                  <textarea
-                    id="bio"
-                    value={form.bio}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, bio: e.target.value.slice(0, LIMITS.BIO_MAX) }))
-                    }
-                    maxLength={LIMITS.BIO_MAX}
-                    rows={4}
-                    className={`${INPUT_CLASS} resize-none`}
-                    placeholder="一句话介绍自己"
-                  />
+                  <div className="meta-mono mb-4 flex items-center justify-between text-[var(--muted-foreground)]">
+                    <span>[ Presets ]</span>
+                    <span>06 options</span>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-3 gap-3">
+                    {AVATAR_PRESETS.map((preset) => {
+                      const selected =
+                        user.avatarType === 'preset' &&
+                        user.avatarUrl === preset.url;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          disabled={avatarSaving}
+                          onClick={() => handlePresetSelect(preset.id)}
+                          className={`group relative aspect-square p-3 border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+                            selected
+                              ? 'border-[var(--primary)] bg-[var(--primary)]/[0.06]'
+                              : 'border-[var(--border)] hover:border-[var(--primary)]/60'
+                          }`}
+                          title={preset.label}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- 预设头像为 SVG，next/image 需 dangerouslyAllowSVG */}
+                          <img
+                            src={preset.url}
+                            alt={preset.label}
+                            className="w-full h-full object-contain"
+                          />
+                          <div className="absolute bottom-1 left-2 meta-mono text-[9px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
+                            {preset.label}
+                          </div>
+                          {selected && (
+                            <div className="absolute top-1 right-1 meta-mono text-[9px] text-[var(--primary)]">
+                              ●
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* GitHub URL */}
+                {/* 上传自定义头像 */}
+                <div>
+                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">
+                    [ Upload ]
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <button
+                      type="button"
+                      disabled={avatarSaving}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="btn-glow inline-flex items-center gap-3 px-6 py-3 border border-[var(--border)] bg-transparent text-[var(--foreground)] text-[12px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      {avatarSaving && (
+                        <span className="w-3 h-3 border border-[var(--current)] border-t-transparent rounded-full animate-spin" />
+                      )}
+                      {avatarSaving ? 'Uploading...' : 'Choose File →'}
+                    </button>
+                    <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
+                      JPEG / PNG / WebP / GIF · ≤ 2MB
+                    </span>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                  </div>
+                  {avatarMessage && (
+                    <div
+                      className={`mt-4 p-3 border-l-2 text-[12px] font-mono leading-relaxed ${
+                        avatarMessage.type === 'success'
+                          ? 'border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[var(--primary)]'
+                          : 'border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[var(--destructive)]'
+                      }`}
+                    >
+                      {avatarMessage.text}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ---- 右：资料表单（需点击保存） ---- */}
+              <div className="col-span-12 md:col-span-7 p-6 sm:p-8 md:py-10">
+                <form onSubmit={handleProfileSubmit} className="space-y-8">
+                  {/* Display Name */}
+                  <div>
+                    <label
+                      htmlFor="displayName"
+                      className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
+                    >
+                      <span>[ 01 ] Display Name</span>
+                      <span>
+                        {form.displayName.length}/{LIMITS.DISPLAY_NAME_MAX}
+                      </span>
+                    </label>
+                    <input
+                      id="displayName"
+                      type="text"
+                      value={form.displayName}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, displayName: e.target.value }))
+                      }
+                      maxLength={LIMITS.DISPLAY_NAME_MAX}
+                      className={INPUT_CLASS}
+                      placeholder="如何称呼你？"
+                    />
+                  </div>
+
+                  {/* Bio */}
+                  <div>
+                    <label
+                      htmlFor="bio"
+                      className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
+                    >
+                      <span>[ 02 ] Bio</span>
+                      <span>
+                        {form.bio.length}/{LIMITS.BIO_MAX}
+                      </span>
+                    </label>
+                    <textarea
+                      id="bio"
+                      value={form.bio}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, bio: e.target.value.slice(0, LIMITS.BIO_MAX) }))
+                      }
+                      maxLength={LIMITS.BIO_MAX}
+                      rows={4}
+                      className={`${INPUT_CLASS} resize-none`}
+                      placeholder="一句话介绍自己"
+                    />
+                  </div>
+
+                  {/* GitHub URL */}
+                  <div>
+                    <label
+                      htmlFor="githubUrl"
+                      className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+                    >
+                      [ 03 ] GitHub
+                    </label>
+                    <input
+                      id="githubUrl"
+                      type="url"
+                      value={form.githubUrl}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, githubUrl: e.target.value }))
+                      }
+                      maxLength={LIMITS.URL_MAX}
+                      className={INPUT_CLASS}
+                      placeholder="https://github.com/your-name"
+                    />
+                  </div>
+
+                  {/* Website URL */}
+                  <div>
+                    <label
+                      htmlFor="websiteUrl"
+                      className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+                    >
+                      [ 04 ] Website
+                    </label>
+                    <input
+                      id="websiteUrl"
+                      type="url"
+                      value={form.websiteUrl}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, websiteUrl: e.target.value }))
+                      }
+                      maxLength={LIMITS.URL_MAX}
+                      className={INPUT_CLASS}
+                      placeholder="https://your-site.com"
+                    />
+                  </div>
+
+                  {/* 消息 + 保存按钮 */}
+                  {profileMessage && (
+                    <div
+                      className={`p-3 border-l-2 text-[12px] font-mono leading-relaxed ${
+                        profileMessage.type === 'success'
+                          ? 'border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[var(--primary)]'
+                          : 'border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[var(--destructive)]'
+                      }`}
+                    >
+                      {profileMessage.text}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="submit"
+                      disabled={savingProfile}
+                      className="btn-glow inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      {savingProfile && (
+                        <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
+                      )}
+                      {savingProfile ? 'Saving...' : 'Save Changes →'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm({
+                          displayName: user.displayName ?? '',
+                          bio: user.bio ?? '',
+                          githubUrl: user.githubUrl ?? '',
+                          websiteUrl: user.websiteUrl ?? '',
+                        });
+                        setProfileMessage(null);
+                      }}
+                      className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ============ Tab 02 — 账号安全 ============ */}
+          {activeTab === 'security' && (
+            <form
+              onSubmit={handlePasswordSubmit}
+              className="grid grid-cols-12 gap-0 border-t border-[var(--border)]"
+            >
+              <div className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-10 space-y-8">
+                {/* 当前密码 */}
                 <div>
                   <label
-                    htmlFor="githubUrl"
+                    htmlFor="currentPassword"
                     className="meta-mono mb-2 block text-[var(--muted-foreground)]"
                   >
-                    [ 03 ] GitHub
+                    [ 01 ] Current Password
                   </label>
                   <input
-                    id="githubUrl"
-                    type="url"
-                    value={form.githubUrl}
+                    id="currentPassword"
+                    type="password"
+                    value={passwordForm.currentPassword}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, githubUrl: e.target.value }))
+                      setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))
                     }
-                    maxLength={LIMITS.URL_MAX}
                     className={INPUT_CLASS}
-                    placeholder="https://github.com/your-name"
+                    placeholder="输入当前密码"
+                    autoComplete="current-password"
                   />
                 </div>
 
-                {/* Website URL */}
+                {/* 新密码 */}
                 <div>
                   <label
-                    htmlFor="websiteUrl"
-                    className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+                    htmlFor="newPassword"
+                    className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
                   >
-                    [ 04 ] Website
+                    <span>[ 02 ] New Password</span>
+                    <span>≥ 6</span>
                   </label>
                   <input
-                    id="websiteUrl"
-                    type="url"
-                    value={form.websiteUrl}
+                    id="newPassword"
+                    type="password"
+                    value={passwordForm.newPassword}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, websiteUrl: e.target.value }))
+                      setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))
                     }
-                    maxLength={LIMITS.URL_MAX}
                     className={INPUT_CLASS}
-                    placeholder="https://your-site.com"
+                    placeholder="至少 6 位"
+                    autoComplete="new-password"
                   />
                 </div>
 
-                {/* 消息 + 保存按钮 */}
-                {profileMessage && (
+                {/* 确认新密码 */}
+                <div>
+                  <label
+                    htmlFor="confirmPassword"
+                    className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+                  >
+                    [ 03 ] Confirm New Password
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) =>
+                      setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))
+                    }
+                    className={INPUT_CLASS}
+                    placeholder="再次输入新密码"
+                    autoComplete="new-password"
+                  />
+                </div>
+
+                {/* 消息 */}
+                {passwordMessage && (
                   <div
                     className={`p-3 border-l-2 text-[12px] font-mono leading-relaxed ${
-                      profileMessage.type === 'success'
+                      passwordMessage.type === 'success'
                         ? 'border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[var(--primary)]'
                         : 'border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[var(--destructive)]'
                     }`}
                   >
-                    {profileMessage.text}
+                    {passwordMessage.text}
                   </div>
                 )}
 
+                {/* 提交按钮 */}
                 <div className="flex items-center gap-4">
                   <button
                     type="submit"
-                    disabled={savingProfile}
+                    disabled={savingPassword}
                     className="btn-glow inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    {savingProfile && (
+                    {savingPassword && (
                       <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
                     )}
-                    {savingProfile ? 'Saving...' : 'Save Changes →'}
+                    {savingPassword ? 'Updating...' : 'Update Password →'}
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setForm({
-                        displayName: user.displayName ?? '',
-                        bio: user.bio ?? '',
-                        githubUrl: user.githubUrl ?? '',
-                        websiteUrl: user.websiteUrl ?? '',
+                      setPasswordForm({
+                        currentPassword: '',
+                        newPassword: '',
+                        confirmPassword: '',
                       });
-                      setProfileMessage(null);
+                      setPasswordMessage(null);
                     }}
                     className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
                   >
                     Reset
                   </button>
                 </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ [03] 修改密码 ============ */}
-      <section data-section-nav="02|修改密码" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 02 ]</div>
-              <div className="meta-mono mt-2">Security</div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(26px,4.5vw,48px)] text-[var(--foreground)]">
-                修改密码
-                <span className="text-[var(--muted-foreground)]"> / Password</span>
-              </h2>
-            </div>
-          </div>
-
-          <form
-            onSubmit={handlePasswordSubmit}
-            className="grid grid-cols-12 gap-0 border-t border-[var(--border)]"
-          >
-            <div className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-10 space-y-8">
-              {/* 当前密码 */}
-              <div>
-                <label
-                  htmlFor="currentPassword"
-                  className="meta-mono mb-2 block text-[var(--muted-foreground)]"
-                >
-                  [ 01 ] Current Password
-                </label>
-                <input
-                  id="currentPassword"
-                  type="password"
-                  value={passwordForm.currentPassword}
-                  onChange={(e) =>
-                    setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))
-                  }
-                  className={INPUT_CLASS}
-                  placeholder="输入当前密码"
-                  autoComplete="current-password"
-                />
               </div>
+            </form>
+          )}
 
-              {/* 新密码 */}
-              <div>
-                <label
-                  htmlFor="newPassword"
-                  className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
-                >
-                  <span>[ 02 ] New Password</span>
-                  <span>≥ 6</span>
-                </label>
-                <input
-                  id="newPassword"
-                  type="password"
-                  value={passwordForm.newPassword}
-                  onChange={(e) =>
-                    setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))
-                  }
-                  className={INPUT_CLASS}
-                  placeholder="至少 6 位"
-                  autoComplete="new-password"
-                />
-              </div>
-
-              {/* 确认新密码 */}
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="meta-mono mb-2 block text-[var(--muted-foreground)]"
-                >
-                  [ 03 ] Confirm New Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  value={passwordForm.confirmPassword}
-                  onChange={(e) =>
-                    setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))
-                  }
-                  className={INPUT_CLASS}
-                  placeholder="再次输入新密码"
-                  autoComplete="new-password"
-                />
-              </div>
-
-              {/* 消息 */}
-              {passwordMessage && (
-                <div
-                  className={`p-3 border-l-2 text-[12px] font-mono leading-relaxed ${
-                    passwordMessage.type === 'success'
-                      ? 'border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[var(--primary)]'
-                      : 'border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[var(--destructive)]'
-                  }`}
-                >
-                  {passwordMessage.text}
-                </div>
-              )}
-
-              {/* 提交按钮 */}
-              <div className="flex items-center gap-4">
-                <button
-                  type="submit"
-                  disabled={savingPassword}
-                  className="btn-glow inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  {savingPassword && (
-                    <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                  )}
-                  {savingPassword ? 'Updating...' : 'Update Password →'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordForm({
-                      currentPassword: '',
-                      newPassword: '',
-                      confirmPassword: '',
-                    });
-                    setPasswordMessage(null);
-                  }}
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      {/* ============ [04] 活动参与记录 ============ */}
-      <section data-section-nav="03|活动" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 03 ]</div>
-              <div className="meta-mono mt-2">Activity</div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(26px,4.5vw,48px)] text-[var(--foreground)]">
-                活动
-                <span className="text-[var(--muted-foreground)]"> / Activity</span>
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
-            <div className="col-span-12 md:col-span-8 md:col-start-3">
-              {activities.length === 0 ? (
-                // 空状态
-                <div className="p-8 sm:p-12 text-center">
-                  <div className="meta-mono text-[var(--muted-foreground)] mb-4">
-                    [ No Record ]
-                  </div>
-                  <p className="text-[14px] text-[var(--muted-foreground)]">
-                    暂无活动参与记录。
-                  </p>
-                  <Link
-                    href="/events"
-                    className="mt-6 inline-block meta-mono text-[var(--primary)] underline-grow"
-                  >
-                    浏览活动 →
-                  </Link>
-                </div>
-              ) : (
-                // 活动列表
-                <ul>
-                  {activities.map((act, idx) => (
-                    <li
-                      key={act.id}
-                      className={`p-6 sm:p-8 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6 ${
-                        idx < activities.length - 1
-                          ? 'border-b border-[var(--border)]'
-                          : ''
-                      }`}
+          {/* ============ Tab 03 — 活动记录 ============ */}
+          {activeTab === 'activity' && (
+            <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+              <div className="col-span-12 md:col-span-8 md:col-start-3">
+                {activities.length === 0 ? (
+                  // 空状态
+                  <div className="p-8 sm:p-12 text-center">
+                    <div className="meta-mono text-[var(--muted-foreground)] mb-4">
+                      [ No Record ]
+                    </div>
+                    <p className="text-[14px] text-[var(--muted-foreground)]">
+                      暂无活动参与记录。
+                    </p>
+                    <Link
+                      href="/events"
+                      className="mt-6 inline-block meta-mono text-[var(--primary)] underline-grow"
                     >
-                      <span className="meta-mono text-[var(--primary)] text-[12px] shrink-0">
-                        {formatDate(act.activityDate)}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[15px] sm:text-[16px] text-[var(--foreground)]">
-                          {act.activityTitle}
-                        </div>
-                        {act.role && (
-                          <div className="mt-1 meta-mono text-[11px] text-[var(--muted-foreground)]">
-                            Role: {act.role}
+                      浏览活动 →
+                    </Link>
+                  </div>
+                ) : (
+                  // 活动列表
+                  <ul>
+                    {activities.map((act, idx) => (
+                      <li
+                        key={act.id}
+                        className={`p-6 sm:p-8 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6 ${
+                          idx < activities.length - 1
+                            ? 'border-b border-[var(--border)]'
+                            : ''
+                        }`}
+                      >
+                        <span className="meta-mono text-[var(--primary)] text-[12px] shrink-0">
+                          {formatDate(act.activityDate)}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[15px] sm:text-[16px] text-[var(--foreground)]">
+                            {act.activityTitle}
                           </div>
-                        )}
-                      </div>
-                      <span className="meta-mono text-[10px] text-[var(--muted-foreground)] shrink-0">
-                        0{idx + 1}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                          {act.role && (
+                            <div className="mt-1 meta-mono text-[11px] text-[var(--muted-foreground)]">
+                              Role: {act.role}
+                            </div>
+                          )}
+                        </div>
+                        <span className="meta-mono text-[10px] text-[var(--muted-foreground)] shrink-0">
+                          0{idx + 1}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
     </main>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={null}>
+      <ProfileContent />
+    </Suspense>
   );
 }

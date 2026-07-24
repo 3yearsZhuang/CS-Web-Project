@@ -1,11 +1,6 @@
 /**
  * @file 登录/注册页（/login）— 编辑式极简表单
  *
- * 设计参考：
- * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
- * - DeepSeek 的深邃感
- * - Trae.cn 的数字章节标记 [00]
- *
  * 设计原则：
  *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
  *   - 单屏聚焦 — 居中表单 + 元数据标记，无滚动诱惑
@@ -43,7 +38,7 @@
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { EMAIL_REGEX } from '@/lib/auth-constants';
 import { Github } from 'lucide-react';
 
@@ -107,7 +102,10 @@ async function resolveErrorMessage(res: Response | null, fallback: string): Prom
  * 登录流程：邮箱+密码 → POST /api/auth/login → 跳转个人主页
  * 注册流程：邮箱+密码+确认密码 → POST /api/auth/register → 跳转个人主页
  */
-export default function LoginPage() {
+// 动态渲染：用户特定页面，无需静态预生成
+export const dynamic = 'force-dynamic';
+
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
@@ -636,5 +634,13 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   );
 }

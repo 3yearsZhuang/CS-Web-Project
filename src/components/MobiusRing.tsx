@@ -1,5 +1,5 @@
 /**
- * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥 + 点击头像彩蛋
+ * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥
  *
  * 设计参考：logo 粉蓝渐变色调，融合明日方舟工业终端粒子质感
  *
@@ -7,14 +7,11 @@
  *   - 莫比乌斯环上均匀分布的粒子，持续稳定显示（取消时隐时现的呼吸/闪烁）
  *   - 固定俯视角度
  *   - 鼠标靠近时投影到环平面上的粒子向外推开，弹簧物理回弹（lerp）
- *   - 点击莫比乌斯环触发彩蛋：弹出随机管理员头像（标题同款 scale-blur-focus 动画）
- *   - 头像显示 3 秒后自动淡出消失
  *   - 尊重 prefers-reduced-motion
  *
  * 视觉层次：
  *   - 透视投影：远小近大、远暗近亮（depthRatio 控制透明度）
  *   - 大粒子附带辉光（size > 1.2 且 alpha > 0.6 时绘制 3x 半径光晕）
- *   - 头像浮层：backdrop-blur 半透明背景 + ark-corner-bracket 角标装饰
  *
  * 移动端兼容：
  *   - canvas pointer-events: none，触控通过 window touchmove 全局监听
@@ -28,10 +25,7 @@
  */
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Avatar } from '@/components/avatar';
-import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/admin-avatars';
+import { useEffect, useRef } from 'react';
 
 /** logo 调色板 — 粉蓝渐变 */
 const PALETTE = [
@@ -77,7 +71,7 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 /**
- * 粒子莫比乌斯环组件 — 持续显示 + 鼠标排斥 + 点击头像彩蛋
+ * 粒子莫比乌斯环组件 — 持续显示 + 鼠标排斥
  */
 export function MobiusRing({
   className = '',
@@ -88,49 +82,12 @@ export function MobiusRing({
   repelStrength = 60,
 }: MobiusRingProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<number>(0);
   const mouseRef = useRef<{ x: number; y: number; active: boolean }>({
     x: 0,
     y: 0,
     active: false,
   });
-  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showAvatar, setShowAvatar] = useState(false);
-  const [isHiding, setIsHiding] = useState(false);
-  const [currentAdmin, setCurrentAdmin] = useState<AdminAvatar | null>(null);
-
-  /** 随机选取一位管理员 */
-  const pickRandomAdmin = useCallback(() => {
-    const idx = Math.floor(Math.random() * ADMIN_AVATARS.length);
-    return ADMIN_AVATARS[idx];
-  }, []);
-
-  /** 清除自动隐藏计时器 */
-  const clearAutoHideTimer = useCallback(() => {
-    if (autoHideTimerRef.current) {
-      clearTimeout(autoHideTimerRef.current);
-      autoHideTimerRef.current = null;
-    }
-  }, []);
-
-  /** 点击莫比乌斯环 — 触发彩蛋：弹出随机管理员头像，3秒后自动淡出 */
-  const handleRingClick = useCallback(() => {
-    clearAutoHideTimer();
-    setIsHiding(false);
-    setCurrentAdmin(pickRandomAdmin());
-    setShowAvatar(true);
-
-    // 3 秒后触发淡出，淡出动画完成后隐藏
-    autoHideTimerRef.current = setTimeout(() => {
-      setIsHiding(true);
-      // 淡出动画 0.5s 后完全隐藏
-      setTimeout(() => {
-        setShowAvatar(false);
-        setIsHiding(false);
-      }, 500);
-    }, 3000);
-  }, [clearAutoHideTimer, pickRandomAdmin]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -260,6 +217,22 @@ export function MobiusRing({
     };
 
     let lastTime = performance.now();
+    let idleFrames = 0;
+    const IDLE_THRESHOLD = 60;
+    let isRafRunning = true;
+
+    const isSettled = () => {
+      for (const p of particles) {
+        if (
+          Math.abs(p.offsetX - p.targetOffsetX) > 0.01 ||
+          Math.abs(p.offsetY - p.targetOffsetY) > 0.01 ||
+          Math.abs(p.offsetZ - p.targetOffsetZ) > 0.01
+        ) {
+          return false;
+        }
+      }
+      return true;
+    };
 
     const render = (time: number) => {
       const dt = Math.min((time - lastTime) / 16.67, 2);
@@ -321,10 +294,28 @@ export function MobiusRing({
         }
       }
 
+      if (!mouseRef.current.active && isSettled()) {
+        idleFrames++;
+        if (idleFrames >= IDLE_THRESHOLD) {
+          isRafRunning = false;
+          return;
+        }
+      } else {
+        idleFrames = 0;
+      }
+
       animationRef.current = requestAnimationFrame(render);
     };
 
     animationRef.current = requestAnimationFrame(render);
+
+    const resumeRaf = () => {
+      if (isRafRunning) return;
+      isRafRunning = true;
+      idleFrames = 0;
+      lastTime = performance.now();
+      animationRef.current = requestAnimationFrame(render);
+    };
 
     const handleWindowMouseMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -339,6 +330,7 @@ export function MobiusRing({
           y: e.clientY - rect.top,
           active: true,
         };
+        resumeRaf();
       } else {
         mouseRef.current.active = false;
       }
@@ -358,6 +350,7 @@ export function MobiusRing({
           y: touch.clientY - rect.top,
           active: true,
         };
+        resumeRaf();
       } else {
         mouseRef.current.active = false;
       }
@@ -366,9 +359,21 @@ export function MobiusRing({
       mouseRef.current.active = false;
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (isRafRunning) {
+          cancelAnimationFrame(animationRef.current);
+          isRafRunning = false;
+        }
+      } else {
+        resumeRaf();
+      }
+    };
+
     window.addEventListener('mousemove', handleWindowMouseMove);
     window.addEventListener('touchmove', handleWindowTouchMove, { passive: true });
     window.addEventListener('touchend', handleTouchEnd);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       cancelAnimationFrame(animationRef.current);
@@ -376,80 +381,18 @@ export function MobiusRing({
       window.removeEventListener('mousemove', handleWindowMouseMove);
       window.removeEventListener('touchmove', handleWindowTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [particleCount, radius, width, repelRadius, repelStrength]);
 
-  useEffect(() => {
-    return () => clearAutoHideTimer();
-  }, [clearAutoHideTimer]);
-
   return (
-    <div
-      ref={containerRef}
-      className={`relative cursor-pointer pointer-events-auto select-none ${className}`}
-      onClick={handleRingClick}
-      role="button"
-      aria-label="点击莫比乌斯环查看随机管理员"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleRingClick();
-        }
-      }}
-    >
+    <div className={className}>
       <canvas
         ref={canvasRef}
         className="w-full h-full"
         aria-hidden="true"
         style={{ display: 'block' }}
       />
-
-      {/* 管理员头像浮层 — 点击触发，标题同款弹出动画，3秒后自动淡出
-       * z-30: 确保浮层在 canvas 之上
-       * bg-background/85 + backdrop-blur: 半透明背景确保文字在粒子背景上可读
-       * pointer-events-none: 浮层不拦截点击，允许反复点击切换管理员 */}
-      <AnimatePresence>
-        {showAvatar && currentAdmin && (
-          <motion.div
-            key="admin-avatar"
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-3 z-30 pointer-events-none px-8 py-6 backdrop-blur-md border border-[var(--border)]"
-            style={{
-              background: 'color-mix(in srgb, var(--background) 85%, transparent)',
-            }}
-            initial={{ opacity: 0, y: 24, scale: 1.02, filter: 'blur(14px)' }}
-            animate={
-              isHiding
-                ? { opacity: 0, y: -12, scale: 0.95, filter: 'blur(8px)' }
-                : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
-            }
-            exit={{ opacity: 0, scale: 0.95, filter: 'blur(8px)' }}
-            transition={
-              isHiding
-                ? { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
-                : { duration: 1.0, ease: [0.16, 1, 0.3, 1] }
-            }
-          >
-            <div className="ark-corner-bracket">
-              <Avatar
-                email={currentAdmin.qq}
-                displayName={currentAdmin.name}
-                avatarUrl={getAdminAvatarUrl(currentAdmin, 140)}
-                size={72}
-                className="border-[var(--primary)]"
-              />
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <span className="display-serif text-[18px] text-[var(--foreground)]">
-                {currentAdmin.name}
-              </span>
-              <span className="meta-mono text-[var(--primary)]">
-                {currentAdmin.grade} {currentAdmin.position}
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

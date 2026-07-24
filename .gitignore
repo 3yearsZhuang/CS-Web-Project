@@ -1,166 +1,53 @@
-node_modules
-dist
-.DS_Store
-*.swp
-.git/*
-__pycache__/
-*.pyc
-.venv/*
-*.o
-*.a
-/vendor
-*.egg-info/
-/.env
-.env
-
-# JS/TS bundlers & build outputs
-.next
-.nuxt
-.turbo
-.vercel
-.parcel-cache
-.cache
-coverage
-storybook-static
-
-# Package manager artifacts
+# 依赖
+node_modules/
 .pnp*
 .npm
 
-# Python tooling
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.tox/
-
-# Go tooling
-bin/
-*.test
-
-# Editor / IDE
-.vscode/
-.idea/
-*.iml
-
-# OS / misc
-Thumbs.db
-ehthumbs.db
-
-# Logs
-output.log
-*.log
-*.log.*
-logs/
-
-# 视频文件
-*.mp4
-*.avi
-*.mov
-*.wmv
-*.flv
-*.mkv
-*.webm
-*.m4v
-*.mpeg
-*.mpg
-*.3gp
-*.f4v
-*.rmvb
-*.vob
-
-# 归档文件
-*.iso
-*.dmg
-*.rar
-*.zip
-*.gz
-
-# 文档类也默认加入
-*.pdf
-*.docx
-*.doc
-*.xlsx
-*.xls
-*.ppt
-*.pptx
-*.xlsx
-*.csv
-
-# Preview files
-.preview
-
-# CodeGraph index
-.codegraph
-# Dependencies
-node_modules/
-.pnp
-.pnp.js
-# Production build
+# 构建产物
+.next/
 dist/
 build/
 out/
-.next/
 .rsbuild/
-# Testing
 coverage/
-*.lcov
-.nyc_output
-# Environment variables
+
+# 环境变量
+.env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+
+# 日志
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-# Diagnostic reports
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
-# Cache
+
+# 数据库
+data/
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+._*
+
+# 缓存
 .cache/
 .parcel-cache/
 .eslintcache
 .stylelintcache
-.yarn/cache
-.yarn/unplugged
-.yarn/build-state.yml
-.yarn/install-state.gz
-node-compile-cache/
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-*.swo
-*~
-# OS files
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-Desktop.ini
-# Temporary files
-*.tmp
-*.temp
-.tmp/
-.temp/
-# Optional files
-*.tgz
-*.tar
-# TypeScript
 *.tsbuildinfo
-# Misc
-.codegraph/
-
-# SQLite 数据库（包含用户数据，不入库）
-data/
+.turbo/
+.tailwindcss/

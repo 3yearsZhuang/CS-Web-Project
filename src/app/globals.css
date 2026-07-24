@@ -194,7 +194,7 @@ body {
 
 /* ============= 编辑式工具类 ============= */
 
-/* 数字章节标记 — [01] [02] 风格，仿 Trae.cn */
+/* 数字章节标记 — [01] [02] 风格 */
 .section-marker {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -456,11 +456,15 @@ body {
   color: var(--primary-foreground);
 }
 
-/* 主题切换过渡 — 避免闪烁 */
+/* 主题切换过渡 — 仅对 body 和特定元素应用，避免 html * 全局选择器造成性能问题
+ * （html * 会让浏览器对每个 DOM 节点每帧计算 transition，配合 Canvas RAF 导致 CPU 满载） */
 html {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
-html * {
+body,
+.bg-themed,
+.card-minimal,
+.card-hover {
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 

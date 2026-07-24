@@ -10,17 +10,21 @@
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
- *   [01] — Users      →  标题 + 工具栏（搜索 / 角色筛选 / 状态筛选）
+ *   [01] — Users      →  标题 + 子视图切换（用户列表 / 重置申请）
  *   ─────────────────────────────────────────
- *   表格（email / 显示名 / 角色 / 状态 / 创建时间 / 操作）
- *   分页（上一页 / 下一页 + 页码）
- *   模态框（编辑 / 重置密码 / 删除确认）
+ *   子视图 A：用户列表
+ *     工具栏（搜索 / 角色筛选 / 状态筛选）
+ *     表格（email / 显示名 / 角色 / 状态 / 创建时间 / 操作）
+ *     分页（上一页 / 下一页 + 页码）
+ *     模态框（编辑 / 重置密码 / 删除确认）
+ *   子视图 B：密码重置申请
+ *     工具栏（状态筛选）+ 表格（邮箱 / 状态 / 申请时间 / 处理时间 / 备注 / 操作）
+ *     模态框（批准确认 / 拒绝备注）
  *
- *   [02] — Password Resets  →  工具栏（状态筛选）+ 表格（邮箱 / 状态 / 申请时间 / 处理时间 / 备注 / 操作）
- *   模态框（批准确认 / 拒绝备注）
+ *   [02] — Activities   →  工具栏（类别筛选 / 新建）+ 表格（标题 / 类别 / 月份年份 / 状态 / 排序 / 更新时间 / 操作）
+ *   模态框（创建 / 编辑 / 删除确认 · 含 Details Markdown 详情）
  *
- *   [03] — Activities   →  工具栏（类别筛选 / 新建）+ 表格（标题 / 类别 / 月份年份 / 状态 / 排序 / 更新时间 / 操作）
- *   模态框（创建 / 编辑 / 删除确认）
+ *   [03] — Notifications →  群发表单（标题 / 正文）+ 群发历史列表（类型 / 收件人 / 时间）
  *
  * 数据流：
  *   - GET /api/auth/me                      获取当前用户（管理员校验 + 自身 id）
@@ -32,9 +36,11 @@
  *   - POST /api/admin/password-resets/:id/approve  批准（密码重置为 FZTBU_CS）
  *   - POST /api/admin/password-resets/:id/reject   拒绝
  *   - GET /api/admin/events                 活动列表（类别筛选）
- *   - POST /api/admin/events                创建活动
+ *   - POST /api/admin/events                创建活动（自动同步站内通知）
  *   - PUT /api/admin/events/:id             更新活动
  *   - DELETE /api/admin/events/:id          删除活动
+ *   - GET /api/admin/notifications          群发历史
+ *   - POST /api/admin/notifications         群发通知
  *
  * 访问控制：
  *   - 客户端组件，未登录（401）重定向到 /login
@@ -110,6 +116,9 @@ interface EventItem {
   topics: string[];
   tags: string[];
   sortOrder: number;
+  capacity: number;
+  contentMarkdown: string | null;
+  createdBy: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -126,6 +135,8 @@ interface EventForm {
   topicsStr: string;
   tagsStr: string;
   sortOrder: number;
+  capacity: number;
+  contentMarkdown: string;
 }
 
 /* ============= 常量与工具 ============= */
@@ -203,7 +214,8 @@ type Modal =
   | { type: 'eventEdit'; event: EventItem }
   | { type: 'eventDelete'; event: EventItem };
 
-type AdminTab = 'users' | 'resets' | 'events';
+type AdminTab = 'users' | 'events' | 'notifications';
+type UserSubView = 'list' | 'resets';
 type ResetStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 type EventCategoryFilter = 'all' | 'plan' | 'archive';
 
@@ -254,8 +266,11 @@ export default function AdminPage() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastIdRef = useRef(0);
 
-  // Tab 切换（用户管理 / 密码重置申请）
+  // Tab 切换（用户管理 / 活动管理）
   const [activeTab, setActiveTab] = useState<AdminTab>('users');
+
+  // 用户管理子视图（用户列表 / 重置申请）
+  const [userSubView, setUserSubView] = useState<UserSubView>('list');
 
   // 密码重置申请
   const [resetRequests, setResetRequests] = useState<PasswordResetRequest[]>([]);
@@ -276,6 +291,24 @@ export default function AdminPage() {
   const [eventSaving, setEventSaving] = useState(false);
   const [eventError, setEventError] = useState<string | null>(null);
   const [eventDeleteSaving, setEventDeleteSaving] = useState(false);
+
+  // 通知管理（03 通知设置）
+  const [notifForm, setNotifForm] = useState<{ title: string; content: string }>({
+    title: '',
+    content: '',
+  });
+  const [notifSaving, setNotifSaving] = useState(false);
+  const [notifError, setNotifError] = useState<string | null>(null);
+  const [notifHistory, setNotifHistory] = useState<
+    Array<{
+      title: string;
+      content: string | null;
+      type: 'system' | 'admin' | 'activity';
+      createdAt: string;
+      recipientCount: number;
+    }>
+  >([]);
+  const [notifHistoryLoading, setNotifHistoryLoading] = useState(false);
 
   /** 推送一条 toast（3.5s 后自动清除） */
   const pushToast = useCallback((type: 'success' | 'error', text: string) => {
@@ -408,17 +441,63 @@ export default function AdminPage() {
     [eventCategoryFilter, router],
   );
 
-  /** 切换 Tab（切到 resets / events 时按需拉取） */
+  /** 拉取群发历史（GET /api/admin/notifications） */
+  const fetchNotifHistory = useCallback(async () => {
+    setNotifHistoryLoading(true);
+    try {
+      const res = await fetch('/api/admin/notifications?limit=20', {
+        cache: 'no-store',
+      });
+      if (res.status === 401) {
+        router.replace('/login');
+        return;
+      }
+      if (res.status === 403) {
+        setForbidden(true);
+        return;
+      }
+      if (!res.ok) {
+        return;
+      }
+      const data = (await res.json()) as {
+        broadcasts?: Array<{
+          title: string;
+          content: string | null;
+          type: 'system' | 'admin' | 'activity';
+          createdAt: string;
+          recipientCount: number;
+        }>;
+      };
+      setNotifHistory(data.broadcasts ?? []);
+    } catch {
+      // 静默失败
+    } finally {
+      setNotifHistoryLoading(false);
+    }
+  }, [router]);
+
+  /** 切换 Tab（切到 events / notifications 时按需拉取） */
   const switchTab = useCallback(
     (tab: AdminTab) => {
       setActiveTab(tab);
-      if (tab === 'resets') {
-        fetchPasswordResets();
-      } else if (tab === 'events') {
+      if (tab === 'events') {
         fetchEvents();
+      } else if (tab === 'notifications') {
+        fetchNotifHistory();
       }
     },
-    [fetchPasswordResets, fetchEvents],
+    [fetchEvents, fetchNotifHistory],
+  );
+
+  /** 切换用户管理子视图（切到重置申请时按需拉取） */
+  const switchUserSubView = useCallback(
+    (view: UserSubView) => {
+      setUserSubView(view);
+      if (view === 'resets') {
+        fetchPasswordResets();
+      }
+    },
+    [fetchPasswordResets],
   );
 
   /** 初次加载：校验管理员身份 */
@@ -477,10 +556,10 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchUsers 已 useCallback 稳定化，仅依赖筛选条件
   }, [search, roleFilter, activeFilter]);
 
-  /** 密码重置申请状态筛选变化时重新拉取（仅当已切到该 Tab） */
+  /** 密码重置申请状态筛选变化时重新拉取（仅当在用户管理 > 重置申请子视图） */
   useEffect(() => {
     if (!currentUser) return;
-    if (activeTab !== 'resets') return;
+    if (activeTab !== 'users' || userSubView !== 'resets') return;
     fetchPasswordResets();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPasswordResets 已 useCallback 稳定化，仅依赖筛选条件
   }, [resetStatusFilter]);
@@ -541,6 +620,8 @@ export default function AdminPage() {
     setEventForm(null);
     setEventError(null);
     setEventDeleteSaving(false);
+    setNotifForm({ title: '', content: '' });
+    setNotifError(null);
   };
 
   /** 提交编辑 */
@@ -757,6 +838,8 @@ export default function AdminPage() {
     topicsStr: '',
     tagsStr: '',
     sortOrder: 0,
+    capacity: 0,
+    contentMarkdown: '',
   });
 
   /** 将 EventItem 转为表单值 */
@@ -771,6 +854,8 @@ export default function AdminPage() {
     topicsStr: e.topics.join(', '),
     tagsStr: e.tags.join(', '),
     sortOrder: e.sortOrder,
+    capacity: e.capacity ?? 0,
+    contentMarkdown: e.contentMarkdown ?? '',
   });
 
   /** 将表单字符串切分为标签数组（trim + 去重 + 去空） */
@@ -862,6 +947,8 @@ export default function AdminPage() {
       topics,
       tags,
       sortOrder: Number.isFinite(eventForm.sortOrder) ? eventForm.sortOrder : 0,
+      capacity: Number.isFinite(eventForm.capacity) ? eventForm.capacity : 0,
+      contentMarkdown: eventForm.contentMarkdown || null,
     };
 
     setEventSaving(true);
@@ -928,6 +1015,63 @@ export default function AdminPage() {
     }
   };
 
+  /* ============= 通知：行内操作 ============= */
+
+  /** 通知类型样式 */
+  const notifTypeClass = (t: 'system' | 'admin' | 'activity'): string =>
+    t === 'system'
+      ? 'text-[var(--primary)] bg-[var(--primary)]/10'
+      : t === 'admin'
+        ? 'text-red-500 bg-red-500/10'
+        : 'text-emerald-500 bg-emerald-500/10';
+
+  /** 提交群发通知 */
+  const handleNotifSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notifForm.title.trim()) {
+      setNotifError('标题不能为空');
+      return;
+    }
+    if (notifForm.title.length > 120) {
+      setNotifError('标题不能超过 120 字符');
+      return;
+    }
+    if (notifForm.content.length > 500) {
+      setNotifError('内容不能超过 500 字符');
+      return;
+    }
+
+    setNotifSaving(true);
+    setNotifError(null);
+    try {
+      const res = await fetch('/api/admin/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: notifForm.title,
+          content: notifForm.content || null,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        count?: number;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setNotifError(data?.error || '发送失败，请稍后再试');
+        return;
+      }
+      pushToast('success', `已群发通知给 ${data.count ?? 0} 位用户`);
+      setNotifForm({ title: '', content: '' });
+      setNotifError(null);
+      fetchNotifHistory();
+    } catch {
+      setNotifError('网络错误，请稍后再试');
+    } finally {
+      setNotifSaving(false);
+    }
+  };
+
   /* ============= 渲染：加载中 ============= */
   if (authLoading) {
     return (
@@ -981,23 +1125,23 @@ export default function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => switchTab('resets')}
-                    className={`focus-amber text-left transition-opacity ${
-                      activeTab === 'resets' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                    }`}
-                  >
-                    <div className="section-marker">[ 02 ]</div>
-                    <div className="meta-mono mt-2">Password Resets</div>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => switchTab('events')}
                     className={`focus-amber text-left transition-opacity ${
                       activeTab === 'events' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
                     }`}
                   >
-                    <div className="section-marker">[ 03 ]</div>
+                    <div className="section-marker">[ 02 ]</div>
                     <div className="meta-mono mt-2">Activities</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('notifications')}
+                    className={`focus-amber text-left transition-opacity ${
+                      activeTab === 'notifications' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                    }`}
+                  >
+                    <div className="section-marker">[ 03 ]</div>
+                    <div className="meta-mono mt-2">Notifications</div>
                   </button>
                 </div>
               </div>
@@ -1006,9 +1150,9 @@ export default function AdminPage() {
                   <h1 className="display-serif text-[clamp(32px,6vw,72px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
                     {activeTab === 'users'
                       ? '用户管理'
-                      : activeTab === 'resets'
-                        ? '密码重置申请'
-                        : '活动管理'}
+                      : activeTab === 'events'
+                        ? '活动管理'
+                        : '通知管理'}
                     <span className="text-[var(--muted-foreground)]"> / Admin</span>
                   </h1>
                 </RevealTitle>
@@ -1023,6 +1167,31 @@ export default function AdminPage() {
 
             {/* ============ Tab 01 — 用户管理 ============ */}
             {activeTab === 'users' && (
+              <>
+            {/* 子视图切换：用户列表 / 重置申请 */}
+            <div className="flex items-center gap-6 mb-6 border-b border-[var(--border)] pb-4">
+              <button
+                type="button"
+                onClick={() => switchUserSubView('list')}
+                className={`focus-amber meta-mono text-[12px] tracking-wider transition-colors ${
+                  userSubView === 'list' ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                }`}
+              >
+                [ 用户列表 ]
+              </button>
+              <button
+                type="button"
+                onClick={() => switchUserSubView('resets')}
+                className={`focus-amber meta-mono text-[12px] tracking-wider transition-colors ${
+                  userSubView === 'resets' ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                }`}
+              >
+                [ 重置申请 ]
+              </button>
+            </div>
+
+            {/* 子视图 A：用户列表 */}
+            {userSubView === 'list' && (
               <>
             {/* 工具栏 */}
             <RevealItem>
@@ -1360,8 +1529,8 @@ export default function AdminPage() {
               </>
             )}
 
-            {/* ============ Tab 02 — 密码重置申请 ============ */}
-            {activeTab === 'resets' && (
+            {/* 子视图 B：密码重置申请 */}
+            {userSubView === 'resets' && (
               <>
                 {/* 工具栏：状态筛选 */}
                 <RevealItem>
@@ -1596,8 +1765,10 @@ export default function AdminPage() {
                 </RevealItem>
               </>
             )}
+              </>
+            )}
 
-            {/* ============ Tab 03 — 活动管理 ============ */}
+            {/* ============ Tab 02 — 活动管理 ============ */}
             {activeTab === 'events' && (
               <>
                 {/* 工具栏：类别筛选 + 新建按钮 */}
@@ -1933,6 +2104,177 @@ export default function AdminPage() {
                       ))}
                     </div>
                   )}
+                </RevealItem>
+              </>
+            )}
+
+            {/* ============ Tab 03 — 通知管理 ============ */}
+            {activeTab === 'notifications' && (
+              <>
+                {/* 说明条 */}
+                <RevealItem>
+                  <div className="border-t border-[var(--border)] border-b border-[var(--border)] py-5 sm:py-6 mb-0">
+                    <div className="grid grid-cols-12 gap-4 sm:gap-6 items-center">
+                      <div className="col-span-12 md:col-span-8">
+                        <div className="meta-mono text-[var(--muted-foreground)] mb-2">[ Broadcast ]</div>
+                        <p className="text-[13px] sm:text-[14px] text-[var(--foreground)] leading-[1.7]">
+                          群发通知会即时推送给所有
+                          <span className="text-[var(--primary)] meta-mono"> 活跃用户 </span>
+                          （未禁用）。新活动发布时也会自动生成一条活动通知，无需手动触发。
+                        </p>
+                      </div>
+                      <div className="col-span-12 md:col-span-4 flex md:justify-end">
+                        <button
+                          type="button"
+                          onClick={() => fetchNotifHistory()}
+                          disabled={notifHistoryLoading}
+                          className="focus-amber meta-mono text-[11px] px-3 py-2 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          {notifHistoryLoading ? 'Refreshing...' : 'Refresh History'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </RevealItem>
+
+                {/* 群发表单 */}
+                <RevealItem>
+                  <form
+                    onSubmit={handleNotifSubmit}
+                    className="py-8 sm:py-10 border-b border-[var(--border)] space-y-6"
+                  >
+                    <div>
+                      <div className="meta-mono mb-2 text-[var(--muted-foreground)]">
+                        [ Title ]
+                      </div>
+                      <input
+                        type="text"
+                        value={notifForm.title}
+                        maxLength={120}
+                        onChange={(e) =>
+                          setNotifForm((f) => ({ ...f, title: e.target.value }))
+                        }
+                        className={INPUT_CLASS}
+                        placeholder="通知标题（必填，最多 120 字符）"
+                        autoFocus
+                      />
+                      <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                        {notifForm.title.length}/120
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="meta-mono mb-2 text-[var(--muted-foreground)]">
+                        [ Content ]
+                      </div>
+                      <textarea
+                        value={notifForm.content}
+                        maxLength={500}
+                        rows={5}
+                        onChange={(e) =>
+                          setNotifForm((f) => ({ ...f, content: e.target.value }))
+                        }
+                        className={`${INPUT_CLASS} resize-none`}
+                        placeholder="通知正文（可选，最多 500 字符，支持纯文本）"
+                      />
+                      <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                        {notifForm.content.length}/500
+                      </p>
+                    </div>
+
+                    {notifError && (
+                      <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
+                        {notifError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="submit"
+                        disabled={notifSaving}
+                        className="btn-glow focus-amber inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      >
+                        {notifSaving && (
+                          <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
+                        )}
+                        {notifSaving ? 'Sending...' : 'Broadcast →'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifForm({ title: '', content: '' });
+                          setNotifError(null);
+                        }}
+                        className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
+                      >
+                        清空
+                      </button>
+                    </div>
+                  </form>
+                </RevealItem>
+
+                {/* 群发历史 */}
+                <RevealItem>
+                  <div className="py-8 sm:py-10">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="meta-mono text-[var(--muted-foreground)]">
+                        [ Recent Broadcasts ]
+                      </div>
+                      <div className="meta-mono text-[11px] text-[var(--muted-foreground)]">
+                        {notifHistory.length} 条记录
+                      </div>
+                    </div>
+
+                    {notifHistoryLoading && notifHistory.length === 0 ? (
+                      <div className="flex items-center gap-3 py-8">
+                        <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                        <span className="meta-mono text-[var(--muted-foreground)]">
+                          Loading...
+                        </span>
+                      </div>
+                    ) : notifHistory.length === 0 ? (
+                      <div className="py-8 text-center">
+                        <p className="meta-mono text-[12px] text-[var(--muted-foreground)]">
+                          暂无群发记录
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="border-t border-[var(--border)]">
+                        {notifHistory.map((h, idx) => (
+                          <article
+                            key={`${h.title}-${idx}`}
+                            className="grid grid-cols-12 gap-2 sm:gap-4 py-5 sm:py-6 border-b border-[var(--border)]"
+                          >
+                            <div className="col-span-12 md:col-span-8">
+                              <div className="flex items-center gap-2 mb-2">
+                                <span
+                                  className={`meta-mono text-[10px] px-2 py-0.5 ${notifTypeClass(
+                                    h.type,
+                                  )}`}
+                                >
+                                  {h.type}
+                                </span>
+                                <h3 className="text-[14px] sm:text-[15px] text-[var(--foreground)] tracking-tight break-words">
+                                  {h.title}
+                                </h3>
+                              </div>
+                              {h.content && (
+                                <p className="text-[12px] sm:text-[13px] text-[var(--muted-foreground)] leading-[1.7] mt-1 line-clamp-2">
+                                  {h.content}
+                                </p>
+                              )}
+                            </div>
+                            <div className="col-span-6 md:col-span-2 meta-mono text-[11px] text-[var(--muted-foreground)]">
+                              {h.recipientCount} 收件人
+                            </div>
+                            <div className="col-span-6 md:col-span-2 meta-mono text-[11px] text-[var(--muted-foreground)] text-right">
+                              {formatDate(h.createdAt)}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </RevealItem>
               </>
             )}
@@ -2450,6 +2792,21 @@ export default function AdminPage() {
               />
               <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
                 多个标签用英文逗号分隔，单个不超过 40 字符
+              </p>
+            </Field>
+
+            {/* 活动详情（Details — Markdown） */}
+            <Field label="Details (Markdown)" count={`${eventForm.contentMarkdown.length}/10000`}>
+              <textarea
+                value={eventForm.contentMarkdown}
+                maxLength={10000}
+                rows={8}
+                onChange={(e) => setEventForm((f) => ({ ...f!, contentMarkdown: e.target.value }))}
+                className={`${INPUT_CLASS} resize-y font-mono text-[12px] leading-[1.7]`}
+                placeholder={'可选 — 活动详情 Markdown，渲染在活动详情页 Details 区\n\n## 示例\n- 时间地点\n- 议程安排\n- 注意事项'}
+              />
+              <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
+                支持 Markdown 语法，最多 10000 字符；不填则不显示 Details 区
               </p>
             </Field>
 

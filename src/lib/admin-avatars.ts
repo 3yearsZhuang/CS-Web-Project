@@ -40,10 +40,34 @@ export function getAdminAvatarUrl(admin: AdminAvatar, size: 40 | 100 | 140 | 640
 
 export const ADMIN_AVATARS: AdminAvatar[] = [
   {
-    id: 'zwz',
+    id: 'zwy',
     name: '庄文渊',
     grade: '2024级',
     position: '会长',
     qq: '2022979779',
+  },
+
+  {
+    id: 'lsw',
+    name: '林思维',
+    grade: '2023级',
+    position: '核心会员',
+    qq: '3134454078',
+  },
+
+  {
+    id: 'lzy',
+    name: '连梓阳',
+    grade: '2023级',
+    position: '核心会员',
+    qq: '929643670',
+  },
+
+  {
+    id: 'yyy',
+    name: '余延鳐',
+    grade: '2024级',
+    position: '核心会员',
+    qq: '1298055690',
   },
 ];

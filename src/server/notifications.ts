@@ -289,3 +289,76 @@ export function notifyEventCancelled(userId: string, eventTitle: string): void {
     `你已取消「${eventTitle}」的报名。如有疑问请联系管理员。`,
   );
 }
+
+/**
+ * 新活动发布群发通知
+ *
+ * 管理员创建新活动后调用，向所有活跃用户发送活动通知。
+ * 返回成功创建的通知数量。
+ */
+export function notifyNewEventForAll(
+  eventTitle: string,
+  eventDescription?: string | null,
+  senderId?: string | null,
+): number {
+  const content = eventDescription
+    ? `${eventDescription}\n\n点击通知或前往「活动」页面查看详情。`
+    : '点击通知或前往「活动」页面查看详情。';
+  return createNotificationForAll(
+    'activity',
+    `新活动发布：${eventTitle}`,
+    content,
+    senderId ?? null,
+  );
+}
+
+/** 群发历史记录（管理员视角，去重后的单条记录） */
+export interface BroadcastRecord {
+  title: string;
+  content: string | null;
+  type: NotificationType;
+  createdAt: string;
+  /** 收件人数量（群发时为活跃用户数） */
+  recipientCount: number;
+}
+
+/**
+ * 查询最近的群发记录（管理员）
+ *
+ * 群发通知会为每个用户生成一条记录（sender_id 相同），
+ * 这里按 title + content + type 去重，返回每次群发的代表记录及收件人数量。
+ * 仅统计有 sender_id 的通知（即真正的群发，排除注册欢迎等单发通知）。
+ */
+export function listRecentBroadcasts(limit = 20): BroadcastRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT title,
+              content,
+              type,
+              MAX(created_at) AS created_at,
+              COUNT(*) AS cnt
+         FROM notifications
+        WHERE sender_id IS NOT NULL
+        GROUP BY title, content, type
+        ORDER BY MAX(created_at) DESC
+        LIMIT ?`,
+    )
+    .all(Math.min(100, Math.max(1, limit))) as Array<{
+    title: string;
+    content: string | null;
+    type: string;
+    created_at: string;
+    cnt: number;
+  }>;
+
+  return rows.map((r) => ({
+    title: r.title,
+    content: r.content ?? null,
+    type: (['system', 'admin', 'activity'].includes(r.type)
+      ? r.type
+      : 'system') as NotificationType,
+    createdAt: r.created_at,
+    recipientCount: r.cnt,
+  }));
+}

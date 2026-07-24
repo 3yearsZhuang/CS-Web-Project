@@ -17,7 +17,7 @@
  * 交互逻辑：
  *   - 更多 → 跳转 /profile（个人页）
  *   - 切换 → 登出并跳转 /login（切换账号）
- *   - 退出 → 登出并留在当前页
+ *   - 退出 → 登出并跳转首页（/）
  *
  * 移动端兼容：
  *   - 头像尺寸不变，下拉菜单全宽适配
@@ -53,8 +53,8 @@ const MENU_ITEMS = [
     key: 'logout',
     label: '退出',
     en: 'Logout',
-    action: 'logout-stay' as const,
-    href: '',
+    action: 'logout-navigate' as const,
+    href: '/',
   },
 ];
 

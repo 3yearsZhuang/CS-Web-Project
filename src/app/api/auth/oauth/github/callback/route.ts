@@ -32,7 +32,13 @@ export async function GET(req: Request) {
       notifyWelcome(result.userId);
     }
 
-    const res = NextResponse.redirect(new URL('/profile', req.url), { status: 302 });
+    // 自动绑定时带参数，让 profile 页显示提示
+    const profileUrl = new URL('/profile', req.url);
+    if (result.autoBound) {
+      profileUrl.searchParams.set('github_bound', '1');
+    }
+
+    const res = NextResponse.redirect(profileUrl, { status: 302 });
     res.cookies.set(AUTH_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',

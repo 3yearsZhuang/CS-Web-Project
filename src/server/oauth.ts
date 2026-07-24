@@ -362,7 +362,7 @@ async function fetchPrimaryEmail(accessToken: string): Promise<string> {
 export async function verifyGitHubCallback(
   code: string,
   state: string,
-): Promise<{ userId: string; isNewUser: boolean; email: string }> {
+): Promise<{ userId: string; isNewUser: boolean; autoBound: boolean; email: string }> {
   verifyState(state);
 
   const accessToken = await exchangeCodeForToken(code);
@@ -372,6 +372,7 @@ export async function verifyGitHubCallback(
   const db = getDb();
   const githubId = String(githubUser.id);
 
+  // 1. GitHub ID 已绑定 → 直接登录
   const existingByGithubId = db
     .prepare('SELECT * FROM users WHERE github_id = ?')
     .get(githubId) as UserRow | undefined;
@@ -380,26 +381,32 @@ export async function verifyGitHubCallback(
     return {
       userId: existingByGithubId.id,
       isNewUser: false,
+      autoBound: false,
       email: existingByGithubId.email,
     };
   }
 
+  // 2. 邮箱匹配已有账号 → 自动绑定 GitHub ID 到该账号
   const existingByEmail = db
     .prepare('SELECT * FROM users WHERE email = ?')
     .get(email.toLowerCase()) as UserRow | undefined;
 
   if (existingByEmail) {
-    db.prepare('UPDATE users SET github_id = ?, updated_at = datetime(\'now\') WHERE id = ?').run(
+    db.prepare('UPDATE users SET github_id = ?, avatar_url = COALESCE(avatar_url, ?), github_url = ?, updated_at = datetime(\'now\') WHERE id = ?').run(
       githubId,
+      githubUser.avatar_url,
+      githubUser.html_url,
       existingByEmail.id,
     );
     return {
       userId: existingByEmail.id,
       isNewUser: false,
+      autoBound: true,
       email: existingByEmail.email,
     };
   }
 
+  // 3. 全新用户 → 创建账号
   const randomPassword = crypto.randomBytes(16).toString('hex');
   const id = crypto.randomUUID();
   const passwordHash = hashPassword(randomPassword);
@@ -422,6 +429,7 @@ export async function verifyGitHubCallback(
   return {
     userId: id,
     isNewUser: true,
+    autoBound: false,
     email,
   };
 }

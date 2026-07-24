@@ -1,33 +1,55 @@
 /**
- * @file 关于我们页（/about）— 编辑式长文叙事
+ * @file 关于我们页（/about）— Tab 分模块展示
  *
- * 设计参考：
- * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
- * - DeepSeek 的深邃感
- * - Trae.cn 的数字章节标记 [00]
  *
  * 设计原则：
  *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
- *   - 长文叙事 — 摒弃三列卡片网格，改用纵向段落 + 大号序号
+ *   - Tab 分模块 — 左侧竖向导航 + 右侧内容区，与 /events 一致
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
- *   [01] — About       →  Hero（一群 热爱 技术的人，聚在一起。）
+ *   [00] — About       →  Hero（一群 热爱 技术的人，聚在一起。）
  *   ─────────────────────────────────────────
- *   [02] — Belief      →  我们相信什么。（Project-First / Inclusive / Outcome-Driven）
- *   [03] — Directions  →  六大方向，覆盖主流技术领域。
- *                          01 Web / 02 算法 / 03 AI / 04 系统 / 05 开源 / 06 创意
- *   [04] — Next        →  CTA「开始报名 →」（直角琥珀色按钮）
+ *   [01] — Belief      →  Tab：我们相信什么（Project-First / Inclusive / Outcome-Driven）
+ *   [02] — Directions  →  Tab：六大方向（01-06 技术领域大号数字列表）
+ *   [03] — Next        →  Tab：CTA「开始报名 →」
  *
  * 移动端兼容：
  *   - clamp 字号自适应
- *   - 12 栏栅格在小屏塌缩为单列（章节标记与正文垂直堆叠）
+ *   - 小屏 Tab 横向排列可滚动
+ *   - 12 栏栅格在小屏塌缩为单列
  *   - 方向列表的大号数字在小屏垂直堆叠
  */
 'use client';
 
+import { useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { PageHeaderBackground } from '@/components/page-header-background';
 import Link from 'next/link';
+
+type AboutTab = 'belief' | 'directions' | 'next';
+
+/** 我们相信什么 — 三条信念（设计对齐 /join 的 expectation 结构） */
+const BELIEFS = [
+  {
+    num: '01',
+    title: '技术驱动 — 在实践中学习',
+    desc: '我们不满足于纸上谈兵。从第一周开始，成员就会接触真实项目：Web 应用、算法竞赛、AI 模型训练、系统工具开发。每个项目都有明确的产出目标，学习在解决问题中发生，而不是在听完理论之后。',
+    tag: 'Project-First',
+  },
+  {
+    num: '02',
+    title: '开放社区 — 技术属于每个人',
+    desc: '不论你的专业、年级、性别或技术基础，只要你对技术怀有热情，这里就有你的位置。我们崇尚分享而非藏私、协作而非竞争、共同成长而非零和博弈。社区的边界由好奇心划定，而非背景。',
+    tag: 'Inclusive',
+  },
+  {
+    num: '03',
+    title: '成果导向 — 让作品说话',
+    desc: '成员在 ACM/ICPC 亚洲区域赛、蓝桥杯、CCF-CSP、各类黑客松中屡获佳绩；多个学生项目在校内外产生实际影响力，部分项目已开源并被社区采用。我们用作品证明自己。',
+    tag: 'Outcome-Driven',
+  },
+];
 
 /** 六大技术方向数据（原 /directions 页面迁移） */
 const DIRECTIONS = [
@@ -82,11 +104,14 @@ const DIRECTIONS = [
 ];
 
 export default function AboutPage() {
+  const [activeTab, setActiveTab] = useState<AboutTab>('belief');
+
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section data-section-nav="00|About" className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center">
-        <div className="max-w-[1600px] mx-auto w-full">
+      <section data-section-nav="00|About" className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center overflow-hidden">
+        <PageHeaderBackground pageKey="about" />
+        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
           <StaggerContainer>
             <div className="grid grid-cols-12 gap-0">
               <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
@@ -116,176 +141,180 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============ Section 01 — 我们相信什么 ============ */}
-      <section data-section-nav="01|我们相信什么" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 01 ]</div>
-              <div className="meta-mono mt-2">Belief</div>
+      {/* ============ Tab 合并区 ============ */}
+      <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="grid grid-cols-12 gap-0">
+            {/* 左侧 Tab 导航 */}
+            <div className="col-span-12 md:col-span-2 mb-10 md:mb-0">
+              <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('belief')}
+                  className={`focus-amber text-left transition-opacity shrink-0 ${
+                    activeTab === 'belief' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                  }`}
+                >
+                  <div className="section-marker">[ 01 ]</div>
+                  <div className="meta-mono mt-2">Belief</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('directions')}
+                  className={`focus-amber text-left transition-opacity shrink-0 ${
+                    activeTab === 'directions' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                  }`}
+                >
+                  <div className="section-marker">[ 02 ]</div>
+                  <div className="meta-mono mt-2">Directions</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('next')}
+                  className={`focus-amber text-left transition-opacity shrink-0 ${
+                    activeTab === 'next' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
+                  }`}
+                >
+                  <div className="section-marker">[ 03 ]</div>
+                  <div className="meta-mono mt-2">Next</div>
+                </button>
+              </div>
             </div>
+
+            {/* 右侧内容区 */}
             <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
-                我们相信什么。
-              </h2>
-            </div>
-          </div>
+              {/* Tab 01 — Belief 我们相信什么（设计对齐 /join 的 expectation） */}
+              {activeTab === 'belief' && (
+                <div>
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                    我们相信什么。
+                  </h2>
 
-          {/* 长文式叙事 — 替代卡片网格 */}
-          <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
-            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12 border-b border-[var(--border)]">
-              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
-                <span className="display-serif text-4xl text-[var(--primary)]">01</span>
-                <span className="meta-mono">Project-First</span>
-              </div>
-              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
-                技术驱动 — <span className="text-[var(--muted-foreground)]">在实践中学习</span>
-              </h3>
-              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
-                我们不满足于纸上谈兵。从第一周开始，成员就会接触真实项目：
-                Web 应用、算法竞赛、AI 模型训练、系统工具开发。
-                每个项目都有明确的产出目标，
-                <span className="serif-italic text-[var(--foreground)]">学习在解决问题中发生</span>
-                ，而不是在听完理论之后。
-              </p>
-            </article>
-
-            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12 border-b border-[var(--border)]">
-              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
-                <span className="display-serif text-4xl text-[var(--primary)]">02</span>
-                <span className="meta-mono">Inclusive</span>
-              </div>
-              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
-                开放社区 — <span className="text-[var(--muted-foreground)]">技术属于每个人</span>
-              </h3>
-              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
-                不论你的专业、年级、性别或技术基础，
-                只要你对技术怀有热情，这里就有你的位置。
-                我们崇尚分享而非藏私、协作而非竞争、共同成长而非零和博弈。
-                <span className="serif-italic text-[var(--foreground)]">社区的边界由好奇心划定，而非背景。</span>
-              </p>
-            </article>
-
-            <article className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-12">
-              <div className="flex items-baseline justify-between mb-6 sm:mb-8">
-                <span className="display-serif text-4xl text-[var(--primary)]">03</span>
-                <span className="meta-mono">Outcome-Driven</span>
-              </div>
-              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-6">
-                成果导向 — <span className="text-[var(--muted-foreground)]">让作品说话</span>
-              </h3>
-              <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
-                成员在 ACM/ICPC 亚洲区域赛、蓝桥杯、CCF-CSP、各类黑客松中
-                屡获佳绩；多个学生项目在校内外产生实际影响力，
-                部分项目已开源并被社区采用。
-                <span className="serif-italic text-[var(--foreground)]">我们用作品证明自己。</span>
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ Section 02 — 六大技术方向（原 /directions 合并） ============ */}
-      <section data-section-nav="02|六大方向" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 02 ]</div>
-              <div className="meta-mono mt-2">Directions</div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
-                六大方向，
-                <br />
-                <span className="text-[var(--primary)]">覆盖</span>主流技术领域。
-              </h2>
-              <RevealItem>
-                <p className="mt-8 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
-                  从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
-                  真实项目。成员可以
-                  <span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
-                  ，探索自己的兴趣边界。
-                </p>
-              </RevealItem>
-            </div>
-          </div>
-
-          {/* 大号数字列表 — 替代卡片网格 */}
-          <div className="border-t border-[var(--border)]">
-            {DIRECTIONS.map((d) => (
-              <article
-                key={d.num}
-                className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
-              >
-                {/* 大号数字 — 衬线展示 */}
-                <div className="col-span-12 md:col-span-3">
-                  <div className="display-serif text-[clamp(64px,12vw,140px)] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors leading-none">
-                    {d.num}
+                  {/* 长文式信念列表 — 4 列栅格（编号 / 标题 / 描述 / 标签） */}
+                  <div className="border-t border-[var(--border)]">
+                    {BELIEFS.map((b) => (
+                      <article
+                        key={b.num}
+                        className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
+                      >
+                        <div className="col-span-2 md:col-span-1">
+                          <span className="meta-mono text-[var(--primary)]">{b.num}</span>
+                        </div>
+                        <div className="col-span-10 md:col-span-4">
+                          <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                            {b.title}
+                          </h3>
+                        </div>
+                        <div className="col-span-12 md:col-span-6">
+                          <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                            {b.desc}
+                          </p>
+                        </div>
+                        <div className="col-span-12 md:col-span-1 text-right">
+                          <span className="meta-mono text-[var(--muted-foreground)]">
+                            {b.tag}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
                   </div>
                 </div>
+              )}
 
-                {/* 标题 + 标签 */}
-                <div className="col-span-12 md:col-span-4">
-                  <span className="meta-mono text-[var(--primary)] mb-3 block">{d.tag}</span>
-                  <h3 className="display-serif text-[clamp(24px,3vw,32px)] text-[var(--foreground)] mb-3">
-                    {d.name}
-                    <span className="text-[var(--muted-foreground)] text-[0.7em] ml-2">{d.nameEn}</span>
-                  </h3>
-                  <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-md">
-                    {d.desc}
-                  </p>
-                </div>
+              {/* Tab 02 — Directions 六大方向（设计对齐 /events 的 timeline） */}
+              {activeTab === 'directions' && (
+                <div>
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                    六大方向，
+                    <br />
+                    <span className="text-[var(--primary)]">覆盖</span>主流技术领域。
+                  </h2>
+                  <RevealItem>
+                    <p className="mb-10 sm:mb-16 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                      从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
+                      真实项目。成员可以
+                      <span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
+                      ，探索自己的兴趣边界。
+                    </p>
+                  </RevealItem>
 
-                {/* 技术栈 */}
-                <div className="col-span-12 md:col-span-4 md:col-start-9 mt-4 md:mt-0">
-                  <div className="meta-mono mb-4 text-[var(--muted-foreground)]">Stack</div>
-                  <ul className="space-y-2">
-                    {d.stack.map((s) => (
-                      <li
-                        key={s}
-                        className="text-[13px] font-mono text-[var(--foreground)] border-b border-[var(--border)] py-2 flex items-center gap-3"
+                  {/* 时间轴 — 左侧大号编号 + 中间标签 + 右侧详情 */}
+                  <div className="border-t border-[var(--border)]">
+                    {DIRECTIONS.map((d) => (
+                      <article
+                        key={d.num}
+                        className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
                       >
-                        <span className="text-[var(--primary)]">·</span>
-                        {s}
-                      </li>
+                        {/* 大号编号 — 衬线展示 */}
+                        <div className="col-span-12 md:col-span-3">
+                          <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors leading-none mb-2">
+                            {d.num}
+                          </div>
+                          <div className="meta-mono text-[var(--muted-foreground)]">{d.nameEn}</div>
+                        </div>
+
+                        {/* 标签 — 垂直分隔 */}
+                        <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
+                          <div className="meta-mono mb-2">Field</div>
+                          <div className="text-[13px] font-mono text-[var(--primary)]">
+                            {d.tag}
+                          </div>
+                        </div>
+
+                        {/* 标题 + 描述 + 技术栈 */}
+                        <div className="col-span-12 md:col-span-6">
+                          <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
+                            {d.name}
+                          </h3>
+                          <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
+                            {d.desc}
+                          </p>
+                          {d.stack.length > 0 && (
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {d.stack.map((s) => (
+                                <span key={s} className="tag-badge">
+                                  {s}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="hidden md:block md:col-span-1 text-right">
+                          <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                            →
+                          </span>
+                        </div>
+                      </article>
                     ))}
-                  </ul>
+                  </div>
                 </div>
+              )}
 
-                <div className="hidden md:block md:col-span-1 text-right">
-                  <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
-                    →
-                  </span>
+              {/* Tab 03 — Next CTA */}
+              {activeTab === 'next' && (
+                <div>
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                    准备好
+                    <span className="text-[var(--primary)]"> 加入</span>
+                    了吗？
+                  </h2>
+                  <div className="border-t border-[var(--border)] pt-10">
+                    <p className="text-[15px] sm:text-[16px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl mb-8">
+                      如果你认同我们的理念，并且渴望在一个纯粹的技术社区中成长，
+                      <span className="serif-italic text-[var(--foreground)]">那么你已经有资格加入了</span>
+                      。
+                    </p>
+                    <Link
+                      href="/join"
+                      className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                    >
+                      <span>开始报名</span>
+                      <span>→</span>
+                    </Link>
+                  </div>
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ CTA ============ */}
-      <section data-section-nav="03|准备好加入了吗" className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
-              <div className="section-marker">[ 03 ]</div>
-              <div className="meta-mono mt-2">Next</div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
-                准备好
-                <span className="text-[var(--primary)]"> 加入</span>
-                了吗？
-              </h2>
-              <div className="mt-8">
-                <Link
-                  href="/join"
-                  className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
-                >
-                  <span>开始报名</span>
-                  <span>→</span>
-                </Link>
-              </div>
+              )}
             </div>
           </div>
         </div>

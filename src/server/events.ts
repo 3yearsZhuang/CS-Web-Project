@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 import { getDb } from './db';
 import { logAdminAction } from './admin';
+import { notifyNewEventForAll } from './notifications';
 
 /** 活动类别 */
 export type EventCategory = 'plan' | 'archive';
@@ -117,6 +118,7 @@ const LIMITS = {
   YEAR_MAX: 8,
   TAG_MAX: 40,
   TAGS_MAX: 10,
+  CONTENT_MAX: 10000,
 } as const;
 
 /** 将 DB 行转换为公开对象 */
@@ -214,6 +216,9 @@ function validateInput(input: EventInput): string | null {
   }
   if (input.capacity !== undefined && !Number.isInteger(input.capacity)) {
     return '活动容量必须为整数';
+  }
+  if (input.contentMarkdown && input.contentMarkdown.length > LIMITS.CONTENT_MAX) {
+    return `活动详情不能超过 ${LIMITS.CONTENT_MAX} 字符`;
   }
   return null;
 }
@@ -373,7 +378,17 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   });
 
   const row = db.prepare('SELECT * FROM events WHERE id = ?').get(id) as EventRow;
-  return toEventItem(row);
+  const eventItem = toEventItem(row);
+
+  // 同步站内通知：向所有活跃用户发送新活动通知
+  // 失败不影响活动创建，仅记录日志
+  try {
+    notifyNewEventForAll(eventItem.title, eventItem.description, adminId);
+  } catch (err) {
+    console.error('[Events] 新活动通知发送失败:', err);
+  }
+
+  return eventItem;
 }
 
 /** 更新活动（管理员）— 校验失败抛 Error('NOT_FOUND' | 'VALIDATION_ERROR') */

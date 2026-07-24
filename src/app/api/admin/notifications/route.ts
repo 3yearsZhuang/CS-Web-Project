@@ -1,70 +1,120 @@
 /**
- * @file 管理员群发通知 API 路由 — POST /api/admin/notifications
+ * @file 管理员通知 API — GET/POST /api/admin/notifications
  *
- * 管理员向全体活跃用户发送系统通知。
- * 校验标题非空且长度合规，内容可选但有长度限制。
+ * GET: 查询最近的群发记录（去重后的代表条目）
+ * POST: 群发站内通知给所有启用中的用户
  *
  * 安全控制：
- *   - 必须管理员（requireAdmin 实时从 DB 读取 role 与 is_active）
- *   - Origin 白名单校验（防 CSRF）
- *   - Content-Type 必须为 application/json
- *   - 速率限制 admin-action:${ip}
- *   - 操作记录到 admin_actions 审计表
+ *   - 必须管理员登录（requireAdmin 守卫）
+ *   - Origin 白名单（GET + POST，与其他 admin 路由一致）
+ *   - POST 需 JSON Content-Type
+ *   - 速率限制（adminActionsLimiter）
+ *   - POST 记录审计日志（logAdminAction）
  */
 import { NextResponse } from 'next/server';
-import { requireAdmin, logAdminAction } from '@/server/admin';
-import { createNotificationForAll } from '@/server/notifications';
 import {
+  createNotificationForAll,
+  listRecentBroadcasts,
+  type NotificationType,
+} from '@/server/notifications';
+import { requireAdmin, logAdminAction } from '@/server/admin';
+import {
+  parseJsonBody,
   assertAllowedOrigin,
   getClientIp,
   jsonError,
-  parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
 
+// better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
 
-export async function POST(req: Request) {
+/** 通知字段长度限制 */
+const TITLE_MAX = 120;
+const CONTENT_MAX = 500;
+
+export async function GET(req: Request) {
+  // 1. 管理员身份校验
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
+  // 2. Origin 白名单校验
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
+  // 3. 速率限制
   const ip = getClientIp(req);
-  const rateKey = `admin-action:${ip}`;
-  if (!adminActionsLimiter.check(rateKey)) {
-    const retryAfter = adminActionsLimiter.retryAfterSeconds(rateKey);
-    return jsonError('请求过于频繁，请稍后再试', 429, {
-      'Retry-After': String(retryAfter),
-    });
+  if (!adminActionsLimiter.check(`notif-list:${ip}`)) {
+    return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  const parsed = await parseJsonBody<{ title: string; content?: string }>(req);
+  const url = new URL(req.url);
+  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+
+  const broadcasts = listRecentBroadcasts(limit);
+  return NextResponse.json({ broadcasts });
+}
+
+export async function POST(req: Request) {
+  // 1. 管理员身份校验
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin.response;
+
+  // 2. Origin 白名单校验
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
+  // 3. 速率限制
+  const ip = getClientIp(req);
+  if (!adminActionsLimiter.check(`notif-broadcast:${ip}`)) {
+    return jsonError('操作过于频繁，请稍后再试', 429);
+  }
+
+  // 4. Content-Type + JSON 解析
+  const parsed = await parseJsonBody<{
+    title?: unknown;
+    content?: unknown;
+    type?: unknown;
+  }>(req);
   if (!parsed.ok) return parsed.response;
+
   const body = parsed.body;
 
+  // 5. 字段提取与校验
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (!title) {
-    return NextResponse.json({ error: '标题不能为空' }, { status: 400 });
+    return jsonError('标题不能为空', 400);
   }
-  if (title.length > 100) {
-    return NextResponse.json({ error: '标题不能超过 100 个字符' }, { status: 400 });
+  if (title.length > TITLE_MAX) {
+    return jsonError(`标题不能超过 ${TITLE_MAX} 字符`, 400);
   }
+  const content =
+    typeof body.content === 'string' ? body.content.trim() : '';
+  if (content.length > CONTENT_MAX) {
+    return jsonError(`内容不能超过 ${CONTENT_MAX} 字符`, 400);
+  }
+  // 通知类型白名单（管理员仅允许 admin / system / activity）
+  const allowedTypes: NotificationType[] = ['system', 'admin', 'activity'];
+  const type: NotificationType =
+    typeof body.type === 'string' && allowedTypes.includes(body.type as NotificationType)
+      ? (body.type as NotificationType)
+      : 'admin';
 
-  const content = body.content !== undefined ? String(body.content).trim() : undefined;
-  if (content !== undefined && content.length > 500) {
-    return NextResponse.json({ error: '内容不能超过 500 个字符' }, { status: 400 });
-  }
-
+  // 6. 群发
   const count = createNotificationForAll(
-    'admin',
+    type,
     title,
-    content || undefined,
+    content || null,
     admin.user.id,
   );
 
-  logAdminAction(admin.user.id, 'send_notification', null, { title, count });
+  // 7. 审计日志
+  logAdminAction(admin.user.id, 'broadcast_notification', null, {
+    title,
+    contentPreview: content ? content.slice(0, 80) : null,
+    type,
+    recipientCount: count,
+  });
 
-  return NextResponse.json({ ok: true, count });
+  return NextResponse.json({ ok: true, count }, { status: 201 });
 }
