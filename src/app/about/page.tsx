@@ -230,7 +230,7 @@ export default function AboutPage() {
                     <span className="text-[var(--primary)]">覆盖</span>主流技术领域。
                   </h2>
                   <RevealItem>
-                    <p className="mb-10 sm:mb-16 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
+                    <p className="mb-8 sm:mb-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
                       从 Web 到 AI，从算法到系统，每个方向都有专人带领、固定周会、
                       真实项目。成员可以
                       <span className="serif-italic text-[var(--foreground)]"> 同时参与多个方向</span>
@@ -299,7 +299,7 @@ export default function AboutPage() {
                     <span className="text-[var(--primary)]"> 加入</span>
                     了吗？
                   </h2>
-                  <div className="border-t border-[var(--border)] pt-10">
+                  <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
                     <p className="text-[15px] sm:text-[16px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl mb-8">
                       如果你认同我们的理念，并且渴望在一个纯粹的技术社区中成长，
                       <span className="serif-italic text-[var(--foreground)]">那么你已经有资格加入了</span>

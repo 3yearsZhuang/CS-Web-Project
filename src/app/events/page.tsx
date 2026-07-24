@@ -254,7 +254,7 @@ export default function EventsPage() {
                   </h2>
 
                   {/* 筛选区域 */}
-                  <div className="border-t border-b border-[var(--border)] py-6 mb-0">
+                  <div className="border-t border-b border-[var(--border)] py-6 sm:py-8 mb-0">
                     <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
                       {/* 搜索框 */}
                       <div className="flex-1 w-full">
@@ -448,7 +448,7 @@ export default function EventsPage() {
                     <span className="text-[var(--primary)]"> 参与</span>
                     ？
                   </h2>
-                  <div className="border-t border-[var(--border)] pt-10">
+                  <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
                     <p className="text-[15px] sm:text-[16px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl mb-8">
                       我们欢迎每一位对技术充满热情的同学加入。无论你是编程新手还是资深开发者，
                       在这里都能找到属于你的位置。

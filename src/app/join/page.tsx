@@ -273,7 +273,7 @@ export default function JoinPage() {
                     <span className="text-[var(--primary)]"> 就开始</span>
                     。
                   </h2>
-                  <div className="border-t border-[var(--border)] pt-10">
+                  <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
                     <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.8] max-w-xl mb-8">
                       报名通道全年开放。注册账号后即可填写报名表，
                       我们会在 3 个工作日内联系你。
