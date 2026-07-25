@@ -16,10 +16,19 @@ import nodemailer from 'nodemailer';
  *
  * 当 SMTP_HOST 为空时返回 null，使用 console.log 回退（开发环境）。
  * 生产环境必须配置 SMTP_HOST 等环境变量。
+ *
+ * TLS 说明：
+ *   macOS 上 Node.js 可能缺少系统 CA 证书链，导致 SMTP 连接时报
+ *   "unable to get local issuer certificate"。设置 SMTP_TLS_SKIP_VERIFY=true
+ *   可跳过证书验证（仅用于本地开发，生产环境必须通过 NODE_EXTRA_CA_CERTS
+ *   正确配置 CA 证书）。
  */
 const transporter = (() => {
   const host = process.env.SMTP_HOST;
   if (!host) return null;
+
+  const tlsSkipVerify = process.env.SMTP_TLS_SKIP_VERIFY === 'true';
+
   return nodemailer.createTransport({
     host,
     port: Number(process.env.SMTP_PORT || '587'),
@@ -29,6 +38,9 @@ const transporter = (() => {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS || '',
         }
+      : undefined,
+    tls: tlsSkipVerify
+      ? { rejectUnauthorized: false }
       : undefined,
   });
 })();
