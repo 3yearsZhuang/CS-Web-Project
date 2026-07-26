@@ -6,7 +6,7 @@
  * 安全设计：
  *   - 公开读取：任何访客可查看（GET /api/events）
  *   - 写操作：仅管理员（通过 requireAdmin 守卫在路由层校验）
- *   - 输入校验：title 必填、长度限制、category 白名单
+ * 输入校验：title 必填、长度限制
  *   - 审计：所有写操作记录到 admin_actions
  */
 import crypto from 'node:crypto';
@@ -15,16 +15,12 @@ import { logAdminAction } from './admin';
 import { notifyNewEventForAll } from './notifications';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 
-/** 活动类别 */
-export type EventCategory = 'plan' | 'archive';
-
-/** 活动状态（仅 plan 使用） */
+/** 活动状态 */
 export type EventStatus = 'upcoming' | 'ongoing' | 'ended';
 
 /** 数据库 events 行结构 */
 interface EventRow {
   id: string;
-  category: string;
   month: string | null;
   date: string | null;
   title: string;
@@ -33,7 +29,6 @@ interface EventRow {
   year: string | null;
   topics: string | null;
   tags: string | null;
-  sort_order: number;
   is_pinned: number;
   capacity: number;
   content_markdown: string | null;
@@ -55,7 +50,6 @@ export interface RegistrationField {
 /** 公开活动对象（前端使用） */
 export interface EventItem {
   id: string;
-  category: EventCategory;
   month: string | null;
   date: string | null;
   title: string;
@@ -64,7 +58,6 @@ export interface EventItem {
   year: string | null;
   topics: string[];
   tags: string[];
-  sortOrder: number;
   isPinned: boolean;
   capacity: number;
   contentMarkdown: string | null;
@@ -77,7 +70,6 @@ export interface EventItem {
 
 /** 创建/更新活动的输入 */
 export interface EventInput {
-  category: EventCategory;
   month?: string | null;
   date?: string | null;
   title: string;
@@ -86,7 +78,6 @@ export interface EventInput {
   year?: string | null;
   topics?: string[];
   tags?: string[];
-  sortOrder?: number;
   isPinned?: boolean;
   capacity?: number;
   contentMarkdown?: string | null;
@@ -161,7 +152,6 @@ function toEventItem(row: EventRow): EventItem {
   }
   return {
     id: row.id,
-    category: row.category === 'archive' ? 'archive' : 'plan',
     month: row.month ?? null,
     date: row.date ?? null,
     title: row.title,
@@ -172,7 +162,6 @@ function toEventItem(row: EventRow): EventItem {
     year: row.year ?? null,
     topics,
     tags,
-    sortOrder: row.sort_order,
     isPinned: row.is_pinned === 1,
     capacity: row.capacity ?? 0,
     contentMarkdown: row.content_markdown ?? null,
@@ -206,9 +195,6 @@ function toEventRegistration(row: EventRegistrationRow): EventRegistration {
 
 /** 校验输入字段，返回错误消息或 null */
 function validateInput(input: EventInput): string | null {
-  if (input.category !== 'plan' && input.category !== 'archive') {
-    return '类别必须为 plan 或 archive';
-  }
   if (!input.title || !input.title.trim()) {
     return '标题不能为空';
   }
@@ -270,7 +256,6 @@ function validateInput(input: EventInput): string | null {
 }
 
 interface ListEventsFilters {
-  category?: EventCategory;
   status?: EventStatus | null;
   search?: string;
   tag?: string;
@@ -281,16 +266,16 @@ interface ListEventsFilters {
 /**
  * 查询活动列表（公开）
  *
- * 支持按 category、status、搜索关键词、标签筛选。
+ * 支持按 status、搜索关键词、标签筛选。
  * 传入 page 或 pageSize 时返回分页结果，否则返回数组（保持向后兼容）。
  * 默认 pageSize 为 50，上限 200。
  *
- * 自动时间校验：将 date 字段已过的活动标记为 ended，已结束的 plan 自动归档到 archive。
+ * 自动时间校验：将 date 字段已过的活动标记为 ended。
  */
 export function listEvents(filters?: ListEventsFilters): PaginatedEvents;
-export function listEvents(category?: EventCategory): EventItem[];
+export function listEvents(): EventItem[];
 export function listEvents(
-  filtersOrCategory?: ListEventsFilters | EventCategory,
+  filters?: ListEventsFilters,
 ): EventItem[] | PaginatedEvents {
   const db = getDb();
 
@@ -306,40 +291,21 @@ export function listEvents(
     console.log(`[Events] 时间校验：${timeChecked.changes} 个活动自动标记为已结束`);
   }
 
-  // 自动归档：将 category=plan 且 status=ended 的活动移到 archive
-  const autoArchived = db
-    .prepare("UPDATE events SET category = 'archive' WHERE category = 'plan' AND status = 'ended'")
-    .run();
-  if (autoArchived.changes > 0) {
-    console.log(`[Events] 自动归档了 ${autoArchived.changes} 个已结束的年度计划`);
-  }
-
-  let filters: ListEventsFilters = {};
-  if (typeof filtersOrCategory === 'string') {
-    filters.category = filtersOrCategory;
-  } else if (filtersOrCategory) {
-    filters = filtersOrCategory;
-  }
-
-  const hasPagination = filters.page !== undefined || filters.pageSize !== undefined;
+  const hasPagination = filters?.page !== undefined || filters?.pageSize !== undefined;
 
   const whereClauses: string[] = [];
   const params: unknown[] = [];
 
-  if (filters.category) {
-    whereClauses.push('category = ?');
-    params.push(filters.category);
-  }
-  if (filters.status) {
+  if (filters?.status) {
     whereClauses.push('status = ?');
     params.push(filters.status);
   }
-  if (filters.search && filters.search.trim()) {
+  if (filters?.search && filters.search.trim()) {
     whereClauses.push('(title LIKE ? OR description LIKE ?)');
     const searchTerm = `%${filters.search.trim()}%`;
     params.push(searchTerm, searchTerm);
   }
-  if (filters.tag && filters.tag.trim()) {
+  if (filters?.tag && filters.tag.trim()) {
     whereClauses.push('tags LIKE ?');
     params.push(`%"${filters.tag.trim()}"%`);
   }
@@ -401,11 +367,6 @@ export function getEventById(
      WHERE id = ? AND status != 'ended' AND date IS NOT NULL AND date != '' AND date < ?`,
   ).run(eventId, now);
 
-  // 自动归档该活动（如果它是已结束的 plan）
-  db.prepare(
-    "UPDATE events SET category = 'archive' WHERE id = ? AND category = 'plan' AND status = 'ended'",
-  ).run(eventId);
-
   const row = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId) as
     | EventRow
     | undefined;
@@ -437,11 +398,10 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   const registrationFieldsStr = input.registrationFields?.length ? JSON.stringify(input.registrationFields) : null;
 
   db.prepare(
-    `INSERT INTO events (id, category, month, date, title, description, status, year, topics, tags, sort_order, is_pinned, capacity, content_markdown, registration_fields, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO events (id, month, date, title, description, status, year, topics, tags, is_pinned, capacity, content_markdown, registration_fields, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
-    input.category,
     input.month ?? null,
     input.date ?? null,
     input.title.trim(),
@@ -450,7 +410,6 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
     input.year ?? null,
     topicsStr,
     tagsStr,
-    input.sortOrder ?? 0,
     input.isPinned ? 1 : 0,
     input.capacity ?? 0,
     input.contentMarkdown ?? null,
@@ -460,7 +419,6 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
 
   logAdminAction(adminId, 'create_event', null, {
     eventId: id,
-    category: input.category,
     title: input.title,
   });
 
@@ -496,7 +454,6 @@ export function updateEvent(
 
   // 构造完整输入用于校验
   const merged: EventInput = {
-    category: existing.category as EventCategory,
     month: input.month !== undefined ? input.month : existing.month,
     date: input.date !== undefined ? input.date : existing.date,
     title: input.title !== undefined ? input.title : existing.title,
@@ -509,7 +466,6 @@ export function updateEvent(
     year: input.year !== undefined ? input.year : existing.year,
     topics: input.topics !== undefined ? input.topics : undefined,
     tags: input.tags !== undefined ? input.tags : undefined,
-    sortOrder: input.sortOrder !== undefined ? input.sortOrder : existing.sort_order,
     isPinned:
       input.isPinned !== undefined
         ? input.isPinned
@@ -558,7 +514,7 @@ export function updateEvent(
   db.prepare(
     `UPDATE events
      SET month = ?, date = ?, title = ?, description = ?, status = ?, year = ?,
-         topics = ?, tags = ?, sort_order = ?, is_pinned = ?, capacity = ?, content_markdown = ?,
+         topics = ?, tags = ?, is_pinned = ?, capacity = ?, content_markdown = ?,
          registration_fields = ?, updated_at = datetime('now')
      WHERE id = ?`,
   ).run(
@@ -570,7 +526,6 @@ export function updateEvent(
     merged.year ?? null,
     topicsStr,
     tagsStr,
-    merged.sortOrder ?? 0,
     merged.isPinned ? 1 : 0,
     merged.capacity ?? 0,
     merged.contentMarkdown ?? null,
@@ -587,8 +542,8 @@ export function updateEvent(
 /** 删除活动（管理员）— 不存在时抛 Error('NOT_FOUND') */
 export function deleteEvent(adminId: string, eventId: string): void {
   const db = getDb();
-  const existing = db.prepare('SELECT id, title, category FROM events WHERE id = ?').get(eventId) as
-    | { id: string; title: string; category: string }
+  const existing = db.prepare('SELECT id, title FROM events WHERE id = ?').get(eventId) as
+    | { id: string; title: string }
     | undefined;
   if (!existing) {
     const err = new Error('活动不存在');
@@ -601,7 +556,6 @@ export function deleteEvent(adminId: string, eventId: string): void {
   logAdminAction(adminId, 'delete_event', null, {
     eventId,
     title: existing.title,
-    category: existing.category,
   });
 }
 
@@ -775,11 +729,6 @@ export function getUserRegisteredEvents(userId: string): EventItem[] {
      WHERE status != 'ended' AND date IS NOT NULL AND date != '' AND date < ?`,
   ).run(now);
 
-  // 自动归档
-  db.prepare(
-    "UPDATE events SET category = 'archive' WHERE category = 'plan' AND status = 'ended'",
-  ).run();
-
   const rows = db
     .prepare(
       `SELECT e.* FROM events e
@@ -930,7 +879,7 @@ export function getEventRegistrationStats(eventId: string): {
 export function batchUpdateEvents(
   adminId: string,
   eventIds: string[],
-  operation: { status?: EventStatus | null; category?: EventCategory },
+  operation: { status?: EventStatus | null },
 ): { success: number; failed: number; errors: string[] } {
   const db = getDb();
   let success = 0;
@@ -943,10 +892,6 @@ export function batchUpdateEvents(
   if (operation.status !== undefined) {
     updates.push('status = ?');
     params.push(operation.status);
-  }
-  if (operation.category !== undefined) {
-    updates.push('category = ?');
-    params.push(operation.category);
   }
 
   if (updates.length === 0) {

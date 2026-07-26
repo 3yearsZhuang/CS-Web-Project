@@ -247,7 +247,7 @@ export default function AboutPage() {
             {activeTab === 'belief' && (
               <div>
                 <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                  我们期待同频的你！
+                  我们期待<span className="text-[var(--primary)]">同频</span>的你！
                 </h2>
                 {/* 子区块 1：信念 */}
                 <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 uppercase tracking-widest">
@@ -366,7 +366,7 @@ export default function AboutPage() {
               {activeTab === 'process' && (
                 <div>
                   <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    如何<span className="text-[var(--primary)]"> 加入</span>。
+                    如何<span className="text-[var(--primary)]">加入</span>。
                   </h2>
                   {/* 子区块 1：流程 */}
                   <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 uppercase tracking-widest">

@@ -12,7 +12,7 @@
  *   - 所有写操作记录审计日志（在 events.ts 中完成）
  */
 import { NextResponse } from 'next/server';
-import { listEvents, createEvent, type EventCategory, type EventInput, type RegistrationField } from '@/server/events';
+import { listEvents, createEvent, type EventInput, type RegistrationField } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -41,11 +41,7 @@ export async function GET(req: Request) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  const url = new URL(req.url);
-  const category = url.searchParams.get('category');
-  const events = listEvents(
-    category === 'plan' || category === 'archive' ? (category as EventCategory) : undefined,
-  );
+  const events = listEvents();
   return NextResponse.json({ events });
 }
 
@@ -72,7 +68,6 @@ export async function POST(req: Request) {
 
   // 5. 构造输入
   const input: EventInput = {
-    category: body.category as EventCategory,
     month: typeof body.month === 'string' ? body.month : null,
     date: typeof body.date === 'string' ? body.date : null,
     title: typeof body.title === 'string' ? body.title : '',
@@ -81,7 +76,6 @@ export async function POST(req: Request) {
     year: typeof body.year === 'string' ? body.year : null,
     topics: Array.isArray(body.topics) ? body.topics.filter((t) => typeof t === 'string') : [],
     tags: Array.isArray(body.tags) ? body.tags.filter((t) => typeof t === 'string') : [],
-    sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : 0,
     isPinned: typeof body.isPinned === 'boolean' ? body.isPinned : false,
     capacity: typeof body.capacity === 'number' ? body.capacity : 0,
     contentMarkdown: typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null,

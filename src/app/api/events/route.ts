@@ -6,7 +6,7 @@
  * 写操作通过 /api/admin/events 路由（需管理员权限）。
  */
 import { NextResponse } from 'next/server';
-import { listEvents, type EventCategory, type EventStatus } from '@/server/events';
+import { listEvents, type EventStatus } from '@/server/events';
 import { errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -14,16 +14,12 @@ export const runtime = 'nodejs';
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
-    const category = url.searchParams.get('category');
     const status = url.searchParams.get('status');
     const search = url.searchParams.get('search');
     const tag = url.searchParams.get('tag');
     const pageParam = url.searchParams.get('page');
     const pageSizeParam = url.searchParams.get('page_size');
 
-    if (category && category !== 'plan' && category !== 'archive') {
-      return NextResponse.json({ error: 'category 参数无效' }, { status: 400 });
-    }
     if (status && status !== 'upcoming' && status !== 'ongoing' && status !== 'ended') {
       return NextResponse.json({ error: 'status 参数无效' }, { status: 400 });
     }
@@ -32,7 +28,6 @@ export async function GET(req: Request) {
     const pageSize = pageSizeParam ? Math.max(1, Math.min(100, parseInt(pageSizeParam, 10))) : undefined;
 
     const result = listEvents({
-      category: category === 'plan' || category === 'archive' ? (category as EventCategory) : undefined,
       status: status as EventStatus | undefined,
       search: search || undefined,
       tag: tag || undefined,

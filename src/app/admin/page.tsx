@@ -133,7 +133,6 @@ interface AdminAction {
 /** 活动项（与后端 EventItem 一致） */
 interface EventItem {
   id: string;
-  category: 'plan' | 'archive';
   month: string | null;
   date: string | null;
   title: string;
@@ -142,7 +141,6 @@ interface EventItem {
   year: string | null;
   topics: string[];
   tags: string[];
-  sortOrder: number;
   isPinned: boolean;
   capacity: number;
   contentMarkdown: string | null;
@@ -163,7 +161,6 @@ interface RegistrationFieldDef {
 
 /** 活动编辑表单 */
 interface EventForm {
-  category: 'plan' | 'archive';
   month: string;
   date: string;
   title: string;
@@ -172,7 +169,6 @@ interface EventForm {
   year: string;
   topicsStr: string;
   tagsStr: string;
-  sortOrder: number;
   isPinned: boolean;
   capacity: number;
   contentMarkdown: string;
@@ -253,7 +249,6 @@ type Modal =
 type AdminTab = 'users' | 'events' | 'notifications' | 'forum' | 'logs';
 type UserSubView = 'list' | 'resets';
 type ResetStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
-type EventCategoryFilter = 'all' | 'plan' | 'archive';
 
 /* ============= 页面组件 ============= */
 
@@ -313,7 +308,6 @@ export default function AdminPage() {
 
   // 活动管理
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [eventCategoryFilter, setEventCategoryFilter] = useState<EventCategoryFilter>('all');
   const [eventListLoading, setEventListLoading] = useState(false);
   const [eventListError, setEventListError] = useState<string | null>(null);
   const [eventForm, setEventForm] = useState<EventForm | null>(null);
@@ -457,16 +451,11 @@ export default function AdminPage() {
 
   /** 拉取活动列表（GET /api/admin/events） */
   const fetchEvents = useCallback(
-    async (category?: EventCategoryFilter) => {
-      const c = category ?? eventCategoryFilter;
+    async () => {
       setEventListLoading(true);
       setEventListError(null);
       try {
-        const params = new URLSearchParams();
-        if (c !== 'all') params.set('category', c);
-        const res = await fetch(`/api/admin/events?${params.toString()}`, {
-          cache: 'no-store',
-        });
+        const res = await fetch('/api/admin/events', { cache: 'no-store' });
         if (res.status === 401) {
           router.replace('/login');
           return;
@@ -487,7 +476,7 @@ export default function AdminPage() {
         setEventListLoading(false);
       }
     },
-    [eventCategoryFilter, router],
+    [router],
   );
 
   /** 按年份分组活动，分离未分类活动 */
@@ -843,14 +832,6 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPasswordResets 已 useCallback 稳定化，仅依赖筛选条件
   }, [resetStatusFilter]);
 
-  /** 活动类别筛选变化时重新拉取（仅当已切到该 Tab） */
-  useEffect(() => {
-    if (!currentUser) return;
-    if (activeTab !== 'events') return;
-    fetchEvents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchEvents 已 useCallback 稳定化，仅依赖筛选条件
-  }, [eventCategoryFilter]);
-
   /* ============= 行内操作 ============= */
 
   const isSelf = useCallback(
@@ -1181,10 +1162,6 @@ export default function AdminPage() {
 
   /* ============= 活动：行内操作 ============= */
 
-  /** 活动类别中文标签 */
-  const eventCategoryLabel = (c: 'plan' | 'archive'): string =>
-    c === 'plan' ? '年度计划' : '往期回顾';
-
   /** 活动状态中文标签 */
   const eventStatusLabel = (s: EventItem['status']): string =>
     s === 'upcoming' ? '即将开始' : s === 'ongoing' ? '进行中' : s === 'ended' ? '已结束' : '—';
@@ -1245,7 +1222,6 @@ export default function AdminPage() {
 
   /** 默认活动表单 */
   const blankEventForm = (): EventForm => ({
-    category: 'plan',
     month: '',
     date: '',
     title: '',
@@ -1254,7 +1230,6 @@ export default function AdminPage() {
     year: '',
     topicsStr: '',
     tagsStr: '',
-    sortOrder: 0,
     isPinned: false,
     capacity: 0,
     contentMarkdown: '',
@@ -1262,7 +1237,6 @@ export default function AdminPage() {
 
   /** 将 EventItem 转为表单值 */
   const eventToForm = (e: EventItem): EventForm => ({
-    category: e.category,
     month: e.month ?? '',
     date: e.date ?? '',
     title: e.title,
@@ -1271,7 +1245,6 @@ export default function AdminPage() {
     year: e.year ?? '',
     topicsStr: e.topics.join(', '),
     tagsStr: e.tags.join(', '),
-    sortOrder: e.sortOrder,
     isPinned: e.isPinned,
     capacity: e.capacity ?? 0,
     contentMarkdown: e.contentMarkdown ?? '',
@@ -1365,7 +1338,6 @@ export default function AdminPage() {
     }
 
     const payload = {
-      category: eventForm.category,
       month: eventForm.month || null,
       date: eventForm.date || null,
       title: eventForm.title,
@@ -1374,7 +1346,6 @@ export default function AdminPage() {
       year: eventForm.year || null,
       topics,
       tags,
-      sortOrder: Number.isFinite(eventForm.sortOrder) ? eventForm.sortOrder : 0,
       isPinned: eventForm.isPinned,
       capacity: Number.isFinite(eventForm.capacity) ? eventForm.capacity : 0,
       contentMarkdown: eventForm.contentMarkdown || null,
@@ -2369,11 +2340,9 @@ export default function AdminPage() {
                               <thead>
                                 <tr className="border-b border-[var(--border)]">
                                   <th className="text-left meta-mono py-3 pr-4 w-[25%]">Title</th>
-                                  <th className="text-left meta-mono py-3 pr-4">Category</th>
                                   <th className="text-left meta-mono py-3 pr-4">Date</th>
-                                  <th className="text-left meta-mono py-3 pr-4">Status</th>
-                                  <th className="text-left meta-mono py-3 pr-4">Sort</th>
-                                  <th className="text-left meta-mono py-3 pr-4">Updated</th>
+                              <th className="text-left meta-mono py-3 pr-4">Status</th>
+                              <th className="text-left meta-mono py-3 pr-4">Updated</th>
                                   <th className="text-left meta-mono py-3 pr-4">Regs</th>
                                   <th className="text-right meta-mono py-3 pl-4">Actions</th>
                                 </tr>
@@ -2414,25 +2383,8 @@ export default function AdminPage() {
                                         </div>
                                       )}
                                     </td>
-                                    <td className="py-4 pr-4">
-                                      <span
-                                        className={`meta-mono ${
-                                          ev.category === 'plan'
-                                            ? 'text-[var(--primary)]'
-                                            : 'text-[var(--muted-foreground)]'
-                                        }`}
-                                      >
-                                        {ev.category === 'plan' ? '● Plan' : '○ Archive'}
-                                      </span>
-                                    </td>
                                     <td className="py-4 pr-4 meta-mono">
-                                      {ev.category === 'plan' ? (
-                                        <span>
-                                          {ev.date || ev.month || '—'}
-                                        </span>
-                                      ) : (
-                                        <span>{ev.year || '—'}</span>
-                                      )}
+                                      {ev.date || ev.month || ev.year || '—'}
                                     </td>
                                     <td className="py-4 pr-4">
                                       <span
@@ -2454,9 +2406,6 @@ export default function AdminPage() {
                                               ? '● Ended'
                                               : '—'}
                                       </span>
-                                    </td>
-                                    <td className="py-4 pr-4 meta-mono text-[var(--muted-foreground)]">
-                                      {ev.sortOrder}
                                     </td>
                                     <td className="py-4 pr-4 meta-mono">{formatDate(ev.updatedAt)}</td>
                                     <td className="py-4 pr-4 meta-mono">
@@ -2509,15 +2458,6 @@ export default function AdminPage() {
                                   <div className="text-[14px] text-[var(--foreground)] truncate font-mono break-all">
                                     {ev.title}
                                   </div>
-                                  <span
-                                    className={`meta-mono shrink-0 ${
-                                      ev.category === 'plan'
-                                        ? 'text-[var(--primary)]'
-                                        : 'text-[var(--muted-foreground)]'
-                                    }`}
-                                  >
-                                    {eventCategoryLabel(ev.category)}
-                                  </span>
                                 </div>
                                 {ev.description && (
                                   <div className="meta-mono mb-3 text-[var(--muted-foreground)] line-clamp-2 break-all">
@@ -2543,12 +2483,6 @@ export default function AdminPage() {
                                       }`}
                                     >
                                       {eventStatusLabel(ev.status)}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div className="meta-mono text-[var(--muted-foreground)]">排序 / Sort</div>
-                                    <div className="meta-mono mt-1 text-[var(--foreground)]">
-                                      {ev.sortOrder}
                                     </div>
                                   </div>
                                   <div>
@@ -2628,7 +2562,7 @@ export default function AdminPage() {
                       {yearGroups.map((group) => {
                         const isExpanded = expandedYears.has(group.year);
                         const pastCount = group.events.filter(
-                          (e) => e.status === 'ended' || e.category === 'archive',
+                          (e) => e.status === 'ended',
                         ).length;
                         const activeCount = group.events.length - pastCount;
 
@@ -2681,10 +2615,8 @@ export default function AdminPage() {
                                       <thead>
                                         <tr className="border-b border-[var(--border)]">
                                           <th className="text-left meta-mono py-3 pr-4 w-[25%]">Title</th>
-                                          <th className="text-left meta-mono py-3 pr-4">Category</th>
                                           <th className="text-left meta-mono py-3 pr-4">Date</th>
                                           <th className="text-left meta-mono py-3 pr-4">Status</th>
-                                          <th className="text-left meta-mono py-3 pr-4">Sort</th>
                                           <th className="text-left meta-mono py-3 pr-4">Updated</th>
                                           <th className="text-left meta-mono py-3 pr-4">Regs</th>
                                           <th className="text-right meta-mono py-3 pl-4">Actions</th>
@@ -2726,25 +2658,8 @@ export default function AdminPage() {
                                                 </div>
                                               )}
                                             </td>
-                                            <td className="py-4 pr-4">
-                                              <span
-                                                className={`meta-mono ${
-                                                  ev.category === 'plan'
-                                                    ? 'text-[var(--primary)]'
-                                                    : 'text-[var(--muted-foreground)]'
-                                                }`}
-                                              >
-                                                {ev.category === 'plan' ? '● Plan' : '○ Archive'}
-                                              </span>
-                                            </td>
                                             <td className="py-4 pr-4 meta-mono">
-                                              {ev.category === 'plan' ? (
-                                                <span>
-                                                  {ev.date || ev.month || '—'}
-                                                </span>
-                                              ) : (
-                                                <span>{ev.year || '—'}</span>
-                                              )}
+                                              {ev.date || ev.month || ev.year || '—'}
                                             </td>
                                             <td className="py-4 pr-4">
                                               <span
@@ -2766,9 +2681,6 @@ export default function AdminPage() {
                                                       ? '● Ended'
                                                       : '—'}
                                               </span>
-                                            </td>
-                                            <td className="py-4 pr-4 meta-mono text-[var(--muted-foreground)]">
-                                              {ev.sortOrder}
                                             </td>
                                             <td className="py-4 pr-4 meta-mono">{formatDate(ev.updatedAt)}</td>
                                             <td className="py-4 pr-4 meta-mono">
@@ -2822,15 +2734,6 @@ export default function AdminPage() {
                                           <div className="text-[14px] text-[var(--foreground)] truncate font-mono break-all">
                                             {ev.title}
                                           </div>
-                                          <span
-                                            className={`meta-mono shrink-0 ${
-                                              ev.category === 'plan'
-                                                ? 'text-[var(--primary)]'
-                                                : 'text-[var(--muted-foreground)]'
-                                            }`}
-                                          >
-                                            {eventCategoryLabel(ev.category)}
-                                          </span>
                                         </div>
                                         {ev.description && (
                                           <div className="meta-mono mb-3 text-[var(--muted-foreground)] line-clamp-2 break-all">
@@ -2856,12 +2759,6 @@ export default function AdminPage() {
                                               }`}
                                             >
                                               {eventStatusLabel(ev.status)}
-                                            </div>
-                                          </div>
-                                          <div>
-                                            <div className="meta-mono text-[var(--muted-foreground)]">排序 / Sort</div>
-                                            <div className="meta-mono mt-1 text-[var(--foreground)]">
-                                              {ev.sortOrder}
                                             </div>
                                           </div>
                                           <div>
@@ -3870,14 +3767,14 @@ export default function AdminPage() {
       {/* ============ 模态框：创建 / 编辑活动（桌面端双列布局） ============ */}
       {(modal.type === 'eventCreate' || modal.type === 'eventEdit') && eventForm && (
         <div
-          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm"
           onClick={closeModal}
         >
           <div
-            className="relative w-full max-w-2xl my-8 bg-[var(--background)] border border-[var(--border)] shadow-2xl"
+            className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--background)] border border-[var(--border)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[var(--border)]">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[var(--border)] shrink-0">
               <div className="meta-mono text-[var(--primary)]">
                 {modal.type === 'eventCreate' ? '[ Create Event ]' : '[ Edit Event ]'}
               </div>
@@ -3890,28 +3787,8 @@ export default function AdminPage() {
                 ✕
               </button>
             </div>
-            <div className="px-5 sm:px-6 py-6">
+            <div className="px-5 sm:px-6 py-6 overflow-y-auto flex-1">
           <form onSubmit={handleEventSubmit} className="space-y-6">
-            {/* 类别切换 */}
-            <div>
-              <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ 分类 / Category ]</div>
-              <div className="flex gap-1.5">
-                {(['plan', 'archive'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setEventForm((f) => ({ ...f!, category: c }))}
-                    className={`focus-amber px-4 py-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
-                      eventForm.category === c
-                        ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
-                        : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    {eventCategoryLabel(c)}
-                  </button>
-                ))}
-              </div>
-            </div>
 
             {/* ===== 双列布局 ===== */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
@@ -3945,77 +3822,71 @@ export default function AdminPage() {
                 </Field>
               </div>
 
-              {/* 月份 / 日期（plan 专属） */}
-              {eventForm.category === 'plan' && (
-                <>
-                  <Field label="月份 / Month" count={`${eventForm.month.length}/8`}>
-                    <input
-                      type="text"
-                      value={eventForm.month}
-                      maxLength={8}
-                      onChange={(e) => setEventForm((f) => ({ ...f!, month: e.target.value }))}
-                      className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
-                      placeholder="Sep"
-                    />
-                  </Field>
-                  <Field label="日期 / Date" count={`${eventForm.date.length}/32`}>
-                    <input
-                      type="text"
-                      value={eventForm.date}
-                      maxLength={32}
-                      onChange={(e) => setEventForm((f) => ({ ...f!, date: e.target.value }))}
-                      className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
-                      placeholder="2026.09.15"
-                    />
-                  </Field>
-                </>
-              )}
+              {/* 月份 / 日期 */}
+              <>
+                <Field label="月份 / Month" count={`${eventForm.month.length}/8`}>
+                  <input
+                    type="text"
+                    value={eventForm.month}
+                    maxLength={8}
+                    onChange={(e) => setEventForm((f) => ({ ...f!, month: e.target.value }))}
+                    className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
+                    placeholder="Sep"
+                  />
+                </Field>
+                <Field label="日期 / Date" count={`${eventForm.date.length}/32`}>
+                  <input
+                    type="text"
+                    value={eventForm.date}
+                    maxLength={32}
+                    onChange={(e) => setEventForm((f) => ({ ...f!, date: e.target.value }))}
+                    className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
+                    placeholder="2026.09.15"
+                  />
+                </Field>
+              </>
 
-              {/* 年份（archive 专属） */}
-              {eventForm.category === 'archive' && (
-                <div className="md:col-span-2">
-                  <Field label="年份 / Year" count={`${eventForm.year.length}/8`}>
-                    <input
-                      type="text"
-                      value={eventForm.year}
-                      maxLength={8}
-                      onChange={(e) => setEventForm((f) => ({ ...f!, year: e.target.value }))}
-                      className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
-                      placeholder="2025"
-                    />
-                  </Field>
-                </div>
-              )}
+              {/* 年份 */}
+              <div className="md:col-span-2">
+                <Field label="年份 / Year" count={`${eventForm.year.length}/8`}>
+                  <input
+                    type="text"
+                    value={eventForm.year}
+                    maxLength={8}
+                    onChange={(e) => setEventForm((f) => ({ ...f!, year: e.target.value }))}
+                    className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
+                    placeholder="2025"
+                  />
+                </Field>
+              </div>
 
-              {/* 状态（plan 专属） */}
-              {eventForm.category === 'plan' && (
-                <div className="md:col-span-2">
-                  <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ 状态 / Status ]</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        { v: '', label: '未设置' },
-                        { v: 'upcoming', label: '即将开始' },
-                        { v: 'ongoing', label: '进行中' },
-                        { v: 'ended', label: '已结束' },
-                      ] as { v: EventForm['status']; label: string }[]
-                    ).map((s) => (
-                      <button
-                        key={s.v || 'none'}
-                        type="button"
-                        onClick={() => setEventForm((f) => ({ ...f!, status: s.v }))}
-                        className={`focus-amber px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
-                          eventForm.status === s.v
-                            ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
-                            : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
+              {/* 状态 */}
+              <div className="md:col-span-2">
+                <div className="meta-mono mb-2 text-[var(--muted-foreground)]">[ 状态 / Status ]</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { v: '', label: '未设置' },
+                      { v: 'upcoming', label: '即将开始' },
+                      { v: 'ongoing', label: '进行中' },
+                      { v: 'ended', label: '已结束' },
+                    ] as { v: EventForm['status']; label: string }[]
+                  ).map((s) => (
+                    <button
+                      key={s.v || 'none'}
+                      type="button"
+                      onClick={() => setEventForm((f) => ({ ...f!, status: s.v }))}
+                      className={`focus-amber px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+                        eventForm.status === s.v
+                          ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/60 hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
 
               {/* 主题（逗号分隔） */}
               <Field label="主题 / Topics" count={`${splitTags(eventForm.topicsStr).length}/10`}>
@@ -4042,27 +3913,6 @@ export default function AdminPage() {
                 />
                 <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
                   逗号分隔，单标签≤40字符
-                </p>
-              </Field>
-
-              {/* 排序 */}
-              <Field label="排序 / Sort Order">
-                <input
-                  type="number"
-                  value={eventForm.sortOrder}
-                  onChange={(e) =>
-                    setEventForm((f) => ({
-                      ...f!,
-                      sortOrder: Number.isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    }))
-                  }
-                  className={`${INPUT_CLASS} px-4 py-2.5 text-[13px]`}
-                  placeholder="0"
-                />
-                <p className="meta-mono mt-1.5 text-[10px] text-[var(--muted-foreground)]">
-                  数字越小越靠前
                 </p>
               </Field>
 
@@ -4204,15 +4054,6 @@ export default function AdminPage() {
             </p>
             <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
               <div className="flex items-center gap-2 mb-1">
-                <span
-                  className={`meta-mono ${
-                    modal.event.category === 'plan'
-                      ? 'text-[var(--primary)]'
-                      : 'text-[var(--muted-foreground)]'
-                  }`}
-                >
-                  [{eventCategoryLabel(modal.event.category)}]
-                </span>
                 <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
                   {modal.event.title}
                 </div>

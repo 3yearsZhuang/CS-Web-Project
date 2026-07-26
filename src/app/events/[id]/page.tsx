@@ -51,7 +51,6 @@ interface RegistrationField {
 
 interface EventDetail {
   id: string;
-  category: 'plan' | 'archive';
   month: string | null;
   date: string | null;
   title: string;
@@ -60,7 +59,6 @@ interface EventDetail {
   year: string | null;
   topics: string[];
   tags: string[];
-  sortOrder: number;
   capacity: number;
   contentMarkdown: string | null;
   registrationFields: RegistrationField[];
@@ -287,7 +285,7 @@ export default function EventDetailPage() {
                 <div className="p-6 sm:p-8 border-b md:border-b-0 md:border-r border-[var(--border)]">
                   <div className="meta-mono mb-3">Date</div>
                   <div className="display-serif text-xl text-[var(--foreground)]">
-                    {event.date || '—'}
+                    {event.date || event.month || event.year || '—'}
                   </div>
                 </div>
                 <div className="p-6 sm:p-8 border-b md:border-b-0 md:border-r border-[var(--border)]">

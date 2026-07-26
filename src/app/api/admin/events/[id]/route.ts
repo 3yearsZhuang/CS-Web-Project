@@ -52,7 +52,6 @@ export async function PUT(
 
   // 5. 构造输入
   const input: Partial<EventInput> = {};
-  if (typeof body.category === 'string') input.category = body.category as EventInput['category'];
   if (body.month !== undefined) input.month = typeof body.month === 'string' ? body.month : null;
   if (body.date !== undefined) input.date = typeof body.date === 'string' ? body.date : null;
   if (typeof body.title === 'string') input.title = body.title;
@@ -65,7 +64,6 @@ export async function PUT(
     input.topics = body.topics.filter((t) => typeof t === 'string');
   if (Array.isArray(body.tags))
     input.tags = body.tags.filter((t) => typeof t === 'string');
-  if (typeof body.sortOrder === 'number') input.sortOrder = body.sortOrder;
   if (typeof body.isPinned === 'boolean') input.isPinned = body.isPinned;
   if (typeof body.capacity === 'number') input.capacity = body.capacity;
   if (body.contentMarkdown !== undefined)

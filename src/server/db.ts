@@ -130,6 +130,51 @@ function seedForumCategoriesIfEmpty(db: DB): void {
 }
 
 /**
+ * 迁移：从 events 表中删除废弃的 category 和 sort_order 列
+ *
+ * SQLite 不支持 ALTER TABLE DROP COLUMN，通过重建表实现：
+ * 1. 创建不含废弃列的新表
+ * 2. 复制数据
+ * 3. 删除旧表并重命名新表
+ * 4. 重建索引
+ */
+function migrateEventsDropLegacyColumns(db: DB): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS events_new (
+      id TEXT PRIMARY KEY,
+      month TEXT,
+      date TEXT,
+      title TEXT NOT NULL,
+      description TEXT,
+      status TEXT,
+      year TEXT,
+      topics TEXT,
+      tags TEXT,
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      capacity INTEGER NOT NULL DEFAULT 0,
+      content_markdown TEXT,
+      created_by TEXT,
+      registration_fields TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    INSERT INTO events_new
+      (id, month, date, title, description, status, year, topics, tags,
+       is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at)
+    SELECT id, month, date, title, description, status, year, topics, tags,
+           is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at
+    FROM events;
+
+    DROP TABLE events;
+    ALTER TABLE events_new RENAME TO events;
+
+    CREATE INDEX IF NOT EXISTS idx_event_registrations_event_id ON event_registrations(event_id);
+  `);
+}
+
+/**
  * 首次创建 events 表时，将 /events 页面的硬编码数据导入 DB
  *
  * 幂等：仅当 events 表为空时执行。后续管理员可自由增删改。
@@ -139,8 +184,8 @@ function seedEventsIfEmpty(db: DB): void {
   if (count.cnt > 0) return;
 
   const insert = db.prepare(
-    `INSERT INTO events (id, category, month, date, title, description, status, year, topics, tags, sort_order, content_markdown)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO events (id, month, date, title, description, status, year, topics, tags, content_markdown)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   const plans: Array<{
@@ -384,10 +429,10 @@ function seedEventsIfEmpty(db: DB): void {
   ];
 
   const archives: Array<{
-    year: string; title: string; desc: string; tags: string[]; content: string;
+    year: string; date: string; title: string; desc: string; tags: string[]; content: string;
   }> = [
     {
-      year: '2025', title: 'AI Hackathon 2025',
+      year: '2025', date: '2025.06.15', title: 'AI Hackathon 2025',
       desc: '48 小时 AI 应用开发竞赛，共 36 支队伍参与，产出 12 个可演示项目。',
       tags: ['Hackathon', 'AI', '48h'],
       content: `## 活动回顾
@@ -422,7 +467,7 @@ AI 学习伙伴：结合 RAG 和知识图谱，为每个学生生成个性化学
 >「看到自己的项目从 idea 变成一个能跑起来的 Demo，这种成就感无法用语言形容。」—— 最佳创意奖得主`,
     },
     {
-      year: '2025', title: 'Open Source Day',
+      year: '2025', date: '2025.04.20', title: 'Open Source Day',
       desc: '邀请开源项目维护者现场指导首次 PR 提交，当天共合并 28 个 PR。',
       tags: ['Open Source', 'PR', 'Mentoring'],
       content: `## 活动回顾
@@ -467,7 +512,7 @@ AI 学习伙伴：结合 RAG 和知识图谱，为每个学生生成个性化学
 活动结束后，我们建立了开源贡献者社群，持续追踪成员的开源贡献情况。截至目前，已有 15 位参与者成为了活跃的开源贡献者。`,
     },
     {
-      year: '2024', title: 'CS Boot Camp',
+      year: '2024', date: '2024.09.01', title: 'CS Boot Camp',
       desc: '面向零基础新生的 7 天入门训练营，覆盖 Web、算法、Git 基础。从 Hello World 到个人主页，7 天开启编程之旅。',
       tags: ['Bootcamp', 'Beginner'],
       content: `## 活动回顾
@@ -532,7 +577,7 @@ AI 学习伙伴：结合 RAG 和知识图谱，为每个学生生成个性化学
 训练营由协会核心成员担任导师，导师学员比约 1:8，确保每位学员都能获得充分的指导。`,
     },
     {
-      year: '2024', title: 'ICPC Regional',
+      year: '2024', date: '2024.11.10', title: 'ICPC Regional',
       desc: '承办 ICPC 亚洲区域赛分站，协会 3 支队伍获银奖。来自全国 60+ 所高校的 200+ 支队伍同场竞技。',
       tags: ['ICPC', 'Silver'],
       content: `## 活动回顾
@@ -582,16 +627,16 @@ AI 学习伙伴：结合 RAG 和知识图谱，为每个学生生成个性化学
     },
   ];
 
-  plans.forEach((p, i) => {
+  plans.forEach((p) => {
     insert.run(
-      crypto.randomUUID(), 'plan', p.month, p.date, p.title, p.desc, p.status,
-      null, JSON.stringify(p.topics), null, i, p.content,
+      crypto.randomUUID(), p.month, p.date, p.title, p.desc, p.status,
+      null, JSON.stringify(p.topics), null, p.content,
     );
   });
-  archives.forEach((a, i) => {
+  archives.forEach((a) => {
     insert.run(
-      crypto.randomUUID(), 'archive', null, null, a.title, a.desc, null,
-      a.year, null, JSON.stringify(a.tags), i, a.content,
+      crypto.randomUUID(), null, a.date, a.title, a.desc, 'ended',
+      a.year, null, JSON.stringify(a.tags), a.content,
     );
   });
 }
@@ -667,14 +712,13 @@ function initSchema(db: DB): void {
       FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
-    -- 活动表：统一存储「年度计划」(plan) 和「往期回顾」(archive)
-    -- category 区分类型；month/date/status 用于 plan；year 用于 archive
-    -- topics/tags 为 JSON 数组字符串；sort_order 控制排序
+    -- 活动表：统一存储所有活动
+    -- month/date/status 用于活动时间与状态；year 从 date 中提取作为冗余字段
+    -- topics/tags 为 JSON 数组字符串
     -- capacity：活动容量上限（0 表示不限）；content_markdown：Markdown 格式详情内容
     -- created_by：创建活动的管理员 user id
     CREATE TABLE IF NOT EXISTS events (
       id TEXT PRIMARY KEY,
-      category TEXT NOT NULL,
       month TEXT,
       date TEXT,
       title TEXT NOT NULL,
@@ -683,7 +727,6 @@ function initSchema(db: DB): void {
       year TEXT,
       topics TEXT,
       tags TEXT,
-      sort_order INTEGER NOT NULL DEFAULT 0,
       is_pinned INTEGER NOT NULL DEFAULT 0,
       capacity INTEGER NOT NULL DEFAULT 0,
       content_markdown TEXT,
@@ -732,8 +775,6 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes(email);
     CREATE INDEX IF NOT EXISTS idx_verification_codes_expires_at ON verification_codes(expires_at);
     CREATE INDEX IF NOT EXISTS idx_password_reset_requests_status ON password_reset_requests(status);
-    CREATE INDEX IF NOT EXISTS idx_events_category ON events(category);
-    CREATE INDEX IF NOT EXISTS idx_events_sort_order ON events(sort_order);
     CREATE INDEX IF NOT EXISTS idx_event_registrations_event_id ON event_registrations(event_id);
     CREATE INDEX IF NOT EXISTS idx_event_registrations_user_id ON event_registrations(user_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
@@ -915,7 +956,7 @@ function initSchema(db: DB): void {
     }
   }
 
-  // 增量迁移：为已存在的 events 表添加新列
+  // 增量迁移：为已存在的 events 表添加新列 / 删除废弃列
   const existingEventsCols = new Set(
     (db.prepare('PRAGMA table_info(events)').all() as Array<{ name: string }>).map(
       (row) => row.name,
@@ -934,6 +975,12 @@ function initSchema(db: DB): void {
     if (!existingEventsCols.has(col.name)) {
       db.exec(`ALTER TABLE events ADD COLUMN ${col.name} ${col.def};`);
     }
+  }
+
+  // 清理废弃列：category 和 sort_order（如果存在则迁移数据后删除）
+  // SQLite 不支持 ALTER TABLE DROP COLUMN，采用重建表策略
+  if (existingEventsCols.has('category') || existingEventsCols.has('sort_order')) {
+    migrateEventsDropLegacyColumns(db);
   }
 
   // 增量迁移：为已存在的 event_registrations 表添加 form_data 列

@@ -42,7 +42,7 @@ export async function GET(req: Request) {
       FROM events e
       LEFT JOIN event_registrations er ON e.id = er.event_id
       GROUP BY e.id
-      ORDER BY e.sort_order ASC`,
+      ORDER BY e.date DESC`,
     )
     .all() as Array<{
     id: string;

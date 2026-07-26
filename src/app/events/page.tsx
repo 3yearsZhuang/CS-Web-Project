@@ -15,9 +15,8 @@
  *   [02] — Next             →  CTA「加入我们 →」
  *
  * 数据流：
- *   - GET /api/events?search=&status=&year=  →  全部活动（不分 category）
+ *   - GET /api/events?search=&status=&year=  →  全部活动
  *   - 后端自动归档：status=ended 的 plan 自动移到 archive
- *   - 前端按 year 降序分组，每个 year 内按 sortOrder 排列
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -39,7 +38,6 @@ type EventTab = 'timeline' | 'next';
 /** 活动项（与后端 EventItem 一致） */
 interface EventItem {
   id: string;
-  category: 'plan' | 'archive';
   month: string | null;
   date: string | null;
   title: string;
@@ -48,7 +46,6 @@ interface EventItem {
   year: string | null;
   topics: string[];
   tags: string[];
-  sortOrder: number;
   isPinned: boolean;
   createdAt: string;
   updatedAt: string;
@@ -99,7 +96,7 @@ function isPastDate(dateStr: string | null): boolean {
 
 /** 活动卡片组件 — 统一时间轴节点 */
 function EventCard({ event, isLeft }: { event: EventItem; isLeft: boolean }) {
-  const isArchived = event.status === 'ended' || event.category === 'archive';
+  const isArchived = event.status === 'ended';
   const statusLabel =
     isArchived ? 'ARCHIVED' :
     event.status === 'upcoming' ? 'UPCOMING' :
@@ -126,7 +123,7 @@ function EventCard({ event, isLeft }: { event: EventItem; isLeft: boolean }) {
           }`}>
             <div className={`meta-mono text-[11px] sm:text-[12px] mb-3 flex items-center gap-2 flex-wrap ${isLeft ? 'md:justify-end' : ''}`}>
               <span className="text-[var(--muted-foreground)]">
-                {'//'} {event.date || event.month || '—'}
+                {'//'} {event.date || event.month || event.year || '—'}
               </span>
               {event.isPinned && (
                 <span className="font-mono uppercase tracking-wider px-2 py-0.5 border text-[10px] border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5">
@@ -397,7 +394,7 @@ export default function EventsPage() {
             {activeTab === 'timeline' && (
               <div>
                 <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                  活动 <span className="text-[var(--primary)]">时间轴</span>
+                  活动<span className="text-[var(--primary)]">时间轴</span>
                 </h2>
 
                 {/* 筛选区域 */}
@@ -564,7 +561,7 @@ export default function EventsPage() {
               <div>
                 <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
                   想要
-                  <span className="text-[var(--primary)]"> 参与</span>
+                  <span className="text-[var(--primary)]">参与</span>
                   ？
                 </h2>
                 <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
