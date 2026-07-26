@@ -17,6 +17,8 @@ services:
     volumes:
       # 持久化 SQLite 数据库 + 用户上传头像
       - ../data:/app/data
+      # Litestream 备份目录（本地磁盘备份）
+      - ../backups:/app/backups
     networks:
       - cs-net
     # 不直接暴露端口，由 Caddy 反向代理

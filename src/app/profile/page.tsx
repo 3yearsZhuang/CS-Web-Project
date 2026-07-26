@@ -32,6 +32,7 @@ import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-c
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
 import { ProfileForumTab } from '@/components/forum/profile-forum-tab';
+import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/lib/config/avatar-presets';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import type { User, ActivityParticipation } from '@/lib/shared/types';
@@ -45,6 +46,7 @@ interface ProfileForm {
   bio: string;
   githubUrl: string;
   websiteUrl: string;
+  techTags: string[];
 }
 
 /** 修改密码表单状态 */
@@ -89,6 +91,7 @@ function ProfileContent() {
     bio: '',
     githubUrl: '',
     websiteUrl: '',
+    techTags: [],
   });
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState<{
@@ -151,6 +154,7 @@ function ProfileContent() {
           bio: u.bio ?? '',
           githubUrl: u.githubUrl ?? '',
           websiteUrl: u.websiteUrl ?? '',
+          techTags: u.techTags ?? [],
         });
         setLoading(false);
       })
@@ -204,6 +208,7 @@ function ProfileContent() {
           bio: form.bio || null,
           githubUrl: form.githubUrl || null,
           websiteUrl: form.websiteUrl || null,
+          techTags: form.techTags,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -836,6 +841,13 @@ function ProfileContent() {
                     />
                   </div>
 
+                  {/* Tech Tags */}
+                  <TechTagSelector
+                    selected={form.techTags}
+                    onChange={(tags) => setForm((f) => ({ ...f, techTags: tags }))}
+                    disabled={savingProfile}
+                  />
+
                   {/* 消息 + 保存按钮 */}
                   {profileMessage && (
                     <div
@@ -868,6 +880,7 @@ function ProfileContent() {
                           bio: user.bio ?? '',
                           githubUrl: user.githubUrl ?? '',
                           websiteUrl: user.websiteUrl ?? '',
+                          techTags: user.techTags ?? [],
                         });
                         setProfileMessage(null);
                       }}

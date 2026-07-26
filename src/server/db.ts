@@ -666,6 +666,18 @@ function initSchema(db: DB): void {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
       expires_at TEXT NOT NULL,
+      ip TEXT,
+      user_agent TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS login_history (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      ip TEXT,
+      user_agent TEXT,
+      success INTEGER NOT NULL DEFAULT 1,
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
@@ -768,6 +780,8 @@ function initSchema(db: DB): void {
 
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_login_history_user_id ON login_history(user_id);
+    CREATE INDEX IF NOT EXISTS idx_login_history_created_at ON login_history(created_at);
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
     CREATE INDEX IF NOT EXISTS idx_activity_participations_user_id ON activity_participations(user_id);
     CREATE INDEX IF NOT EXISTS idx_admin_actions_admin_id ON admin_actions(admin_id);
@@ -913,6 +927,111 @@ function initSchema(db: DB): void {
       ON forum_topic_views(topic_id, ip_hash) WHERE user_id IS NULL;
     CREATE INDEX IF NOT EXISTS idx_forum_mentions_mentioned_user_id ON forum_mentions(mentioned_user_id);
     CREATE INDEX IF NOT EXISTS idx_forum_mentions_is_notified ON forum_mentions(is_notified);
+
+    -- ============= 全站公告 =============
+    -- 管理员创建，在 Navbar 下方以横幅形式展示
+    -- level: 'info' | 'warning' | 'success' | 'error' — 影响横幅颜色
+    -- is_active: 是否当前生效（管理员可手动关闭）
+    -- is_dismissible: 是否允许用户关闭（关闭后存储在 localStorage）
+    -- priority: 排序权重（数字越大越靠前）
+    -- expires_at: 过期时间（NULL 表示永不过期，除非手动关闭）
+    -- target_roles: JSON 数组 — 可见角色，NULL 表示所有人可见
+    CREATE TABLE IF NOT EXISTS announcements (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      content TEXT,
+      level TEXT NOT NULL DEFAULT 'info',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_dismissible INTEGER NOT NULL DEFAULT 1,
+      priority INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT,
+      target_roles TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_announcements_is_active ON announcements(is_active);
+    CREATE INDEX IF NOT EXISTS idx_announcements_priority ON announcements(priority);
+
+    -- ============= 考试系统（5 张表） =============
+
+    -- 考试表：一次考试包含多道题目，有时间窗口和防作弊规则
+    CREATE TABLE IF NOT EXISTS exams (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      status TEXT NOT NULL DEFAULT 'draft', -- 'draft' | 'published' | 'ended'
+      start_time TEXT,            -- 考试开始时间（ISO 8601）
+      end_time TEXT,              -- 考试结束时间（ISO 8601）
+      duration_minutes INTEGER,   -- 答题时长限制（分钟，0 表示不限）
+      tech_tags TEXT,             -- 关联技术标签（JSON 数组）
+      created_by TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    -- 题目表：每道题属于一场考试，支持单选和编程两种类型
+    CREATE TABLE IF NOT EXISTS exam_questions (
+      id TEXT PRIMARY KEY,
+      exam_id TEXT NOT NULL,
+      type TEXT NOT NULL DEFAULT 'single_choice', -- 'single_choice' | 'coding'
+      title TEXT NOT NULL,        -- 题目标题
+      content_markdown TEXT,      -- 题目描述（Markdown，编程题必填）
+      score INTEGER NOT NULL DEFAULT 5,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE
+    );
+
+    -- 选项表：选择题的选项（编程题无选项）
+    CREATE TABLE IF NOT EXISTS exam_question_options (
+      id TEXT PRIMARY KEY,
+      question_id TEXT NOT NULL,
+      label TEXT NOT NULL,        -- A / B / C / D
+      content TEXT NOT NULL,      -- 选项内容
+      is_correct INTEGER NOT NULL DEFAULT 0, -- 1 = 正确答案
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (question_id) REFERENCES exam_questions(id) ON DELETE CASCADE
+    );
+
+    -- 答题记录表：每次答题提交一道题的答案
+    CREATE TABLE IF NOT EXISTS exam_attempts (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      exam_id TEXT NOT NULL,
+      question_id TEXT NOT NULL,
+      answer TEXT,                -- 用户答案（选择题存 label，编程题存代码文本）
+      is_correct INTEGER,         -- 是否正确（NULL = 未批改/编程题待批改）
+      score INTEGER,              -- 得分（NULL = 未批改）
+      submitted_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE,
+      FOREIGN KEY (question_id) REFERENCES exam_questions(id) ON DELETE CASCADE,
+      UNIQUE(user_id, question_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_exams_status ON exams(status);
+    CREATE INDEX IF NOT EXISTS idx_exams_start_time ON exams(start_time);
+    CREATE INDEX IF NOT EXISTS idx_exam_questions_exam_id ON exam_questions(exam_id);
+    CREATE INDEX IF NOT EXISTS idx_exam_questions_sort_order ON exam_questions(sort_order);
+    CREATE INDEX IF NOT EXISTS idx_exam_question_options_question_id ON exam_question_options(question_id);
+    CREATE INDEX IF NOT EXISTS idx_exam_attempts_user_id ON exam_attempts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_exam_attempts_exam_id ON exam_attempts(exam_id);
+    CREATE INDEX IF NOT EXISTS idx_exam_attempts_question_id ON exam_attempts(question_id);
+
+    -- ============= 论坛全文搜索（FTS5） =============
+    -- 使用 content=forum_topics 的外部内容模式，避免数据重复存储
+    -- tokenize="porter unicode61"：支持英文词干提取 + Unicode 分词
+    CREATE VIRTUAL TABLE IF NOT EXISTS forum_topics_fts USING fts5(
+      title,
+      content_markdown,
+      content=forum_topics,
+      content_rowid=rowid,
+      tokenize="porter unicode61"
+    );
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
@@ -994,6 +1113,37 @@ function initSchema(db: DB): void {
     db.exec('ALTER TABLE event_registrations ADD COLUMN form_data TEXT;');
   }
 
+  // 增量迁移：为已存在的 sessions 表添加 ip / user_agent 列
+  const existingSessionCols = new Set(
+    (db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+  if (!existingSessionCols.has('ip')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN ip TEXT;');
+  }
+  if (!existingSessionCols.has('user_agent')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN user_agent TEXT;');
+  }
+
+  // 增量迁移：为已存在的 admin_actions 表添加 ip / user_agent 列
+  const existingActionCols = new Set(
+    (db.prepare('PRAGMA table_info(admin_actions)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+  if (!existingActionCols.has('ip')) {
+    db.exec('ALTER TABLE admin_actions ADD COLUMN ip TEXT;');
+  }
+  if (!existingActionCols.has('user_agent')) {
+    db.exec('ALTER TABLE admin_actions ADD COLUMN user_agent TEXT;');
+  }
+
+  // 增量迁移：为已存在的 users 表添加 tech_tags 列
+  if (!existingUsersCols.has('tech_tags')) {
+    db.exec("ALTER TABLE users ADD COLUMN tech_tags TEXT DEFAULT '[]';");
+  }
+
   // 增量迁移之后创建索引（确保列已存在）
   // 使用唯一索引实现 github_id 的唯一性约束（SQLite ALTER TABLE 不支持 ADD COLUMN UNIQUE）
   // 超级管理员唯一约束：role='root' 的记录最多 1 条（partial unique index）
@@ -1001,6 +1151,46 @@ function initSchema(db: DB): void {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users(github_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique ON users(id) WHERE role = 'root';
   `);
+
+  // ============= FTS5 触发器：自动同步 forum_topics ↔ forum_topics_fts =============
+  // 检查 forum_topics_fts 表是否存在（避免重复创建触发器）
+  const ftsExists = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='forum_topics_fts'")
+    .get();
+  if (ftsExists) {
+    const triggerExists = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='forum_topics_fts_ai'")
+      .get();
+    if (!triggerExists) {
+      db.exec(`
+        CREATE TRIGGER IF NOT EXISTS forum_topics_fts_ai AFTER INSERT ON forum_topics BEGIN
+          INSERT INTO forum_topics_fts(rowid, title, content_markdown)
+          VALUES (new.rowid, new.title, new.content_markdown);
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS forum_topics_fts_ad AFTER DELETE ON forum_topics BEGIN
+          INSERT INTO forum_topics_fts(forum_topics_fts, rowid, title, content_markdown)
+          VALUES ('delete', old.rowid, old.title, old.content_markdown);
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS forum_topics_fts_au AFTER UPDATE ON forum_topics BEGIN
+          INSERT INTO forum_topics_fts(forum_topics_fts, rowid, title, content_markdown)
+          VALUES ('delete', old.rowid, old.title, old.content_markdown);
+          INSERT INTO forum_topics_fts(rowid, title, content_markdown)
+          VALUES (new.rowid, new.title, new.content_markdown);
+        END;
+      `);
+    }
+
+    // 增量迁移：若 FTS 表为空但 forum_topics 有数据，执行全量回填
+    const ftsCount = db.prepare('SELECT COUNT(*) as cnt FROM forum_topics_fts').get() as { cnt: number };
+    if (ftsCount.cnt === 0) {
+      db.exec(`
+        INSERT INTO forum_topics_fts(rowid, title, content_markdown)
+        SELECT rowid, title, content_markdown FROM forum_topics;
+      `);
+    }
+  }
 }
 
 /**

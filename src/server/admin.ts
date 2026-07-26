@@ -23,13 +23,14 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from './db';
-import { toSafeUser, hashPassword, getSession, type SafeUser, type UserRow, type UserRole } from './auth/identity';
+import { toSafeUser, hashPassword, getSession, verifyPassword, type SafeUser, type UserRow, type UserRole } from './auth/identity';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
 import { getCookieValue } from '@/lib/security';
 import { NextResponse } from 'next/server';
 import { validateProfileFields, type ProfileFields } from '@/lib/shared/user-fields';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
+import { validateTechTags } from '@/lib/shared/tech-tags';
 
 /** 管理员操作审计记录 */
 export interface AdminAction {
@@ -42,13 +43,23 @@ export interface AdminAction {
   targetEmail: string | null;
   targetDisplayName: string | null;
   details: string | null;
+  ip: string | null;
+  userAgent: string | null;
   createdAt: string;
+}
+
+/** 审计上下文 — 路由层传入，补充 IP 和 User-Agent 到审计日志 */
+export interface AuditContext {
+  ip?: string | null;
+  userAgent?: string | null;
 }
 
 /** 管理员可编辑的用户字段 */
 export interface AdminUserUpdate extends ProfileFields {
   role?: UserRole;
   isActive?: boolean;
+  /** 技术方向标签（可选，key 数组） */
+  techTags?: string[];
 }
 
 /** 列表分页参数 */
@@ -132,6 +143,49 @@ export function requireRoot(req: Request):
   if (admin.user.role !== 'root') {
     return { ok: false, response: NextResponse.json({ error: '需要超级管理员权限' }, { status: 403 }) };
   }
+  return { ok: true, user: admin.user };
+}
+
+/**
+ * 高危操作二次密码确认
+ *
+ * 用于保护敏感操作（删除用户、修改角色权限、自定义重置密码等）。
+ * 路由层解析 body 后传入密码，服务端重新验证密码通过后才放行。
+ *
+ * 安全设计：
+ *   - 每次高危操作都重新验证密码（不依赖 session 超时前的一次性验证）
+ *   - scrypt 同步计算，API 路由层不感知（纯校验逻辑）
+ *   - 密码不落盘，不记录到审计日志
+ *
+ * @param req — 原始请求（用于提取 Cookie 获取管理员身份）
+ * @param password — 路由层已解析的密码确认字符串
+ * @returns { ok: true, user } 或 { ok: false, response }
+ */
+export function requirePasswordConfirmation(
+  req: Request,
+  password: string,
+):
+  | { ok: true; user: SafeUser }
+  | { ok: false; response: NextResponse } {
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin;
+
+  if (!password) {
+    return { ok: false, response: NextResponse.json({ error: '高危操作需要输入密码确认', code: 'PASSWORD_REQUIRED' }, { status: 403 }) };
+  }
+
+  const db = getDb();
+  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(admin.user.id) as
+    | { password_hash: string }
+    | undefined;
+  if (!row) {
+    return { ok: false, response: NextResponse.json({ error: '用户不存在' }, { status: 401 }) };
+  }
+
+  if (!verifyPassword(password, row.password_hash)) {
+    return { ok: false, response: NextResponse.json({ error: '密码错误', code: 'WRONG_PASSWORD' }, { status: 403 }) };
+  }
+
   return { ok: true, user: admin.user };
 }
 
@@ -231,19 +285,24 @@ export function getUserById(userId: string): SafeUser | null {
  * 记录管理员操作审计日志
  *
  * 导出供其他服务（如 password-reset）复用，确保审计格式统一。
+ *
+ * @param ip - 操作者客户端 IP（从请求头提取）
+ * @param userAgent - 操作者客户端 User-Agent
  */
 export function logAdminAction(
   adminId: string,
   action: string,
   targetUserId: string | null,
   details?: Record<string, unknown> | null,
+  ip?: string | null,
+  userAgent?: string | null,
 ): void {
   const db = getDb();
   const id = crypto.randomUUID();
   const detailsStr = details ? JSON.stringify(details) : null;
   db.prepare(
-    'INSERT INTO admin_actions (id, admin_id, action, target_user_id, details) VALUES (?, ?, ?, ?, ?)',
-  ).run(id, adminId, action, targetUserId, detailsStr);
+    'INSERT INTO admin_actions (id, admin_id, action, target_user_id, details, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  ).run(id, adminId, action, targetUserId, detailsStr, ip ?? null, userAgent ?? null);
 }
 
 /**
@@ -285,6 +344,8 @@ export function listAdminActions(
         ut.email AS targetEmail,
         ut.display_name AS targetDisplayName,
         aa.details,
+        aa.ip,
+        aa.user_agent AS userAgent,
         aa.created_at AS createdAt
       FROM admin_actions aa
       LEFT JOIN users ua ON aa.admin_id = ua.id
@@ -317,6 +378,7 @@ export function updateUserByAdmin(
   adminId: string,
   targetUserId: string,
   update: AdminUserUpdate,
+  auditCtx?: AuditContext,
 ): SafeUser {
   const db = getDb();
   const target = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId) as
@@ -366,6 +428,20 @@ export function updateUserByAdmin(
     sets.push('website_url = ?');
     values.push(clean.websiteUrl);
     auditDetails.websiteUrl = clean.websiteUrl;
+  }
+
+  // 技术方向标签
+  if (update.techTags !== undefined) {
+    const tagsValidation = validateTechTags(update.techTags);
+    if (!tagsValidation.ok) {
+      const err = new Error(tagsValidation.error);
+      err.name = 'VALIDATION_ERROR';
+      throw err;
+    }
+    sets.push('tech_tags = ?');
+    const tagsJson = JSON.stringify(tagsValidation.tags);
+    values.push(tagsJson);
+    auditDetails.techTags = tagsValidation.tags;
   }
 
   // 角色 — 仅允许 user ↔ admin，不允许 root
@@ -437,7 +513,7 @@ export function updateUserByAdmin(
   const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId) as UserRow;
 
   // 审计日志
-  logAdminAction(adminId, 'update_user', targetUserId, auditDetails);
+  logAdminAction(adminId, 'update_user', targetUserId, auditDetails, auditCtx?.ip, auditCtx?.userAgent);
 
   // 如果禁用了用户，删除其所有 session
   if (update.isActive === false && target.is_active === 1) {
@@ -464,6 +540,7 @@ export function setUserActiveByAdmin(
   adminId: string,
   targetUserId: string,
   active: boolean,
+  auditCtx?: AuditContext,
 ): SafeUser {
   const db = getDb();
   const admin = db.prepare('SELECT role FROM users WHERE id = ?').get(adminId) as
@@ -534,7 +611,7 @@ export function setUserActiveByAdmin(
   logAdminAction(adminId, active ? 'enable_user' : 'disable_user', targetUserId, {
     from: target.is_active === 1,
     to: active,
-  });
+  }, auditCtx?.ip, auditCtx?.userAgent);
 
   // 禁用时删除其所有 session
   if (!active && target.is_active === 1) {
@@ -555,7 +632,7 @@ export function setUserActiveByAdmin(
  *
  * 校验失败抛 Error('NOT_FOUND' | 'FORBIDDEN')
  */
-export function resetUserPasswordDefault(adminId: string, targetUserId: string): void {
+export function resetUserPasswordDefault(adminId: string, targetUserId: string, auditCtx?: AuditContext): void {
   const db = getDb();
   const admin = db.prepare('SELECT role FROM users WHERE id = ?').get(adminId) as
     | { role: string }
@@ -593,7 +670,7 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string):
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
 
   // 审计日志（不记录密码本身）
-  logAdminAction(adminId, 'reset_password_default', targetUserId, { email: target.email });
+  logAdminAction(adminId, 'reset_password_default', targetUserId, { email: target.email }, auditCtx?.ip, auditCtx?.userAgent);
 }
 
 /**
@@ -610,6 +687,7 @@ export function resetUserPasswordCustom(
   adminId: string,
   targetUserId: string,
   newPassword: string,
+  auditCtx?: AuditContext,
 ): void {
   if (
     typeof newPassword !== 'string' ||
@@ -649,7 +727,7 @@ export function resetUserPasswordCustom(
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
 
   // 审计日志（不记录密码本身）
-  logAdminAction(adminId, 'reset_password_custom', targetUserId, { email: target.email });
+  logAdminAction(adminId, 'reset_password_custom', targetUserId, { email: target.email }, auditCtx?.ip, auditCtx?.userAgent);
 }
 
 /**
@@ -664,7 +742,7 @@ export function resetUserPasswordCustom(
  * 审计保留：admin_actions 的 admin_id FK 为 ON DELETE SET NULL，
  *           删除管理员后审计记录保留（admin_id 置 NULL），防销毁证据
  */
-export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
+export function deleteUserByAdmin(adminId: string, targetUserId: string, auditCtx?: AuditContext): void {
   if (adminId === targetUserId) {
     const err = new Error('不能删除自己的账号');
     err.name = 'SELF_DELETE';
@@ -707,7 +785,7 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
     deletedUserId: targetUserId,
     email: target.email,
     role: target.role,
-  });
+  }, auditCtx?.ip, auditCtx?.userAgent);
 }
 
 /**
@@ -717,7 +795,7 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
  *
  * 校验失败抛 Error('NOT_FOUND')
  */
-export function deleteAdminAction(adminId: string, actionId: string): void {
+export function deleteAdminAction(adminId: string, actionId: string, auditCtx?: AuditContext): void {
   const db = getDb();
   const target = db.prepare('SELECT id, action, target_user_id, details FROM admin_actions WHERE id = ?').get(actionId) as
     | { id: string; action: string; target_user_id: string | null; details: string | null }
@@ -734,7 +812,7 @@ export function deleteAdminAction(adminId: string, actionId: string): void {
   logAdminAction(adminId, 'delete_log', null, {
     deletedActionId: actionId,
     deletedAction: target.action,
-  });
+  }, auditCtx?.ip, auditCtx?.userAgent);
 }
 
 /**
@@ -745,7 +823,7 @@ export function deleteAdminAction(adminId: string, actionId: string): void {
  *
  * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
  */
-export function deleteAdminActionsBefore(adminId: string, before: string): number {
+export function deleteAdminActionsBefore(adminId: string, before: string, auditCtx?: AuditContext): number {
   const db = getDb();
   const result = db.prepare('DELETE FROM admin_actions WHERE created_at < ?').run(before);
   const count = result.changes;
@@ -754,7 +832,7 @@ export function deleteAdminActionsBefore(adminId: string, before: string): numbe
   logAdminAction(adminId, 'delete_log', null, {
     before,
     deletedCount: count,
-  });
+  }, auditCtx?.ip, auditCtx?.userAgent);
 
   return count;
 }

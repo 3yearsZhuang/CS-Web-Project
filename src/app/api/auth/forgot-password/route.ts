@@ -12,7 +12,6 @@
  */
 import { NextResponse } from 'next/server';
 import { createResetRequest } from '@/server/auth';
-import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -20,6 +19,7 @@ import {
   getClientIp,
   forgotPasswordLimiter,
 } from '@/lib/security';
+import { forgotPasswordSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -29,19 +29,17 @@ export async function POST(req: Request) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 2. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ email?: unknown }>(req);
+  // 2. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
-
-  // 3. 邮箱格式校验
-  if (!EMAIL_REGEX.test(email)) {
+  const result = forgotPasswordSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json({ error: '邮箱格式不正确' }, { status: 400 });
   }
+  const { email } = result.data;
 
-  // 4. 速率限制：按 IP（防滥用）
+  // 3. 速率限制：按 IP（防滥用）
   const ip = getClientIp(req);
   const rateKey = `forgotpwd:${ip}`;
   if (!forgotPasswordLimiter.check(rateKey)) {
@@ -51,7 +49,7 @@ export async function POST(req: Request) {
     });
   }
 
-  // 5. 创建申请（防枚举：不向客户端区分邮箱是否已注册）
+  // 4. 创建申请（防枚举：不向客户端区分邮箱是否已注册）
   try {
     createResetRequest(email);
   } catch (err) {
@@ -59,7 +57,7 @@ export async function POST(req: Request) {
     // 不向客户端暴露错误细节，返回统一成功消息
   }
 
-  // 6. 返回统一成功消息（防枚举）
+  // 5. 返回统一成功消息（防枚举）
   return NextResponse.json({
     ok: true,
     message: '如该邮箱已注册，您的申请已提交，请等待管理员处理',

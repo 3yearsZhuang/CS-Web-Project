@@ -18,10 +18,10 @@ import { NextResponse } from 'next/server';
 import {
   requireAdmin,
   requireRoot,
+  requirePasswordConfirmation,
   getUserById,
   updateUserByAdmin,
   deleteUserByAdmin,
-  type AdminUserUpdate,
 } from '@/server/admin';
 import {
   assertAllowedOrigin,
@@ -31,6 +31,12 @@ import {
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
+import { adminUpdateUserSchema } from '@/lib/shared/schemas';
+import { z } from 'zod';
+
+const adminUpdateWithConfirmSchema = adminUpdateUserSchema.extend({
+  password_confirmation: z.string().optional(),
+});
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -71,15 +77,29 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // 1. 超级管理员身份校验（仅 root 可编辑用户）
+  // 1. Content-Type + JSON 解析
+  const parsed = await parseJsonBody(req);
+  if (!parsed.ok) return parsed.response;
+
+  const result = adminUpdateWithConfirmSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
+  }
+  const body = result.data;
+
+  // 2. 高危操作二次密码确认（修改用户角色/权限属于高危操作）
+  const confirm = requirePasswordConfirmation(req, body.password_confirmation ?? '');
+  if (!confirm.ok) return confirm.response;
+
+  // 3. 超级管理员身份校验（仅 root 可编辑用户）
   const admin = requireRoot(req);
   if (!admin.ok) return admin.response;
 
-  // 2. Origin 白名单校验（写操作）
+  // 4. Origin 白名单校验（写操作）
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 3. 速率限制
+  // 5. 速率限制
   const ip = getClientIp(req);
   const rateKey = `admin-action:${ip}`;
   if (!adminActionsLimiter.check(rateKey)) {
@@ -89,27 +109,14 @@ export async function PUT(
     });
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<AdminUserUpdate>(req);
-  if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
-
-  // 5. 字段校验
-  if (
-    body.role !== undefined &&
-    body.role !== 'user' &&
-    body.role !== 'admin'
-  ) {
-    return jsonError('角色必须为 user 或 admin', 400);
-  }
-  if (body.isActive !== undefined && typeof body.isActive !== 'boolean') {
-    return jsonError('isActive 必须为布尔值', 400);
-  }
-
   // 6. 更新
   const { id } = await params;
   try {
-    const user = updateUserByAdmin(admin.user.id, id, body);
+    const user = updateUserByAdmin(admin.user.id, id, {
+      role: body.role,
+      isActive: body.isActive,
+      techTags: body.techTags,
+    });
     return NextResponse.json({ user });
   } catch (err) {
     return errorResponse(err);
@@ -120,15 +127,24 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // 1. 超级管理员身份校验（仅 root 可硬删除用户）
+  // 1. 解析请求体获取密码确认
+  const parsed = await parseJsonBody<{ password_confirmation?: string }>(req);
+  if (!parsed.ok) return parsed.response;
+  const passwordConfirmation = parsed.body.password_confirmation ?? '';
+
+  // 2. 高危操作二次密码确认
+  const confirm = requirePasswordConfirmation(req, passwordConfirmation);
+  if (!confirm.ok) return confirm.response;
+
+  // 3. 超级管理员身份校验（仅 root 可硬删除用户）
   const admin = requireRoot(req);
   if (!admin.ok) return admin.response;
 
-  // 2. Origin 白名单校验（写操作）
+  // 4. Origin 白名单校验（写操作）
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 3. 速率限制
+  // 5. 速率限制
   const ip = getClientIp(req);
   const rateKey = `admin-action:${ip}`;
   if (!adminActionsLimiter.check(rateKey)) {
@@ -138,7 +154,7 @@ export async function DELETE(
     });
   }
 
-  // 4. 删除
+  // 6. 删除
   const { id } = await params;
   try {
     deleteUserByAdmin(admin.user.id, id);

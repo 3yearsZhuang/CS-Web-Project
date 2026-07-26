@@ -9,6 +9,7 @@ import {
   adminActionsLimiter,
   getClientIp,
 } from '@/lib/security';
+import { manageRegistrationSchema, updateRegistrationSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -28,17 +29,18 @@ export async function POST(
   }
 
   const { id: eventId } = await params;
-  const parsed = await parseJsonBody<{ userId: string; formData?: Record<string, string> }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { userId, formData } = parsed.body;
-  if (!userId || typeof userId !== 'string') {
-    return jsonError('用户 ID 不能为空', 400);
+  const result = manageRegistrationSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
   }
 
+  const body = parsed.body as { formData?: Record<string, string> };
   try {
-    const result = adminAddRegistration(admin.user.id, userId, eventId, formData);
-    return NextResponse.json({ ok: true, registration: result.registration }, { status: 201 });
+    const res = adminAddRegistration(admin.user.id, result.data.userId, eventId, body.formData);
+    return NextResponse.json({ ok: true, registration: res.registration }, { status: 201 });
   } catch (err) {
     return errorResponse(err, {
       NOT_FOUND: '活动不存在',
@@ -63,22 +65,16 @@ export async function PUT(
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  const parsed = await parseJsonBody<{
-    registrationId: string;
-    status: 'cancelled' | 'waitlisted' | 'registered';
-  }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { registrationId, status } = parsed.body;
-  if (!registrationId || typeof registrationId !== 'string') {
-    return jsonError('报名记录 ID 不能为空', 400);
-  }
-  if (!['cancelled', 'waitlisted', 'registered'].includes(status)) {
-    return jsonError('无效的状态', 400);
+  const result = updateRegistrationSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
   }
 
   try {
-    adminUpdateRegistrationStatus(admin.user.id, registrationId, status);
+    adminUpdateRegistrationStatus(admin.user.id, result.data.registrationId, result.data.status);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return errorResponse(err, {

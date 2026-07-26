@@ -70,9 +70,10 @@ export function listTopics(filters: ListTopicsFilters = {}): PaginatedTopics {
     params.push(filters.authorId);
   }
   if (filters.search && filters.search.trim()) {
-    where.push('(title LIKE ? OR content_markdown LIKE ?)');
-    const kw = `%${filters.search.trim()}%`;
-    params.push(kw, kw);
+    // 使用 FTS5 全文搜索，支持布尔操作符和相关性排序
+    const keyword = filters.search.trim();
+    where.push('t.rowid IN (SELECT rowid FROM forum_topics_fts WHERE forum_topics_fts MATCH ?)');
+    params.push(keyword);
   }
 
   const whereSql = `WHERE ${where.join(' AND ')}`;
@@ -99,14 +100,14 @@ export function listTopics(filters: ListTopicsFilters = {}): PaginatedTopics {
   });
 
   const totalRow = db
-    .prepare(`SELECT COUNT(*) as count FROM forum_topics ${whereSql}`)
+    .prepare(`SELECT COUNT(*) as count FROM forum_topics t ${whereSql}`)
     .get(...params) as { count: number };
   const total = totalRow.count;
   const totalPages = computeTotalPages(total, pageSize);
 
   const rows = db
     .prepare(
-      `SELECT * FROM forum_topics ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+      `SELECT t.* FROM forum_topics t ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
     )
     .all(...params, pageSize, offset) as ForumTopicRow[];
 

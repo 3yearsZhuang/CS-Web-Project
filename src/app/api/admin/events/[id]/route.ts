@@ -12,7 +12,7 @@
  *   - 审计日志（在 events.ts 中完成）
  */
 import { NextResponse } from 'next/server';
-import { updateEvent, deleteEvent, type EventInput, type RegistrationField } from '@/server/events';
+import { updateEvent, deleteEvent, type EventInput } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -22,6 +22,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { updateEventSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -44,33 +45,32 @@ export async function PUT(
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  // 4. Content-Type + JSON 解析
+  // 4. Content-Type + JSON 解析 + 结构校验
   const { id } = await params;
-  const parsed = await parseJsonBody<Partial<EventInput>>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  // 5. 构造输入
+  const result = updateEventSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
+
   const input: Partial<EventInput> = {};
-  if (body.month !== undefined) input.month = typeof body.month === 'string' ? body.month : null;
-  if (body.date !== undefined) input.date = typeof body.date === 'string' ? body.date : null;
-  if (typeof body.title === 'string') input.title = body.title;
-  if (body.description !== undefined)
-    input.description = typeof body.description === 'string' ? body.description : null;
-  if (body.status !== undefined)
-    input.status = body.status as EventInput['status'];
-  if (body.year !== undefined) input.year = typeof body.year === 'string' ? body.year : null;
-  if (Array.isArray(body.topics))
-    input.topics = body.topics.filter((t) => typeof t === 'string');
-  if (Array.isArray(body.tags))
-    input.tags = body.tags.filter((t) => typeof t === 'string');
-  if (typeof body.isPinned === 'boolean') input.isPinned = body.isPinned;
-  if (typeof body.capacity === 'number') input.capacity = body.capacity;
-  if (body.contentMarkdown !== undefined)
-    input.contentMarkdown =
-      typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null;
-  if (Array.isArray(body.registrationFields))
-    input.registrationFields = body.registrationFields as RegistrationField[];
+  const data = result.data;
+  if (data.month !== undefined) input.month = data.month;
+  if (data.date !== undefined) input.date = data.date;
+  if (data.title !== undefined) input.title = data.title;
+  if (data.description !== undefined) input.description = data.description ?? null;
+  if (data.status !== undefined) input.status = data.status as EventInput['status'];
+  if (data.year !== undefined) input.year = data.year;
+  if (data.topics !== undefined) input.topics = data.topics;
+  if (data.tags !== undefined) input.tags = data.tags;
+  if (data.capacity !== undefined) input.capacity = data.capacity;
+  if (data.contentMarkdown !== undefined) input.contentMarkdown = data.contentMarkdown ?? null;
+  if (data.registrationFields !== undefined) input.registrationFields = data.registrationFields as EventInput['registrationFields'];
 
   try {
     const event = updateEvent(admin.user.id, id, input);

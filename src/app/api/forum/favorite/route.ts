@@ -25,6 +25,7 @@ import {
   jsonError,
   errorResponse,
 } from '@/lib/security';
+import { favoriteSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -53,14 +54,18 @@ export async function POST(req: Request) {
     });
   }
 
-  // 4. 解析 body
-  const parsed = await parseJsonBody<{ topicId?: string }>(req);
+  // 4. 解析 body + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { topicId } = parsed.body;
-  if (!topicId || typeof topicId !== 'string') {
-    return NextResponse.json({ error: '缺少必填字段：topicId' }, { status: 400 });
+  const result = favoriteSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
   }
+  const { topicId } = result.data;
 
   // 5. 切换收藏
   try {

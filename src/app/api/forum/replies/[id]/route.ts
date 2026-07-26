@@ -20,6 +20,11 @@ import {
   getCookieValue,
   errorResponse,
 } from '@/lib/security';
+import { z } from 'zod';
+
+const updateReplyContentSchema = z.object({
+  contentMarkdown: z.string().min(1, '内容不能为空').max(10000, '内容最多 10000 个字符'),
+});
 
 export const runtime = 'nodejs';
 
@@ -40,13 +45,18 @@ export async function PUT(
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
 
-  const parsed = await parseJsonBody<{ contentMarkdown?: string }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { contentMarkdown } = parsed.body;
-  if (!contentMarkdown) {
-    return NextResponse.json({ error: '缺少必填字段：contentMarkdown' }, { status: 400 });
+  const result = updateReplyContentSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
   }
+
+  const { contentMarkdown } = result.data;
 
   const { id } = await context.params;
   const isAdmin = session.user.role === 'admin';

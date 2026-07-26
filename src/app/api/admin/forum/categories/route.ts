@@ -22,6 +22,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { createCategorySchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -60,20 +61,23 @@ export async function POST(req: Request) {
   }
 
   // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<CategoryInput>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const body = parsed.body;
-  if (typeof body.slug !== 'string' || typeof body.name !== 'string') {
-    return NextResponse.json({ error: '缺少必填字段：slug / name' }, { status: 400 });
+  const result = createCategorySchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
   }
 
   const input: CategoryInput = {
-    slug: body.slug,
-    name: body.name,
-    description: typeof body.description === 'string' ? body.description : null,
-    icon: typeof body.icon === 'string' ? body.icon : null,
-    sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : 0,
+    slug: result.data.slug,
+    name: result.data.name,
+    description: result.data.description ?? null,
+    icon: result.data.icon ?? null,
+    sortOrder: result.data.sortOrder ?? 0,
   };
 
   try {

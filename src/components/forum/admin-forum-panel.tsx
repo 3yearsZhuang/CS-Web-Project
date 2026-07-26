@@ -907,7 +907,7 @@ function TopicsManager() {
                   </Link>
                   <div className="flex items-center gap-2 mt-1.5">
                     <Avatar
-                      email={topic.author?.displayName ?? 'anonymous'}
+                      email={topic.author?.email ?? 'anonymous'}
                       displayName={topic.author?.displayName}
                       avatarUrl={topic.author?.avatarUrl}
                       avatarType={topic.author?.avatarType}

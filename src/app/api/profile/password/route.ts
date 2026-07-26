@@ -16,10 +16,7 @@ import { NextResponse } from 'next/server';
 import { getSession, authenticateUser, hashPassword } from '@/server/auth';
 import { getDb } from '@/server/db';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import {
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
-} from '@/lib/shared/auth-constants';
+import { PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -28,6 +25,7 @@ import {
   jsonError,
   profileUpdateLimiter,
 } from '@/lib/security';
+import { changePasswordSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -57,30 +55,22 @@ export async function POST(req: Request) {
     });
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{
-    currentPassword?: unknown;
-    newPassword?: unknown;
-  }>(req);
+  // 4. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  const currentPassword =
-    typeof body.currentPassword === 'string' ? body.currentPassword : '';
-  const newPassword =
-    typeof body.newPassword === 'string' ? body.newPassword : '';
-
-  // 5. 新密码长度校验（含上限，防 scryptSync DoS）
-  if (newPassword.length < PASSWORD_MIN_LENGTH) {
-    return NextResponse.json({ error: '密码长度至少为 6 位' }, { status: 400 });
+  const result = changePasswordSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
   }
-  if (newPassword.length > PASSWORD_MAX_LENGTH) {
-    return NextResponse.json({ error: '密码过长' }, { status: 400 });
-  }
+  const { currentPassword, newPassword } = result.data;
 
-  // 5.1 当前密码长度上限校验（防 scryptDoS — 与 newPassword 一致 1024 字符上限）
+  // 5. 当前密码长度上限校验（防 scryptDoS — 与 newPassword 一致 1024 字符上限）
   // 返回与"密码错误"相同的消息，避免基于响应差异的枚举攻击
-  if (currentPassword.length === 0 || currentPassword.length > PASSWORD_MAX_LENGTH) {
+  if (currentPassword.length > PASSWORD_MAX_LENGTH) {
     return NextResponse.json({ error: '当前密码错误' }, { status: 400 });
   }
 

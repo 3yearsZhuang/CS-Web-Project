@@ -831,10 +831,9 @@ export function adminUpdateRegistrationStatus(
     throw err;
   }
 
-  const cancelledAt = status === 'cancelled' ? "datetime('now')" : 'NULL';
   db.prepare(
-    `UPDATE event_registrations SET status = ?, cancelled_at = ${cancelledAt} WHERE id = ?`,
-  ).run(status, registrationId);
+    `UPDATE event_registrations SET status = ?, cancelled_at = CASE WHEN ? = 'cancelled' THEN datetime('now') ELSE NULL END WHERE id = ?`,
+  ).run(status, status, registrationId);
 
   logAdminAction(adminId, 'admin_update_registration', existing.user_id, {
     registrationId,

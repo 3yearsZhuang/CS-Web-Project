@@ -22,6 +22,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { updateCategorySchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -44,18 +45,18 @@ export async function PUT(
   }
 
   // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<Partial<CategoryInput>>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const body = parsed.body;
-  const input: Partial<CategoryInput> = {};
-  if (typeof body.slug === 'string') input.slug = body.slug;
-  if (typeof body.name === 'string') input.name = body.name;
-  if (body.description !== undefined)
-    input.description = typeof body.description === 'string' ? body.description : null;
-  if (body.icon !== undefined)
-    input.icon = typeof body.icon === 'string' ? body.icon : null;
-  if (typeof body.sortOrder === 'number') input.sortOrder = body.sortOrder;
+  const result = updateCategorySchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
+
+  const input: Partial<CategoryInput> = result.data;
 
   const { id } = await context.params;
   try {

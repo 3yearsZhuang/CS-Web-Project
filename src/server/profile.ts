@@ -20,6 +20,7 @@ import {
   validateProfileFields,
   type ProfileFields,
 } from '@/lib/shared/user-fields';
+import { validateTechTags } from '@/lib/shared/tech-tags';
 import { validateImageMagicBytes } from '@/lib/image-utils';
 
 /**
@@ -27,7 +28,10 @@ import { validateImageMagicBytes } from '@/lib/image-utils';
  *
  * 与 `ProfileFields` 同构，作为公共类型别名供 API 路由使用。
  */
-export type ProfileUpdate = ProfileFields;
+export type ProfileUpdate = ProfileFields & {
+  /** 技术方向标签（可选，key 数组） */
+  techTags?: string[];
+};
 
 /** 头像上传限制 */
 export const AVATAR_LIMITS = {
@@ -108,6 +112,16 @@ export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
   if (validation.clean.websiteUrl !== undefined) {
     sets.push('website_url = ?');
     values.push(validation.clean.websiteUrl);
+  }
+  if (update.techTags !== undefined) {
+    const tagsValidation = validateTechTags(update.techTags);
+    if (!tagsValidation.ok) {
+      const err = new Error(tagsValidation.error);
+      err.name = 'VALIDATION_ERROR';
+      throw err;
+    }
+    sets.push('tech_tags = ?');
+    values.push(JSON.stringify(tagsValidation.tags));
   }
 
   if (sets.length === 0) {

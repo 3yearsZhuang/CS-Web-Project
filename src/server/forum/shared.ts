@@ -60,6 +60,7 @@ export interface ForumCategory {
 /** 主题作者摘要（列表/详情均使用） */
 export interface ForumAuthorSummary {
   id: string;
+  email: string;
   displayName: string | null;
   avatarUrl: string | null;
   avatarType: string;
@@ -244,6 +245,7 @@ export interface ForumReplyRow {
 
 export interface UserSummaryRow {
   id: string;
+  email: string;
   display_name: string | null;
   avatar_url: string | null;
   avatar_type: string | null;
@@ -271,6 +273,7 @@ export function toAuthorSummary(row: UserSummaryRow | null | undefined): ForumAu
   if (!row) return null;
   return {
     id: row.id,
+    email: row.email,
     displayName: row.display_name ?? null,
     avatarUrl: row.avatar_url ?? null,
     avatarType: row.avatar_type ?? 'initial',
@@ -293,7 +296,7 @@ export function loadAuthorSummaries(userIds: string[]): Map<string, ForumAuthorS
   const placeholders = unique.map(() => '?').join(',');
   const rows = db
     .prepare(
-      `SELECT id, display_name, avatar_url, avatar_type FROM users WHERE id IN (${placeholders})`,
+      `SELECT id, email, display_name, avatar_url, avatar_type FROM users WHERE id IN (${placeholders})`,
     )
     .all(...unique) as UserSummaryRow[];
   for (const row of rows) {

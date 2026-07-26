@@ -83,6 +83,7 @@ export interface SafeUser {
   avatarType: string; // 'initial' | 'preset' | 'uploaded'
   githubUrl: string | null;
   websiteUrl: string | null;
+  techTags: string[];
   role: UserRole;
   isActive: boolean;
   createdAt: string;
@@ -95,6 +96,8 @@ export interface SessionData {
     id: string;
     userId: string;
     expiresAt: string;
+    ip: string | null;
+    userAgent: string | null;
     createdAt: string;
   };
   user: SafeUser;
@@ -111,6 +114,7 @@ export interface UserRow {
   avatar_type: string | null;
   github_url: string | null;
   website_url: string | null;
+  tech_tags: string | null;
   role: string;
   is_active: number; // SQLite 用 0/1 存储
   created_at: string;
@@ -122,6 +126,8 @@ interface SessionRow {
   id: string;
   user_id: string;
   expires_at: string;
+  ip: string | null;
+  user_agent: string | null;
   created_at: string;
 }
 
@@ -150,6 +156,13 @@ export function verifyPassword(password: string, stored: string): boolean {
 
 /** 将数据库行转换为安全用户对象（剔除 password_hash） */
 export function toSafeUser(row: UserRow): SafeUser {
+  let techTags: string[] = [];
+  if (typeof row.tech_tags === 'string' && row.tech_tags) {
+    try {
+      techTags = JSON.parse(row.tech_tags);
+    } catch { /* 忽略解析错误，返回空数组 */ }
+  }
+
   return {
     id: row.id,
     email: row.email,
@@ -159,6 +172,7 @@ export function toSafeUser(row: UserRow): SafeUser {
     avatarType: row.avatar_type ?? 'initial',
     githubUrl: row.github_url ?? null,
     websiteUrl: row.website_url ?? null,
+    techTags,
     role: (row.role === 'admin' || row.role === 'root' ? row.role : 'user') as UserRole,
     isActive: row.is_active !== 0,
     createdAt: row.created_at,
@@ -220,18 +234,75 @@ export function authenticateUser(email: string, password: string): SafeUser | nu
  *
  * 安全：DB 中存储的是 token 的 HMAC 签名值，而非原始 token。
  * 即使数据库泄露，攻击者也无法直接复用 HMAC 值登录。
+ *
+ * @param ip - 客户端 IP（用于登录历史与异常检测）
+ * @param userAgent - 客户端 User-Agent（用于登录历史与设备识别）
  */
-export function createSession(userId: string): string {
+export function createSession(userId: string, ip?: string, userAgent?: string): string {
   const db = getDb();
-  // 原始 token：256 bit 熵的 hex 字符串（64 字符）
   const rawToken = crypto.randomBytes(32).toString('hex');
-  // DB 存储 HMAC，而非原始 token
   const sessionId = hashSessionToken(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   db.prepare(
-    'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)',
-  ).run(sessionId, userId, expiresAt);
+    'INSERT INTO sessions (id, user_id, expires_at, ip, user_agent) VALUES (?, ?, ?, ?, ?)',
+  ).run(sessionId, userId, expiresAt, ip ?? null, userAgent ?? null);
+
+  recordLoginHistory(userId, ip, userAgent, true);
+
   return rawToken;
+}
+
+/**
+ * 记录登录历史
+ *
+ * 每次成功登录调用，用于会话管理页面的"最近登录设备"展示与异常检测。
+ */
+function recordLoginHistory(
+  userId: string,
+  ip?: string,
+  userAgent?: string,
+  success = true,
+): void {
+  const db = getDb();
+  const id = crypto.randomBytes(16).toString('hex');
+  db.prepare(
+    'INSERT INTO login_history (id, user_id, ip, user_agent, success) VALUES (?, ?, ?, ?, ?)',
+  ).run(id, userId, ip ?? null, userAgent ?? null, success ? 1 : 0);
+}
+
+/** 登录历史记录 */
+export interface LoginHistoryEntry {
+  id: string;
+  userId: string;
+  ip: string | null;
+  userAgent: string | null;
+  success: boolean;
+  createdAt: string;
+}
+
+/**
+ * 获取用户的最近登录历史
+ */
+export function getLoginHistory(userId: string, limit = 20): LoginHistoryEntry[] {
+  const db = getDb();
+  const rows = db.prepare(
+    'SELECT * FROM login_history WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+  ).all(userId, limit) as Array<{
+    id: string;
+    user_id: string;
+    ip: string | null;
+    user_agent: string | null;
+    success: number;
+    created_at: string;
+  }>;
+  return rows.map((r) => ({
+    id: r.id,
+    userId: r.user_id,
+    ip: r.ip,
+    userAgent: r.user_agent,
+    success: r.success === 1,
+    createdAt: r.created_at,
+  }));
 }
 
 /**
@@ -273,10 +344,43 @@ export function getSession(token: string): SessionData | null {
       id: session.id,
       userId: session.user_id,
       expiresAt: session.expires_at,
+      ip: session.ip,
+      userAgent: session.user_agent,
       createdAt: session.created_at,
     },
     user: toSafeUser(userRow),
   };
+}
+
+/**
+ * 获取用户的所有活跃 session
+ *
+ * 用于会话管理页面展示当前登录设备。
+ */
+export function listUserSessions(userId: string): Array<{
+  id: string;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+}> {
+  const db = getDb();
+  const rows = db.prepare(
+    'SELECT id, ip, user_agent, created_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > datetime(\'now\') ORDER BY created_at DESC',
+  ).all(userId) as Array<{
+    id: string;
+    ip: string | null;
+    user_agent: string | null;
+    created_at: string;
+    expires_at: string;
+  }>;
+  return rows.map((r) => ({
+    id: r.id,
+    ip: r.ip,
+    userAgent: r.user_agent,
+    createdAt: r.created_at,
+    expiresAt: r.expires_at,
+  }));
 }
 
 /**
@@ -288,4 +392,15 @@ export function deleteSession(token: string): void {
   const db = getDb();
   const sessionId = hashSessionToken(token);
   db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
+}
+
+/**
+ * 删除指定 session（远程登出）
+ *
+ * 用于会话管理页面：用户可远程登出其他设备上的 session。
+ * 必须先验证 session 属于该用户。
+ */
+export function deleteSessionById(userId: string, sessionId: string): void {
+  const db = getDb();
+  db.prepare('DELETE FROM sessions WHERE id = ? AND user_id = ?').run(sessionId, userId);
 }

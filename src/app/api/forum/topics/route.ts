@@ -24,6 +24,7 @@ import {
   jsonError,
   errorResponse,
 } from '@/lib/security';
+import { createTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -89,20 +90,18 @@ export async function POST(req: Request) {
   }
 
   // 4. 解析 body
-  const parsed = await parseJsonBody<{
-    categoryId?: string;
-    title?: string;
-    contentMarkdown?: string;
-  }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { categoryId, title, contentMarkdown } = parsed.body;
-  if (!categoryId || !title || !contentMarkdown) {
+  const result = createTopicSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json(
-      { error: '缺少必填字段：categoryId / title / contentMarkdown' },
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
       { status: 400 },
     );
   }
+
+  const { categoryId, title, contentMarkdown } = result.data;
 
   // 5. 创建主题
   try {

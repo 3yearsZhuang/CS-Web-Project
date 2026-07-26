@@ -21,6 +21,7 @@ import {
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
+import { deleteActionLogSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -59,10 +60,6 @@ export async function GET(req: Request) {
   return NextResponse.json({ actions });
 }
 
-interface DeleteBeforeBody {
-  before: string;
-}
-
 export async function DELETE(req: Request) {
   // 1. 超级管理员身份校验
   const admin = requireRoot(req);
@@ -82,22 +79,18 @@ export async function DELETE(req: Request) {
     });
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<DeleteBeforeBody>(req);
+  // 4. Content-Type + JSON 解析 + 校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const { before } = parsed.body;
 
-  if (typeof before !== 'string' || !before) {
-    return jsonError('before 必须为 ISO 时间字符串', 400);
+  const result = deleteActionLogSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
   }
 
-  // 5. 校验时间格式
-  const date = new Date(before);
-  if (isNaN(date.getTime())) {
-    return jsonError('before 不是合法的 ISO 时间字符串', 400);
-  }
+  const { before } = result.data;
 
-  // 6. 批量删除
+  // 5. 批量删除
   try {
     const count = deleteAdminActionsBefore(admin.user.id, before);
     return NextResponse.json({ ok: true, count });

@@ -5,7 +5,6 @@
  *   - 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer 挂载点
  *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化
  *   - 防闪烁脚本通过 next/script beforeInteractive 在 React hydrate 前注入
- *   - 开发环境启用 react-dev-inspector
  *
  * 视觉层次：
  *   - ark-scanline 全局扫描线纹理叠加，增添工业终端质感
@@ -16,12 +15,12 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ThemeProvider } from '@/components/theme-provider';
 import { PageTransition } from '@/components/page-transition';
 import { SectionNav } from '@/components/section-nav';
+import { AnnouncementBanner } from '@/components/announcement-banner';
 import './globals.css';
 
 /** 全局 SEO 元数据 */
@@ -103,8 +102,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const isDev = process.env.NODE_ENV === 'development';
-
   return (
     <html lang="zh_CN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground">
@@ -116,9 +113,9 @@ export default function RootLayout({
         />
         {/* 扫描线纹理叠加 — 极淡水平扫描线，增添工业终端质感 */}
         <div className="ark-scanline" aria-hidden="true" />
-        {isDev && <Inspector />}
         <ThemeProvider>
           <Navbar />
+          <AnnouncementBanner />
           <PageTransition>{children}</PageTransition>
           <SectionNav />
           <Footer />

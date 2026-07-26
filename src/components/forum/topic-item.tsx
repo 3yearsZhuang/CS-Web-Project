@@ -20,6 +20,7 @@
 
 'use client';
 
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
 import { formatDateTime } from '@/lib/utils';
@@ -42,6 +43,7 @@ export function ForumTopicItem({
   index,
   className = '',
 }: ForumTopicItemProps) {
+  const router = useRouter();
   const href = topic.category
     ? `/forum/${topic.category.slug}/${topic.id}`
     : `/forum/topic/${topic.id}`;
@@ -79,15 +81,33 @@ export function ForumTopicItem({
             {topic.title}
           </h3>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <Avatar
-              email={topic.author?.displayName ?? 'anonymous'}
-              displayName={topic.author?.displayName}
-              avatarUrl={topic.author?.avatarUrl}
-              avatarType={topic.author?.avatarType}
-              size={18}
-            />
-            <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
-              {topic.author?.displayName ?? '匿名'}
+            <span
+              role="link"
+              tabIndex={0}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                router.push(`/users/${topic.author?.id}`);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  router.push(`/users/${topic.author?.id}`);
+                }
+              }}
+              className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
+            >
+              <Avatar
+                email={topic.author?.email ?? 'anonymous'}
+                displayName={topic.author?.displayName}
+                avatarUrl={topic.author?.avatarUrl}
+                avatarType={topic.author?.avatarType}
+                size={18}
+              />
+              <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
+                {topic.author?.displayName ?? '匿名'}
+              </span>
             </span>
             <span className="meta-mono">·</span>
             <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">

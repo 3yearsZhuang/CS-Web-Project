@@ -17,6 +17,7 @@ export interface User {
   avatarType: string; // 'initial' | 'preset' | 'uploaded'
   githubUrl: string | null;
   websiteUrl: string | null;
+  techTags: string[];
   role: UserRole;
   isActive: boolean;
   createdAt: string;

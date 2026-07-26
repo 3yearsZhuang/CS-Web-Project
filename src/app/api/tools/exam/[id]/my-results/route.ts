@@ -1,0 +1,39 @@
+/**
+ * @file 用户成绩查询 API — GET /api/tools/exam/:id/my-results
+ *
+ * GET: 获取当前用户在该考试中的答题记录
+ *
+ * 安全控制：
+ *   - 必须登录
+ */
+import { NextResponse } from 'next/server';
+import { getUserAttempts } from '@/server/tools/exam';
+import { getSession } from '@/server/auth';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getCookieValue } from '@/lib/security';
+
+export const runtime = 'nodejs';
+
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
+  if (!token) {
+    return NextResponse.json({ error: '未登录' }, { status: 401 });
+  }
+  const session = getSession(token);
+  if (!session) {
+    return NextResponse.json({ error: '未登录' }, { status: 401 });
+  }
+
+  const { id } = await params;
+
+  try {
+    const attempts = getUserAttempts(session.user.id, id);
+    return NextResponse.json({ attempts });
+  } catch (err) {
+    console.error('[Exam] 获取成绩失败:', err);
+    return NextResponse.json({ error: '获取成绩失败' }, { status: 500 });
+  }
+}

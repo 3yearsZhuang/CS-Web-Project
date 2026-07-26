@@ -25,6 +25,7 @@ import {
   jsonError,
   errorResponse,
 } from '@/lib/security';
+import { likeSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -53,23 +54,18 @@ export async function POST(req: Request) {
     });
   }
 
-  // 4. 解析 body
-  const parsed = await parseJsonBody<{
-    targetType?: string;
-    targetId?: string;
-  }>(req);
+  // 4. 解析 body + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { targetType, targetId } = parsed.body;
-  if (targetType !== 'topic' && targetType !== 'reply') {
+  const result = likeSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json(
-      { error: 'targetType 必须为 topic 或 reply' },
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
       { status: 400 },
     );
   }
-  if (!targetId || typeof targetId !== 'string') {
-    return NextResponse.json({ error: '缺少必填字段：targetId' }, { status: 400 });
-  }
+  const { targetType, targetId } = result.data;
 
   // 5. 切换点赞
   try {

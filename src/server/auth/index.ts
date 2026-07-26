@@ -19,10 +19,14 @@ export {
   createSession,
   getSession,
   deleteSession,
+  deleteSessionById,
+  listUserSessions,
+  getLoginHistory,
   type UserRole,
   type SafeUser,
   type SessionData,
   type UserRow,
+  type LoginHistoryEntry,
 } from './identity';
 
 // ============= 忘记密码 =============

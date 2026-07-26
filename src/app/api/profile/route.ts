@@ -11,7 +11,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
-import { getProfile, updateProfile, type ProfileUpdate } from '@/server/profile';
+import { getProfile, updateProfile } from '@/server/profile';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
@@ -22,6 +22,7 @@ import {
   errorResponse,
   profileUpdateLimiter,
 } from '@/lib/security';
+import { updateProfileSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -70,14 +71,21 @@ export async function PUT(req: Request) {
     });
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<ProfileUpdate>(req);
+  // 4. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
+
+  const result = updateProfileSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
 
   // 5. 更新资料
   try {
-    const user = updateProfile(userId, body);
+    const user = updateProfile(userId, result.data);
     return NextResponse.json({ user });
   } catch (err) {
     return errorResponse(err);

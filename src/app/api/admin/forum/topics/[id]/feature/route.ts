@@ -23,6 +23,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { featureTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -44,17 +45,18 @@ export async function POST(
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ featured?: boolean }>(req);
+  // 4. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const featured = parsed.body.featured;
-  if (typeof featured !== 'boolean') {
+  const result = featureTopicSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json(
       { error: '缺少必填字段：featured (boolean)' },
       { status: 400 },
     );
   }
+  const { featured } = result.data;
 
   const { id } = await context.params;
   try {

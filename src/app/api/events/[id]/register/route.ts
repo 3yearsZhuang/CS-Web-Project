@@ -27,7 +27,9 @@ import {
   getCookieValue,
   authRateLimiter,
   errorResponse,
+  parseJsonBody,
 } from '@/lib/security';
+import { eventRegistrationSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -63,13 +65,12 @@ export async function POST(
   const { id } = await params;
 
   let formData: Record<string, string> | undefined;
-  try {
-    const body = await req.json();
-    if (body && body.formData && typeof body.formData === 'object') {
-      formData = body.formData as Record<string, string>;
+  const parsed = await parseJsonBody(req);
+  if (parsed.ok) {
+    const result = eventRegistrationSchema.safeParse(parsed.body);
+    if (result.success && result.data.formData) {
+      formData = result.data.formData;
     }
-  } catch {
-    // body 为空或非 JSON，允许无 formData 的报名
   }
 
   try {

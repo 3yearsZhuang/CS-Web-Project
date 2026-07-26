@@ -23,6 +23,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { pinTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -44,14 +45,18 @@ export async function POST(
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ pinned?: boolean }>(req);
+  // 4. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const pinned = parsed.body.pinned;
-  if (typeof pinned !== 'boolean') {
-    return NextResponse.json({ error: '缺少必填字段：pinned (boolean)' }, { status: 400 });
+  const result = pinTopicSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: '缺少必填字段：pinned (boolean)' },
+      { status: 400 },
+    );
   }
+  const { pinned } = result.data;
 
   const { id } = await context.params;
   try {

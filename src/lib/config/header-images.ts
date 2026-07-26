@@ -45,44 +45,45 @@ export const HEADER_IMAGES: Record<string, HeaderImageConfig> = {
   // },
 
   // 关于页
-  about: {
-    src: '/headers/about.jpg',
-    alt: '关于我们',
-    position: 'center',
-    opacity: 0.22,
-  },
+  // 如需添加背景图，将图片放入 /public/headers/ 后取消注释
+  // about: {
+  //   src: '/headers/about.jpg',
+  //   alt: '关于我们',
+  //   position: 'center',
+  //   opacity: 0.22,
+  // },
 
   // 招新页
-  join: {
-    src: '/headers/join.jpg',
-    alt: '加入我们',
-    position: 'center',
-    opacity: 0.22,
-  },
+  // join: {
+  //   src: '/headers/join.jpg',
+  //   alt: '加入我们',
+  //   position: 'center',
+  //   opacity: 0.22,
+  // },
 
   // 活动页
-  events: {
-    src: '/headers/events.jpg',
-    alt: '活动',
-    position: 'center',
-    opacity: 0.22,
-  },
+  // events: {
+  //   src: '/headers/events.jpg',
+  //   alt: '活动',
+  //   position: 'center',
+  //   opacity: 0.22,
+  // },
 
   // 通知中心
-  notifications: {
-    src: '/headers/notifications.jpg',
-    alt: '通知中心',
-    position: 'center',
-    opacity: 0.18,
-  },
+  // notifications: {
+  //   src: '/headers/notifications.jpg',
+  //   alt: '通知中心',
+  //   position: 'center',
+  //   opacity: 0.18,
+  // },
 
   // 个人中心
-  profile: {
-    src: '/headers/profile.jpg',
-    alt: '个人中心',
-    position: 'center',
-    opacity: 0.18,
-  },
+  // profile: {
+  //   src: '/headers/profile.jpg',
+  //   alt: '个人中心',
+  //   position: 'center',
+  //   opacity: 0.18,
+  // },
 };
 
 /**

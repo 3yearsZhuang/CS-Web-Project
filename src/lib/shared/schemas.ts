@@ -1,0 +1,331 @@
+/**
+ * @file 统一输入验证 Schema 定义
+ *
+ * 使用 zod 对所有 API 入参进行结构化校验，替代分散在各路由中的手动词 typeof/if-else 验证。
+ * Schema 按业务领域分组，可被路由层和服务层复用。
+ */
+import { z } from 'zod';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
+
+// ---------------------------------------------------------------------------
+// 基础类型
+// ---------------------------------------------------------------------------
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(1, '邮箱不能为空')
+  .email('邮箱格式不正确');
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `密码最少 ${PASSWORD_MIN_LENGTH} 个字符`)
+  .max(PASSWORD_MAX_LENGTH, `密码最多 ${PASSWORD_MAX_LENGTH} 个字符`);
+
+export const verificationCodeSchema = z
+  .string()
+  .regex(/^\d{6}$/, '验证码必须是 6 位数字');
+
+// ---------------------------------------------------------------------------
+// 认证相关
+// ---------------------------------------------------------------------------
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, '密码不能为空'),
+});
+
+export const registerSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  verificationCode: verificationCodeSchema,
+});
+
+export const sendCodeSchema = z.object({
+  email: emailSchema,
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, '当前密码不能为空'),
+  newPassword: passwordSchema,
+});
+
+// ---------------------------------------------------------------------------
+// 用户资料
+// ---------------------------------------------------------------------------
+
+export const updateProfileSchema = z.object({
+  displayName: z.string().max(50, '显示名最多 50 个字符').optional(),
+  bio: z.string().max(500, '简介最多 500 个字符').optional(),
+  avatarUrl: z.string().url('头像 URL 格式不正确').optional(),
+  avatarType: z.enum(['initial', 'upload', 'github']).optional(),
+  githubUrl: z.string().url('GitHub URL 格式不正确').optional().or(z.literal('')),
+  websiteUrl: z.string().url('个人网站 URL 格式不正确').optional().or(z.literal('')),
+  techTags: z.array(z.string()).max(10, '技术标签最多 10 个').optional(),
+});
+
+// ---------------------------------------------------------------------------
+// 论坛
+// ---------------------------------------------------------------------------
+
+export const createTopicSchema = z.object({
+  categoryId: z.string().min(1, '版块不能为空'),
+  title: z.string().min(1, '标题不能为空').max(200, '标题最多 200 个字符'),
+  contentMarkdown: z.string().min(1, '内容不能为空').max(50000, '内容最多 50000 个字符'),
+  tags: z.array(z.string()).max(5, '标签最多 5 个').optional(),
+});
+
+export const updateTopicSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  contentMarkdown: z.string().min(1).max(50000).optional(),
+  categoryId: z.string().min(1).optional(),
+  tags: z.array(z.string()).max(5).optional(),
+});
+
+export const createReplySchema = z.object({
+  topicId: z.string().min(1, '主题 ID 不能为空'),
+  contentMarkdown: z.string().min(1, '内容不能为空').max(10000, '内容最多 10000 个字符'),
+  parentReplyId: z.string().optional(),
+});
+
+export const likeSchema = z.object({
+  targetType: z.enum(['topic', 'reply'], { message: '目标类型必须是 topic 或 reply' }),
+  targetId: z.string().min(1, '目标 ID 不能为空'),
+});
+
+export const favoriteSchema = z.object({
+  topicId: z.string().min(1, '主题 ID 不能为空'),
+  action: z.enum(['add', 'remove'], { message: '操作必须是 add 或 remove' }),
+});
+
+export const forumSearchSchema = z.object({
+  q: z.string().min(1, '搜索关键词不能为空').max(100),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+// ---------------------------------------------------------------------------
+// 活动
+// ---------------------------------------------------------------------------
+
+export const createEventSchema = z.object({
+  title: z.string().min(1, '标题不能为空').max(200),
+  description: z.string().max(10000).optional(),
+  contentMarkdown: z.string().max(50000).optional(),
+  month: z.string().min(1).max(8),
+  date: z.string().min(1).max(32),
+  year: z.string().min(1).max(8),
+  status: z.enum(['upcoming', 'ongoing', 'ended']).optional(),
+  topics: z.array(z.string()).optional(),
+  tags: z.array(z.string()).optional(),
+  capacity: z.coerce.number().int().min(1).optional(),
+  registrationFields: z.array(z.object({
+    key: z.string(),
+    label: z.string(),
+    required: z.boolean().optional(),
+  })).optional(),
+});
+
+export const updateEventSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(10000).optional(),
+  contentMarkdown: z.string().max(50000).optional(),
+  month: z.string().min(1).max(8).optional(),
+  date: z.string().min(1).max(32).optional(),
+  year: z.string().min(1).max(8).optional(),
+  status: z.enum(['upcoming', 'ongoing', 'ended']).optional(),
+  topics: z.array(z.string()).optional(),
+  tags: z.array(z.string()).optional(),
+  capacity: z.coerce.number().int().min(1).optional(),
+  registrationFields: z.array(z.object({
+    key: z.string(),
+    label: z.string(),
+    required: z.boolean().optional(),
+  })).optional(),
+});
+
+export const manageRegistrationSchema = z.object({
+  userId: z.string().min(1),
+});
+
+export const updateRegistrationSchema = z.object({
+  registrationId: z.string().min(1),
+  status: z.enum(['registered', 'cancelled', 'waitlisted']),
+});
+
+// ---------------------------------------------------------------------------
+// 管理
+// ---------------------------------------------------------------------------
+
+export const pinTopicSchema = z.object({
+  pinned: z.boolean(),
+});
+
+export const featureTopicSchema = z.object({
+  featured: z.boolean(),
+});
+
+export const resetPasswordSchema = z.object({
+  password: passwordSchema,
+  password_confirmation: z.string().optional(),
+});
+
+export const adminActionLogQuerySchema = z.object({
+  before: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const hideTopicSchema = z.object({
+  reason: z.string().max(500).optional(),
+});
+
+export const batchEventSchema = z.object({
+  eventIds: z.array(z.string().min(1)).min(1, '至少选择一个活动'),
+  status: z.enum(['upcoming', 'ongoing', 'ended']),
+});
+
+export const createCategorySchema = z.object({
+  slug: z.string().min(1, '标识不能为空').max(50).regex(/^[a-z0-9-]+$/, '标识只能包含小写字母、数字和连字符'),
+  name: z.string().min(1, '名称不能为空').max(50),
+  description: z.string().max(500).optional(),
+  icon: z.string().max(50).optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+});
+
+export const updateCategorySchema = z.object({
+  slug: z.string().min(1).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  name: z.string().min(1).max(50).optional(),
+  description: z.string().max(500).optional(),
+  icon: z.string().max(50).optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+});
+
+export const adminUpdateUserSchema = z.object({
+  role: z.enum(['user', 'admin']).optional(),
+  isActive: z.boolean().optional(),
+  techTags: z.array(z.string()).max(10).optional(),
+});
+
+export const broadcastNotificationSchema = z.object({
+  title: z.string().min(1, '标题不能为空').max(200),
+  content: z.string().min(1, '内容不能为空').max(5000),
+  type: z.enum(['system', 'admin', 'activity']),
+  targetUserId: z.string().optional(),
+});
+
+export const eventRegistrationSchema = z.object({
+  formData: z.record(z.string(), z.string()).optional(),
+});
+
+export const approveRejectResetSchema = z.object({
+  note: z.string().max(500).optional(),
+});
+
+export const deleteActionLogSchema = z.object({
+  before: z.string().min(1, '时间参数不能为空'),
+});
+
+export const presetAvatarSchema = z.object({
+  presetId: z.coerce.number().int().min(0),
+});
+
+// ---------------------------------------------------------------------------
+// 考试
+// ---------------------------------------------------------------------------
+
+export const createExamSchema = z.object({
+  title: z.string().min(1, '标题不能为空').max(200),
+  description: z.string().max(2000).optional(),
+  startTime: z.string().min(1, '开始时间不能为空'),
+  endTime: z.string().min(1, '结束时间不能为空'),
+  durationMinutes: z.coerce.number().int().min(1, '考试时长至少 1 分钟').max(1440, '考试时长最多 1440 分钟'),
+  techTags: z.array(z.string()).max(10).optional(),
+});
+
+export const updateExamSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).optional(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  durationMinutes: z.coerce.number().int().min(1).max(1440).optional(),
+  techTags: z.array(z.string()).max(10).optional(),
+  status: z.enum(['draft', 'published', 'started', 'ended']).optional(),
+});
+
+export const addQuestionSchema = z.object({
+  type: z.enum(['single_choice', 'coding']),
+  title: z.string().min(1, '标题不能为空').max(500),
+  contentMarkdown: z.string().max(10000).nullable().optional(),
+  score: z.coerce.number().int().min(1).max(100).optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+  options: z.array(z.object({
+    label: z.string().min(1, '选项标签不能为空').max(10),
+    content: z.string().min(1, '选项内容不能为空').max(2000),
+    isCorrect: z.boolean().optional(),
+    sortOrder: z.coerce.number().int().min(0).optional(),
+  })).optional(),
+});
+
+export const updateQuestionSchema = z.object({
+  type: z.enum(['single_choice', 'coding']).optional(),
+  title: z.string().min(1).max(500).optional(),
+  contentMarkdown: z.string().max(10000).nullable().optional(),
+  score: z.coerce.number().int().min(1).max(100).optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+  options: z.array(z.object({
+    label: z.string().min(1).max(10),
+    content: z.string().min(1).max(2000),
+    isCorrect: z.boolean().optional(),
+    sortOrder: z.coerce.number().int().min(0).optional(),
+  })).optional(),
+});
+
+export const submitAnswerSchema = z.object({
+  questionId: z.string().min(1, '题目 ID 不能为空'),
+  answer: z.string().min(1, '答案不能为空'),
+});
+
+// ---------------------------------------------------------------------------
+// 全站公告
+// ---------------------------------------------------------------------------
+
+export const createAnnouncementSchema = z.object({
+  title: z.string().min(1, '标题不能为空').max(200),
+  content: z.string().max(5000).optional(),
+  level: z.enum(['info', 'warning', 'success', 'error']).optional(),
+  isDismissible: z.boolean().optional(),
+  priority: z.coerce.number().int().min(0).max(100).optional(),
+  expiresAt: z.string().nullable().optional(),
+  targetRoles: z.array(z.string()).nullable().optional(),
+});
+
+export const updateAnnouncementSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  content: z.string().max(5000).optional(),
+  level: z.enum(['info', 'warning', 'success', 'error']).optional(),
+  isActive: z.boolean().optional(),
+  isDismissible: z.boolean().optional(),
+  priority: z.coerce.number().int().min(0).max(100).optional(),
+  expiresAt: z.string().nullable().optional(),
+  targetRoles: z.array(z.string()).nullable().optional(),
+});
+
+// ---------------------------------------------------------------------------
+// 工具函数
+// ---------------------------------------------------------------------------
+
+/**
+ * 将 zod 校验错误扁平化为前端友好的消息字符串。
+ * 用于 API 响应中的 error 字段。
+ */
+export function formatZodError(error: z.ZodError): string {
+  return error.issues
+    .map((e) => e.message)
+    .join('; ');
+}
+
+export type { z };

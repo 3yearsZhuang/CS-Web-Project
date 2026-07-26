@@ -22,6 +22,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { hideTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -44,13 +45,11 @@ export async function POST(
   }
 
   // 4. Content-Type + JSON 解析（reason 可选）
-  const parsed = await parseJsonBody<{ reason?: string }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const reason =
-    typeof parsed.body.reason === 'string' && parsed.body.reason.trim()
-      ? parsed.body.reason.trim()
-      : undefined;
+  const result = hideTopicSchema.safeParse(parsed.body);
+  const reason = result.success ? result.data.reason : undefined;
 
   const { id } = await context.params;
   try {

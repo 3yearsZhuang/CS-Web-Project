@@ -12,7 +12,7 @@
  *   - 所有写操作记录审计日志（在 events.ts 中完成）
  */
 import { NextResponse } from 'next/server';
-import { listEvents, createEvent, type EventInput, type RegistrationField } from '@/server/events';
+import { listEvents, createEvent, type EventInput } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -22,6 +22,7 @@ import {
   errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
+import { createEventSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -60,28 +61,31 @@ export async function POST(req: Request) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<EventInput>(req);
+  // 4. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const body = parsed.body;
+  const result = createEventSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
 
-  // 5. 构造输入
   const input: EventInput = {
-    month: typeof body.month === 'string' ? body.month : null,
-    date: typeof body.date === 'string' ? body.date : null,
-    title: typeof body.title === 'string' ? body.title : '',
-    description: typeof body.description === 'string' ? body.description : null,
-    status: body.status as EventInput['status'],
-    year: typeof body.year === 'string' ? body.year : null,
-    topics: Array.isArray(body.topics) ? body.topics.filter((t) => typeof t === 'string') : [],
-    tags: Array.isArray(body.tags) ? body.tags.filter((t) => typeof t === 'string') : [],
-    isPinned: typeof body.isPinned === 'boolean' ? body.isPinned : false,
-    capacity: typeof body.capacity === 'number' ? body.capacity : 0,
-    contentMarkdown: typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null,
-    registrationFields: Array.isArray(body.registrationFields)
-      ? (body.registrationFields as RegistrationField[])
-      : undefined,
+    month: result.data.month,
+    date: result.data.date,
+    title: result.data.title,
+    description: result.data.description ?? null,
+    status: result.data.status as EventInput['status'],
+    year: result.data.year,
+    topics: result.data.topics ?? [],
+    tags: result.data.tags ?? [],
+    isPinned: false,
+    capacity: result.data.capacity ?? 0,
+    contentMarkdown: result.data.contentMarkdown ?? null,
+    registrationFields: result.data.registrationFields as EventInput['registrationFields'],
   };
 
   try {

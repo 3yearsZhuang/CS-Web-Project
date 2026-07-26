@@ -13,6 +13,8 @@
 import { NextResponse } from 'next/server';
 import { ALLOWED_ORIGINS } from './shared/auth-constants';
 
+import type { ZodSchema, ZodError } from 'zod';
+
 /** 通用 JSON 错误响应 */
 export function jsonError(message: string, status: number, extraHeaders?: Record<string, string>) {
   const res = NextResponse.json({ error: message }, { status });
@@ -20,6 +22,43 @@ export function jsonError(message: string, status: number, extraHeaders?: Record
     for (const [k, v] of Object.entries(extraHeaders)) res.headers.set(k, v);
   }
   return res;
+}
+
+/**
+ * 解析 JSON body 并使用 zod schema 校验
+ *
+ * 组合 parseJsonBody 和 zod 校验，一步完成 Content-Type 校验、JSON 解析、
+ * 结构校验和类型推断。
+ *
+ * 成功时返回 `{ ok: true, data }`（data 为 schema 推断的类型）；
+ * 失败时返回 `{ ok: false, response }`，response 包含具体校验错误消息。
+ */
+export async function validateBody<T>(
+  req: Request,
+  schema: ZodSchema<T>,
+): Promise<
+  | { ok: true; data: T }
+  | { ok: false; response: NextResponse }
+> {
+  const parsed = await parseJsonBody<unknown>(req);
+  if (!parsed.ok) return parsed;
+
+  const result = schema.safeParse(parsed.body);
+  if (!result.success) {
+    const messages = (result.error as ZodError).issues
+      .map((e) => e.message)
+      .join('; ');
+    return { ok: false, response: jsonError(messages, 400) };
+  }
+
+  return { ok: true, data: result.data };
+}
+
+/**
+ * 格式化 zod 校验错误为人类可读字符串
+ */
+export function formatZodErrors(error: ZodError): string {
+  return error.issues.map((e) => e.message).join('; ');
 }
 
 /**
@@ -109,6 +148,8 @@ export async function parseJsonBody<T = unknown>(req: Request): Promise<
   }
   return { ok: true, body };
 }
+
+
 
 /**
  * 校验请求来源是否在白名单中

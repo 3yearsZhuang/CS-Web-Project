@@ -21,6 +21,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from './markdown-renderer';
 import { ForumActions } from './forum-actions';
@@ -152,21 +153,26 @@ export function ForumReplyItem({
     >
       {/* 头部 — 作者 + 时间 */}
       <header className="flex items-center gap-3 mb-4">
-        <Avatar
-          email={reply.author?.displayName ?? 'anonymous'}
-          displayName={reply.author?.displayName}
-          avatarUrl={reply.author?.avatarUrl}
-          avatarType={reply.author?.avatarType}
-          size={28}
-        />
-        <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-[13px] text-[var(--foreground)]">
-            {reply.author?.displayName ?? '匿名'}
-          </span>
-          <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
-            {formatDateTime(reply.createdAt)}
-          </span>
-        </div>
+        <Link
+          href={`/users/${reply.authorId}`}
+          className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+        >
+          <Avatar
+            email={reply.author?.email ?? 'anonymous'}
+            displayName={reply.author?.displayName}
+            avatarUrl={reply.author?.avatarUrl}
+            avatarType={reply.author?.avatarType}
+            size={28}
+          />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-[13px] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
+              {reply.author?.displayName ?? '匿名'}
+            </span>
+            <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
+              {formatDateTime(reply.createdAt)}
+            </span>
+          </div>
+        </Link>
       </header>
 
       {/* 内容 */}
@@ -224,16 +230,21 @@ export function ForumReplyItem({
                     className="bg-[var(--accent)]/30 border border-[var(--border)] p-3 sm:p-4"
                   >
                     <header className="flex items-center gap-2 mb-3">
-                      <Avatar
-                        email={nr.author?.displayName ?? 'anonymous'}
-                        displayName={nr.author?.displayName}
-                        avatarUrl={nr.author?.avatarUrl}
-                        avatarType={nr.author?.avatarType}
-                        size={20}
-                      />
-                      <span className="font-mono text-[12px] text-[var(--foreground)]">
-                        {nr.author?.displayName ?? '匿名'}
-                      </span>
+                      <Link
+                        href={`/users/${nr.authorId}`}
+                        className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                      >
+                        <Avatar
+                          email={nr.author?.email ?? 'anonymous'}
+                          displayName={nr.author?.displayName}
+                          avatarUrl={nr.author?.avatarUrl}
+                          avatarType={nr.author?.avatarType}
+                          size={20}
+                        />
+                        <span className="font-mono text-[12px] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
+                          {nr.author?.displayName ?? '匿名'}
+                        </span>
+                      </Link>
                       <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
                         {formatDateTime(nr.createdAt)}
                       </span>

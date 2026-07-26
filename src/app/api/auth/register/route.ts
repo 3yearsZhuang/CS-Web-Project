@@ -17,9 +17,6 @@ import { notifyWelcome } from '@/server/notifications';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
-  EMAIL_REGEX,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
   COOKIE_SECURE,
 } from '@/lib/shared/auth-constants';
 import {
@@ -30,6 +27,7 @@ import {
   registerRateLimiter,
   errorResponse,
 } from '@/lib/security';
+import { registerSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -39,33 +37,20 @@ export async function POST(req: Request) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 2. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{
-    email?: unknown;
-    password?: unknown;
-    verificationCode?: unknown;
-  }>(req);
+  // 2. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
-  const password = typeof body.password === 'string' ? body.password : '';
-  const verificationCode =
-    typeof body.verificationCode === 'string' ? body.verificationCode.trim() : '';
+  const result = registerSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
+  const { email, password, verificationCode } = result.data;
 
-  // 3. 邮箱格式校验
-  if (!EMAIL_REGEX.test(email)) {
-    return NextResponse.json({ error: '邮箱格式不正确' }, { status: 400 });
-  }
-  // 4. 密码长度校验（含上限，防 scryptSync DoS）
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return NextResponse.json({ error: '密码长度至少为 6 位' }, { status: 400 });
-  }
-  if (password.length > PASSWORD_MAX_LENGTH) {
-    return NextResponse.json({ error: '密码过长' }, { status: 400 });
-  }
-
-  // 5. 速率限制：按 IP（注册不依赖 email，因为 email 是新值）
+  // 3. 速率限制：按 IP（注册不依赖 email，因为 email 是新值）
   const ip = getClientIp(req);
   const rateKey = `register:${ip}`;
   if (!registerRateLimiter.check(rateKey)) {
@@ -75,15 +60,12 @@ export async function POST(req: Request) {
     });
   }
 
-  // 6. 验证码校验（6 位数字，10 分钟有效期，使用后立即失效）
-  if (!/^\d{6}$/.test(verificationCode)) {
-    return NextResponse.json({ error: '验证码错误或已过期' }, { status: 400 });
-  }
+  // 4. 验证码校验
   if (!verifyCode(email, verificationCode)) {
     return NextResponse.json({ error: '验证码错误或已过期' }, { status: 400 });
   }
 
-  // 7. 创建用户
+  // 5. 创建用户
   let user;
   try {
     user = createUser(email, password);
@@ -93,17 +75,17 @@ export async function POST(req: Request) {
     });
   }
 
-  // 8. 创建 session
-  const token = createSession(user.id);
+  // 6. 创建 session
+  const token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
 
-  // 9. 发送欢迎通知（非关键路径，失败不影响注册）
+  // 7. 发送欢迎通知（非关键路径，失败不影响注册）
   try {
     notifyWelcome(user.id);
   } catch (err) {
     console.error('[Notifications] 发送欢迎通知失败:', err);
   }
 
-  // 10. 设置 cookie（生产环境启用 Secure）
+  // 8. 设置 cookie（生产环境启用 Secure）
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });
   res.cookies.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,

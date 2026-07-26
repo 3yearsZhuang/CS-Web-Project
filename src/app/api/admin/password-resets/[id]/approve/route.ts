@@ -21,6 +21,7 @@ import {
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
+import { approveRejectResetSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -48,10 +49,11 @@ export async function POST(
   }
 
   // 4. Content-Type + JSON 解析（note 可选）
-  const parsed = await parseJsonBody<{ note?: unknown }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const note =
-    typeof parsed.body.note === 'string' ? parsed.body.note.trim() : undefined;
+
+  const result = approveRejectResetSchema.safeParse(parsed.body);
+  const note = result.success ? result.data.note : undefined;
 
   // 5. 批准并重置密码
   const { id } = await params;

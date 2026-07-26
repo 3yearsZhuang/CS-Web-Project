@@ -28,6 +28,9 @@ pnpm-debug.log*
 # 数据库
 data/
 
+# Litestream 备份
+backups/
+
 # IDE / 编辑器
 .vscode/
 .idea/

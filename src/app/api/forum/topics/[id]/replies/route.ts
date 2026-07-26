@@ -25,6 +25,7 @@ import {
   jsonError,
   errorResponse,
 } from '@/lib/security';
+import { createReplySchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -90,16 +91,18 @@ export async function POST(
     });
   }
 
-  const parsed = await parseJsonBody<{
-    contentMarkdown?: string;
-    parentReplyId?: string | null;
-  }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { contentMarkdown, parentReplyId } = parsed.body;
-  if (!contentMarkdown) {
-    return NextResponse.json({ error: '缺少必填字段：contentMarkdown' }, { status: 400 });
+  const result = createReplySchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
   }
+
+  const { contentMarkdown, parentReplyId } = result.data;
 
   const { id } = await context.params;
 

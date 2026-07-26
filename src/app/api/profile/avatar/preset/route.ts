@@ -20,6 +20,7 @@ import {
   jsonError,
   avatarPresetLimiter,
 } from '@/lib/security';
+import { presetAvatarSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -51,17 +52,17 @@ export async function POST(req: Request) {
   }
 
   // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ presetId?: unknown }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  // 5. presetId 类型校验
-  const presetId = typeof body.presetId === 'number' ? body.presetId : parseInt(String(body.presetId), 10);
-  if (!Number.isInteger(presetId)) {
-    return NextResponse.json({ error: '预设 ID 必须为整数' }, { status: 400 });
+  const result = presetAvatarSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json({ error: result.error.issues[0]?.message || '请求格式不正确' }, { status: 400 });
   }
 
-  // 6. 设置预设头像
+  const presetId = result.data.presetId;
+
+  // 5. 设置预设头像
   try {
     const user = setPresetAvatar(userId, presetId);
     return NextResponse.json({ user });

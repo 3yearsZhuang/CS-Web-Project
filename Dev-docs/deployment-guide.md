@@ -131,13 +131,51 @@ Caddy 会自动处理 HTTPS 证书。
 - 确保反向代理设置了正确的 `X-Forwarded-For` 和 `X-Forwarded-Proto` 头
 - 生产环境建议在反向代理层配置额外的速率限制
 
-### 数据库备份
+### 数据库备份（Litestream 流式备份）
 
-SQLite 数据库文件位于 `data/app.db`，建议定期备份：
+本项目使用 **Litestream** 实现 SQLite 实时流式备份。Litestream 监控 WAL 文件变更，将增量数据实时复制到备份目标，支持 **Point-in-Time Recovery (PITR)**，数据丢失窗口通常 < 1 秒。
+
+#### Docker 部署（自动启用）
+
+Docker Compose 部署已内置 Litestream，容器启动时自动运行。
+
+备份文件存储在 `backups/` 目录（通过 bind mount 持久化）：
+
+```
+backups/
+├── generations/    # 快照代
+└── wal/            # WAL 增量
+```
+
+#### 裸机部署（手动安装）
 
 ```bash
-# 安全备份（SQLite 支持在线备份）
-sqlite3 data/app.db ".backup backup.db"
+sudo ./scripts/setup-litestream.sh
+```
+
+安装后通过 systemd 管理：
+
+```bash
+systemctl status litestream    # 查看状态
+journalctl -u litestream -f    # 查看日志
+```
+
+#### 恢复数据库
+
+```bash
+# 从本地备份恢复
+litestream restore -o data/app-restored.db data/app.db
+
+# 恢复后替换原数据库（先停止应用）
+cp data/app-restored.db data/app.db
+```
+
+#### S3 远程备份（可选）
+
+编辑 `deploy/litestream.yml`，取消注释 S3 配置块并填写凭证。Docker 部署时将 AWS 凭证通过环境变量传入：
+
+```bash
+LITESTREAM_ACCESS_KEY_ID=AKIA... docker compose up -d
 ```
 
 ### 日志与监控

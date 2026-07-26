@@ -13,16 +13,14 @@ export type ForumStatus = 'published' | 'hidden' | 'deleted';
 /** 作者摘要 */
 export interface ForumAuthorSummary {
   id: string;
+  email: string;
   displayName: string | null;
   avatarUrl: string | null;
   avatarType: string;
 }
 
-/** 主题作者邮箱（用于 Avatar 回退） — 后端不返回 email，前端用 displayName 占位 */
-export interface ForumAuthorWithFallback extends ForumAuthorSummary {
-  /** 用于 Avatar 组件 email 字段回退（实际使用 displayName） */
-  fallbackKey: string;
-}
+/** 主题作者邮箱（用于 Avatar 回退） — 后端返回 email，直接使用 */
+export type ForumAuthorWithFallback = ForumAuthorSummary;
 
 /** 版块摘要（主题列表用） */
 export interface ForumCategorySummary {

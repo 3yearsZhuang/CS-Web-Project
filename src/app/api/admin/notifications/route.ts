@@ -15,7 +15,6 @@ import { NextResponse } from 'next/server';
 import {
   createNotificationForAll,
   listRecentBroadcasts,
-  type NotificationType,
 } from '@/server/notifications';
 import { requireAdmin, logAdminAction } from '@/server/admin';
 import {
@@ -25,13 +24,10 @@ import {
   jsonError,
   adminActionsLimiter,
 } from '@/lib/security';
+import { broadcastNotificationSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
-
-/** 通知字段长度限制 */
-const TITLE_MAX = 120;
-const CONTENT_MAX = 500;
 
 export async function GET(req: Request) {
   // 1. 管理员身份校验
@@ -71,44 +67,25 @@ export async function POST(req: Request) {
   }
 
   // 4. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{
-    title?: unknown;
-    content?: unknown;
-    type?: unknown;
-  }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const body = parsed.body;
+  const result = broadcastNotificationSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
+  }
 
-  // 5. 字段提取与校验
-  const title = typeof body.title === 'string' ? body.title.trim() : '';
-  if (!title) {
-    return jsonError('标题不能为空', 400);
-  }
-  if (title.length > TITLE_MAX) {
-    return jsonError(`标题不能超过 ${TITLE_MAX} 字符`, 400);
-  }
-  const content =
-    typeof body.content === 'string' ? body.content.trim() : '';
-  if (content.length > CONTENT_MAX) {
-    return jsonError(`内容不能超过 ${CONTENT_MAX} 字符`, 400);
-  }
-  // 通知类型白名单（管理员仅允许 admin / system / activity）
-  const allowedTypes: NotificationType[] = ['system', 'admin', 'activity'];
-  const type: NotificationType =
-    typeof body.type === 'string' && allowedTypes.includes(body.type as NotificationType)
-      ? (body.type as NotificationType)
-      : 'admin';
+  const { title, content, type } = result.data;
 
-  // 6. 群发
+  // 5. 群发
   const count = createNotificationForAll(
     type,
-    title,
-    content || null,
+    title.trim(),
+    content.trim() || null,
     admin.user.id,
   );
 
-  // 7. 审计日志
+  // 6. 审计日志
   logAdminAction(admin.user.id, 'broadcast_notification', null, {
     title,
     contentPreview: content ? content.slice(0, 80) : null,

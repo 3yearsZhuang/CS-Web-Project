@@ -15,9 +15,6 @@ import { authenticateUser, createSession } from '@/server/auth';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
-  EMAIL_REGEX,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
   COOKIE_SECURE,
 } from '@/lib/shared/auth-constants';
 import {
@@ -27,6 +24,7 @@ import {
   getClientIp,
   loginRateLimiter,
 } from '@/lib/security';
+import { loginSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -36,26 +34,17 @@ export async function POST(req: Request) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 2. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ email?: unknown; password?: unknown }>(req);
+  // 2. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
-  const password = typeof body.password === 'string' ? body.password : '';
-
-  // 3. 输入基本校验（不区分用户存在与否，防邮箱枚举）
-  if (!email || !password) {
+  const result = loginSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
   }
-  if (!EMAIL_REGEX.test(email)) {
-    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
-  }
-  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
-  }
+  const { email, password } = result.data;
 
-  // 4. 速率限制：IP + 邮箱
+  // 3. 速率限制：IP + 邮箱
   const ip = getClientIp(req);
   const rateKey = `${ip}:${email.toLowerCase()}`;
   if (!loginRateLimiter.check(rateKey)) {
@@ -66,16 +55,16 @@ export async function POST(req: Request) {
     });
   }
 
-  // 5. 验证凭据（authenticateUser 已做时序均衡）
+  // 4. 验证凭据（authenticateUser 已做时序均衡）
   const user = authenticateUser(email, password);
   if (!user) {
     return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
   }
 
-  // 6. 创建 session
-  const token = createSession(user.id);
+  // 5. 创建 session
+  const token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
 
-  // 7. 设置 cookie（生产环境启用 Secure）
+  // 6. 设置 cookie（生产环境启用 Secure）
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });
   res.cookies.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,

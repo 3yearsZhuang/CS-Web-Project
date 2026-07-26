@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { batchUpdateEvents, type EventStatus } from '@/server/events';
+import { batchUpdateEvents } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -8,6 +8,7 @@ import {
   adminActionsLimiter,
   getClientIp,
 } from '@/lib/security';
+import { batchEventSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -23,22 +24,16 @@ export async function POST(req: Request) {
     return jsonError('操作过于频繁，请稍后再试', 429);
   }
 
-  const parsed = await parseJsonBody<{
-    eventIds: string[];
-    status?: EventStatus | null;
-  }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
 
-  const { eventIds, status } = parsed.body;
-
-  if (!Array.isArray(eventIds) || eventIds.length === 0) {
-    return jsonError('请选择至少一个活动', 400);
+  const result = batchEventSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return jsonError(result.error.issues[0]?.message || '请求格式不正确', 400);
   }
 
-  if (!status) {
-    return jsonError('请指定操作（修改状态）', 400);
-  }
+  const { eventIds, status } = result.data;
 
-  const result = batchUpdateEvents(admin.user.id, eventIds, { status });
-  return NextResponse.json(result);
+  const batchResult = batchUpdateEvents(admin.user.id, eventIds, { status });
+  return NextResponse.json(batchResult);
 }

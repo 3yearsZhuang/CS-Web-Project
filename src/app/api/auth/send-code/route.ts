@@ -13,7 +13,6 @@
 import { NextResponse } from 'next/server';
 import { generateCode } from '@/server/auth';
 import { getDb } from '@/server/db';
-import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -21,6 +20,7 @@ import {
   getClientIp,
   sendCodeLimiter,
 } from '@/lib/security';
+import { sendCodeSchema } from '@/lib/shared/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';
@@ -30,19 +30,17 @@ export async function POST(req: Request) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
 
-  // 2. Content-Type + JSON 解析
-  const parsed = await parseJsonBody<{ email?: unknown }>(req);
+  // 2. Content-Type + JSON 解析 + 结构校验
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
 
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
-
-  // 3. 邮箱格式校验
-  if (!EMAIL_REGEX.test(email)) {
+  const result = sendCodeSchema.safeParse(parsed.body);
+  if (!result.success) {
     return NextResponse.json({ error: '邮箱格式不正确' }, { status: 400 });
   }
+  const { email } = result.data;
 
-  // 4. 速率限制：按 IP + 邮箱（防邮件轰炸）
+  // 3. 速率限制：按 IP + 邮箱（防邮件轰炸）
   const ip = getClientIp(req);
   const rateKey = `sendcode:${ip}:${email.toLowerCase()}`;
   if (!sendCodeLimiter.check(rateKey)) {
@@ -52,7 +50,7 @@ export async function POST(req: Request) {
     });
   }
 
-  // 5. 注册验证码仅用于新用户注册：已注册邮箱不可发送验证码
+  // 4. 注册验证码仅用于新用户注册：已注册邮箱不可发送验证码
   //    防止向已注册用户发垃圾验证码 + 避免注册时验证码被消耗后才报 409
   const db = getDb();
   const existing = db
@@ -65,7 +63,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 6. 生成并发送验证码
+  // 5. 生成并发送验证码
   try {
     await generateCode(email);
   } catch (err) {
@@ -76,7 +74,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 7. 返回（开发环境提示查看控制台）
+  // 6. 返回（开发环境提示查看控制台）
   const isDev = !process.env.SMTP_HOST;
   return NextResponse.json({
     ok: true,

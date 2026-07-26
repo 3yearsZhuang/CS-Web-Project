@@ -34,12 +34,11 @@
  */
 'use client';
 
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
 
 interface RegistrationField {
   key: string;
@@ -352,9 +351,7 @@ export default function EventDetailPage() {
                 <div className="section-marker mb-6">Details</div>
                 {event.contentMarkdown ? (
                   <div className="prose-ark max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {event.contentMarkdown}
-                    </ReactMarkdown>
+                    <MarkdownRenderer content={event.contentMarkdown} />
                   </div>
                 ) : (
                   <div className="meta-mono text-[var(--muted-foreground)] py-8">

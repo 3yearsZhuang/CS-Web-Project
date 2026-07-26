@@ -29,6 +29,7 @@ import {
   getClientIp,
   errorResponse,
 } from '@/lib/security';
+import { updateTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
@@ -96,14 +97,22 @@ export async function PUT(
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
 
-  const parsed = await parseJsonBody<{ title?: string; contentMarkdown?: string }>(req);
+  const parsed = await parseJsonBody(req);
   if (!parsed.ok) return parsed.response;
+
+  const result = updateTopicSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
 
   const { id } = await context.params;
   const isAdmin = session.user.role === 'admin' || session.user.role === 'root';
 
   try {
-    const topic = updateTopic(session.user.id, isAdmin, id, parsed.body);
+    const topic = updateTopic(session.user.id, isAdmin, id, result.data);
     return NextResponse.json({ ok: true, topic });
   } catch (err) {
     return errorResponse(err);

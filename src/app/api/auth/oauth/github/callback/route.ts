@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
   try {
     const result = await verifyGitHubCallback(code, state);
-    const token = createSession(result.userId);
+    const token = createSession(result.userId, req.headers.get('x-forwarded-for') || undefined, req.headers.get('user-agent') || undefined);
 
     if (result.isNewUser) {
       notifyWelcome(result.userId);
