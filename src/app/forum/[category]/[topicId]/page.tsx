@@ -1,5 +1,5 @@
 /**
- * @file 主题详情 /forum/[category]/[topicId] — 正文 + 回复列表 + 回复编辑器
+ * @file 主题详情 /forum/[category]/[topicId] — 正文 + 回复列表 + 回复编辑器（同页展示）
  *
  * 设计原则：
  *   - 严格 12 栏栅格 — Hero / 正文 + 操作 / 回复列表 / 回复编辑器四段式
@@ -7,6 +7,7 @@
  *   - 主回复使用 ForumReplyItem（左边缘 2px primary 竖条 + 楼中楼折叠）
  *   - 编辑器复用 MarkdownEditor + 工具栏 + 图片上传
  *   - 操作栏复用 ForumActions — 点赞 / 收藏 / 编辑 / 删除
+ *   - 回复列表和回复编辑器在同一页上下展示，无 Tab 切换
  *
  * 视觉层次：
  *   [ 00 ] — Topic           →  Hero（标题 + 元信息 + 正文 + 操作栏）
@@ -38,7 +39,6 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
 import { MarkdownEditor } from '@/components/forum/markdown-editor';
@@ -85,12 +85,6 @@ export default function TopicDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-  const [activeTab, setActiveTab] = useState('replies');
-
-  const topicTabs: CapsuleTab[] = [
-    { key: 'replies', num: '01', label: '回复 / Replies' },
-    { key: 'reply', num: '02', label: '你的回复 / Reply' },
-  ];
 
   // 回复编辑器
   const [replyContent, setReplyContent] = useState('');
@@ -334,7 +328,6 @@ export default function TopicDetailPage() {
   const handleEditReply = async (replyId: string, content: string) => {
     setReplyParentId(null);
     setReplyContent(content);
-    setActiveTab('reply');
     if (typeof window !== 'undefined') {
       sessionStorage.setItem('forum_editing_reply_id', replyId);
     }
@@ -421,7 +414,6 @@ export default function TopicDetailPage() {
   const handleReplyToParent = (parentReplyId: string) => {
     setReplyParentId(parentReplyId);
     setReplyContent('');
-    setActiveTab('reply');
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('forum_editing_reply_id');
     }
@@ -682,26 +674,27 @@ export default function TopicDetailPage() {
         </div>
       </section>
 
-      {/* ============ Tab 合并区 — 回复列表 + 回复编辑器 ============ */}
+      {/* ============ [ 01 ] 回复列表 + 回复编辑器 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-b border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={topicTabs}
-            activeKey={activeTab}
-            onTabChange={(key) => setActiveTab(key)}
-          />
-
-          <div>
-            {/* Tab 01 — 回复列表 */}
-            {activeTab === 'replies' && (
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="grid grid-cols-12 gap-0">
+            <div className="hidden md:block md:col-span-2" aria-hidden />
+            <div className="col-span-12 md:col-span-10">
+              {/* [01] 回复列表 */}
               <div>
+                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                  回复 <span className="text-[var(--primary)]">列表</span>
+                  <span className="display-serif italic text-[var(--muted-foreground)] text-[clamp(14px,2vw,24px)] ml-3 align-baseline">
+                    / Replies
+                  </span>
+                </h2>
+
                 {replies.length === 0 ? (
-                  <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
+                  <div className="py-12 text-center meta-mono text-[var(--muted-foreground)] border-t border-[var(--border)]">
                     暂无回复，来发表第一条吧
                   </div>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="border-t border-[var(--border)]">
                     {replies.map((reply) => (
                       <ForumReplyItem
                         key={reply.id}
@@ -742,13 +735,18 @@ export default function TopicDetailPage() {
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Tab 02 — 回复编辑器 */}
-            {activeTab === 'reply' && (
-              <div ref={replyEditorRef}>
+              {/* [02] 回复编辑器 */}
+              <div ref={replyEditorRef} className="mt-20">
+                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                  你的 <span className="text-[var(--primary)]">回复</span>
+                  <span className="display-serif italic text-[var(--muted-foreground)] text-[clamp(14px,2vw,24px)] ml-3 align-baseline">
+                    / Reply
+                  </span>
+                </h2>
+
                 {isLoggedIn ? (
-                  <div>
+                  <div className="border-t border-[var(--border)] pt-8">
                     {replyParentId && (
                       <div className="mb-3 meta-mono text-[var(--primary)]">
                         {'// 回复楼中楼 (parent: '}{replyParentId.slice(0, 8)}{'...)'}
@@ -806,7 +804,7 @@ export default function TopicDetailPage() {
                   </div>
                 )}
               </div>
-            )}
+            </div>
           </div>
         </div>
       </section>

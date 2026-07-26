@@ -41,6 +41,14 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
+interface RegistrationField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'checkbox';
+  required: boolean;
+  options?: string[];
+}
+
 interface EventDetail {
   id: string;
   category: 'plan' | 'archive';
@@ -55,6 +63,7 @@ interface EventDetail {
   sortOrder: number;
   capacity: number;
   contentMarkdown: string | null;
+  registrationFields: RegistrationField[];
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -72,6 +81,8 @@ export default function EventDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [formData, setFormData] = useState<Record<string, string>>({});
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const fetchEvent = useCallback(async () => {
     const res = await fetch(`/api/events/${eventId}`);
@@ -128,12 +139,29 @@ export default function EventDetailPage() {
   }, [fetchEvent, fetchRegistration]);
 
   const handleRegister = useCallback(async () => {
+    if (!event) return;
+
+    const fields = event.registrationFields || [];
+    const errors: Record<string, string> = {};
+    for (const field of fields) {
+      if (field.required && (!formData[field.key] || !formData[field.key].trim())) {
+        errors[field.key] = `${field.label} 为必填项`;
+      }
+    }
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
+
     setActionLoading(true);
     setActionError(null);
 
     try {
       const res = await fetch(`/api/events/${eventId}/register`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ formData }),
       });
 
       if (!res.ok) {
@@ -148,7 +176,7 @@ export default function EventDetailPage() {
     } finally {
       setActionLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, event, formData]);
 
   const handleCancel = useCallback(async () => {
     setActionLoading(true);
@@ -342,7 +370,7 @@ export default function EventDetailPage() {
             {!isEnded && (
               <RevealItem>
                 <section className="border-t border-[var(--border)] pt-12 sm:pt-16">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
                     <div>
                       <div className="display-serif text-2xl text-[var(--foreground)] mb-2">
                         参与活动
@@ -356,7 +384,76 @@ export default function EventDetailPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-4 sm:min-w-[320px]">
+                      {!registered && event.registrationFields && event.registrationFields.length > 0 && (
+                        <div className="space-y-4 p-5 border border-[var(--border)]">
+                          <div className="meta-mono text-[var(--muted-foreground)]">报名信息</div>
+                          {event.registrationFields.map((field) => (
+                            <div key={field.key}>
+                              {field.type === 'textarea' ? (
+                                <textarea
+                                  value={formData[field.key] || ''}
+                                  onChange={(e) =>
+                                    setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                                  }
+                                  placeholder={field.required ? `${field.label} *` : field.label}
+                                  rows={3}
+                                  className="w-full px-3 py-2 border border-[var(--border)] bg-transparent text-[14px] font-mono text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                                />
+                              ) : field.type === 'select' ? (
+                                <select
+                                  value={formData[field.key] || ''}
+                                  onChange={(e) =>
+                                    setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                                  }
+                                  className="w-full px-3 py-2 border border-[var(--border)] bg-transparent text-[14px] font-mono text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                                >
+                                  <option value="" disabled>
+                                    {field.required ? `${field.label} *` : field.label}
+                                  </option>
+                                  {(field.options || []).map((o) => (
+                                    <option key={o} value={o}>
+                                      {o}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : field.type === 'checkbox' ? (
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={formData[field.key] === 'true'}
+                                    onChange={(e) =>
+                                      setFormData((prev) => ({
+                                        ...prev,
+                                        [field.key]: e.target.checked ? 'true' : '',
+                                      }))
+                                    }
+                                    className="w-4 h-4 border border-[var(--border)] bg-transparent accent-[var(--primary)]"
+                                  />
+                                  <span className="text-[14px] font-mono text-[var(--muted-foreground)]">
+                                    {field.label}
+                                    {field.required && ' *'}
+                                  </span>
+                                </label>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={formData[field.key] || ''}
+                                  onChange={(e) =>
+                                    setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                                  }
+                                  placeholder={field.required ? `${field.label} *` : field.label}
+                                  className="w-full px-3 py-2 border border-[var(--border)] bg-transparent text-[14px] font-mono text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                                />
+                              )}
+                              {formErrors[field.key] && (
+                                <div className="meta-mono text-[var(--destructive)] mt-1">{formErrors[field.key]}</div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
                       {actionError && (
                         <div className="meta-mono text-[var(--destructive)] text-right">
                           {actionError}

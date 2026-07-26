@@ -7,7 +7,7 @@ import { PageHeaderBackground } from '@/components/page-header-background';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import Link from 'next/link';
 
-type AboutTab = 'belief' | 'directions' | 'expectation' | 'process' | 'join';
+type AboutTab = 'belief' | 'directions' | 'process';
 
 const BELIEFS = [
   {
@@ -143,11 +143,9 @@ export default function AboutPage() {
   const [activeTab, setActiveTab] = useState<AboutTab>('belief');
 
   const aboutTabs: CapsuleTab[] = [
-    { key: 'belief', num: '01', label: '信念 / Belief' },
+    { key: 'belief', num: '01', label: '信念 & 期望 / Belief & Expectation' },
     { key: 'directions', num: '02', label: '方向 / Directions' },
-    { key: 'expectation', num: '03', label: '期望 / Expectation' },
-    { key: 'process', num: '04', label: '流程 / Process' },
-    { key: 'join', num: '05', label: '加入 / Join' },
+    { key: 'process', num: '03', label: '流程 & 加入 / Process & Join' },
   ];
 
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
@@ -187,7 +185,7 @@ export default function AboutPage() {
                     onClick={heroCollapsed ? onTitleClick : undefined}
                   >
                     一群
-                    <span className="text-[var(--primary)]"> 热爱 </span>
+                    <span className="text-[var(--primary)]">热爱</span>
                     技术的人，
                     <span
                       className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -249,35 +247,68 @@ export default function AboutPage() {
             {activeTab === 'belief' && (
               <div>
                 <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                  我们相信什么。
+                  我们期待同频的你！
                 </h2>
-                  <div className="border-t border-[var(--border)]">
-                    {BELIEFS.map((b) => (
-                      <article
-                        key={b.num}
-                        className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
-                      >
-                        <div className="col-span-2 md:col-span-1">
-                          <span className="meta-mono text-[var(--primary)]">{b.num}</span>
-                        </div>
-                        <div className="col-span-10 md:col-span-4">
-                          <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
-                            {b.title}
-                          </h3>
-                        </div>
-                        <div className="col-span-12 md:col-span-6">
-                          <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
-                            {b.desc}
-                          </p>
-                        </div>
-                        <div className="col-span-12 md:col-span-1 text-right">
-                          <span className="meta-mono text-[var(--muted-foreground)]">{b.tag}</span>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                {/* 子区块 1：信念 */}
+                <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 uppercase tracking-widest">
+                  — 信念 / Belief
+                </h3>
+                <div className="border-t border-[var(--border)]">
+                  {BELIEFS.map((b) => (
+                    <article
+                      key={b.num}
+                      className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
+                    >
+                      <div className="col-span-2 md:col-span-1">
+                        <span className="meta-mono text-[var(--primary)]">{b.num}</span>
+                      </div>
+                      <div className="col-span-10 md:col-span-4">
+                        <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                          {b.title}
+                        </h3>
+                      </div>
+                      <div className="col-span-12 md:col-span-6">
+                        <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                          {b.desc}
+                        </p>
+                      </div>
+                      <div className="col-span-12 md:col-span-1 text-right">
+                        <span className="meta-mono text-[var(--muted-foreground)]">{b.tag}</span>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-              )}
+                {/* 子区块 2：期望 */}
+                <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 mt-16 sm:mt-20 uppercase tracking-widest">
+                  — 期望 / Expectation
+                </h3>
+                <div className="border-t border-[var(--border)]">
+                  {REQUIREMENTS.map((req) => (
+                    <article
+                      key={req.num}
+                      className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
+                    >
+                      <div className="col-span-2 md:col-span-1">
+                        <span className="meta-mono text-[var(--primary)]">{req.num}</span>
+                      </div>
+                      <div className="col-span-10 md:col-span-4">
+                        <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                          {req.title}
+                        </h3>
+                      </div>
+                      <div className="col-span-12 md:col-span-6">
+                        <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                          {req.desc}
+                        </p>
+                      </div>
+                      <div className="col-span-12 md:col-span-1 text-right">
+                        <span className="meta-mono text-[var(--muted-foreground)]">{req.tag}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
 
               {activeTab === 'directions' && (
                 <div>
@@ -294,77 +325,38 @@ export default function AboutPage() {
                       ，探索自己的兴趣边界。
                     </p>
                   </RevealItem>
-                  <div className="border-t border-[var(--border)]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                     {DIRECTIONS.map((d) => (
                       <article
                         key={d.num}
-                        className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+                        className="group card-minimal border border-[var(--border)] p-5 sm:p-6 hover:border-[var(--primary)]/40 transition-colors flex flex-col"
                       >
-                        <div className="col-span-12 md:col-span-3">
-                          <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors leading-none mb-2">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="display-serif text-[clamp(28px,4vw,44px)] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors leading-none">
                             {d.num}
                           </div>
-                          <div className="meta-mono text-[var(--muted-foreground)]">{d.nameEn}</div>
+                          <div className="meta-mono text-[var(--muted-foreground)] text-[11px] sm:text-[12px]">
+                            {d.nameEn}
+                          </div>
                         </div>
-                        <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
-                          <div className="meta-mono mb-2">Field</div>
-                          <div className="text-[13px] font-mono text-[var(--primary)]">{d.tag}</div>
+                        <h3 className="display-serif text-[clamp(18px,2vw,22px)] text-[var(--foreground)] mb-2">
+                          {d.name}
+                        </h3>
+                        <div className="meta-mono text-[var(--primary)] text-[11px] sm:text-[12px] mb-3">
+                          {d.tag}
                         </div>
-                        <div className="col-span-12 md:col-span-6">
-                          <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
-                            {d.name}
-                          </h3>
-                          <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
-                            {d.desc}
-                          </p>
-                          {d.stack.length > 0 && (
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              {d.stack.map((s) => (
-                                <span key={s} className="tag-badge">
-                                  {s}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        <div className="hidden md:block md:col-span-1 text-right">
-                          <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
-                            →
-                          </span>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'expectation' && (
-                <div>
-                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    我们期待<span className="text-[var(--primary)]"> 怎样的你</span>。
-                  </h2>
-                  <div className="border-t border-[var(--border)]">
-                    {REQUIREMENTS.map((req) => (
-                      <article
-                        key={req.num}
-                        className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
-                      >
-                        <div className="col-span-2 md:col-span-1">
-                          <span className="meta-mono text-[var(--primary)]">{req.num}</span>
-                        </div>
-                        <div className="col-span-10 md:col-span-4">
-                          <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
-                            {req.title}
-                          </h3>
-                        </div>
-                        <div className="col-span-12 md:col-span-6">
-                          <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
-                            {req.desc}
-                          </p>
-                        </div>
-                        <div className="col-span-12 md:col-span-1 text-right">
-                          <span className="meta-mono text-[var(--muted-foreground)]">{req.tag}</span>
-                        </div>
+                        <p className="text-[13px] text-[var(--muted-foreground)] leading-[1.7] flex-1">
+                          {d.desc}
+                        </p>
+                        {d.stack.length > 0 && (
+                          <div className="mt-4 flex flex-wrap gap-1.5">
+                            {d.stack.map((s) => (
+                              <span key={s} className="tag-badge text-[11px]">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </article>
                     ))}
                   </div>
@@ -374,8 +366,12 @@ export default function AboutPage() {
               {activeTab === 'process' && (
                 <div>
                   <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    四步完成<span className="text-[var(--primary)]"> 报名</span>。
+                    如何<span className="text-[var(--primary)]"> 加入</span>。
                   </h2>
+                  {/* 子区块 1：流程 */}
+                  <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 uppercase tracking-widest">
+                    — 流程 / Process
+                  </h3>
                   <div className="border-t border-[var(--border)]">
                     {STEPS.map((step, idx) => (
                       <article
@@ -421,19 +417,13 @@ export default function AboutPage() {
                       </article>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {activeTab === 'join' && (
-                <div>
-                  <h2 className="display-serif text-[clamp(36px,8vw,96px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95] mb-10 sm:mb-16">
-                    现在
-                    <span className="text-[var(--primary)]"> 就开始</span>
-                    。
-                  </h2>
+                  {/* 子区块 2：加入 */}
+                  <h3 className="meta-mono text-[clamp(14px,1.5vw,18px)] text-[var(--primary)] mb-6 sm:mb-8 mt-16 sm:mt-20 uppercase tracking-widest">
+                    — 加入 / Join
+                  </h3>
                   <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
                     <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.8] max-w-xl mb-8">
-                      报名通道全年开放。注册账号后即可填写报名表，
+                      报名通道全年开放。填写报名表，
                       我们会在 3 个工作日内联系你。
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4">
@@ -455,6 +445,7 @@ export default function AboutPage() {
                   </div>
                 </div>
               )}
+
             </div>
         </div>
       </section>

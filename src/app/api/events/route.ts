@@ -7,41 +7,45 @@
  */
 import { NextResponse } from 'next/server';
 import { listEvents, type EventCategory, type EventStatus } from '@/server/events';
+import { errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const category = url.searchParams.get('category');
-  const status = url.searchParams.get('status');
-  const search = url.searchParams.get('search');
-  const tag = url.searchParams.get('tag');
-  const pageParam = url.searchParams.get('page');
-  const pageSizeParam = url.searchParams.get('page_size');
+  try {
+    const url = new URL(req.url);
+    const category = url.searchParams.get('category');
+    const status = url.searchParams.get('status');
+    const search = url.searchParams.get('search');
+    const tag = url.searchParams.get('tag');
+    const pageParam = url.searchParams.get('page');
+    const pageSizeParam = url.searchParams.get('page_size');
 
-  if (category && category !== 'plan' && category !== 'archive') {
-    return NextResponse.json({ error: 'category 参数无效' }, { status: 400 });
+    if (category && category !== 'plan' && category !== 'archive') {
+      return NextResponse.json({ error: 'category 参数无效' }, { status: 400 });
+    }
+    if (status && status !== 'upcoming' && status !== 'ongoing' && status !== 'ended') {
+      return NextResponse.json({ error: 'status 参数无效' }, { status: 400 });
+    }
+
+    const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : undefined;
+    const pageSize = pageSizeParam ? Math.max(1, Math.min(100, parseInt(pageSizeParam, 10))) : undefined;
+
+    const result = listEvents({
+      category: category === 'plan' || category === 'archive' ? (category as EventCategory) : undefined,
+      status: status as EventStatus | undefined,
+      search: search || undefined,
+      tag: tag || undefined,
+      page,
+      pageSize,
+    });
+
+    const response = Array.isArray(result)
+      ? { events: result }
+      : result;
+
+    return NextResponse.json(response);
+  } catch (err) {
+    return errorResponse(err);
   }
-  if (status && status !== 'upcoming' && status !== 'ongoing' && status !== 'ended') {
-    return NextResponse.json({ error: 'status 参数无效' }, { status: 400 });
-  }
-
-  const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : undefined;
-  const pageSize = pageSizeParam ? Math.max(1, Math.min(100, parseInt(pageSizeParam, 10))) : undefined;
-
-  const result = listEvents({
-    category: category === 'plan' || category === 'archive' ? (category as EventCategory) : undefined,
-    status: status as EventStatus | undefined,
-    search: search || undefined,
-    tag: tag || undefined,
-    page,
-    pageSize,
-  });
-
-  // 统一返回格式：始终为 { events, total?, page?, pageSize?, totalPages? }
-  const response = Array.isArray(result)
-    ? { events: result }
-    : result;
-
-  return NextResponse.json(response);
 }

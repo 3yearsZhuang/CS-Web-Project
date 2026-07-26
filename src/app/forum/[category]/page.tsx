@@ -37,7 +37,7 @@ import { ForumTopicItem } from '@/components/forum/topic-item';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/lib/shared/forum-types';
 
-type CategoryTab = 'topics' | 'rules' | 'next';
+type CategoryTab = 'topics' | 'rules';
 type FilterStatus = 'all' | 'pinned' | 'featured';
 type SortMode = 'latest' | 'hot' | 'top';
 
@@ -80,7 +80,6 @@ export default function CategoryPage() {
   const categoryTabs: CapsuleTab[] = [
     { key: 'topics', num: '01', label: '主题 / Topics' },
     { key: 'rules', num: '02', label: '规则 / Rules' },
-    { key: 'next', num: '03', label: '下一步 / Next' },
   ];
 
   /** 加载版块信息 */
@@ -246,33 +245,41 @@ export default function CategoryPage() {
                   )}
                 </div>
 
-                {/* 统计 — 折叠时压缩为单行 */}
+                {/* 统计 + 发帖按钮 — 折叠时压缩为单行 */}
                 <RevealItem>
                   <div
-                    className={`flex gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`flex items-end justify-between gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       heroCollapsed ? 'pt-2 border-t-0' : ''
                     }`}
                   >
-                    <div>
-                      <div className="meta-mono text-[10px] mb-1">Topics</div>
-                      <div
-                        className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                          heroCollapsed ? 'text-[14px]' : 'text-[24px]'
-                        }`}
-                      >
-                        {category?.topicCount ?? 0}
+                    <div className="flex gap-6 sm:gap-10">
+                      <div>
+                        <div className="meta-mono text-[10px] mb-1">Topics</div>
+                        <div
+                          className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                            heroCollapsed ? 'text-[14px]' : 'text-[24px]'
+                          }`}
+                        >
+                          {category?.topicCount ?? 0}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="meta-mono text-[10px] mb-1">Posts</div>
+                        <div
+                          className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                            heroCollapsed ? 'text-[14px]' : 'text-[24px]'
+                          }`}
+                        >
+                          {category?.postCount ?? 0}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className="meta-mono text-[10px] mb-1">Posts</div>
-                      <div
-                        className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                          heroCollapsed ? 'text-[14px]' : 'text-[24px]'
-                        }`}
-                      >
-                        {category?.postCount ?? 0}
-                      </div>
-                    </div>
+                    <Link
+                      href={`/forum/new?category=${category?.slug ?? ''}`}
+                      className="btn-primary focus-amber flex-shrink-0"
+                    >
+                      发新主题 →
+                    </Link>
                   </div>
                 </RevealItem>
               </div>
@@ -460,26 +467,7 @@ export default function CategoryPage() {
                 </div>
               )}
 
-              {/* Tab 03 — CTA */}
-              {activeTab === 'next' && (
-                <div>
-                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    加入 <span className="text-[var(--primary)]">讨论</span>
-                  </h2>
-                  <div className="border-t border-[var(--border)] py-12">
-                    <p className="max-w-2xl text-[15px] leading-[1.8] text-[var(--muted-foreground)] mb-8">
-                      有想法？有问题？有作品？在「{category?.name}」版块开启你的下一段讨论。
-                    </p>
-                    <Link
-                      href={`/forum/new?category=${category?.slug ?? ''}`}
-                      className="btn-primary focus-amber"
-                    >
-                      发新主题 →
-                    </Link>
-                  </div>
-                </div>
-              )}
-          </div>
+              </div>
         </div>
       </section>
     </main>

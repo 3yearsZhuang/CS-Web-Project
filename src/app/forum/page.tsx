@@ -238,7 +238,7 @@ function ForumHomePageContent() {
                     }`}
                     onClick={heroCollapsed ? onTitleClick : undefined}
                   >
-                    探讨 <span className="text-[var(--primary)]">技术</span>
+                    探讨<span className="text-[var(--primary)]">技术</span>
                     <span
                       className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         heroCollapsed
@@ -436,7 +436,7 @@ function ForumHomePageContent() {
             {activeTab === 'discover' && (
               <div>
                 <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-4">
-                  搜索 <span className="text-[var(--primary)]">主题</span>
+                  搜索<span className="text-[var(--primary)]">主题</span>
                   <span className="ark-divider ml-2">Search & Browse</span>
                 </h2>
                 <p className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[13px] mb-10">

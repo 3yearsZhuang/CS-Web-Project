@@ -62,8 +62,18 @@ export async function POST(
 
   const { id } = await params;
 
+  let formData: Record<string, string> | undefined;
   try {
-    const result = registerEvent(userId, id);
+    const body = await req.json();
+    if (body && body.formData && typeof body.formData === 'object') {
+      formData = body.formData as Record<string, string>;
+    }
+  } catch {
+    // body 为空或非 JSON，允许无 formData 的报名
+  }
+
+  try {
+    const result = registerEvent(userId, id, formData);
     const event = getEventById(id);
     if (event) {
       notifyEventRegistered(userId, event.title);

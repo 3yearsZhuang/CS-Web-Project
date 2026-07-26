@@ -12,7 +12,7 @@
  *   - 审计日志（在 events.ts 中完成）
  */
 import { NextResponse } from 'next/server';
-import { updateEvent, deleteEvent, type EventInput } from '@/server/events';
+import { updateEvent, deleteEvent, type EventInput, type RegistrationField } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -66,10 +66,13 @@ export async function PUT(
   if (Array.isArray(body.tags))
     input.tags = body.tags.filter((t) => typeof t === 'string');
   if (typeof body.sortOrder === 'number') input.sortOrder = body.sortOrder;
+  if (typeof body.isPinned === 'boolean') input.isPinned = body.isPinned;
   if (typeof body.capacity === 'number') input.capacity = body.capacity;
   if (body.contentMarkdown !== undefined)
     input.contentMarkdown =
       typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null;
+  if (Array.isArray(body.registrationFields))
+    input.registrationFields = body.registrationFields as RegistrationField[];
 
   try {
     const event = updateEvent(admin.user.id, id, input);

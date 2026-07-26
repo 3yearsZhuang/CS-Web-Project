@@ -12,7 +12,7 @@
  *   - 所有写操作记录审计日志（在 events.ts 中完成）
  */
 import { NextResponse } from 'next/server';
-import { listEvents, createEvent, type EventCategory, type EventInput } from '@/server/events';
+import { listEvents, createEvent, type EventCategory, type EventInput, type RegistrationField } from '@/server/events';
 import { requireAdmin } from '@/server/admin';
 import {
   parseJsonBody,
@@ -82,8 +82,12 @@ export async function POST(req: Request) {
     topics: Array.isArray(body.topics) ? body.topics.filter((t) => typeof t === 'string') : [],
     tags: Array.isArray(body.tags) ? body.tags.filter((t) => typeof t === 'string') : [],
     sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : 0,
+    isPinned: typeof body.isPinned === 'boolean' ? body.isPinned : false,
     capacity: typeof body.capacity === 'number' ? body.capacity : 0,
     contentMarkdown: typeof body.contentMarkdown === 'string' ? body.contentMarkdown : null,
+    registrationFields: Array.isArray(body.registrationFields)
+      ? (body.registrationFields as RegistrationField[])
+      : undefined,
   };
 
   try {

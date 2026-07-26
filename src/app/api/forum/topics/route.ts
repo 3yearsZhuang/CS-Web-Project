@@ -12,7 +12,7 @@
  *   - 输入校验：categoryId / title / content 长度限制
  */
 import { NextResponse } from 'next/server';
-import { listTopics, createTopic, type ListTopicsFilters } from '@/server/forum';
+import { listTopics, createTopic, getCategoryBySlug, type ListTopicsFilters } from '@/server/forum';
 import { getSession } from '@/server/auth';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
@@ -31,8 +31,19 @@ export const runtime = 'nodejs';
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
+    const categorySlug = url.searchParams.get('category') ?? undefined;
+
+    let categoryId: string | undefined;
+    if (categorySlug) {
+      const cat = getCategoryBySlug(categorySlug);
+      if (!cat) {
+        return NextResponse.json({ error: '版块不存在' }, { status: 404 });
+      }
+      categoryId = cat.id;
+    }
+
     const filters: ListTopicsFilters = {
-      categoryId: url.searchParams.get('category') ?? undefined,
+      categoryId,
       search: url.searchParams.get('search') ?? undefined,
       sort: (url.searchParams.get('sort') as 'latest' | 'hot' | 'top') ?? undefined,
       page: url.searchParams.get('page') ? Number(url.searchParams.get('page')) : undefined,
