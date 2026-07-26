@@ -7,7 +7,7 @@
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
- *   [00] — Events           →  Hero（一年的 节奏，由活动串联。）
+ *   [00] — Events           →  Hero（一年的节奏，由活动串联。）
  *   ─────────────────────────────────────────
  *   [01] — Timeline         →  Tab：年度计划时间轴（筛选 + 时间轴列表）
  *   [02] — Archive          →  Tab：往期回顾（卡片网格）
@@ -29,9 +29,11 @@
 'use client';
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
+import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type EventTab = 'timeline' | 'archive' | 'next';
 
@@ -60,15 +62,6 @@ const STATUS_OPTIONS: { value: '' | 'upcoming' | 'ongoing' | 'ended'; label: str
   { value: 'ended', label: '已结束' },
 ];
 
-/** 从活动列表中收集所有唯一标签 */
-function collectAllTags(events: EventItem[]): string[] {
-  const tagSet = new Set<string>();
-  events.forEach((e) => {
-    e.tags.forEach((t) => tagSet.add(t));
-  });
-  return Array.from(tagSet).sort();
-}
-
 /** 防抖 hook */
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -87,6 +80,16 @@ function useDebounce<T>(value: T, delay: number): T {
 
 export default function EventsPage() {
   const [activeTab, setActiveTab] = useState<EventTab>('timeline');
+
+  // 悬浮胶囊侧边栏 Tab 配置
+  const eventsTabs: CapsuleTab[] = [
+    { key: 'timeline', num: '01', label: '时间线 / Timeline' },
+    { key: 'archive', num: '02', label: '归档 / Archive' },
+    { key: 'next', num: '03', label: '下一步 / Next' },
+  ];
+
+  // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
   const [plans, setPlans] = useState<EventItem[]>([]);
   const [archives, setArchives] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,13 +97,8 @@ export default function EventsPage() {
 
   const [searchInput, setSearchInput] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | 'upcoming' | 'ongoing' | 'ended'>('');
-  const [selectedTag, setSelectedTag] = useState<string>('');
 
   const debouncedSearch = useDebounce(searchInput, 300);
-
-  const allTags = useMemo(() => {
-    return collectAllTags([...plans, ...archives]);
-  }, [plans, archives]);
 
   const fetchEvents = useCallback(
     async (category: 'plan' | 'archive'): Promise<EventItem[]> => {
@@ -108,14 +106,13 @@ export default function EventsPage() {
       params.set('category', category);
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (statusFilter) params.set('status', statusFilter);
-      if (selectedTag) params.set('tag', selectedTag);
 
       const res = await fetch(`/api/events?${params.toString()}`);
       if (!res.ok) throw new Error('加载失败');
       const data = await res.json();
       return data.events ?? [];
     },
-    [debouncedSearch, statusFilter, selectedTag],
+    [debouncedSearch, statusFilter],
   );
 
   useEffect(() => {
@@ -140,10 +137,6 @@ export default function EventsPage() {
       cancelled = true;
     };
   }, [fetchEvents]);
-
-  const handleTagClick = (tag: string) => {
-    setSelectedTag((prev) => (prev === tag ? '' : tag));
-  };
 
   if (loading && plans.length === 0 && archives.length === 0) {
     return (
@@ -171,32 +164,80 @@ export default function EventsPage() {
 
   return (
     <main className="relative pt-16">
-      {/* ============ Hero ============ */}
-      <section data-section-nav="00|Events" className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[60vh] flex flex-col justify-center overflow-hidden">
-        <PageHeaderBackground pageKey="events" />
+      {/* ============ Hero — 1s 后自动收缩悬浮（亚克力框） ============ */}
+      <section
+        data-section-nav="00|Events"
+        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          heroCollapsed
+            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
+            : 'py-20 sm:py-32 min-h-[60vh]'
+        }`}
+      >
+        <div
+          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <PageHeaderBackground pageKey="events" />
+        </div>
         <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer>
-            <div className="grid grid-cols-12 gap-0">
-              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+          <StaggerContainer onComplete={onRevealComplete}>
+            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
+              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
                 <div className="section-marker">[ 00 ]</div>
-                <div className="meta-mono mt-2">Events</div>
               </div>
               <div className="col-span-12 md:col-span-10">
                 <RevealTitle>
-                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                  <h1
+                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      heroCollapsed
+                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                        : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
+                    }`}
+                    onClick={heroCollapsed ? onTitleClick : undefined}
+                  >
                     一年的
                     <span className="text-[var(--primary)]">节奏</span>
                     ，
-                    <br />
-                    由活动串联。
+                    <span
+                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed
+                          ? 'inline opacity-100 ml-1'
+                          : 'block max-h-[1.5em] opacity-100'
+                      } overflow-hidden`}
+                    >
+                      由活动串联。
+                    </span>
+                    {/* 斜杠内联英文注释 — 标题同行 muted 色 */}
+                    <span
+                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed
+                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                      }`}
+                    >
+                      / Events
+                    </span>
                   </h1>
                 </RevealTitle>
                 <RevealItem>
-                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8]">
-                    从招新到换届，从内部技术分享到对外黑客松，
-                    <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
-                    。
-                  </p>
+                  <div
+                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      heroCollapsed
+                        ? 'max-h-[14px] opacity-30 mt-1'
+                        : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+                    }`}
+                  >
+                    <p
+                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+                      }`}
+                    >
+                      从招新到换届，从内部技术分享到对外黑客松，
+                      <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
+                      。
+                    </p>
+                  </div>
                 </RevealItem>
               </div>
             </div>
@@ -206,52 +247,23 @@ export default function EventsPage() {
 
       {/* ============ Tab 合并区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            {/* 左侧 Tab 导航 */}
-            <div className="col-span-12 md:col-span-2 mb-10 md:mb-0">
-              <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('timeline')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'timeline' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 01 ]</div>
-                  <div className="meta-mono mt-2">Timeline</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('archive')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'archive' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 02 ]</div>
-                  <div className="meta-mono mt-2">Archive</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('next')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'next' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 03 ]</div>
-                  <div className="meta-mono mt-2">Next</div>
-                </button>
-              </div>
-            </div>
+        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+          {/* 悬浮胶囊侧边栏（桌面端） + 移动端 Tab 条 */}
+          <FloatingCapsuleSidebar
+            visible={capsuleVisible}
+            tabs={eventsTabs}
+            activeKey={activeTab}
+            onTabChange={(key) => setActiveTab(key as EventTab)}
+          />
 
-            {/* 右侧内容区 */}
-            <div className="col-span-12 md:col-span-10">
-              {/* Tab 01 — Timeline 年度计划 */}
-              {activeTab === 'timeline' && (
-                <div>
-                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    年度 <span className="text-[var(--primary)]">计划</span>
-                  </h2>
+          {/* 内容区 */}
+          <div>
+            {/* Tab 01 — Timeline 年度计划 */}
+            {activeTab === 'timeline' && (
+              <div>
+                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                  年度 <span className="text-[var(--primary)]">计划</span>
+                </h2>
 
                   {/* 筛选区域 */}
                   <div className="border-t border-b border-[var(--border)] py-6 sm:py-8 mb-0">
@@ -289,31 +301,11 @@ export default function EventsPage() {
                       </div>
                     </div>
 
-                    {/* 标签筛选 */}
-                    {allTags.length > 0 && (
-                      <div className="mt-4 pt-4 border-t border-[var(--border)]">
-                        <div className="meta-mono mb-3">Tags</div>
-                        <div className="flex flex-wrap gap-2">
-                          {allTags.map((tag) => (
-                            <button
-                              key={tag}
-                              onClick={() => handleTagClick(tag)}
-                              className={`tag-badge cursor-pointer transition-colors ${
-                                selectedTag === tag
-                                  ? 'border-[var(--primary)] text-[var(--primary)]'
-                                  : 'hover:border-[var(--primary)] hover:text-[var(--foreground)]'
-                              }`}
-                            >
-                              {tag}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                    {/* 时间轴 — A+B 混合：纵向铁路线 + 终端日志节点 */}
+                  <div className="relative border-t border-[var(--border)]">
+                    {/* 垂直铁路线 — 桌面端居中，移动端左侧 */}
+                    <div className="absolute left-[19px] md:left-1/2 top-0 bottom-0 w-px bg-[var(--border)] md:-translate-x-px" aria-hidden="true" />
 
-                  {/* 时间轴 — 左侧大号月份 + 右侧事件详情 */}
-                  <div className="border-t border-[var(--border)]">
                     {loading ? (
                       <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
                         Loading...
@@ -323,71 +315,83 @@ export default function EventsPage() {
                         暂无年度计划
                       </div>
                     ) : (
-                      plans.map((event) => (
-                        <Link
-                          key={event.id}
-                          href={`/events/${event.id}`}
-                          className="block group cursor-pointer"
-                        >
-                          <article className="grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal">
-                            {/* 月份 — 大号衬线 */}
-                            <div className="col-span-12 md:col-span-3">
-                              <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] leading-none mb-2">
-                                {event.month ?? '—'}
-                              </div>
-                              <div className="meta-mono text-[var(--muted-foreground)]">{event.date}</div>
-                            </div>
+                      plans.map((event, idx) => {
+                        const isLeft = idx % 2 === 0;
+                        const statusLabel =
+                          event.status === 'upcoming' ? 'UPCOMING' :
+                          event.status === 'ongoing' ? 'ONGOING' :
+                          event.status === 'ended' ? 'ENDED' : '—';
+                        const statusColor =
+                          event.status === 'upcoming' ? 'text-[var(--primary)]' :
+                          event.status === 'ongoing' ? 'text-[var(--primary)]' :
+                          'text-[var(--muted-foreground)]';
+                        const statusDot =
+                          event.status === 'upcoming' ? 'border-[var(--primary)] bg-transparent' :
+                          event.status === 'ongoing' ? 'bg-[var(--primary)] border-[var(--primary)]' :
+                          'bg-[var(--muted-foreground)]/30 border-[var(--muted-foreground)]/30';
 
-                            {/* 状态 — 垂直分隔 */}
-                            <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
-                              <div className="meta-mono mb-2">Status</div>
-                              <div
-                                className={`text-[13px] font-mono ${
-                                  event.status === 'upcoming'
-                                    ? 'text-[var(--primary)]'
-                                    : event.status === 'ongoing'
-                                      ? 'text-[var(--primary)]'
-                                      : 'text-[var(--muted-foreground)]'
-                                }`}
-                              >
-                                {event.status === 'upcoming' && '○ Upcoming'}
-                                {event.status === 'ongoing' && '● Ongoing'}
-                                {event.status === 'ended' && '— Ended'}
-                                {!event.status && '—'}
-                              </div>
-                            </div>
+                        return (
+                          <div
+                            key={event.id}
+                            className={`relative flex items-start py-8 sm:py-10 group ${
+                              isLeft ? 'md:flex-row' : 'md:flex-row-reverse'
+                            } flex-row`}
+                          >
+                            {/* 圆点指示器 */}
+                            <div className={`absolute left-[12px] md:left-1/2 top-[44px] md:-translate-x-1/2 z-10 w-[15px] h-[15px] rounded-full border-2 bg-[var(--background)] transition-all duration-300 group-hover:scale-125 group-hover:shadow-[0_0_0_4px_var(--primary)]/20 shrink-0 ${statusDot}`} aria-hidden="true" />
 
-                            {/* 标题 + 描述 */}
-                            <div className="col-span-12 md:col-span-6">
-                              <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
-                                {event.title}
-                              </h3>
-                              <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
-                                {event.description}
-                              </p>
-                              {event.topics.length > 0 && (
-                                <div className="mt-4 flex flex-wrap gap-2">
-                                  {event.topics.map((t) => (
-                                    <span key={t} className="tag-badge">
-                                      {t}
+                            {/* 内容卡片 — 桌面端交替左右，移动端全右 */}
+                            <div className={`w-full md:w-[calc(50%-32px)] ${isLeft ? 'md:pr-8 md:text-right' : 'md:pl-8'} pl-12 md:pl-0`}>
+                              <Link href={`/events/${event.id}`} className="block card-minimal focus-amber group/link">
+                                <article className="border border-[var(--border)] p-5 sm:p-6 hover:border-[var(--primary)] transition-colors">
+                                  {/* 终端日志行 — 日期 + 状态 */}
+                                  <div className={`meta-mono text-[11px] sm:text-[12px] mb-3 flex items-center gap-2 flex-wrap ${isLeft ? 'md:justify-end' : ''}`}>
+                                    <span className="text-[var(--muted-foreground)]">
+                                      {'//'} {event.date}
                                     </span>
-                                  ))}
-                                </div>
-                              )}
+                                    <span className={`font-mono uppercase tracking-wider px-2 py-0.5 border text-[10px] ${
+                                      event.status === 'upcoming' ? 'border-[var(--primary)] text-[var(--primary)]' :
+                                      event.status === 'ongoing' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5' :
+                                      'border-[var(--border)] text-[var(--muted-foreground)]'
+                                    }`}>
+                                      [{statusLabel}]
+                                    </span>
+                                  </div>
+
+                                  {/* 标题 */}
+                                  <h3 className="display-serif text-[clamp(20px,3vw,28px)] text-[var(--foreground)] mb-3 group-hover/link:text-[var(--primary)] transition-colors leading-[1.2]">
+                                    {event.title}
+                                  </h3>
+
+                                  {/* 描述 */}
+                                  <p className={`text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl ${isLeft ? 'md:ml-auto' : ''}`}>
+                                    {event.description}
+                                  </p>
+
+                                  {/* 标签 */}
+                                  {event.topics.length > 0 && (
+                                    <div className={`mt-4 flex flex-wrap gap-2 ${isLeft ? 'md:justify-end' : ''}`}>
+                                      {event.topics.map((t) => (
+                                        <span key={t} className="tag-badge">
+                                          {t}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </article>
+                              </Link>
                             </div>
 
-                            <div className="hidden md:block md:col-span-1 text-right">
-                              <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
-                                →
-                              </span>
-                            </div>
-                          </article>
-                        </Link>
-                      ))
+                            {/* 占位 — 另一侧空白 */}
+                            <div className="hidden md:block md:w-[calc(50%-32px)]" />
+                          </div>
+                        );
+                      })
                     )}
                   </div>
-                </div>
-              )}
+                    </div>
+                  </div>
+                )}
 
               {/* Tab 02 — Archive 往期回顾 */}
               {activeTab === 'archive' && (
@@ -454,8 +458,8 @@ export default function EventsPage() {
                       在这里都能找到属于你的位置。
                     </p>
                     <Link
-                      href="/join"
-                      className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                      href="/about"
+                      className="btn-primary focus-amber"
                     >
                       <span>加入我们</span>
                       <span>→</span>
@@ -464,7 +468,6 @@ export default function EventsPage() {
                 </div>
               )}
             </div>
-          </div>
         </div>
       </section>
     </main>

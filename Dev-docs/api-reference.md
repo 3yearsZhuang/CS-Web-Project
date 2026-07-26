@@ -1,0 +1,238 @@
+# API 接口参考
+
+## 一、通用约定
+
+### 1.1 基础 URL
+
+```
+开发环境：http://localhost:3000
+生产环境：https://<your-domain>
+```
+
+### 1.2 鉴权机制
+
+| 鉴权级别 | 标识 | 说明 |
+|---------|------|------|
+| **公开** | — | 无需登录，任何人可访问 |
+| **登录** | `requireAuth` | 需携带有效 Session Cookie |
+| **管理员** | `requireAdmin` | 需登录 + 角色为 `admin` 或 `root` |
+| **超级管理员** | `requireRoot` | 需登录 + 角色为 `root` |
+
+### 1.3 请求/响应格式
+
+- **Content-Type**：`application/json`
+- **成功响应**：`{ success: true, data?: ... }`
+- **错误响应**：`{ error: string }` + 对应 HTTP 状态码
+
+### 1.4 安全措施
+
+所有写操作（POST/PUT/DELETE）均实施：
+- Origin 白名单校验
+- 速率限制（登录路由：5 次/分钟/IP；写操作：5-10 次/分钟/IP）
+- 管理员操作：审计日志记录到 `admin_actions` 表
+
+---
+
+## 二、认证模块（/api/auth/）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| POST | `/api/auth/register` | 公开 | 用户注册（邮箱 + 密码 + 验证码） |
+| POST | `/api/auth/login` | 公开 | 用户登录（邮箱 + 密码） |
+| POST | `/api/auth/logout` | 登录 | 登出，销毁 Session |
+| GET | `/api/auth/me` | 登录 | 获取当前登录用户信息 |
+| POST | `/api/auth/send-code` | 公开 | 发送邮箱验证码（注册/找回密码） |
+| POST | `/api/auth/forgot-password` | 公开 | 申请密码重置（发送重置邮件） |
+| GET | `/api/auth/oauth/github` | 公开 | GitHub OAuth 登录入口（302 重定向） |
+| GET | `/api/auth/oauth/github/callback` | 公开 | GitHub OAuth 回调处理 |
+
+---
+
+## 三、个人资料模块（/api/profile/）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/profile` | 登录 | 获取当前用户完整资料 |
+| PUT | `/api/profile` | 登录 | 更新个人资料（displayName、bio 等） |
+| POST | `/api/profile/password` | 登录 | 修改密码（需旧密码验证） |
+| POST | `/api/profile/avatar/upload` | 登录 | 上传自定义头像（2MB / JPEG/PNG/WebP） |
+| POST | `/api/profile/avatar/preset` | 登录 | 设置预设头像（从预设列表中选择） |
+| GET | `/api/avatars/[filename]` | 公开 | 头像静态文件服务 |
+
+---
+
+## 四、活动模块（/api/events/）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/events` | 公开 | 活动列表（支持 status/type/page 参数） |
+| GET | `/api/events/[id]` | 公开 | 活动详情 |
+| POST | `/api/events/[id]/register` | 登录 | 报名活动 |
+| GET | `/api/events/[id]/registration` | 登录 | 查询当前用户对某活动的报名状态 |
+| GET | `/api/events/me/registered` | 登录 | 获取当前用户已报名的活动列表 |
+
+---
+
+## 五、论坛模块（/api/forum/）
+
+### 5.1 版块
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/forum/categories` | 公开 | 版块列表 |
+
+### 5.2 主题
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
+| GET | `/api/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
+| POST | `/api/forum/topics` | 登录 | 创建主题（速率限制 5/min/IP） |
+| PUT | `/api/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
+| DELETE | `/api/forum/topics/[id]` | 作者/管理员 | 软删除主题 |
+
+### 5.3 回复
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
+| POST | `/api/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
+| GET | `/api/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
+| PUT | `/api/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
+| DELETE | `/api/forum/replies/[id]` | 作者/管理员 | 软删除回复 |
+
+### 5.4 互动
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| POST | `/api/forum/like` | 登录 | 切换点赞（target_type + target_id） |
+| POST | `/api/forum/favorite` | 登录 | 切换收藏（topic_id） |
+| GET | `/api/forum/favorites` | 登录 | 收藏列表 |
+
+### 5.5 用户内容
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
+| GET | `/api/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
+
+### 5.6 上传
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| POST | `/api/forum/upload` | 登录 | 图片上传（5MB / JPEG/PNG/WebP/GIF） |
+| GET | `/api/forum/images/[filename]` | 公开 | 论坛图片静态服务 |
+
+---
+
+## 六、通知模块（/api/notifications/）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/notifications` | 登录 | 通知列表（分页） |
+| GET | `/api/notifications/unread-count` | 登录 | 未读通知数量 |
+| PUT | `/api/notifications/[id]/read` | 登录 | 标记单条通知为已读 |
+| PUT | `/api/notifications/read-all` | 登录 | 标记全部通知为已读 |
+
+---
+
+## 七、管理后台（/api/admin/）
+
+### 7.1 用户管理（管理员 + 超级管理员）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/users` | 管理员 | 用户列表（含分页/搜索） |
+| GET | `/api/admin/users/[id]` | 管理员 | 用户详情 |
+| PUT | `/api/admin/users/[id]` | 管理员 | 编辑用户资料 |
+| PUT | `/api/admin/users/[id]/disable` | 管理员 | 禁用用户（仅普通用户） |
+| PUT | `/api/admin/users/[id]/enable` | 管理员 | 启用用户 |
+| PUT | `/api/admin/users/[id]/reset-password-default` | 管理员 | 重置密码为默认密码（仅普通用户） |
+
+### 7.2 用户管理（仅超级管理员）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| PUT | `/api/admin/users/[id]/reset-password` | 超级管理员 | 自定义重置密码 |
+| DELETE | `/api/admin/users/[id]` | 超级管理员 | 硬删除用户 |
+
+### 7.3 密码重置审批
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/password-resets` | 管理员 | 密码重置申请列表 |
+| PUT | `/api/admin/password-resets/[id]/approve` | 管理员 | 批准密码重置申请 |
+| PUT | `/api/admin/password-resets/[id]/reject` | 管理员 | 拒绝密码重置申请 |
+
+### 7.4 活动管理
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/events` | 管理员 | 活动列表（含管理字段） |
+| POST | `/api/admin/events` | 管理员 | 创建活动 |
+| PUT | `/api/admin/events/[id]` | 管理员 | 编辑活动 |
+| DELETE | `/api/admin/events/[id]` | 管理员 | 删除活动 |
+
+### 7.5 通知管理
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/notifications` | 管理员 | 通知列表（管理视图） |
+| POST | `/api/admin/notifications` | 管理员 | 发送全站通知 |
+
+### 7.6 审计日志（仅超级管理员）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/actions` | 超级管理员 | 管理员操作日志列表 |
+| DELETE | `/api/admin/actions/[id]` | 超级管理员 | 删除指定日志条目 |
+
+### 7.7 论坛管理
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/admin/forum/topics` | 管理员 | 论坛主题列表（管理视图） |
+| PUT | `/api/admin/forum/topics/[id]` | 管理员 | 编辑任意主题 |
+| DELETE | `/api/admin/forum/topics/[id]` | 管理员 | 删除任意主题 |
+| PUT | `/api/admin/forum/topics/[id]/hide` | 管理员 | 隐藏主题 |
+| PUT | `/api/admin/forum/topics/[id]/restore` | 管理员 | 恢复主题 |
+| PUT | `/api/admin/forum/topics/[id]/pin` | 管理员 | 切换置顶 |
+| PUT | `/api/admin/forum/topics/[id]/feature` | 管理员 | 切换精华 |
+| PUT | `/api/admin/forum/replies/[id]` | 管理员 | 编辑任意回复 |
+| DELETE | `/api/admin/forum/replies/[id]` | 管理员 | 删除任意回复 |
+| PUT | `/api/admin/forum/replies/[id]/hide` | 管理员 | 隐藏回复 |
+| PUT | `/api/admin/forum/replies/[id]/restore` | 管理员 | 恢复回复 |
+| GET | `/api/admin/forum/categories` | 管理员 | 版块列表（管理视图） |
+| POST | `/api/admin/forum/categories` | 管理员 | 创建版块 |
+| PUT | `/api/admin/forum/categories/[id]` | 管理员 | 编辑版块 |
+| DELETE | `/api/admin/forum/categories/[id]` | 管理员 | 删除版块 |
+
+---
+
+## 八、速率限制参考
+
+| 路由范围 | 限制 |
+|---------|------|
+| `/api/auth/login` | 5 次/分钟/IP |
+| `/api/auth/send-code` | 1 次/分钟/IP |
+| `/api/forum/topics` (POST) | 5 次/分钟/IP |
+| 其他写操作 | 10 次/分钟/IP |
+| 读操作 | 无硬限制 |
+
+---
+
+## 九、状态码约定
+
+| 状态码 | 含义 |
+|--------|------|
+| 200 | 成功 |
+| 201 | 创建成功 |
+| 302 | 重定向（OAuth） |
+| 400 | 请求参数错误 |
+| 401 | 未登录 / Session 过期 |
+| 403 | 权限不足 |
+| 404 | 资源不存在 |
+| 409 | 冲突（如重复注册、重复报名） |
+| 413 | 上传文件过大 |
+| 429 | 速率限制 |
+| 500 | 服务器内部错误 |

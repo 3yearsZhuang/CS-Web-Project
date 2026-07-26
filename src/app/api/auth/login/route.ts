@@ -6,7 +6,7 @@
  * 安全控制（服务端强制）：
  *   - Content-Type 必须为 application/json（防 text/plain CSRF）
  *   - Origin / Referer 必须命中白名单（防 Login CSRF）
- *   - 每个 IP+邮箱 每分钟最多 10 次登录尝试（防暴力破解）
+ *   - 每个 IP+邮箱每分钟最多 10 次登录尝试（防暴力破解）
  *   - 密码长度上限校验（防 scryptSync DoS）
  *   - Cookie 在生产环境启用 Secure 标志
  */
@@ -19,7 +19,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
   COOKIE_SECURE,
-} from '@/lib/auth-constants';
+} from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

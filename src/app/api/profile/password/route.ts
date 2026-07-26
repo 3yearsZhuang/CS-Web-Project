@@ -15,11 +15,11 @@
 import { NextResponse } from 'next/server';
 import { getSession, authenticateUser, hashPassword } from '@/server/auth';
 import { getDb } from '@/server/db';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
-} from '@/lib/auth-constants';
+} from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -76,6 +76,12 @@ export async function POST(req: Request) {
   }
   if (newPassword.length > PASSWORD_MAX_LENGTH) {
     return NextResponse.json({ error: '密码过长' }, { status: 400 });
+  }
+
+  // 5.1 当前密码长度上限校验（防 scryptDoS — 与 newPassword 一致 1024 字符上限）
+  // 返回与"密码错误"相同的消息，避免基于响应差异的枚举攻击
+  if (currentPassword.length === 0 || currentPassword.length > PASSWORD_MAX_LENGTH) {
+    return NextResponse.json({ error: '当前密码错误' }, { status: 400 });
   }
 
   // 6. 校验当前密码（authenticateUser 内置时序抗性）

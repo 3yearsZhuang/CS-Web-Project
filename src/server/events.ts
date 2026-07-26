@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { getDb } from './db';
 import { logAdminAction } from './admin';
 import { notifyNewEventForAll } from './notifications';
+import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 
 /** 活动类别 */
 export type EventCategory = 'plan' | 'archive';
@@ -246,6 +247,14 @@ export function listEvents(
 ): EventItem[] | PaginatedEvents {
   const db = getDb();
 
+  // 自动归档：将 category=plan 且 status=ended 的活动移到 archive
+  const autoArchived = db
+    .prepare("UPDATE events SET category = 'archive' WHERE category = 'plan' AND status = 'ended'")
+    .run();
+  if (autoArchived.changes > 0) {
+    console.log(`[Events] 自动归档了 ${autoArchived.changes} 个已结束的年度计划`);
+  }
+
   let filters: ListEventsFilters = {};
   if (typeof filtersOrCategory === 'string') {
     filters.category = filtersOrCategory;
@@ -287,15 +296,18 @@ export function listEvents(
     return rows.map(toEventItem);
   }
 
-  const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(200, Math.max(1, filters.pageSize ?? 50));
-  const offset = (page - 1) * pageSize;
+  const { page, pageSize, offset } = computePagination({
+    page: filters.page,
+    pageSize: filters.pageSize,
+    defaultPageSize: 50,
+    maxPageSize: 200,
+  });
 
   const totalRow = db
     .prepare(`SELECT COUNT(*) as count FROM events ${whereSql}`)
     .get(...params) as { count: number };
   const total = totalRow.count;
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = computeTotalPages(total, pageSize);
 
   const rows = db
     .prepare(
@@ -322,6 +334,12 @@ export function getEventById(
   options?: { withRegisteredCount?: boolean },
 ): EventItem | null {
   const db = getDb();
+
+  // 自动归档该活动（如果它是已结束的 plan）
+  db.prepare(
+    "UPDATE events SET category = 'archive' WHERE id = ? AND category = 'plan' AND status = 'ended'",
+  ).run(eventId);
+
   const row = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId) as
     | EventRow
     | undefined;
@@ -661,6 +679,12 @@ export function cancelEventRegistration(userId: string, eventId: string): void {
  */
 export function getUserRegisteredEvents(userId: string): EventItem[] {
   const db = getDb();
+
+  // 自动归档
+  db.prepare(
+    "UPDATE events SET category = 'archive' WHERE category = 'plan' AND status = 'ended'",
+  ).run();
+
   const rows = db
     .prepare(
       `SELECT e.* FROM events e

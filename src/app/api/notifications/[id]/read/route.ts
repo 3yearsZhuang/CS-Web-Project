@@ -6,13 +6,14 @@
  *
  * 安全控制：
  *   - 必须登录（session cookie 校验）
+ *   - Origin / Referer 必须命中白名单（CSRF 防护）
  *   - 校验通知归属权，防止越权操作他人通知
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { markAsRead } from '@/server/notifications';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -20,6 +21,10 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // 1. Origin 白名单校验（CSRF 防护 — 与其他 POST 路由一致）
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
@@ -37,13 +42,6 @@ export async function POST(
     markAsRead(userId, notificationId);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error && err.name === 'NOT_FOUND') {
-      return NextResponse.json({ error: err.message }, { status: 404 });
-    }
-    if (err instanceof Error && err.name === 'NOT_OWNER') {
-      return NextResponse.json({ error: err.message }, { status: 403 });
-    }
-    console.error('[Notification] 标记已读失败:', err);
-    return NextResponse.json({ error: '操作失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

@@ -1,13 +1,9 @@
 /**
  * @file 活动详情页（/events/[id]）— 编辑式工业终端布局
  *
- * 设计参考：
- * - 明日方舟 ak.hypergryph.com 的工业终端质感（// 分隔、扫描线、影院级揭示）
- * - 编辑式排版：数字章节标记 + 12 栏栅格 + 工业双斜杠
- *
  * 设计原则：
  *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
- *   - 信息分层 — 元数据 / 标题 / 信息栏 / 简介 / 详情 / 报名区 依次展开
+ *   - 信息分层 — 元数据 / 标题 / 信息栏 / 简介 / 详情 / 报名区依次展开
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
@@ -26,7 +22,7 @@
  *
  * 数据流：
  *   - GET /api/events/[id] → { event, registeredCount }
- *   - GET /api/events/[id]/registration → { registered, registration }（已登录时有数据）
+ *   - GET /api/events/[id]/registration → { registered, isLoggedIn }（前端仅消费 registered 状态）
  *   - POST /api/events/[id]/register → 报名
  *   - DELETE /api/events/[id]/register → 取消报名
  *
@@ -64,15 +60,6 @@ interface EventDetail {
   updatedAt: string;
 }
 
-interface EventRegistration {
-  id: string;
-  userId: string;
-  eventId: string;
-  status: 'registered' | 'cancelled' | 'waitlisted';
-  registeredAt: string;
-  cancelledAt: string | null;
-}
-
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>();
   const eventId = params.id;
@@ -80,7 +67,6 @@ export default function EventDetailPage() {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [registeredCount, setRegisteredCount] = useState(0);
   const [registered, setRegistered] = useState(false);
-  const [registration, setRegistration] = useState<EventRegistration | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -100,7 +86,7 @@ export default function EventDetailPage() {
   const fetchRegistration = useCallback(async () => {
     const res = await fetch(`/api/events/${eventId}/registration`);
     if (res.status === 401) {
-      return { registered: false, registration: null, isLoggedIn: false };
+      return { registered: false, isLoggedIn: false };
     }
     if (!res.ok) {
       throw new Error('加载报名状态失败');
@@ -108,7 +94,6 @@ export default function EventDetailPage() {
     const data = await res.json();
     return {
       registered: data.registered as boolean,
-      registration: data.registration as EventRegistration | null,
       isLoggedIn: true,
     };
   }, [eventId]);
@@ -125,7 +110,6 @@ export default function EventDetailPage() {
         setRegisteredCount(eventData.registeredCount);
         if (regData) {
           setRegistered(regData.registered);
-          setRegistration(regData.registration);
           setIsLoggedIn(regData.isLoggedIn);
         } else {
           setIsLoggedIn(false);
@@ -150,7 +134,6 @@ export default function EventDetailPage() {
     try {
       const res = await fetch(`/api/events/${eventId}/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
       });
 
       if (!res.ok) {
@@ -160,12 +143,6 @@ export default function EventDetailPage() {
 
       setRegistered(true);
       setRegisteredCount((prev) => prev + 1);
-
-      const regRes = await fetch(`/api/events/${eventId}/registration`);
-      if (regRes.ok) {
-        const regData = await regRes.json();
-        setRegistration(regData.registration);
-      }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : '报名失败，请稍后再试');
     } finally {
@@ -188,7 +165,6 @@ export default function EventDetailPage() {
       }
 
       setRegistered(false);
-      setRegistration(null);
       setRegisteredCount((prev) => Math.max(0, prev - 1));
     } catch (err) {
       setActionError(err instanceof Error ? err.message : '取消失败，请稍后再试');
@@ -390,7 +366,7 @@ export default function EventDetailPage() {
                       {isLoggedIn === false ? (
                         <Link
                           href="/login"
-                          className="btn-glow inline-flex items-center justify-center gap-3 px-8 py-4 bg-[var(--primary)] text-[var(--background)] text-[13px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
+                          className="btn-primary focus-amber"
                         >
                           <span>登录后报名</span>
                           <span>→</span>
@@ -399,7 +375,7 @@ export default function EventDetailPage() {
                         <div className="flex flex-col sm:flex-row gap-3">
                           <button
                             disabled
-                            className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[var(--muted)] text-[var(--muted-foreground)] text-[13px] font-mono uppercase tracking-wider cursor-not-allowed border border-[var(--border)]"
+                            className="btn-outline opacity-30 cursor-not-allowed pointer-events-none"
                           >
                             <span>已报名</span>
                             <span>✓</span>
@@ -407,7 +383,7 @@ export default function EventDetailPage() {
                           <button
                             onClick={handleCancel}
                             disabled={actionLoading}
-                            className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-[var(--border)] text-[var(--muted-foreground)] text-[13px] font-mono uppercase tracking-wider hover:border-[var(--destructive)] hover:text-[var(--destructive)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="btn-outline focus-amber hover:text-[var(--destructive)] hover:border-[var(--destructive)]"
                           >
                             {actionLoading ? '处理中...' : '取消报名'}
                           </button>
@@ -415,7 +391,7 @@ export default function EventDetailPage() {
                       ) : isFull ? (
                         <button
                           disabled
-                          className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[var(--muted)] text-[var(--muted-foreground)] text-[13px] font-mono uppercase tracking-wider cursor-not-allowed border border-[var(--border)]"
+                          className="btn-outline opacity-30 cursor-not-allowed pointer-events-none"
                         >
                           <span>报名已满</span>
                         </button>
@@ -423,7 +399,7 @@ export default function EventDetailPage() {
                         <button
                           onClick={handleRegister}
                           disabled={actionLoading}
-                          className="btn-glow inline-flex items-center justify-center gap-3 px-8 py-4 bg-[var(--primary)] text-[var(--background)] text-[13px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="btn-primary focus-amber"
                         >
                           <span>{actionLoading ? '处理中...' : '立即报名'}</span>
                           <span>→</span>

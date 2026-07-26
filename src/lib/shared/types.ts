@@ -5,7 +5,7 @@
  */
 
 /** 用户角色 */
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'admin' | 'root';
 
 /** 用户信息（与后端 SafeUser 一致） */
 export interface User {

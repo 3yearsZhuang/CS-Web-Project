@@ -1,22 +1,26 @@
 /**
  * @file 密码重置 API 路由 — POST /api/admin/users/[id]/reset-password
  *
- * POST: 管理员重置目标用户密码
+ * POST: 超级管理员自定义重置目标用户密码 — 仅 root
+ *
+ * 普通管理员重置密码走 POST /api/admin/users/[id]/reset-password-default（固定为 FZTBU_CS）。
  *
  * 安全控制：
- *   - 必须管理员（requireAdmin 实时从 DB 读取 role 与 is_active）
+ *   - 必须超级管理员（requireRoot 仅放行 role='root'）
  *   - Origin 白名单校验 + JSON Content-Type（写操作）
  *   - 速率限制 admin-action:${ip}
  *   - 密码长度校验（6-1024，与注册一致）
+ *   - root 账号不可被重置密码（服务层抛 ROOT_PROTECTED）
  *   - 重置后强制该用户所有 session 失效（在服务层处理）
  *   - 审计日志记录邮箱但不记录密码本身
  */
 import { NextResponse } from 'next/server';
-import { requireAdmin, resetUserPassword } from '@/server/admin';
+import { requireRoot, resetUserPasswordCustom } from '@/server/admin';
 import {
   assertAllowedOrigin,
   getClientIp,
   jsonError,
+  errorResponse,
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
@@ -32,8 +36,8 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // 1. 管理员身份校验
-  const admin = requireAdmin(req);
+  // 1. 超级管理员身份校验（仅 root 可自定义重置密码）
+  const admin = requireRoot(req);
   if (!admin.ok) return admin.response;
 
   // 2. Origin 白名单校验（写操作）
@@ -62,18 +66,9 @@ export async function POST(
   // 5. 重置密码
   const { id } = await params;
   try {
-    resetUserPassword(admin.user.id, id, password);
+    resetUserPasswordCustom(admin.user.id, id, password);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: err.message }, { status: 404 });
-      }
-      if (err.name === 'VALIDATION_ERROR') {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-    }
-    console.error('[Admin] 重置密码失败:', err);
-    return NextResponse.json({ error: '重置失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

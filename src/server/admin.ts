@@ -3,54 +3,53 @@
  *
  * 提供管理员对全体用户的管理能力，包含：
  *   - 用户列表（分页 + 搜索）
- *   - 用户资料更新（角色、启用状态、显示名、简介、链接）
- *   - 密码重置
- *   - 用户删除（硬删除）
- *   - 管理员操作审计日志
+ *   - 用户资料更新（角色、启用状态、显示名、简介、链接）— 仅 root
+ *   - 用户禁用 / 启用 — admin / root
+ *   - 密码重置（默认密码 / 自定义密码）
+ *   - 用户删除（硬删除）— 仅 root
+ *   - 管理员操作审计日志（查询 / 删除 — 仅 root）
+ *
+ * 角色层级：root（超级管理员，唯一） > admin（普通管理员） > user
  *
  * 安全设计（identity-and-secrets specialist）：
- *   - 所有操作必须由 role='admin' 用户发起
+ *   - 所有操作必须由 role='admin' 或 'root' 用户发起（requireAdmin 放行 root）
+ *   - root 专属操作（编辑用户、硬删除、自定义重置密码、日志管理）由 requireRoot 守卫
+ *   - root 账号不可被降级 / 禁用 / 删除（唯一且永久）
  *   - 自我保护：管理员不能降级自己、删除自己、禁用自己（防止锁定）
- *   - 审计：所有写操作记录到 admin_actions 表
+ *   - 审计：所有写操作记录到 admin_actions 表（含 root 自身操作）
  *   - 密码重置使用与注册相同的 scrypt 哈希
  *   - 删除用户时级联清理 sessions / activity_participations / admin_actions
  *   - 用户列表不返回 password_hash
  */
 import crypto from 'node:crypto';
 import { getDb } from './db';
-import { toSafeUser, hashPassword, type SafeUser, type UserRow, type UserRole } from './auth';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
-import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/auth-constants';
-import { getSession } from './auth';
+import { toSafeUser, hashPassword, getSession, type SafeUser, type UserRow, type UserRole } from './auth/identity';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
 import { getCookieValue } from '@/lib/security';
 import { NextResponse } from 'next/server';
+import { validateProfileFields, type ProfileFields } from '@/lib/shared/user-fields';
+import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 
 /** 管理员操作审计记录 */
 export interface AdminAction {
   id: string;
   adminId: string;
+  adminEmail: string | null;
+  adminDisplayName: string | null;
   action: string;
   targetUserId: string | null;
+  targetEmail: string | null;
+  targetDisplayName: string | null;
   details: string | null;
   createdAt: string;
 }
 
 /** 管理员可编辑的用户字段 */
-export interface AdminUserUpdate {
-  displayName?: string | null;
-  bio?: string | null;
-  githubUrl?: string | null;
-  websiteUrl?: string | null;
+export interface AdminUserUpdate extends ProfileFields {
   role?: UserRole;
   isActive?: boolean;
 }
-
-/** 字段长度限制（与 profile.ts 一致） */
-const LIMITS = {
-  DISPLAY_NAME_MAX: 32,
-  BIO_MAX: 200,
-  URL_MAX: 500,
-} as const;
 
 /** 列表分页参数 */
 export interface ListUsersParams {
@@ -76,7 +75,7 @@ export interface UserListResult {
 }
 
 /**
- * 从请求中提取管理员身份
+ * 从请求中提取管理员身份（admin 或 root 均放行）
  *
  * 返回值：
  *   - { ok: true, user }  请求由管理员发起
@@ -106,7 +105,8 @@ export function requireAdmin(req: Request):
     return { ok: false, response: NextResponse.json({ error: '用户不存在' }, { status: 401 }) };
   }
 
-  if (row.role !== 'admin') {
+  // root 与 admin 均可访问管理接口
+  if (row.role !== 'admin' && row.role !== 'root') {
     return { ok: false, response: NextResponse.json({ error: '权限不足' }, { status: 403 }) };
   }
 
@@ -117,14 +117,22 @@ export function requireAdmin(req: Request):
   return { ok: true, user: toSafeUser(row) };
 }
 
-/** URL 格式校验（http/https） */
-function isValidUrl(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
+/**
+ * 从请求中提取超级管理员身份（仅 root 放行）
+ *
+ * 用于保护 root 专属端点：编辑用户、硬删除、自定义重置密码、日志管理。
+ *
+ * 返回值同 requireAdmin，但仅在 role='root' 时 ok: true。
+ */
+export function requireRoot(req: Request):
+  | { ok: true; user: SafeUser }
+  | { ok: false; response: NextResponse } {
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin;
+  if (admin.user.role !== 'root') {
+    return { ok: false, response: NextResponse.json({ error: '需要超级管理员权限' }, { status: 403 }) };
   }
+  return { ok: true, user: admin.user };
 }
 
 /**
@@ -184,9 +192,12 @@ export function listUsers(params: ListUsersParams = {}): UserListResult {
   }).cnt;
 
   // 分页
-  const safePageSize = Math.min(Math.max(1, pageSize), 200);
-  const safePage = Math.max(1, page);
-  const offset = (safePage - 1) * safePageSize;
+  const { page: safePage, pageSize: safePageSize, offset } = computePagination({
+    page,
+    pageSize,
+    defaultPageSize: 50,
+    maxPageSize: 200,
+  });
 
   const rows = db
     .prepare(
@@ -194,7 +205,7 @@ export function listUsers(params: ListUsersParams = {}): UserListResult {
     )
     .all(...args, safePageSize, offset) as UserRow[];
 
-  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const totalPages = computeTotalPages(total, safePageSize);
 
   return {
     users: rows.map(toSafeUser),
@@ -237,33 +248,70 @@ export function logAdminAction(
 
 /**
  * 查询管理员操作审计日志
+ *
+ * @param adminId  按操作者过滤（可选）
+ * @param limit    返回条数（上限 200）
+ * @param action   按 action 类型过滤（可选，如 'disable_user'）
  */
-export function listAdminActions(adminId?: string, limit = 50): AdminAction[] {
+export function listAdminActions(
+  adminId?: string,
+  limit = 50,
+  action?: string,
+): AdminAction[] {
   const db = getDb();
   const safeLimit = Math.min(Math.max(1, limit), 200);
+
+  const conditions: string[] = [];
+  const args: unknown[] = [];
   if (adminId) {
-    return db
-      .prepare(
-        'SELECT id, admin_id, action, target_user_id, details, created_at FROM admin_actions WHERE admin_id = ? ORDER BY created_at DESC LIMIT ?',
-      )
-      .all(adminId, safeLimit) as AdminAction[];
+    conditions.push('aa.admin_id = ?');
+    args.push(adminId);
   }
-  return db
+  if (action) {
+    conditions.push('aa.action = ?');
+    args.push(action);
+  }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const rows = db
     .prepare(
-      'SELECT id, admin_id, action, target_user_id, details, created_at FROM admin_actions ORDER BY created_at DESC LIMIT ?',
+      `SELECT
+        aa.id,
+        aa.admin_id AS adminId,
+        ua.email AS adminEmail,
+        ua.display_name AS adminDisplayName,
+        aa.action,
+        aa.target_user_id AS targetUserId,
+        ut.email AS targetEmail,
+        ut.display_name AS targetDisplayName,
+        aa.details,
+        aa.created_at AS createdAt
+      FROM admin_actions aa
+      LEFT JOIN users ua ON aa.admin_id = ua.id
+      LEFT JOIN users ut ON aa.target_user_id = ut.id
+      ${where}
+      ORDER BY aa.created_at DESC
+      LIMIT ?`,
     )
-    .all(safeLimit) as AdminAction[];
+    .all(...args, safeLimit) as AdminAction[];
+
+  return rows;
 }
 
 /**
- * 管理员更新用户 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN')
+ * 管理员更新用户 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN' | 'ROOT_PROTECTED')
  *
+ * 仅 root 可调用（路由层用 requireRoot 守卫）。
+ *
+ * root 保护：target.role === 'root' 时拒绝任何字段变更（root 不可被任何角色修改）
  * 自我保护：
  *   - 不能降级自己（role user→admin 时跳过）
  *   - 不能禁用自己
  * 最后管理员保护：
  *   - 不能降级最后一个 active admin
  *   - 不能禁用最后一个 active admin
+ *
+ * 角色变更仅限 user ↔ admin；不允许将任何人提升为 root（root 仅通过 CLI 创建）。
  */
 export function updateUserByAdmin(
   adminId: string,
@@ -280,73 +328,47 @@ export function updateUserByAdmin(
     throw err;
   }
 
+  // root 账号不可被任何角色修改（包括另一个 root 也不行）
+  if (target.role === 'root') {
+    const err = new Error('超级管理员账号不可被修改');
+    err.name = 'ROOT_PROTECTED';
+    throw err;
+  }
+
   const sets: string[] = [];
   const values: unknown[] = [];
   const auditDetails: Record<string, unknown> = {};
 
-  // 显示名
-  if (update.displayName !== undefined) {
-    const name = update.displayName?.trim() ?? '';
-    if (name.length > LIMITS.DISPLAY_NAME_MAX) {
-      const err = new Error(`显示名不能超过 ${LIMITS.DISPLAY_NAME_MAX} 个字符`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
+  // 用户资料四字段（displayName / bio / githubUrl / websiteUrl）统一校验
+  const fieldsValidation = validateProfileFields(update);
+  if (!fieldsValidation.ok) {
+    const err = new Error(fieldsValidation.error || '输入校验失败');
+    err.name = 'VALIDATION_ERROR';
+    throw err;
+  }
+  const clean = fieldsValidation.clean;
+  if (clean.displayName !== undefined) {
     sets.push('display_name = ?');
-    values.push(name || null);
-    auditDetails.displayName = name || null;
+    values.push(clean.displayName);
+    auditDetails.displayName = clean.displayName;
   }
-
-  // 简介
-  if (update.bio !== undefined) {
-    const bio = update.bio?.trim() ?? '';
-    if (bio.length > LIMITS.BIO_MAX) {
-      const err = new Error(`个人简介不能超过 ${LIMITS.BIO_MAX} 个字符`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
+  if (clean.bio !== undefined) {
     sets.push('bio = ?');
-    values.push(bio || null);
-    auditDetails.bio = bio || null;
+    values.push(clean.bio);
+    auditDetails.bio = clean.bio;
   }
-
-  // GitHub 链接
-  if (update.githubUrl !== undefined) {
-    const url = update.githubUrl?.trim() ?? '';
-    if (url && !isValidUrl(url)) {
-      const err = new Error('GitHub 链接格式不正确');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
-    if (url.length > LIMITS.URL_MAX) {
-      const err = new Error('链接过长');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
+  if (clean.githubUrl !== undefined) {
     sets.push('github_url = ?');
-    values.push(url || null);
-    auditDetails.githubUrl = url || null;
+    values.push(clean.githubUrl);
+    auditDetails.githubUrl = clean.githubUrl;
   }
-
-  // 个人网站
-  if (update.websiteUrl !== undefined) {
-    const url = update.websiteUrl?.trim() ?? '';
-    if (url && !isValidUrl(url)) {
-      const err = new Error('个人网站链接格式不正确');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
-    if (url.length > LIMITS.URL_MAX) {
-      const err = new Error('链接过长');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
-    }
+  if (clean.websiteUrl !== undefined) {
     sets.push('website_url = ?');
-    values.push(url || null);
-    auditDetails.websiteUrl = url || null;
+    values.push(clean.websiteUrl);
+    auditDetails.websiteUrl = clean.websiteUrl;
   }
 
-  // 角色 — 自我保护：不能降级自己
+  // 角色 — 仅允许 user ↔ admin，不允许 root
   if (update.role !== undefined) {
     if (update.role !== 'user' && update.role !== 'admin') {
       const err = new Error('角色必须为 user 或 admin');
@@ -426,14 +448,165 @@ export function updateUserByAdmin(
 }
 
 /**
- * 管理员重置用户密码 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND')
+ * 管理员禁用 / 启用用户 — admin / root 均可调用
+ *
+ * 与 updateUserByAdmin 的 isActive 分支功能等价，但作为独立接口暴露给普通管理员
+ * （updateUserByAdmin 仅 root 可调用）。
+ *
+ * root 保护：target.role === 'root' 时拒绝（root 不可被禁用）
+ * 跨级保护：普通管理员不可禁用 / 启用其他管理员（仅 root 可操作 admin 目标）
+ * 自我保护：不能禁用自己
+ * 最后管理员保护：不能禁用最后一个 active admin
+ *
+ * 校验失败抛 Error('NOT_FOUND' | 'ROOT_PROTECTED' | 'FORBIDDEN' | 'SELF_DISABLE' | 'LAST_ADMIN' | 'NO_CHANGE')
+ */
+export function setUserActiveByAdmin(
+  adminId: string,
+  targetUserId: string,
+  active: boolean,
+): SafeUser {
+  const db = getDb();
+  const admin = db.prepare('SELECT role FROM users WHERE id = ?').get(adminId) as
+    | { role: string }
+    | undefined;
+  if (!admin) {
+    const err = new Error('操作者不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+  const isAdminOperator = admin.role !== 'root';
+
+  const target = db.prepare('SELECT id, role, is_active FROM users WHERE id = ?').get(targetUserId) as
+    | { id: string; role: string; is_active: number }
+    | undefined;
+  if (!target) {
+    const err = new Error('用户不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  // root 不可被禁用
+  if (target.role === 'root' && !active) {
+    const err = new Error('超级管理员账号不可被禁用');
+    err.name = 'ROOT_PROTECTED';
+    throw err;
+  }
+
+  // 跨级保护：普通管理员不可禁用 / 启用其他管理员（仅 root 可操作 admin 目标）
+  if (isAdminOperator && (target.role === 'admin' || target.role === 'root')) {
+    const err = new Error('普通管理员不可操作其他管理员账号');
+    err.name = 'FORBIDDEN';
+    throw err;
+  }
+
+  // 自我保护：不能禁用自己
+  if (adminId === targetUserId && !active && target.is_active === 1) {
+    const err = new Error('不能禁用自己的账号');
+    err.name = 'SELF_DISABLE';
+    throw err;
+  }
+
+  // 最后管理员保护：禁用最后一个 active admin
+  if (
+    !active &&
+    target.is_active === 1 &&
+    target.role === 'admin' &&
+    countActiveAdmins() <= 1
+  ) {
+    const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
+    err.name = 'LAST_ADMIN';
+    throw err;
+  }
+
+  const newActive = active ? 1 : 0;
+  if (target.is_active === newActive) {
+    const err = new Error('状态无变化');
+    err.name = 'NO_CHANGE';
+    throw err;
+  }
+
+  db.prepare("UPDATE users SET is_active = ?, updated_at = datetime('now') WHERE id = ?").run(
+    newActive,
+    targetUserId,
+  );
+
+  // 审计日志
+  logAdminAction(adminId, active ? 'enable_user' : 'disable_user', targetUserId, {
+    from: target.is_active === 1,
+    to: active,
+  });
+
+  // 禁用时删除其所有 session
+  if (!active && target.is_active === 1) {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+  }
+
+  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId) as UserRow;
+  return toSafeUser(updated);
+}
+
+/**
+ * 重置用户密码为默认密码（FZTBU_CS）— admin / root 均可调用
+ *
+ * 固定使用 DEFAULT_RESET_PASSWORD（默认 FZTBU_CS），不接收外部密码参数。
+ * 重置后强制该用户所有 session 失效。
+ *
+ * 跨级保护：普通管理员不可重置其他管理员 / root 的密码（仅 root 可操作管理员目标）
+ *
+ * 校验失败抛 Error('NOT_FOUND' | 'FORBIDDEN')
+ */
+export function resetUserPasswordDefault(adminId: string, targetUserId: string): void {
+  const db = getDb();
+  const admin = db.prepare('SELECT role FROM users WHERE id = ?').get(adminId) as
+    | { role: string }
+    | undefined;
+  if (!admin) {
+    const err = new Error('操作者不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+  const isAdminOperator = admin.role !== 'root';
+
+  const target = db.prepare('SELECT id, email, role FROM users WHERE id = ?').get(targetUserId) as
+    | { id: string; email: string; role: string }
+    | undefined;
+  if (!target) {
+    const err = new Error('用户不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  // 跨级保护：普通管理员不可重置其他管理员 / root 的密码
+  if (isAdminOperator && (target.role === 'admin' || target.role === 'root')) {
+    const err = new Error('普通管理员不可重置其他管理员的密码');
+    err.name = 'FORBIDDEN';
+    throw err;
+  }
+
+  const defaultPassword = process.env.DEFAULT_RESET_PASSWORD || 'FZTBU_CS';
+  const passwordHash = hashPassword(defaultPassword);
+  db.prepare(
+    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+  ).run(passwordHash, targetUserId);
+
+  // 重置密码后使该用户所有 session 失效（强制重新登录）
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+
+  // 审计日志（不记录密码本身）
+  logAdminAction(adminId, 'reset_password_default', targetUserId, { email: target.email });
+}
+
+/**
+ * 重置用户密码为自定义密码 — 仅 root 可调用（路由层用 requireRoot 守卫）
  *
  * 安全：
  *   - 新密码长度校验（与注册一致 6-1024）
  *   - 使用 scrypt 重新哈希
  *   - 重置后强制该用户所有 session 失效
+ *
+ * 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'ROOT_PROTECTED')
  */
-export function resetUserPassword(
+export function resetUserPasswordCustom(
   adminId: string,
   targetUserId: string,
   newPassword: string,
@@ -451,12 +624,19 @@ export function resetUserPassword(
   }
 
   const db = getDb();
-  const target = db.prepare('SELECT id, email FROM users WHERE id = ?').get(targetUserId) as
-    | { id: string; email: string }
+  const target = db.prepare('SELECT id, email, role FROM users WHERE id = ?').get(targetUserId) as
+    | { id: string; email: string; role: string }
     | undefined;
   if (!target) {
     const err = new Error('用户不存在');
     err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  // root 账号的密码仅 root 自己可改（通过个人中心），管理员不可代改
+  if (target.role === 'root') {
+    const err = new Error('超级管理员账号不可被重置密码');
+    err.name = 'ROOT_PROTECTED';
     throw err;
   }
 
@@ -469,12 +649,15 @@ export function resetUserPassword(
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
 
   // 审计日志（不记录密码本身）
-  logAdminAction(adminId, 'reset_password', targetUserId, { email: target.email });
+  logAdminAction(adminId, 'reset_password_custom', targetUserId, { email: target.email });
 }
 
 /**
- * 管理员删除用户（硬删除）— 校验失败抛 Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN')
+ * 管理员删除用户（硬删除）— 校验失败抛 Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN' | 'ROOT_PROTECTED')
  *
+ * 仅 root 可调用（路由层用 requireRoot 守卫）。
+ *
+ * root 保护：target.role === 'root' 时拒绝（root 不可被删除）
  * 自我保护：不能删除自己
  * 最后管理员保护：不能删除最后一个 active admin
  * 级联清理：sessions / activity_participations（FK ON DELETE CASCADE）
@@ -498,6 +681,13 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
     throw err;
   }
 
+  // root 账号不可被删除
+  if (target.role === 'root') {
+    const err = new Error('超级管理员账号不可被删除');
+    err.name = 'ROOT_PROTECTED';
+    throw err;
+  }
+
   // 最后管理员保护：删除最后一个 active admin 会导致系统失去管理员
   if (target.role === 'admin' && target.is_active === 1 && countActiveAdmins() <= 1) {
     const err = new Error('不能删除最后一个管理员，请先提升其他用户为管理员');
@@ -518,4 +708,53 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string): void {
     email: target.email,
     role: target.role,
   });
+}
+
+/**
+ * 删除单条审计日志 — 仅 root 可调用
+ *
+ * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
+ *
+ * 校验失败抛 Error('NOT_FOUND')
+ */
+export function deleteAdminAction(adminId: string, actionId: string): void {
+  const db = getDb();
+  const target = db.prepare('SELECT id, action, target_user_id, details FROM admin_actions WHERE id = ?').get(actionId) as
+    | { id: string; action: string; target_user_id: string | null; details: string | null }
+    | undefined;
+  if (!target) {
+    const err = new Error('日志不存在');
+    err.name = 'NOT_FOUND';
+    throw err;
+  }
+
+  db.prepare('DELETE FROM admin_actions WHERE id = ?').run(actionId);
+
+  // 自我审计：记录删除日志的行为
+  logAdminAction(adminId, 'delete_log', null, {
+    deletedActionId: actionId,
+    deletedAction: target.action,
+  });
+}
+
+/**
+ * 批量删除早于指定时间的审计日志 — 仅 root 可调用
+ *
+ * @param before ISO 格式时间字符串，删除 created_at < before 的记录
+ * @returns 删除的记录数
+ *
+ * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
+ */
+export function deleteAdminActionsBefore(adminId: string, before: string): number {
+  const db = getDb();
+  const result = db.prepare('DELETE FROM admin_actions WHERE created_at < ?').run(before);
+  const count = result.changes;
+
+  // 自我审计：记录批量删除的行为
+  logAdminAction(adminId, 'delete_log', null, {
+    before,
+    deletedCount: count,
+  });
+
+  return count;
 }

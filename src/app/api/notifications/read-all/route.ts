@@ -6,17 +6,22 @@
  *
  * 安全控制：
  *   - 必须登录（session cookie 校验）
+ *   - Origin / Referer 必须命中白名单（CSRF 防护）
  *   - userId 始终从 session 获取，不接受请求参数传入
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { markAllAsRead } from '@/server/notifications';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getCookieValue, assertAllowedOrigin } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  // 1. Origin 白名单校验（CSRF 防护 — 与其他 POST 路由一致）
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });

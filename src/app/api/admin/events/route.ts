@@ -19,6 +19,7 @@ import {
   assertAllowedOrigin,
   getClientIp,
   jsonError,
+  errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
 
@@ -89,10 +90,6 @@ export async function POST(req: Request) {
     const event = createEvent(admin.user.id, input);
     return NextResponse.json({ event }, { status: 201 });
   } catch (err) {
-    if (err instanceof Error && err.name === 'VALIDATION_ERROR') {
-      return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    console.error('[Admin] 创建活动失败:', err);
-    return NextResponse.json({ error: '创建失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

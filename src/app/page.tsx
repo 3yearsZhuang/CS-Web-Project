@@ -13,7 +13,7 @@
  *   [00] — Index  →  顶部章节标记（固定）
  *   ─────────────────────────────────────────
  *   A Community of Code, Curiosity & Craft  //  小标签
- *   探索 技术 / 的无限可能                    ←  大标题（影院级焦点拉近）
+ *   探索技术 / 的无限可能                    ←  大标题（影院级焦点拉近）
  *   副文案                                     ←  段落揭示
  *   [立即加入 →]  [了解更多 →]               ←  CTA 直角按钮
  *   ─────────────                            ←  琥珀色横向擦除细线
@@ -32,7 +32,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MobiusRing } from '@/components/MobiusRing';
 import { Avatar } from '@/components/avatar';
-import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/admin-avatars';
+import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/config/admin-avatars';
 
 /** 影院级缓动 — 工业感慢出 cubic-bezier(0.16, 1, 0.3, 1) */
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -238,7 +238,7 @@ export default function Home() {
       </div>
 
       {/* ============ Hero 区 — 单屏沉浸 ============ */}
-      <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 md:px-8 pt-28 sm:pt-32 pb-16 sm:pb-20 overflow-hidden">
+      <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 md:px-8 pt-28 sm:pt-32 pb-8 sm:pb-10 overflow-hidden">
         {/* 12 栏栅格背景发丝线 — 极淡背景纹理 */}
         <div
           className="absolute inset-0 opacity-50 pointer-events-none"
@@ -356,14 +356,14 @@ export default function Home() {
                 >
                   <Link
                     href="/login"
-                    className="btn-glow pointer-events-auto inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity flex-1 md:flex-none md:max-w-[260px]"
+                    className="btn-primary focus-amber pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>立即加入</span>
                     <span>→</span>
                   </Link>
                   <Link
                     href="/about"
-                    className="pointer-events-auto inline-flex items-center justify-between px-6 sm:px-8 py-3.5 sm:py-4 border border-[var(--border)] text-[var(--foreground)] text-[12px] sm:text-[13px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all flex-1 md:flex-none md:max-w-[260px]"
+                    className="btn-outline focus-amber pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <span>了解更多</span>
                     <span>→</span>

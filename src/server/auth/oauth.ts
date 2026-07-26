@@ -24,8 +24,8 @@
 
 import crypto from 'node:crypto';
 import https from 'node:https';
-import { getDb } from './db';
-import { hashPassword, toSafeUser, type UserRow } from './auth';
+import { getDb } from '../db';
+import { hashPassword, toSafeUser, type UserRow } from './identity';
 
 /** state 有效期（毫秒）— 10 分钟 */
 const STATE_TTL_MS = 10 * 60 * 1000;

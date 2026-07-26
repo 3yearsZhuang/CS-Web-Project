@@ -14,7 +14,7 @@ import { requireAdmin } from '@/server/admin';
 import {
   listResetRequests,
   type ResetRequestStatus,
-} from '@/server/password-reset';
+} from '@/server/auth';
 import {
   assertAllowedOrigin,
   getClientIp,

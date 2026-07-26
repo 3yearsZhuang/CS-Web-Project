@@ -12,13 +12,14 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { getProfile, updateProfile, type ProfileUpdate } from '@/server/profile';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
   getCookieValue,
   getClientIp,
   jsonError,
+  errorResponse,
   profileUpdateLimiter,
 } from '@/lib/security';
 
@@ -79,10 +80,6 @@ export async function PUT(req: Request) {
     const user = updateProfile(userId, body);
     return NextResponse.json({ user });
   } catch (err) {
-    if (err instanceof Error && err.name === 'VALIDATION_ERROR') {
-      return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    console.error('[Profile] 更新失败:', err);
-    return NextResponse.json({ error: '更新失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

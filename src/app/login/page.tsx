@@ -9,7 +9,7 @@
  * 视觉层次：
  *   [ Auth ]                      →  顶部元数据标记
  *   ─────────────────────────────────────────
- *   欢迎 回来。/ 创建 新账号。     ←  大标题（影院级焦点拉近）
+ *   欢迎回来。/ 创建新账号。     ←  大标题（影院级焦点拉近）
  *   [01] Email                    ←  邮箱输入（实时格式校验）
  *   [02] Password                 ←  密码输入（SHOW/HIDE + 强度指示器）
  *   [03] Confirm                  ←  确认密码（仅注册模式）
@@ -39,7 +39,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
-import { EMAIL_REGEX } from '@/lib/auth-constants';
+import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
 import { Github } from 'lucide-react';
 
 /** 密码强度等级 */
@@ -493,7 +493,7 @@ function LoginContent() {
           <button
             type="submit"
             disabled={loading}
-            className="btn-glow w-full py-4 bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+            className="btn-primary focus-amber w-full py-4"
           >
             {loading && (
               <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
@@ -614,7 +614,7 @@ function LoginContent() {
                 <button
                   type="submit"
                   disabled={forgotLoading}
-                  className="btn-glow w-full py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="btn-primary focus-amber w-full"
                 >
                   {forgotLoading ? 'Submitting...' : 'Submit Request →'}
                 </button>

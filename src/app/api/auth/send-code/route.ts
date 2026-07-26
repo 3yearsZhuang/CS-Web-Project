@@ -6,14 +6,14 @@
  * 安全控制（服务端强制）：
  *   - Content-Type 必须为 application/json
  *   - Origin / Referer 必须命中白名单
- *   - 每个 IP+邮箱 每分钟最多 3 次（防邮件轰炸）
+ *   - 每个 IP+邮箱每分钟最多 3 次（防邮件轰炸）
  *   - 邮箱格式严格校验
  *   - 开发环境（SMTP_HOST 为空）验证码输出到服务器控制台
  */
 import { NextResponse } from 'next/server';
-import { generateCode } from '@/server/verification-code';
+import { generateCode } from '@/server/auth';
 import { getDb } from '@/server/db';
-import { EMAIL_REGEX } from '@/lib/auth-constants';
+import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

@@ -11,11 +11,12 @@
  */
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/server/admin';
-import { rejectResetRequest } from '@/server/password-reset';
+import { rejectResetRequest } from '@/server/auth';
 import {
   assertAllowedOrigin,
   getClientIp,
   jsonError,
+  errorResponse,
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
@@ -57,15 +58,6 @@ export async function POST(
     rejectResetRequest(admin.user.id, id, note);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: err.message }, { status: 404 });
-      }
-      if (err.name === 'ALREADY_PROCESSED') {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-    }
-    console.error('[Admin] 拒绝密码重置失败:', err);
-    return NextResponse.json({ error: '操作失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

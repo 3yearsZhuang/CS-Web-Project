@@ -9,7 +9,7 @@
  *   - state 一次性使用，10 分钟有效
  */
 import { NextResponse } from 'next/server';
-import { getGitHubAuthUrl } from '@/server/oauth';
+import { getGitHubAuthUrl } from '@/server/auth';
 
 export const runtime = 'nodejs';
 

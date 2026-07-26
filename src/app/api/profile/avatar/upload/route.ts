@@ -15,13 +15,14 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { saveUploadedAvatar } from '@/server/profile';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
   assertAllowedOrigin,
   getCookieValue,
   getClientIp,
   avatarUploadLimiter,
   jsonError,
+  errorResponse,
 } from '@/lib/security';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
@@ -72,15 +73,6 @@ export async function POST(req: Request) {
     const user = saveUploadedAvatar(userId, fileBuffer, file.type, file.name);
     return NextResponse.json({ user });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'FILE_TOO_LARGE' || err.name === 'INVALID_TYPE') {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-      if (err.name === 'SAVE_FAILED') {
-        return NextResponse.json({ error: err.message }, { status: 500 });
-      }
-    }
-    console.error('[Profile] 头像上传失败:', err);
-    return NextResponse.json({ error: '头像上传失败' }, { status: 500 });
+    return errorResponse(err);
   }
 }

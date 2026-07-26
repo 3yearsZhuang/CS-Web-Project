@@ -3,8 +3,6 @@
 /**
  * @file 全局导航 — 编辑式极简
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
- *
  * 设计原则：
  *   - 左侧 logo + 文字标识，中间导航链接（当前路由琥珀下划线）
  *   - 右侧主题切换 + 用户菜单（未登录显示登录按钮，已登录显示头像下拉）
@@ -27,9 +25,9 @@ import { NotificationBell } from '@/components/notification-bell';
 import { UserMenu } from '@/components/user-menu';
 
 const NAV_LINKS = [
-  { href: '/about', label: '关于', en: 'About' },
+  { href: '/about', label: '关于', en: 'About & Join' },
   { href: '/events', label: '活动', en: 'Events' },
-  { href: '/join', label: '加入', en: 'Join' },
+  { href: '/forum', label: '论坛', en: 'Forum' },
 ];
 
 export function Navbar() {
@@ -74,7 +72,9 @@ export function Navbar() {
           <div className="hidden md:flex items-center gap-1">
             <nav className="flex items-center gap-1">
               {NAV_LINKS.map((link) => {
-                const isActive = pathname === link.href;
+                const isActive =
+                  pathname === link.href ||
+                  (link.href !== '/' && pathname.startsWith(`${link.href}/`));
                 return (
                   <Link
                     key={link.href}
@@ -132,40 +132,44 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* 移动端全屏菜单 */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-[var(--background)] md:hidden flex flex-col pt-16">
-          <div className="flex-1 flex flex-col justify-between px-6 py-12">
-            <nav className="flex flex-col gap-2">
-              {NAV_LINKS.map((link, idx) => {
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`group flex items-baseline gap-6 py-4 border-b border-[var(--border)] ${
-                      isActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'
-                    }`}
-                  >
-                    <span className="meta-mono text-[var(--muted-foreground)]">
-                      0{idx + 1}
-                    </span>
-                    <span className="display-serif text-[44px] leading-none">
-                      {link.label}
-                    </span>
-                    <span className="meta-mono ml-auto text-[var(--muted-foreground)]">
-                      {link.en}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="mt-8">
-              <UserMenu />
-            </div>
+      {/* 移动端全屏菜单 — 始终渲染以保持 UserMenu 缓存，用 visibility 控制显隐 */}
+      <div
+        className={`fixed inset-0 z-40 bg-[var(--background)] md:hidden flex flex-col pt-16 transition-opacity duration-300 ${
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="flex-1 flex flex-col justify-between px-6 py-12">
+          <nav className="flex flex-col gap-2">
+            {NAV_LINKS.map((link, idx) => {
+              const isActive =
+                pathname === link.href ||
+                (link.href !== '/' && pathname.startsWith(`${link.href}/`));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`group flex items-baseline gap-6 py-4 border-b border-[var(--border)] ${
+                    isActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'
+                  }`}
+                >
+                  <span className="meta-mono text-[var(--muted-foreground)]">
+                    0{idx + 1}
+                  </span>
+                  <span className="display-serif text-[44px] leading-none">
+                    {link.label}
+                  </span>
+                  <span className="meta-mono ml-auto text-[var(--muted-foreground)]">
+                    {link.en}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-8">
+            <UserMenu size={56} />
           </div>
         </div>
-      )}
+      </div>
     </>
   );
 }

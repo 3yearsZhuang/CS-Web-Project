@@ -1,8 +1,6 @@
 /**
  * @file UserMenu 用户菜单组件
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
- *
  * 设计原则：
  *   - 未登录：显示"登录"按钮（与原有样式一致）
  *   - 已登录：显示头像，点击展开下拉菜单
@@ -31,7 +29,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Avatar } from './avatar';
-import type { User } from '@/lib/types';
+import type { User } from '@/lib/shared/types';
 
 /** 下拉菜单项配置 */
 const MENU_ITEMS = [
@@ -106,7 +104,12 @@ async function logout(): Promise<void> {
   });
 }
 
-export function UserMenu() {
+interface UserMenuProps {
+  /** 头像尺寸（px），默认 32 */
+  size?: number;
+}
+
+export function UserMenu({ size = 32 }: UserMenuProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
@@ -177,9 +180,14 @@ export function UserMenu() {
     }
   };
 
-  // 加载中：显示占位
+  // 加载中：显示与 Avatar 同尺寸的直角占位
   if (loading) {
-    return <div className="w-8 h-8 border border-[var(--border)] animate-pulse" />;
+    return (
+      <div
+        className="shrink-0 bg-[var(--muted)] border border-[var(--border)]"
+        style={{ width: size, height: size }}
+      />
+    );
   }
 
   // 未登录：显示登录按钮（与原有样式一致）
@@ -187,7 +195,7 @@ export function UserMenu() {
     return (
       <Link
         href="/login"
-        className="px-4 py-2 text-[12px] font-mono uppercase tracking-wider bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity"
+        className="btn-primary-sm focus-amber"
       >
         登录
       </Link>
@@ -202,7 +210,7 @@ export function UserMenu() {
         displayName={user.displayName}
         avatarUrl={user.avatarUrl}
         avatarType={user.avatarType}
-        size={32}
+        size={size}
         clickable
         onClick={() => setOpen((v) => !v)}
       />
@@ -214,7 +222,7 @@ export function UserMenu() {
             animate="visible"
             exit="exit"
             variants={listVariants}
-            className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] sm:min-w-[240px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
+            className="absolute right-0 bottom-[calc(100%+8px)] md:bottom-auto md:top-[calc(100%+8px)] z-50 min-w-[200px] sm:min-w-[240px] border border-[var(--border)] bg-[var(--background)] shadow-lg"
           >
             {/* 用户信息头部 */}
             <motion.div
@@ -236,8 +244,8 @@ export function UserMenu() {
 
             {/* 菜单项 */}
             <div className="py-1">
-              {/* 管理员专属 — 仅管理员可见 */}
-              {user.role === 'admin' && (
+              {/* 管理员专属 — 仅 admin / root 可见 */}
+              {(user.role === 'admin' || user.role === 'root') && (
                 <motion.button
                   key={ADMIN_MENU_ITEM.key}
                   variants={itemVariants}

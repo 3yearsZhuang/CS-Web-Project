@@ -1,35 +1,14 @@
-/**
- * @file 关于我们页（/about）— Tab 分模块展示
- *
- *
- * 设计原则：
- *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
- *   - Tab 分模块 — 左侧竖向导航 + 右侧内容区，与 /events 一致
- *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
- *
- * 视觉层次：
- *   [00] — About       →  Hero（一群 热爱 技术的人，聚在一起。）
- *   ─────────────────────────────────────────
- *   [01] — Belief      →  Tab：我们相信什么（Project-First / Inclusive / Outcome-Driven）
- *   [02] — Directions  →  Tab：六大方向（01-06 技术领域大号数字列表）
- *   [03] — Next        →  Tab：CTA「开始报名 →」
- *
- * 移动端兼容：
- *   - clamp 字号自适应
- *   - 小屏 Tab 横向排列可滚动
- *   - 12 栏栅格在小屏塌缩为单列
- *   - 方向列表的大号数字在小屏垂直堆叠
- */
 'use client';
 
 import { useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
+import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import Link from 'next/link';
 
-type AboutTab = 'belief' | 'directions' | 'next';
+type AboutTab = 'belief' | 'directions' | 'expectation' | 'process' | 'join';
 
-/** 我们相信什么 — 三条信念（设计对齐 /join 的 expectation 结构） */
 const BELIEFS = [
   {
     num: '01',
@@ -51,7 +30,6 @@ const BELIEFS = [
   },
 ];
 
-/** 六大技术方向数据（原 /directions 页面迁移） */
 const DIRECTIONS = [
   {
     num: '01',
@@ -75,7 +53,7 @@ const DIRECTIONS = [
     nameEn: 'AI & Machine Learning',
     tag: 'ML / Deep Learning',
     desc: '从经典机器学习到大模型微调，覆盖理论、工程与应用全栈。',
-    stack: ['PyTorch / JAX', ' Transformers', '计算机视觉', 'NLP / RAG'],
+    stack: ['PyTorch / JAX', 'Transformers', '计算机视觉', 'NLP / RAG'],
   },
   {
     num: '04',
@@ -103,37 +81,152 @@ const DIRECTIONS = [
   },
 ];
 
+const REQUIREMENTS = [
+  {
+    num: '01',
+    title: '对技术的真诚热情',
+    desc: '不需要你已经是高手，但需要你真的喜欢写代码、研究原理、解决问题。',
+    tag: 'Passion',
+  },
+  {
+    num: '02',
+    title: '主动学习与持续投入',
+    desc: '协会不是培训班，我们期待你主动提出问题、寻找答案，并长期投入。',
+    tag: 'Self-Driven',
+  },
+  {
+    num: '03',
+    title: '协作精神与开放心态',
+    desc: '愿意与他人分享、合作、互相 review 代码，接受不同观点的碰撞。',
+    tag: 'Collaborative',
+  },
+  {
+    num: '04',
+    title: '不限专业年级',
+    desc: '无论你是计算机、电子、机械、设计、文科或理科，都欢迎加入。',
+    tag: 'Inclusive',
+  },
+];
+
+const STEPS = [
+  {
+    num: '01',
+    title: '注册账号',
+    duration: '5 min',
+    desc: '在协会官网注册一个账号，验证邮箱后即可登录。',
+    details: ['Email 验证', '设置密码', '完善基本信息'],
+  },
+  {
+    num: '02',
+    title: '填写报名表',
+    duration: '15 min',
+    desc: '填写简单的报名表，包括你的兴趣方向、技术背景与想加入的理由。',
+    details: ['兴趣方向选择', '技术背景自评', '个人陈述'],
+  },
+  {
+    num: '03',
+    title: '线上交流',
+    duration: '20 min',
+    desc: '与各组负责人进行简短的线上交流，互相了解，看是否契合。',
+    details: ['Zoom / 腾讯会议', '20 分钟一对一', '无技术考核'],
+  },
+  {
+    num: '04',
+    title: '正式加入',
+    duration: '1 day',
+    desc: '通过后即可加入协会，参与各组活动、项目与周会。',
+    details: ['加入协会实验室', '认识组内伙伴'],
+  },
+];
+
 export default function AboutPage() {
   const [activeTab, setActiveTab] = useState<AboutTab>('belief');
+
+  const aboutTabs: CapsuleTab[] = [
+    { key: 'belief', num: '01', label: '信念 / Belief' },
+    { key: 'directions', num: '02', label: '方向 / Directions' },
+    { key: 'expectation', num: '03', label: '期望 / Expectation' },
+    { key: 'process', num: '04', label: '流程 / Process' },
+    { key: 'join', num: '05', label: '加入 / Join' },
+  ];
+
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
 
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section data-section-nav="00|About" className="relative px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[70vh] flex flex-col justify-center overflow-hidden">
-        <PageHeaderBackground pageKey="about" />
+      <section
+        data-section-nav="00|About"
+        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          heroCollapsed
+            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
+            : 'py-20 sm:py-32 min-h-[70vh]'
+        }`}
+      >
+        <div
+          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <PageHeaderBackground pageKey="about" />
+        </div>
         <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer>
-            <div className="grid grid-cols-12 gap-0">
-              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+          <StaggerContainer onComplete={onRevealComplete}>
+            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
+              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
                 <div className="section-marker">[ 00 ]</div>
-                <div className="meta-mono mt-2">About</div>
               </div>
               <div className="col-span-12 md:col-span-10">
                 <RevealTitle>
-                  <h1 className="display-serif text-[clamp(36px,9vw,120px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
+                  <h1
+                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      heroCollapsed
+                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                        : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
+                    }`}
+                    onClick={heroCollapsed ? onTitleClick : undefined}
+                  >
                     一群
                     <span className="text-[var(--primary)]"> 热爱 </span>
                     技术的人，
-                    <br />
-                    聚在一起。
+                    <span
+                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed
+                          ? 'inline opacity-100 ml-1'
+                          : 'block max-h-[1.5em] opacity-100'
+                      } overflow-hidden`}
+                    >
+                      聚在一起。
+                    </span>
+                    <span
+                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed
+                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                      }`}
+                    >
+                      / About &amp; Join
+                    </span>
                   </h1>
                 </RevealTitle>
                 <RevealItem>
-                  <p className="mt-8 sm:mt-12 max-w-2xl text-[var(--muted-foreground)] text-[15px] sm:text-[16px] leading-[1.8] animate-fade-up">
-                    计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
-                    <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
-                    ，更是表达创意、解决问题、连接未来的语言。
-                  </p>
+                  <div
+                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      heroCollapsed
+                        ? 'max-h-[14px] opacity-30 mt-1'
+                        : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+                    }`}
+                  >
+                    <p
+                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+                      } animate-fade-up`}
+                    >
+                      计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
+                      <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
+                      ，更是表达创意、解决问题、连接未来的语言。
+                    </p>
+                  </div>
                 </RevealItem>
               </div>
             </div>
@@ -141,56 +234,23 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============ Tab 合并区 ============ */}
+      {/* ============ Tab 区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            {/* 左侧 Tab 导航 */}
-            <div className="col-span-12 md:col-span-2 mb-10 md:mb-0">
-              <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('belief')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'belief' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 01 ]</div>
-                  <div className="meta-mono mt-2">Belief</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('directions')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'directions' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 02 ]</div>
-                  <div className="meta-mono mt-2">Directions</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('next')}
-                  className={`focus-amber text-left transition-opacity shrink-0 ${
-                    activeTab === 'next' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                  }`}
-                >
-                  <div className="section-marker">[ 03 ]</div>
-                  <div className="meta-mono mt-2">Next</div>
-                </button>
-              </div>
-            </div>
+        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+          {/* 悬浮胶囊侧边栏（桌面端） — Hero 折叠后淡入，展开时淡出 */}
+          <FloatingCapsuleSidebar
+            visible={capsuleVisible}
+            tabs={aboutTabs}
+            activeKey={activeTab}
+            onTabChange={(key) => setActiveTab(key as AboutTab)}
+          />
 
-            {/* 右侧内容区 */}
-            <div className="col-span-12 md:col-span-10">
-              {/* Tab 01 — Belief 我们相信什么（设计对齐 /join 的 expectation） */}
-              {activeTab === 'belief' && (
-                <div>
-                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    我们相信什么。
-                  </h2>
-
-                  {/* 长文式信念列表 — 4 列栅格（编号 / 标题 / 描述 / 标签） */}
+          <div>
+            {activeTab === 'belief' && (
+              <div>
+                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                  我们相信什么。
+                </h2>
                   <div className="border-t border-[var(--border)]">
                     {BELIEFS.map((b) => (
                       <article
@@ -211,9 +271,7 @@ export default function AboutPage() {
                           </p>
                         </div>
                         <div className="col-span-12 md:col-span-1 text-right">
-                          <span className="meta-mono text-[var(--muted-foreground)]">
-                            {b.tag}
-                          </span>
+                          <span className="meta-mono text-[var(--muted-foreground)]">{b.tag}</span>
                         </div>
                       </article>
                     ))}
@@ -221,7 +279,6 @@ export default function AboutPage() {
                 </div>
               )}
 
-              {/* Tab 02 — Directions 六大方向（设计对齐 /events 的 timeline） */}
               {activeTab === 'directions' && (
                 <div>
                   <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
@@ -237,31 +294,22 @@ export default function AboutPage() {
                       ，探索自己的兴趣边界。
                     </p>
                   </RevealItem>
-
-                  {/* 时间轴 — 左侧大号编号 + 中间标签 + 右侧详情 */}
                   <div className="border-t border-[var(--border)]">
                     {DIRECTIONS.map((d) => (
                       <article
                         key={d.num}
                         className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
                       >
-                        {/* 大号编号 — 衬线展示 */}
                         <div className="col-span-12 md:col-span-3">
                           <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors leading-none mb-2">
                             {d.num}
                           </div>
                           <div className="meta-mono text-[var(--muted-foreground)]">{d.nameEn}</div>
                         </div>
-
-                        {/* 标签 — 垂直分隔 */}
                         <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
                           <div className="meta-mono mb-2">Field</div>
-                          <div className="text-[13px] font-mono text-[var(--primary)]">
-                            {d.tag}
-                          </div>
+                          <div className="text-[13px] font-mono text-[var(--primary)]">{d.tag}</div>
                         </div>
-
-                        {/* 标题 + 描述 + 技术栈 */}
                         <div className="col-span-12 md:col-span-6">
                           <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
                             {d.name}
@@ -279,7 +327,6 @@ export default function AboutPage() {
                             </div>
                           )}
                         </div>
-
                         <div className="hidden md:block md:col-span-1 text-right">
                           <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
                             →
@@ -291,32 +338,124 @@ export default function AboutPage() {
                 </div>
               )}
 
-              {/* Tab 03 — Next CTA */}
-              {activeTab === 'next' && (
+              {activeTab === 'expectation' && (
                 <div>
                   <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                    准备好
-                    <span className="text-[var(--primary)]"> 加入</span>
-                    了吗？
+                    我们期待<span className="text-[var(--primary)]"> 怎样的你</span>。
+                  </h2>
+                  <div className="border-t border-[var(--border)]">
+                    {REQUIREMENTS.map((req) => (
+                      <article
+                        key={req.num}
+                        className="grid grid-cols-12 gap-2 sm:gap-4 py-6 sm:py-8 border-b border-[var(--border)] card-minimal"
+                      >
+                        <div className="col-span-2 md:col-span-1">
+                          <span className="meta-mono text-[var(--primary)]">{req.num}</span>
+                        </div>
+                        <div className="col-span-10 md:col-span-4">
+                          <h3 className="text-[16px] sm:text-[18px] text-[var(--foreground)] tracking-tight">
+                            {req.title}
+                          </h3>
+                        </div>
+                        <div className="col-span-12 md:col-span-6">
+                          <p className="text-[13px] sm:text-[14px] text-[var(--muted-foreground)] leading-[1.7]">
+                            {req.desc}
+                          </p>
+                        </div>
+                        <div className="col-span-12 md:col-span-1 text-right">
+                          <span className="meta-mono text-[var(--muted-foreground)]">{req.tag}</span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'process' && (
+                <div>
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
+                    四步完成<span className="text-[var(--primary)]"> 报名</span>。
+                  </h2>
+                  <div className="border-t border-[var(--border)]">
+                    {STEPS.map((step, idx) => (
+                      <article
+                        key={step.num}
+                        className="group grid grid-cols-12 gap-4 py-8 sm:py-12 border-b border-[var(--border)] card-minimal"
+                      >
+                        <div className="col-span-12 md:col-span-3">
+                          <div className="display-serif text-[clamp(40px,7vw,80px)] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors leading-none mb-2">
+                            {step.num}
+                          </div>
+                          <div className="meta-mono text-[var(--muted-foreground)]">
+                            Step {idx + 1} / {STEPS.length}
+                          </div>
+                        </div>
+                        <div className="col-span-12 md:col-span-2 md:border-l md:border-r md:border-[var(--border)] md:pl-6 pb-4 md:pb-0 border-b md:border-b-0 border-[var(--border)]">
+                          <div className="meta-mono mb-2">Duration</div>
+                          <div className="text-[13px] font-mono text-[var(--primary)]">
+                            {step.duration}
+                          </div>
+                        </div>
+                        <div className="col-span-12 md:col-span-6">
+                          <h3 className="display-serif text-[clamp(22px,3vw,28px)] text-[var(--foreground)] mb-3">
+                            {step.title}
+                          </h3>
+                          <p className="text-[14px] text-[var(--muted-foreground)] leading-[1.7] max-w-xl">
+                            {step.desc}
+                          </p>
+                          {step.details.length > 0 && (
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {step.details.map((d) => (
+                                <span key={d} className="tag-badge">
+                                  {d}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="hidden md:block md:col-span-1 text-right">
+                          <span className="text-[var(--muted-foreground)] group-hover:text-[var(--primary)] group-hover:translate-x-1 inline-block transition-all">
+                            →
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'join' && (
+                <div>
+                  <h2 className="display-serif text-[clamp(36px,8vw,96px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95] mb-10 sm:mb-16">
+                    现在
+                    <span className="text-[var(--primary)]"> 就开始</span>
+                    。
                   </h2>
                   <div className="border-t border-[var(--border)] pt-10 sm:pt-16">
-                    <p className="text-[15px] sm:text-[16px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl mb-8">
-                      如果你认同我们的理念，并且渴望在一个纯粹的技术社区中成长，
-                      <span className="serif-italic text-[var(--foreground)]">那么你已经有资格加入了</span>
-                      。
+                    <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.8] max-w-xl mb-8">
+                      报名通道全年开放。注册账号后即可填写报名表，
+                      我们会在 3 个工作日内联系你。
                     </p>
-                    <Link
-                      href="/join"
-                      className="btn-glow inline-flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 bg-[var(--primary)] text-[var(--background)] text-[13px] sm:text-[14px] font-mono uppercase tracking-wider hover:bg-[#e0b585] transition-colors"
-                    >
-                      <span>开始报名</span>
-                      <span>→</span>
-                    </Link>
+                    <div className="flex flex-col sm:flex-row gap-4">
+                      <Link
+                        href="/login"
+                        className="btn-primary focus-amber"
+                      >
+                        <span>注册并报名</span>
+                        <span>→</span>
+                      </Link>
+                      <Link
+                        href="/events"
+                        className="btn-outline focus-amber"
+                      >
+                        <span>查看招新活动</span>
+                        <span>→</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               )}
             </div>
-          </div>
         </div>
       </section>
     </main>

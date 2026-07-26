@@ -1,8 +1,6 @@
 /**
  * @file 主题切换按钮 — 极简文字 toggle
  *
- * 设计参考：编辑式元数据风格，无图标，使用文字标签 [LIGHT] / [DARK]
- *
  * 设计原则：
  *   - 点击切换并保留在 localStorage（由 next-themes 管理）
  *   - mounted 前渲染占位 span，避免 hydration mismatch

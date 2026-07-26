@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { getUserRegisteredEvents } from '@/server/events';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

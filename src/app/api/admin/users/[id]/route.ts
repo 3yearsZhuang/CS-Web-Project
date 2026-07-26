@@ -1,20 +1,23 @@
 /**
  * @file 用户管理 API 路由 — GET / PUT / DELETE /api/admin/users/[id]
  *
- * GET:    获取单个用户详情
- * PUT:    更新用户资料（显示名、简介、社交链接、角色、启用状态）
- * DELETE: 硬删除用户（级联清理 sessions / activity_participations）
+ * GET:    获取单个用户详情 — admin / root
+ * PUT:    更新用户资料（显示名、简介、社交链接、角色、启用状态）— 仅 root
+ * DELETE: 硬删除用户（级联清理 sessions / activity_participations）— 仅 root
  *
  * 安全控制：
- *   - 必须管理员（requireAdmin 实时从 DB 读取 role 与 is_active）
+ *   - GET 由 requireAdmin 放行（admin / root 均可）
+ *   - PUT / DELETE 由 requireRoot 限制（仅 root）
  *   - PUT / DELETE 需 Origin 白名单 + JSON Content-Type
  *   - 速率限制 admin-action:${ip}
  *   - 自我保护：不能降级自己 / 禁用自己 / 删除自己（服务层抛 SELF_* 错误）
+ *   - root 保护：root 账号不可被修改 / 删除（服务层抛 ROOT_PROTECTED）
  *   - 写操作记录到 admin_actions 审计表
  */
 import { NextResponse } from 'next/server';
 import {
   requireAdmin,
+  requireRoot,
   getUserById,
   updateUserByAdmin,
   deleteUserByAdmin,
@@ -24,6 +27,7 @@ import {
   assertAllowedOrigin,
   getClientIp,
   jsonError,
+  errorResponse,
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
@@ -67,8 +71,8 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // 1. 管理员身份校验
-  const admin = requireAdmin(req);
+  // 1. 超级管理员身份校验（仅 root 可编辑用户）
+  const admin = requireRoot(req);
   if (!admin.ok) return admin.response;
 
   // 2. Origin 白名单校验（写操作）
@@ -108,21 +112,7 @@ export async function PUT(
     const user = updateUserByAdmin(admin.user.id, id, body);
     return NextResponse.json({ user });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: err.message }, { status: 404 });
-      }
-      if (
-        err.name === 'VALIDATION_ERROR' ||
-        err.name === 'SELF_DEMOTE' ||
-        err.name === 'SELF_DISABLE' ||
-        err.name === 'LAST_ADMIN'
-      ) {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-    }
-    console.error('[Admin] 更新用户失败:', err);
-    return NextResponse.json({ error: '更新失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }
 
@@ -130,8 +120,8 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // 1. 管理员身份校验
-  const admin = requireAdmin(req);
+  // 1. 超级管理员身份校验（仅 root 可硬删除用户）
+  const admin = requireRoot(req);
   if (!admin.ok) return admin.response;
 
   // 2. Origin 白名单校验（写操作）
@@ -154,15 +144,6 @@ export async function DELETE(
     deleteUserByAdmin(admin.user.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: err.message }, { status: 404 });
-      }
-      if (err.name === 'SELF_DELETE' || err.name === 'LAST_ADMIN') {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-    }
-    console.error('[Admin] 删除用户失败:', err);
-    return NextResponse.json({ error: '删除失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

@@ -1,8 +1,6 @@
 /**
  * @file 通知铃铛组件 — 编辑式工业风格
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
- *
  * 设计原则：
  *   - 铃铛图标 + 未读红点 + 数字角标，与 ThemeToggle 同尺寸
  *   - 点击展开下拉面板，展示最近 5 条通知
@@ -27,6 +25,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell } from 'lucide-react';
+import { formatRelativeTime } from '@/lib/utils';
 
 /** 通知类型 */
 type NotificationType = 'system' | 'admin' | 'activity';
@@ -96,23 +95,6 @@ const itemVariants = {
     transition: { duration: 0.12 },
   },
 };
-
-/** 格式化相对时间 */
-function formatRelativeTime(dateStr: string): string {
-  const now = Date.now();
-  const date = new Date(dateStr).getTime();
-  const diff = now - date;
-
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes} 分钟前`;
-  if (hours < 24) return `${hours} 小时前`;
-  if (days < 7) return `${days} 天前`;
-  return new Date(dateStr).toLocaleDateString('zh-CN');
-}
 
 export function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);

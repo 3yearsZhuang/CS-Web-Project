@@ -12,9 +12,8 @@
  *   - 所有错误统一重定向到登录页，不泄露具体错误细节
  */
 import { NextResponse } from 'next/server';
-import { verifyGitHubCallback } from '@/server/oauth';
-import { createSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/lib/auth-constants';
+import { verifyGitHubCallback, createSession } from '@/server/auth';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/lib/shared/auth-constants';
 import { notifyWelcome } from '@/server/notifications';
 
 export const runtime = 'nodejs';

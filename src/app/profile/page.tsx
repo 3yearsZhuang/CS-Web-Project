@@ -1,10 +1,6 @@
 /**
  * @file 个人主页 — 资料 / 安全 / 活动
  *
- * 设计参考：
- * - 明日方舟 ak.hypergryph.com 的工业终端质感
- * - /admin 分模块展示 — 左侧竖向 tab + 右侧内容区
- *
  * 设计原则：
  *   - 左侧 tab 导航 + 右侧内容区，与 /admin 布局一致
  *   - 00 Hero 身份区保留全屏展示，下方三个模块合并为 tab 切换
@@ -30,46 +26,18 @@
 import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'motion/react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
-import { AVATAR_PRESETS } from '@/lib/avatar-presets';
-import type { User, ActivityParticipation } from '@/lib/types';
-
-/** 表单字段长度限制（与后端 LIMITS 保持一致） */
-const LIMITS = {
-  DISPLAY_NAME_MAX: 32,
-  BIO_MAX: 200,
-  URL_MAX: 500,
-} as const;
-
-/** 统一的输入框样式 — 工业终端风格 */
-const INPUT_CLASS =
-  'w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors';
-
-/** 简单的 URL 格式校验 */
-function isValidUrl(url: string): boolean {
-  if (!url) return true;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-/** 格式化 ISO 日期为 YYYY.MM.DD */
-function formatDate(iso: string): string {
-  try {
-    const d = new Date(iso);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}.${m}.${day}`;
-  } catch {
-    return iso;
-  }
-}
+import { ProfileForumTab } from '@/components/forum/profile-forum-tab';
+import { AVATAR_PRESETS } from '@/lib/config/avatar-presets';
+import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import type { User, ActivityParticipation } from '@/lib/shared/types';
+import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/lib/shared/user-fields';
+import { formatDate } from '@/lib/utils';
+import { INPUT_CLASS } from '@/lib/shared/ui-constants';
 
 /** 资料编辑表单状态 */
 interface ProfileForm {
@@ -86,7 +54,7 @@ interface PasswordForm {
   confirmPassword: string;
 }
 
-type ProfileTab = 'profile' | 'security' | 'activity';
+type ProfileTab = 'profile' | 'security' | 'activity' | 'forum';
 
 function ProfileContent() {
   const router = useRouter();
@@ -94,6 +62,17 @@ function ProfileContent() {
 
   // Tab 切换（资料 / 安全 / 活动）
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
+
+  // 悬浮胶囊侧边栏 Tab 配置
+  const profileTabs: CapsuleTab[] = [
+    { key: 'profile', num: '01', label: '资料 / Profile' },
+    { key: 'security', num: '02', label: '安全 / Security' },
+    { key: 'activity', num: '03', label: '活动 / Activity' },
+    { key: 'forum', num: '04', label: '论坛 / Forum' },
+  ];
+
+  // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
 
   // GitHub 自动绑定提示
   const [githubBound, setGithubBound] = useState(false);
@@ -124,6 +103,7 @@ function ProfileContent() {
     text: string;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [presetsExpanded, setPresetsExpanded] = useState(false);
 
   // 修改密码表单状态
   const [passwordForm, setPasswordForm] = useState<PasswordForm>({
@@ -419,7 +399,7 @@ function ProfileContent() {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center px-6">
         <div className="max-w-md w-full text-center">
-          <div className="meta-mono text-[var(--destructive)] mb-4">[ Error ]</div>
+          <div className="meta-mono text-[var(--destructive)] mb-4">[ 错误 / Error ]</div>
           <p className="text-[14px] text-[var(--muted-foreground)] mb-8">
             {loadError || '加载失败'}
           </p>
@@ -436,52 +416,100 @@ function ProfileContent() {
 
   return (
     <main className="relative pt-16">
-      {/* ============ [01] Hero — 身份信息 ============ */}
-      <section data-section-nav="00|身份信息" className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh] flex flex-col justify-center overflow-hidden">
-        <PageHeaderBackground pageKey="profile" />
+      {/* ============ [01] Hero — 身份信息（1s 后自动收缩悬浮） ============ */}
+      <section
+        data-section-nav="00|身份信息"
+        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          heroCollapsed
+            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
+            : 'py-16 sm:py-24 min-h-[60vh]'
+        }`}
+      >
+        <div
+          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <PageHeaderBackground pageKey="profile" />
+        </div>
         <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer>
+          <StaggerContainer onComplete={onRevealComplete}>
             <div className="grid grid-cols-12 gap-0 items-center">
-              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
+              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
                 <div className="section-marker">[ 00 ]</div>
-                <div className="meta-mono mt-2">Identity</div>
               </div>
               <div className="col-span-12 md:col-span-10">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
-                  {/* 大尺寸头像 */}
+                <div className={`flex flex-col sm:flex-row sm:items-center ${heroCollapsed ? 'gap-3 sm:gap-4' : 'gap-6 sm:gap-10'}`}>
+                  {/* 大尺寸头像 — 收缩时缩小 */}
                   <RevealItem duration={0.9}>
-                    <Avatar
-                      email={user.email}
-                      displayName={user.displayName}
-                      avatarUrl={user.avatarUrl}
-                      avatarType={user.avatarType}
-                      size={128}
-                    />
+                    <div
+                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed ? 'scale-[0.5] origin-left' : 'scale-100'
+                      }`}
+                    >
+                      <Avatar
+                        email={user.email}
+                        displayName={user.displayName}
+                        avatarUrl={user.avatarUrl}
+                        avatarType={user.avatarType}
+                        size={128}
+                      />
+                    </div>
                   </RevealItem>
                   <div className="flex-1 min-w-0">
                     <RevealTitle>
-                      <h1 className="display-serif text-[clamp(32px,6vw,72px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95] break-words">
+                      <h1
+                        className={`display-serif text-[var(--foreground)] break-words transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          heroCollapsed
+                            ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                            : 'text-[clamp(32px,6vw,72px)] leading-[1.05] sm:leading-[0.95]'
+                        }`}
+                        onClick={heroCollapsed ? onTitleClick : undefined}
+                      >
                         {user.displayName || (
                           <>
                             未命名
                             <span className="text-[var(--muted-foreground)]"> 用户</span>
                           </>
                         )}
+                        {/* 英文小字注释 — 放在标题后方 */}
+                        <span
+                          className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                            heroCollapsed
+                              ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                              : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                          }`}
+                        >
+                          / Identity
+                        </span>
                       </h1>
                     </RevealTitle>
-                    <RevealItem>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
-                        <span className="break-all">{user.email}</span>
-                        <span className="hidden sm:inline">/</span>
-                        <span>Joined {formatDate(user.createdAt)}</span>
-                      </div>
-                    </RevealItem>
-                    {user.bio && (
+                    {/* 邮箱 + Joined — 收缩时折叠 */}
+                    <div
+                      className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-3'
+                      }`}
+                    >
                       <RevealItem>
-                        <p className="mt-6 max-w-2xl text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
-                          {user.bio}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
+                          <span className="break-all">{user.email}</span>
+                          <span className="hidden sm:inline">/</span>
+                          <span>Joined {formatDate(user.createdAt)}</span>
+                        </div>
                       </RevealItem>
+                    </div>
+                    {user.bio && (
+                      <div
+                        className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[200px] opacity-100 mt-6'
+                        }`}
+                      >
+                        <RevealItem>
+                          <p className="max-w-2xl text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
+                            {user.bio}
+                          </p>
+                        </RevealItem>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -493,53 +521,20 @@ function ProfileContent() {
 
       {/* ============ [01] Tab 区域 — 资料 / 安全 / 活动 ============ */}
       <section data-section-nav="01|资料" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto w-full">
+        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
           <StaggerContainer>
-            {/* 标题 + Tab 导航区 */}
+            {/* 标题 + 悬浮胶囊侧边栏 */}
             <div className="grid grid-cols-12 gap-0 items-end mb-10 sm:mb-16">
-              <div className="col-span-12 md:col-span-2 mb-6 md:mb-0">
-                {/* Tab 切换 — section-marker 风格（竖向） */}
-                <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('profile')}
-                    className={`focus-amber text-left transition-opacity shrink-0 ${
-                      activeTab === 'profile' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                    }`}
-                  >
-                    <div className="section-marker">[ 01 ]</div>
-                    <div className="meta-mono mt-2">Profile</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('security')}
-                    className={`focus-amber text-left transition-opacity shrink-0 ${
-                      activeTab === 'security' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                    }`}
-                  >
-                    <div className="section-marker">[ 02 ]</div>
-                    <div className="meta-mono mt-2">Security</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('activity')}
-                    className={`focus-amber text-left transition-opacity shrink-0 ${
-                      activeTab === 'activity' ? 'opacity-100' : 'opacity-40 hover:opacity-70'
-                    }`}
-                  >
-                    <div className="section-marker">[ 03 ]</div>
-                    <div className="meta-mono mt-2">Activity</div>
-                  </button>
-                </div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
+              <div className="col-span-12">
                 <RevealTitle>
                   <h1 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
                     {activeTab === 'profile'
                       ? '资料与头像'
                       : activeTab === 'security'
                         ? '账号安全'
-                        : '活动记录'}
+                        : activeTab === 'activity'
+                          ? '活动记录'
+                          : '论坛活动'}
                     <span className="text-[var(--muted-foreground)]">
                       {' '}
                       /{' '}
@@ -547,7 +542,9 @@ function ProfileContent() {
                         ? 'Profile & Avatar'
                         : activeTab === 'security'
                           ? 'Security'
-                          : 'Activity'}
+                          : activeTab === 'activity'
+                            ? 'Activity'
+                            : 'Forum'}
                     </span>
                   </h1>
                 </RevealTitle>
@@ -559,6 +556,14 @@ function ProfileContent() {
               </div>
             </div>
           </StaggerContainer>
+
+          {/* 悬浮胶囊侧边栏（桌面端） + 移动端 Tab 条 */}
+          <FloatingCapsuleSidebar
+            visible={capsuleVisible}
+            tabs={profileTabs}
+            activeKey={activeTab}
+            onTabChange={(key) => setActiveTab(key as ProfileTab)}
+          />
 
           {/* GitHub 自动绑定提示 */}
           {githubBound && (
@@ -613,48 +618,87 @@ function ProfileContent() {
                   </div>
                 </div>
 
-                {/* 预设头像选择 */}
+                {/* 预设头像选择 — 折叠式展开 */}
                 <div>
-                  <div className="meta-mono mb-4 flex items-center justify-between text-[var(--muted-foreground)]">
-                    <span>[ Presets ]</span>
-                    <span>06 options</span>
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-3 gap-3">
-                    {AVATAR_PRESETS.map((preset) => {
-                      const selected =
-                        user.avatarType === 'preset' &&
-                        user.avatarUrl === preset.url;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          disabled={avatarSaving}
-                          onClick={() => handlePresetSelect(preset.id)}
-                          className={`group relative aspect-square p-3 border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
-                            selected
-                              ? 'border-[var(--primary)] bg-[var(--primary)]/[0.06]'
-                              : 'border-[var(--border)] hover:border-[var(--primary)]/60'
-                          }`}
-                          title={preset.label}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- 预设头像为 SVG，next/image 需 dangerouslyAllowSVG */}
-                          <img
-                            src={preset.url}
-                            alt={preset.label}
-                            className="w-full h-full object-contain"
-                          />
-                          <div className="absolute bottom-1 left-2 meta-mono text-[9px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
-                            {preset.label}
-                          </div>
-                          {selected && (
-                            <div className="absolute top-1 right-1 meta-mono text-[9px] text-[var(--primary)]">
-                              ●
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPresetsExpanded((v) => !v)}
+                    className="w-full flex items-center justify-between group focus-amber"
+                  >
+                    <div className="meta-mono text-[var(--muted-foreground)] flex items-center gap-3">
+                      <span>[ Presets ]</span>
+                      <span className="text-[11px] text-[var(--muted-foreground)]/60">
+                        {AVATAR_PRESETS.length} options
+                      </span>
+                      {!presetsExpanded &&
+                        (() => {
+                          const active = AVATAR_PRESETS.find(
+                            (p) => user.avatarType === 'preset' && user.avatarUrl === p.url,
+                          );
+                          return active ? (
+                            <span className="text-[var(--primary)]">{active.label}</span>
+                          ) : (
+                            <span className="text-[var(--muted-foreground)]/40">—</span>
+                          );
+                        })()}
+                    </div>
+                    <span
+                      className={`meta-mono text-[11px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-all duration-300 ${
+                        presetsExpanded ? 'rotate-180' : ''
+                      }`}
+                    >
+                      ▼
+                    </span>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {presetsExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="grid grid-cols-3 gap-3 pt-4">
+                          {AVATAR_PRESETS.map((preset) => {
+                            const selected =
+                              user.avatarType === 'preset' &&
+                              user.avatarUrl === preset.url;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                disabled={avatarSaving}
+                                onClick={() => handlePresetSelect(preset.id)}
+                                className={`group relative aspect-square p-3 border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+                                  selected
+                                    ? 'border-[var(--primary)] bg-[var(--primary)]/[0.06]'
+                                    : 'border-[var(--border)] hover:border-[var(--primary)]/60'
+                                }`}
+                                title={preset.label}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element -- 预设头像为 SVG，next/image 需 dangerouslyAllowSVG */}
+                                <img
+                                  src={preset.url}
+                                  alt={preset.label}
+                                  className="w-full h-full object-contain"
+                                />
+                                <div className="absolute bottom-1 left-2 meta-mono text-[9px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">
+                                  {preset.label}
+                                </div>
+                                {selected && (
+                                  <div className="absolute top-1 right-1 meta-mono text-[9px] text-[var(--primary)]">
+                                    ●
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* 上传自定义头像 */}
@@ -667,7 +711,7 @@ function ProfileContent() {
                       type="button"
                       disabled={avatarSaving}
                       onClick={() => fileInputRef.current?.click()}
-                      className="btn-glow inline-flex items-center gap-3 px-6 py-3 border border-[var(--border)] bg-transparent text-[var(--foreground)] text-[12px] font-mono uppercase tracking-wider hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="btn-outline focus-amber"
                     >
                       {avatarSaving && (
                         <span className="w-3 h-3 border border-[var(--current)] border-t-transparent rounded-full animate-spin" />
@@ -721,7 +765,7 @@ function ProfileContent() {
                         setForm((f) => ({ ...f, displayName: e.target.value }))
                       }
                       maxLength={LIMITS.DISPLAY_NAME_MAX}
-                      className={INPUT_CLASS}
+                      className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                       placeholder="如何称呼你？"
                     />
                   </div>
@@ -745,7 +789,7 @@ function ProfileContent() {
                       }
                       maxLength={LIMITS.BIO_MAX}
                       rows={4}
-                      className={`${INPUT_CLASS} resize-none`}
+                      className={`${INPUT_CLASS} px-4 py-3 text-[14px] resize-none`}
                       placeholder="一句话介绍自己"
                     />
                   </div>
@@ -766,7 +810,7 @@ function ProfileContent() {
                         setForm((f) => ({ ...f, githubUrl: e.target.value }))
                       }
                       maxLength={LIMITS.URL_MAX}
-                      className={INPUT_CLASS}
+                      className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                       placeholder="https://github.com/your-name"
                     />
                   </div>
@@ -787,7 +831,7 @@ function ProfileContent() {
                         setForm((f) => ({ ...f, websiteUrl: e.target.value }))
                       }
                       maxLength={LIMITS.URL_MAX}
-                      className={INPUT_CLASS}
+                      className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                       placeholder="https://your-site.com"
                     />
                   </div>
@@ -809,7 +853,7 @@ function ProfileContent() {
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="btn-glow inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="btn-primary focus-amber"
                     >
                       {savingProfile && (
                         <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
@@ -859,7 +903,7 @@ function ProfileContent() {
                     onChange={(e) =>
                       setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))
                     }
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                     placeholder="输入当前密码"
                     autoComplete="current-password"
                   />
@@ -881,7 +925,7 @@ function ProfileContent() {
                     onChange={(e) =>
                       setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))
                     }
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                     placeholder="至少 6 位"
                     autoComplete="new-password"
                   />
@@ -902,7 +946,7 @@ function ProfileContent() {
                     onChange={(e) =>
                       setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))
                     }
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
                     placeholder="再次输入新密码"
                     autoComplete="new-password"
                   />
@@ -926,7 +970,7 @@ function ProfileContent() {
                   <button
                     type="submit"
                     disabled={savingPassword}
-                    className="btn-glow inline-flex items-center gap-3 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] text-[12px] font-mono uppercase tracking-wider hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="btn-primary focus-amber"
                   >
                     {savingPassword && (
                       <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
@@ -1007,6 +1051,9 @@ function ProfileContent() {
               </div>
             </div>
           )}
+
+          {/* ============ Tab 04 — 论坛活动（我的主题 / 回复 / 收藏） ============ */}
+          {activeTab === 'forum' && user && <ProfileForumTab userId={user.id} />}
         </div>
       </section>
     </main>

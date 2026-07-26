@@ -85,6 +85,51 @@ export function cleanupExpiredData(db: DB): void {
 }
 
 /**
+ * 首次创建 forum_categories 表时，插入 4 个默认版块
+ *
+ * 幂等：仅当 forum_categories 表为空时执行。后续管理员可自由增删改。
+ * 默认版块：Web 开发 / 算法与数据结构 / 开源项目 / 硬件与创客
+ */
+function seedForumCategoriesIfEmpty(db: DB): void {
+  const count = db
+    .prepare('SELECT COUNT(*) as cnt FROM forum_categories')
+    .get() as { cnt: number };
+  if (count.cnt > 0) return;
+
+  const insert = db.prepare(
+    `INSERT INTO forum_categories (id, slug, name, description, sort_order)
+     VALUES (?, ?, ?, ?, ?)`,
+  );
+
+  const categories: Array<{ slug: string; name: string; description: string }> = [
+    {
+      slug: 'web',
+      name: 'Web 开发',
+      description: '前端、后端、全栈实践与前沿技术讨论',
+    },
+    {
+      slug: 'algorithm',
+      name: '算法与数据结构',
+      description: '算法竞赛、刷题心得、数据结构深入',
+    },
+    {
+      slug: 'opensource',
+      name: '开源项目',
+      description: '开源协作、PR 提交、项目维护经验',
+    },
+    {
+      slug: 'hardware',
+      name: '硬件与创客',
+      description: '嵌入式、IoT、单片机、创客项目',
+    },
+  ];
+
+  categories.forEach((c, i) => {
+    insert.run(crypto.randomUUID(), c.slug, c.name, c.description, i);
+  });
+}
+
+/**
  * 首次创建 events 表时，将 /events 页面的硬编码数据导入 DB
  *
  * 幂等：仅当 events 表为空时执行。后续管理员可自由增删改。
@@ -273,10 +318,147 @@ function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_event_registrations_user_id ON event_registrations(user_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
+
+    -- ============= 论坛模块（7 张表） =============
+    -- 设计参见 docs/forum-plan.md
+
+    -- 版块表：管理员维护，作为主题的分类容器
+    CREATE TABLE IF NOT EXISTS forum_categories (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      icon TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      topic_count INTEGER NOT NULL DEFAULT 0,
+      post_count INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    -- 主题表：用户在版块下发布的讨论
+    CREATE TABLE IF NOT EXISTS forum_topics (
+      id TEXT PRIMARY KEY,
+      category_id TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      content_markdown TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published',
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      is_featured INTEGER NOT NULL DEFAULT 0,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      reply_count INTEGER NOT NULL DEFAULT 0,
+      like_count INTEGER NOT NULL DEFAULT 0,
+      favorite_count INTEGER NOT NULL DEFAULT 0,
+      last_reply_at TEXT,
+      last_reply_id TEXT,
+      hidden_by TEXT,
+      hidden_at TEXT,
+      hidden_reason TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (category_id) REFERENCES forum_categories(id) ON DELETE CASCADE,
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (hidden_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    -- 回复表：两层结构（主回复 parent_reply_id=NULL，楼中楼指向主回复）
+    CREATE TABLE IF NOT EXISTS forum_replies (
+      id TEXT PRIMARY KEY,
+      topic_id TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      parent_reply_id TEXT,
+      content_markdown TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published',
+      like_count INTEGER NOT NULL DEFAULT 0,
+      reply_count INTEGER NOT NULL DEFAULT 0,
+      hidden_by TEXT,
+      hidden_at TEXT,
+      hidden_reason TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (topic_id) REFERENCES forum_topics(id) ON DELETE CASCADE,
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (parent_reply_id) REFERENCES forum_replies(id) ON DELETE CASCADE,
+      FOREIGN KEY (hidden_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    -- 点赞表：主题与回复共用，UNIQUE 防重复
+    CREATE TABLE IF NOT EXISTS forum_likes (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      UNIQUE(user_id, target_type, target_id)
+    );
+
+    -- 收藏表：仅主题
+    CREATE TABLE IF NOT EXISTS forum_favorites (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      topic_id TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (topic_id) REFERENCES forum_topics(id) ON DELETE CASCADE,
+      UNIQUE(user_id, topic_id)
+    );
+
+    -- 浏览记录表：登录用户按 user_id 去重，匿名按 ip_hash 去重
+    CREATE TABLE IF NOT EXISTS forum_topic_views (
+      id TEXT PRIMARY KEY,
+      topic_id TEXT NOT NULL,
+      user_id TEXT,
+      ip_hash TEXT,
+      viewed_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (topic_id) REFERENCES forum_topics(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    -- @ 提及记录表：触发站内通知
+    CREATE TABLE IF NOT EXISTS forum_mentions (
+      id TEXT PRIMARY KEY,
+      mentioned_user_id TEXT NOT NULL,
+      source_type TEXT NOT NULL,
+      source_id TEXT NOT NULL,
+      source_author_id TEXT,
+      is_notified INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (mentioned_user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (source_author_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_forum_categories_sort_order ON forum_categories(sort_order);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_category_id ON forum_topics(category_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_status ON forum_topics(status);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_author_id ON forum_topics(author_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_last_reply_at ON forum_topics(last_reply_at);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_is_pinned ON forum_topics(is_pinned);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_topic_id ON forum_replies(topic_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_parent_reply_id ON forum_replies(parent_reply_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_author_id ON forum_replies(author_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_status ON forum_replies(status);
+    CREATE INDEX IF NOT EXISTS idx_forum_likes_target ON forum_likes(target_type, target_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_likes_user_id ON forum_likes(user_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_favorites_user_id ON forum_favorites(user_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_favorites_topic_id ON forum_favorites(topic_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_topic_views_topic_id ON forum_topic_views(topic_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_forum_topic_views_unique_user
+      ON forum_topic_views(topic_id, user_id) WHERE user_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_forum_topic_views_unique_ip
+      ON forum_topic_views(topic_id, ip_hash) WHERE user_id IS NULL;
+    CREATE INDEX IF NOT EXISTS idx_forum_mentions_mentioned_user_id ON forum_mentions(mentioned_user_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_mentions_is_notified ON forum_mentions(is_notified);
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
   seedEventsIfEmpty(db);
+
+  // 论坛模块：首次创建 forum_categories 表时插入 4 个默认版块
+  seedForumCategoriesIfEmpty(db);
 
   // 迁移：若 admin_actions 表使用旧 schema（admin_id NOT NULL + CASCADE），
   // 重建为 admin_id 可空 + SET NULL，保留审计记录不被级联删除
@@ -334,8 +516,10 @@ function initSchema(db: DB): void {
 
   // 增量迁移之后创建索引（确保列已存在）
   // 使用唯一索引实现 github_id 的唯一性约束（SQLite ALTER TABLE 不支持 ADD COLUMN UNIQUE）
+  // 超级管理员唯一约束：role='root' 的记录最多 1 条（partial unique index）
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users(github_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique ON users(id) WHERE role = 'root';
   `);
 }
 

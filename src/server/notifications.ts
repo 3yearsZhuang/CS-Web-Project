@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from './db';
+import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 
 /** 通知类型 */
 export type NotificationType = 'system' | 'admin' | 'activity';
@@ -170,15 +171,18 @@ export function listNotifications(
 
   const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
 
-  const page = Math.max(1, options?.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, options?.pageSize ?? 20));
-  const offset = (page - 1) * pageSize;
+  const { page, pageSize, offset } = computePagination({
+    page: options?.page,
+    pageSize: options?.pageSize,
+    defaultPageSize: 20,
+    maxPageSize: 100,
+  });
 
   const totalRow = db
     .prepare(`SELECT COUNT(*) as count FROM notifications ${whereSql}`)
     .get(...params) as { count: number };
   const total = totalRow.count;
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = computeTotalPages(total, pageSize);
 
   const rows = db
     .prepare(

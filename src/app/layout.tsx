@@ -1,8 +1,6 @@
 /**
  * @file 根布局
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的全屏沉浸式工业终端
- *
  * 设计原则：
  *   - 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer 挂载点
  *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化

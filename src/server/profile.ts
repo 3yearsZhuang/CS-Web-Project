@@ -15,22 +15,19 @@ import fs from 'node:fs';
 import { getDb } from './db';
 import type { SafeUser } from './auth';
 import { toSafeUser, type UserRow } from './auth';
-import { isValidPresetId, getPresetById } from '@/lib/avatar-presets';
+import { isValidPresetId, getPresetById } from '@/lib/config/avatar-presets';
+import {
+  validateProfileFields,
+  type ProfileFields,
+} from '@/lib/shared/user-fields';
+import { validateImageMagicBytes } from '@/lib/image-utils';
 
-/** 个人资料可编辑字段 */
-export interface ProfileUpdate {
-  displayName?: string | null;
-  bio?: string | null;
-  githubUrl?: string | null;
-  websiteUrl?: string | null;
-}
-
-/** 字段长度限制 */
-export const LIMITS = {
-  DISPLAY_NAME_MAX: 32,
-  BIO_MAX: 200,
-  URL_MAX: 500,
-} as const;
+/**
+ * 个人资料可编辑字段
+ *
+ * 与 `ProfileFields` 同构，作为公共类型别名供 API 路由使用。
+ */
+export type ProfileUpdate = ProfileFields;
 
 /** 头像上传限制 */
 export const AVATAR_LIMITS = {
@@ -46,65 +43,6 @@ export interface ActivityParticipation {
   activityDate: string;
   role: string | null;
   createdAt: string;
-}
-
-/** URL 格式校验（http/https） */
-function isValidUrl(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-/** 校验并清理个人资料更新字段 */
-function validateProfileUpdate(update: ProfileUpdate): {
-  ok: boolean;
-  error?: string;
-  clean: ProfileUpdate;
-} {
-  const clean: ProfileUpdate = {};
-
-  if (update.displayName !== undefined) {
-    const name = update.displayName?.trim() ?? '';
-    if (name.length > LIMITS.DISPLAY_NAME_MAX) {
-      return { ok: false, error: `显示名不能超过 ${LIMITS.DISPLAY_NAME_MAX} 个字符`, clean };
-    }
-    clean.displayName = name || null;
-  }
-
-  if (update.bio !== undefined) {
-    const bio = update.bio?.trim() ?? '';
-    if (bio.length > LIMITS.BIO_MAX) {
-      return { ok: false, error: `个人简介不能超过 ${LIMITS.BIO_MAX} 个字符`, clean };
-    }
-    clean.bio = bio || null;
-  }
-
-  if (update.githubUrl !== undefined) {
-    const url = update.githubUrl?.trim() ?? '';
-    if (url && !isValidUrl(url)) {
-      return { ok: false, error: 'GitHub 链接格式不正确', clean };
-    }
-    if (url.length > LIMITS.URL_MAX) {
-      return { ok: false, error: '链接过长', clean };
-    }
-    clean.githubUrl = url || null;
-  }
-
-  if (update.websiteUrl !== undefined) {
-    const url = update.websiteUrl?.trim() ?? '';
-    if (url && !isValidUrl(url)) {
-      return { ok: false, error: '个人网站链接格式不正确', clean };
-    }
-    if (url.length > LIMITS.URL_MAX) {
-      return { ok: false, error: '链接过长', clean };
-    }
-    clean.websiteUrl = url || null;
-  }
-
-  return { ok: true, clean };
 }
 
 /**
@@ -144,7 +82,7 @@ export function getProfile(userId: string): {
 
 /** 更新用户资料 — 输入校验失败抛 Error('VALIDATION_ERROR') */
 export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
-  const validation = validateProfileUpdate(update);
+  const validation = validateProfileFields(update);
   if (!validation.ok) {
     const err = new Error(validation.error || '输入校验失败');
     err.name = 'VALIDATION_ERROR';
@@ -298,50 +236,6 @@ export function saveUploadedAvatar(
 
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as UserRow;
   return toSafeUser(row);
-}
-
-/**
- * 验证图片文件的魔数（前几个字节）
- *
- * 防止攻击者上传恶意文件但伪造 MIME 类型。
- */
-function validateImageMagicBytes(buf: Buffer): boolean {
-  if (buf.length < 4) return false;
-
-  // JPEG: FF D8 FF
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47 &&
-    buf[4] === 0x0d &&
-    buf[5] === 0x0a &&
-    buf[6] === 0x1a &&
-    buf[7] === 0x0a
-  )
-    return true;
-
-  // GIF: 47 49 46 38 (GIF8)
-  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return true;
-
-  // WebP: RIFF....WEBP
-  if (
-    buf[0] === 0x52 &&
-    buf[1] === 0x49 &&
-    buf[2] === 0x46 &&
-    buf[3] === 0x46 &&
-    buf.length >= 12 &&
-    buf[8] === 0x57 &&
-    buf[9] === 0x45 &&
-    buf[10] === 0x42 &&
-    buf[11] === 0x50
-  )
-    return true;
-
-  return false;
 }
 
 /**

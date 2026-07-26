@@ -1,12 +1,8 @@
 /**
  * @file 通知中心页（/notifications）— 编辑式工业终端风格
  *
- * 设计参考：
- * - 明日方舟 ak.hypergryph.com 的工业终端质感（数字章节标记、扫描线、琥珀色强调）
- * - 极简编辑式布局 — 左侧编号 + 右侧内容的双栏结构
- *
  * 设计原则：
- *   - 四段式注释（设计参考/设计原则/视觉层次/移动端兼容）
+ *   - 三段式注释（设计原则/视觉层次/移动端兼容）
  *   - StaggerContainer / RevealTitle / RevealItem 动效原语驱动入场
  *   - 颜色全部使用 CSS 变量，遵循主题系统
  *   - 未读通知左侧琥珀色竖条 + 加粗标题，已读无竖条 + 正常字重
@@ -32,7 +28,9 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
+import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { formatDateTime } from '@/lib/utils';
 
 type NotificationType = 'system' | 'admin' | 'activity';
 type FilterType = 'all' | 'unread' | NotificationType;
@@ -79,30 +77,12 @@ const TYPE_STYLES: Record<NotificationType, { label: string; className: string }
   },
 };
 
-function formatDateTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes} 分钟前`;
-  if (hours < 24) return `${hours} 小时前`;
-  if (days < 7) return `${days} 天前`;
-
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-}
-
 function NotificationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
+  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 
   const initialPage = Number(searchParams.get('page')) || 1;
   const initialFilter = (searchParams.get('filter') as FilterType) || 'all';
@@ -327,35 +307,75 @@ function NotificationsContent() {
 
   return (
     <main className="relative pt-16">
-      <section data-section-nav="00|Notifications" className="relative px-4 sm:px-6 md:px-8 py-16 sm:py-20 overflow-hidden">
-        <PageHeaderBackground pageKey="notifications" />
+      <section
+        data-section-nav="00|Notifications"
+        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          heroCollapsed
+            ? 'sticky top-16 z-30 py-3 sm:py-4 hero-acrylic'
+            : 'py-16 sm:py-20'
+        }`}
+      >
+        <div
+          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <PageHeaderBackground pageKey="notifications" />
+        </div>
         <div className="relative z-10 max-w-[1200px] mx-auto">
-          <StaggerContainer>
-            <div className="grid grid-cols-12 gap-0 mb-10 sm:mb-16">
-              <div className="col-span-12 md:col-span-2 mb-4 md:mb-0">
+          <StaggerContainer onComplete={onRevealComplete}>
+            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center mb-0' : 'mb-0 sm:mb-0'}`}>
+              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-4 md:mb-0'}`}>
                 <div className="section-marker">[ 00 ]</div>
-                <div className="meta-mono mt-2">Notifications</div>
               </div>
               <div className="col-span-12 md:col-span-10">
                 <RevealTitle>
-                  <h1 className="display-serif text-[clamp(32px,7vw,72px)] text-[var(--foreground)] leading-[1.05]">
+                  <h1
+                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      heroCollapsed
+                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                        : 'text-[clamp(32px,7vw,72px)] leading-[1.05]'
+                    }`}
+                    onClick={heroCollapsed ? onTitleClick : undefined}
+                  >
                     通知
                     <span className="text-[var(--primary)]"> 中心</span>
+                    {/* 英文小字注释 — 放在标题后方 */}
+                    <span
+                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        heroCollapsed
+                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                      }`}
+                    >
+                      / Notifications
+                    </span>
                   </h1>
                 </RevealTitle>
-                <RevealItem>
-                  <p className="mt-4 sm:mt-6 text-[var(--muted-foreground)] text-[14px] sm:text-[15px] meta-mono">
-                    {unreadCount > 0
-                      ? `你有 ${unreadCount} 条未读通知`
-                      : '所有通知均已阅读'}
-                  </p>
-                </RevealItem>
+                <div
+                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-4 sm:mt-6'
+                  }`}
+                >
+                  <RevealItem>
+                    <p className="text-[var(--muted-foreground)] text-[14px] sm:text-[15px] meta-mono">
+                      {unreadCount > 0
+                        ? `你有 ${unreadCount} 条未读通知`
+                        : '所有通知均已阅读'}
+                    </p>
+                  </RevealItem>
+                </div>
               </div>
             </div>
           </StaggerContainer>
+        </div>
+      </section>
 
+      {/* 操作栏 + 筛选 + 列表 — 不参与 Hero 收缩 */}
+      <section className="px-4 sm:px-6 md:px-8 pb-16 sm:pb-20">
+        <div className="max-w-[1200px] mx-auto">
           <RevealItem>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 ${heroCollapsed ? 'mt-6' : 'mt-0'}`}>
               <button
                 onClick={handleMarkAllRead}
                 disabled={unreadCount === 0}

@@ -1,8 +1,6 @@
 /**
  * @file Avatar 头像组件
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端质感
- *
  * 设计原则：
  *   - 直角方形（无 border-radius），匹配工业美学
  *   - 上传/预设头像：显示图片

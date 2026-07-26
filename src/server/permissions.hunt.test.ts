@@ -35,19 +35,21 @@ vi.mock('./mail', () => ({
 }));
 
 // 导入被测模块（getDb 已被 mock）
-import { createUser, authenticateUser } from './auth';
+import {
+  createUser,
+  authenticateUser,
+  approveResetRequest,
+  createResetRequest,
+  listResetRequests,
+  generateCode,
+  verifyCode,
+} from './auth';
 import {
   updateUserByAdmin,
   deleteUserByAdmin,
   logAdminAction,
   listAdminActions,
 } from './admin';
-import {
-  approveResetRequest,
-  createResetRequest,
-  listResetRequests,
-} from './password-reset';
-import { generateCode, verifyCode } from './verification-code';
 import { cleanupExpiredData } from './db';
 
 /** 初始化测试 schema（与 db.ts 一致，使用 ON DELETE SET NULL） */

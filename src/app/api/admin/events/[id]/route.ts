@@ -19,6 +19,7 @@ import {
   assertAllowedOrigin,
   getClientIp,
   jsonError,
+  errorResponse,
   adminActionsLimiter,
 } from '@/lib/security';
 
@@ -74,16 +75,7 @@ export async function PUT(
     const event = updateEvent(admin.user.id, id, input);
     return NextResponse.json({ event });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: err.message }, { status: 404 });
-      }
-      if (err.name === 'VALIDATION_ERROR') {
-        return NextResponse.json({ error: err.message }, { status: 400 });
-      }
-    }
-    console.error('[Admin] 更新活动失败:', err);
-    return NextResponse.json({ error: '更新失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }
 
@@ -110,10 +102,6 @@ export async function DELETE(
     deleteEvent(admin.user.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error && err.name === 'NOT_FOUND') {
-      return NextResponse.json({ error: err.message }, { status: 404 });
-    }
-    console.error('[Admin] 删除活动失败:', err);
-    return NextResponse.json({ error: '删除失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err);
   }
 }

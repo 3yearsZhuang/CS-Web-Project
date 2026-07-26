@@ -1,8 +1,6 @@
 /**
  * @file 页首背景图层组件
  *
- * 设计参考：极简编辑式 — 背景图以低透明度铺底，保证文字可读性
- *
  * 设计原则：
  *   - 预留图片位 — 即使未配置图片，也渲染一层装饰背景（栅格发丝线）
  *   - 低透明度 — 默认 opacity 0.25，确保 Hero 文字始终可读
@@ -24,7 +22,7 @@
  */
 'use client';
 
-import { getHeaderImage } from '@/lib/header-images';
+import { getHeaderImage } from '@/lib/config/header-images';
 
 interface PageHeaderBackgroundProps {
   /** 页面标识 — 对应 header-images.ts 中的 key */

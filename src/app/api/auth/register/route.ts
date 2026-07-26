@@ -12,8 +12,7 @@
  *   - Cookie 在生产环境启用 Secure 标志
  */
 import { NextResponse } from 'next/server';
-import { createUser, createSession } from '@/server/auth';
-import { verifyCode } from '@/server/verification-code';
+import { createUser, createSession, verifyCode } from '@/server/auth';
 import { notifyWelcome } from '@/server/notifications';
 import {
   AUTH_COOKIE_NAME,
@@ -22,13 +21,14 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
   COOKIE_SECURE,
-} from '@/lib/auth-constants';
+} from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,
   jsonError,
   getClientIp,
   registerRateLimiter,
+  errorResponse,
 } from '@/lib/security';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
@@ -88,11 +88,9 @@ export async function POST(req: Request) {
   try {
     user = createUser(email, password);
   } catch (err) {
-    if (err instanceof Error && err.name === 'EMAIL_EXISTS') {
-      return NextResponse.json({ error: '该邮箱已被注册，请直接登录' }, { status: 409 });
-    }
-    console.error('[Auth] 注册失败:', err);
-    return NextResponse.json({ error: '请求失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err, {
+      EMAIL_EXISTS: '该邮箱已被注册，请直接登录',
+    });
   }
 
   // 8. 创建 session

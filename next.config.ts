@@ -28,6 +28,21 @@ const nextConfig: NextConfig = {
   // 禁用 X-Powered-By 头，避免暴露技术栈指纹
   poweredByHeader: false,
 
+  async redirects() {
+    return [
+      {
+        source: '/join',
+        destination: '/about',
+        permanent: true,
+      },
+      {
+        source: '/forum/search',
+        destination: '/forum',
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {

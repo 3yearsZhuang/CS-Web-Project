@@ -23,7 +23,7 @@ import type { ReactNode } from 'react';
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** 首次加载动画时长（秒） */
-const FIRST_LOAD_DURATION = 2.0;
+const FIRST_LOAD_DURATION = 1.0;
 /** 路由切换动画时长（秒） */
 const ROUTE_CHANGE_DURATION = 0.2;
 
@@ -188,7 +188,7 @@ export function PageTransition({ children }: PageTransitionProps) {
         duration: FIRST_LOAD_DURATION,
         ease: EASE,
         onComplete: () => {
-          setTimeout(() => setIsTransitioning(false), 200);
+          setTimeout(() => setIsTransitioning(false), 80);
         },
       });
       return () => controls.stop();

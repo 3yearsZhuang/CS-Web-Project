@@ -11,8 +11,8 @@
  *   - 防枚举：无论邮箱是否注册都返回相同成功消息
  */
 import { NextResponse } from 'next/server';
-import { createResetRequest } from '@/server/password-reset';
-import { EMAIL_REGEX } from '@/lib/auth-constants';
+import { createResetRequest } from '@/server/auth';
+import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

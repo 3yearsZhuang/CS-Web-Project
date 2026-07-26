@@ -16,9 +16,9 @@
  *   - 默认密码从环境变量 PASSWORD_RESET_DEFAULT 读取
  */
 import crypto from 'node:crypto';
-import { getDb, cleanupExpiredData } from './db';
-import { hashPassword, toSafeUser, type SafeUser, type UserRow } from './auth';
-import { logAdminAction } from './admin';
+import { getDb, cleanupExpiredData } from '../db';
+import { hashPassword, toSafeUser, type SafeUser, type UserRow } from './identity';
+import { logAdminAction } from '../admin';
 
 /** 密码重置申请状态 */
 export type ResetRequestStatus = 'pending' | 'approved' | 'rejected';

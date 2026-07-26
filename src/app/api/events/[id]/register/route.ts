@@ -19,14 +19,14 @@ import {
   getEventById,
 } from '@/server/events';
 import { notifyEventRegistered, notifyEventCancelled } from '@/server/notifications';
-import { AUTH_COOKIE_NAME } from '@/lib/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import {
-  parseJsonBody,
   assertAllowedOrigin,
   jsonError,
   getClientIp,
   getCookieValue,
   authRateLimiter,
+  errorResponse,
 } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -60,9 +60,6 @@ export async function POST(
     });
   }
 
-  const parsed = await parseJsonBody<Record<string, unknown>>(req);
-  if (!parsed.ok) return parsed.response;
-
   const { id } = await params;
 
   try {
@@ -73,19 +70,11 @@ export async function POST(
     }
     return NextResponse.json({ ok: true, registration: result.registration });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'ALREADY_REGISTERED') {
-        return NextResponse.json({ error: '你已经报名了该活动' }, { status: 409 });
-      }
-      if (err.name === 'FULL') {
-        return NextResponse.json({ error: '活动报名已满' }, { status: 409 });
-      }
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: '活动不存在' }, { status: 404 });
-      }
-    }
-    console.error('[Events] 报名失败:', err);
-    return NextResponse.json({ error: '报名失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err, {
+      ALREADY_REGISTERED: '你已经报名了该活动',
+      FULL: '活动报名已满',
+      NOT_FOUND: '活动不存在',
+    });
   }
 }
 
@@ -120,15 +109,9 @@ export async function DELETE(
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'NOT_FOUND') {
-        return NextResponse.json({ error: '报名记录不存在' }, { status: 404 });
-      }
-      if (err.name === 'ALREADY_CANCELLED') {
-        return NextResponse.json({ error: '报名已取消' }, { status: 409 });
-      }
-    }
-    console.error('[Events] 取消报名失败:', err);
-    return NextResponse.json({ error: '取消失败，请稍后再试' }, { status: 500 });
+    return errorResponse(err, {
+      NOT_FOUND: '报名记录不存在',
+      ALREADY_CANCELLED: '报名已取消',
+    });
   }
 }

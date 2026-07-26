@@ -11,7 +11,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { ALLOWED_ORIGINS } from './auth-constants';
+import { ALLOWED_ORIGINS } from './shared/auth-constants';
 
 /** 通用 JSON 错误响应 */
 export function jsonError(message: string, status: number, extraHeaders?: Record<string, string>) {
@@ -20,6 +20,69 @@ export function jsonError(message: string, status: number, extraHeaders?: Record
     for (const [k, v] of Object.entries(extraHeaders)) res.headers.set(k, v);
   }
   return res;
+}
+
+/**
+ * 服务端错误名 → HTTP 状态码的统一映射
+ *
+ * 服务层通过 `err.name` 标识错误类型，路由层据此选择 HTTP 状态码。
+ * 新增错误类型时在此表追加即可，所有路由自动生效。
+ */
+const ERROR_STATUS_MAP: Record<string, number> = {
+  // 400 Bad Request — 输入校验、状态非法、自我保护
+  VALIDATION_ERROR: 400,
+  ALREADY_PROCESSED: 400,
+  SELF_DEMOTE: 400,
+  SELF_DISABLE: 400,
+  SELF_DELETE: 400,
+  SELF_APPROVE: 400,
+  LAST_ADMIN: 400,
+  INVALID_PRESET: 400,
+  INVALID_PARENT: 400,
+  FILE_TOO_LARGE: 400,
+  INVALID_TYPE: 400,
+  STATE_INVALID: 400,
+  STATE_EXPIRED: 400,
+  // 403 Forbidden — 权限不足
+  NOT_OWNER: 403,
+  // 404 Not Found
+  NOT_FOUND: 404,
+  // 409 Conflict — 资源已存在或状态冲突
+  EMAIL_EXISTS: 409,
+  ALREADY_REGISTERED: 409,
+  ALREADY_CANCELLED: 409,
+  FULL: 409,
+  STATUS_CONFLICT: 409,
+  SLUG_EXISTS: 409,
+  // 500 Internal Server Error
+  SAVE_FAILED: 500,
+  OAUTH_ERROR: 500,
+};
+
+/**
+ * 将服务层抛出的 Error 转为 NextResponse
+ *
+ * 已知错误名（在 ERROR_STATUS_MAP 中）按映射返回对应状态码；
+ * 未知错误返回 500 并打印日志。
+ *
+ * customMessages 可覆盖特定错误名的响应消息（如固定文案替代 err.message）。
+ */
+export function errorResponse(
+  err: unknown,
+  customMessages?: Record<string, string>,
+): NextResponse {
+  if (err instanceof Error && err.name in ERROR_STATUS_MAP) {
+    const message = customMessages?.[err.name] ?? err.message;
+    return NextResponse.json(
+      { error: message },
+      { status: ERROR_STATUS_MAP[err.name] },
+    );
+  }
+  console.error('[API] 未处理的错误:', err);
+  return NextResponse.json(
+    { error: '请求失败，请稍后再试' },
+    { status: 500 },
+  );
 }
 
 /**
@@ -201,29 +264,96 @@ export function getCookieValue(req: Request, name: string): string | null {
   return eqIdx >= 0 ? found.slice(eqIdx + 1) : null;
 }
 
-/** 全局登录速率限制器：每个 IP+邮箱 每分钟 10 次 */
-export const loginRateLimiter = new RateLimiter(10, 60_000);
+/**
+ * 速率限制集中配置
+ *
+ * 所有限制器的阈值与窗口集中定义于此，便于统一调整。
+ * 支持环境变量覆盖（运维无需改代码即可调参）：
+ *   RATE_LIMIT_<NAME>_MAX        — 窗口内最大请求次数
+ *   RATE_LIMIT_<NAME>_WINDOW_MS  — 窗口时长（毫秒）
+ *
+ * <NAME> 为下方 key 的大写形式，如 login → RATE_LIMIT_LOGIN_MAX=20。
+ * 未设置或解析失败时回退到默认值。
+ */
+interface RateLimitEntry {
+  /** 窗口内最大请求次数 */
+  max: number;
+  /** 窗口时长（毫秒） */
+  windowMs: number;
+  /** 用途说明（供运维理解） */
+  desc: string;
+}
 
-/** 全局注册速率限制器：每个 IP 每分钟 5 次（注册更敏感） */
-export const registerRateLimiter = new RateLimiter(5, 60_000);
+const RATE_LIMIT_CONFIG = {
+  login:          { max: 10, windowMs: 60_000, desc: '登录：每个 IP+邮箱每分钟 10 次' },
+  register:       { max: 5,  windowMs: 60_000, desc: '注册：每个 IP 每分钟 5 次（注册更敏感）' },
+  profileUpdate:  { max: 10, windowMs: 60_000, desc: '资料更新：每个 IP 每分钟 10 次' },
+  avatarPreset:   { max: 10, windowMs: 60_000, desc: '预设头像选择：每个 IP 每分钟 10 次' },
+  avatarUpload:   { max: 5,  windowMs: 60_000, desc: '头像上传：每个 IP 每分钟 5 次' },
+  adminActions:   { max: 30, windowMs: 60_000, desc: '管理员操作：每个 IP 每分钟 30 次' },
+  sendCode:       { max: 3,  windowMs: 60_000, desc: '验证码发送：每个 IP+email 每分钟 3 次（防邮件轰炸）' },
+  forgotPassword: { max: 3,  windowMs: 60_000, desc: '忘记密码：每个 IP 每分钟 3 次（防滥用）' },
+  auth:           { max: 20, windowMs: 60_000, desc: '认证操作：每个 IP 每分钟 20 次' },
+  forumPost:      { max: 5,  windowMs: 60_000, desc: '论坛发主题：每个 IP 每分钟 5 次（防垃圾主题）' },
+  forumReply:     { max: 10, windowMs: 60_000, desc: '论坛回复：每个 IP 每分钟 10 次' },
+  forumLike:      { max: 30, windowMs: 60_000, desc: '论坛点赞：每个 IP 每分钟 30 次（点赞轻量）' },
+  forumUpload:    { max: 10, windowMs: 60_000, desc: '论坛图片上传：每个 IP 每分钟 10 次' },
+} as const satisfies Record<string, RateLimitEntry>;
 
-/** 全局资料更新速率限制器：每个 IP 每分钟 10 次 */
-export const profileUpdateLimiter = new RateLimiter(10, 60_000);
+/**
+ * 从配置创建 RateLimiter，支持环境变量覆盖
+ *
+ * 环境变量格式：RATE_LIMIT_<NAME>_MAX / RATE_LIMIT_<NAME>_WINDOW_MS
+ * 解析失败或未设置时回退到 RATE_LIMIT_CONFIG 中的默认值。
+ */
+function createRateLimiter(name: keyof typeof RATE_LIMIT_CONFIG): RateLimiter {
+  const config = RATE_LIMIT_CONFIG[name];
+  const prefix = `RATE_LIMIT_${name.toUpperCase()}`;
+  const envMax = parseInt(process.env[`${prefix}_MAX`] ?? '', 10);
+  const envWindow = parseInt(process.env[`${prefix}_WINDOW_MS`] ?? '', 10);
+  return new RateLimiter(
+    Number.isFinite(envMax) && envMax > 0 ? envMax : config.max,
+    Number.isFinite(envWindow) && envWindow > 0 ? envWindow : config.windowMs,
+  );
+}
 
-/** 全局预设头像选择速率限制器：每个 IP 每分钟 10 次 */
-export const avatarPresetLimiter = new RateLimiter(10, 60_000);
+// ============= 速率限制器实例（从配置生成） =============
 
-/** 全局头像上传速率限制器：每个 IP 每分钟 5 次 */
-export const avatarUploadLimiter = new RateLimiter(5, 60_000);
+/** 全局登录速率限制器 */
+export const loginRateLimiter = createRateLimiter('login');
 
-/** 全局管理员操作速率限制器：每个 IP 每分钟 30 次（管理员操作更敏感但更频繁） */
-export const adminActionsLimiter = new RateLimiter(30, 60_000);
+/** 全局注册速率限制器 */
+export const registerRateLimiter = createRateLimiter('register');
 
-/** 全局验证码发送速率限制器：每个 IP+email 每分钟 3 次（防邮件轰炸） */
-export const sendCodeLimiter = new RateLimiter(3, 60_000);
+/** 全局资料更新速率限制器 */
+export const profileUpdateLimiter = createRateLimiter('profileUpdate');
 
-/** 全局忘记密码申请速率限制器：每个 IP 每分钟 3 次（防滥用） */
-export const forgotPasswordLimiter = new RateLimiter(3, 60_000);
+/** 全局预设头像选择速率限制器 */
+export const avatarPresetLimiter = createRateLimiter('avatarPreset');
 
-/** 全局认证操作速率限制器：每个 IP 每分钟 20 次 */
-export const authRateLimiter = new RateLimiter(20, 60_000);
+/** 全局头像上传速率限制器 */
+export const avatarUploadLimiter = createRateLimiter('avatarUpload');
+
+/** 全局管理员操作速率限制器 */
+export const adminActionsLimiter = createRateLimiter('adminActions');
+
+/** 全局验证码发送速率限制器 */
+export const sendCodeLimiter = createRateLimiter('sendCode');
+
+/** 全局忘记密码申请速率限制器 */
+export const forgotPasswordLimiter = createRateLimiter('forgotPassword');
+
+/** 全局认证操作速率限制器 */
+export const authRateLimiter = createRateLimiter('auth');
+
+/** 论坛发主题速率限制器 */
+export const forumPostLimiter = createRateLimiter('forumPost');
+
+/** 论坛回复速率限制器 */
+export const forumReplyLimiter = createRateLimiter('forumReply');
+
+/** 论坛点赞速率限制器 */
+export const forumLikeLimiter = createRateLimiter('forumLike');
+
+/** 论坛图片上传速率限制器 */
+export const forumUploadLimiter = createRateLimiter('forumUpload');

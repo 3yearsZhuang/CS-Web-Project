@@ -1,8 +1,6 @@
 /**
  * @file 全局页脚
  *
- * 设计参考：明日方舟 ak.hypergryph.com 的工业终端底栏
- *
  * 设计原则：
  *   - 左侧 Logo + 版权，右侧导航链接（关于/活动/加入）
  *   - 极简发丝线分隔（border-t），无强调色
@@ -42,19 +40,13 @@ export function Footer() {
               href="/about"
               className="text-[12px] text-[#a0a0a8] hover:text-[#f0f0f0] transition-colors duration-300"
             >
-              关于我们
+              关于我们 & 加入
             </Link>
             <Link
               href="/events"
               className="text-[12px] text-[#a0a0a8] hover:text-[#f0f0f0] transition-colors duration-300"
             >
               活动
-            </Link>
-            <Link
-              href="/join"
-              className="text-[12px] text-[#a0a0a8] hover:text-[#f0f0f0] transition-colors duration-300"
-            >
-              加入我们
             </Link>
           </div>
         </div>

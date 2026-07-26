@@ -1,5 +1,5 @@
 /**
- * @file SQLite 认证工具
+ * @file 身份认证核心 — 密码哈希、用户类型、Session 管理
  *
  * 基于 better-sqlite3 + Node.js 内置 crypto 实现邮箱/密码认证。
  *
@@ -14,7 +14,7 @@
  * 均衡"用户不存在"与"密码错误"两条路径的响应时序，防止邮箱枚举。
  */
 import crypto from 'node:crypto';
-import { getDb } from './db';
+import { getDb } from '../db';
 
 /** Session 有效期（毫秒）— 7 天 */
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -71,7 +71,7 @@ const DUMMY_PASSWORD_HASH = (function () {
 })();
 
 /** 用户角色 */
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'admin' | 'root';
 
 /** 公开用户对象（不含 password_hash） */
 export interface SafeUser {
@@ -159,7 +159,7 @@ export function toSafeUser(row: UserRow): SafeUser {
     avatarType: row.avatar_type ?? 'initial',
     githubUrl: row.github_url ?? null,
     websiteUrl: row.website_url ?? null,
-    role: (row.role === 'admin' ? 'admin' : 'user') as UserRole,
+    role: (row.role === 'admin' || row.role === 'root' ? row.role : 'user') as UserRole,
     isActive: row.is_active !== 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
