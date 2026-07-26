@@ -12,6 +12,7 @@
  */
 import { NextResponse } from 'next/server';
 import { authenticateUser, createSession } from '@/server/auth';
+import { is2FAEnabled } from '@/server/totp';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
@@ -59,6 +60,12 @@ export async function POST(req: Request) {
   const user = authenticateUser(email, password);
   if (!user) {
     return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+  }
+
+  // 4.5. 2FA 检查 — 如果用户启用了 2FA，返回 requires2FA 标志
+  //       前端需要额外输入 TOTP 验证码，调用 /api/auth/2fa/verify 完成登录
+  if (is2FAEnabled(user.id)) {
+    return NextResponse.json({ requires2FA: true, email });
   }
 
   // 5. 创建 session

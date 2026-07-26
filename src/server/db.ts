@@ -1032,6 +1032,188 @@ function initSchema(db: DB): void {
       content_rowid=rowid,
       tokenize="porter unicode61"
     );
+
+    -- ============= 学习资源站 =============
+    -- 复用论坛审核状态机（draft → published / hidden）
+    -- resource_type: article | video | course | tool | book | other
+    CREATE TABLE IF NOT EXISTS resources (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      description TEXT,
+      resource_type TEXT NOT NULL DEFAULT 'article',
+      tech_tags TEXT,
+      status TEXT NOT NULL DEFAULT 'draft',
+      submitted_by TEXT NOT NULL,
+      reviewed_by TEXT,
+      review_note TEXT,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      like_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_resources_status ON resources(status);
+    CREATE INDEX IF NOT EXISTS idx_resources_resource_type ON resources(resource_type);
+    CREATE INDEX IF NOT EXISTS idx_resources_submitted_by ON resources(submitted_by);
+    CREATE INDEX IF NOT EXISTS idx_resources_created_at ON resources(created_at);
+
+    -- ============= 入社申请 =============
+    -- status: pending | approved | rejected
+    CREATE TABLE IF NOT EXISTS join_applications (
+      id TEXT PRIMARY KEY,
+      applicant_name TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      major TEXT NOT NULL,
+      tech_tags TEXT,
+      reason TEXT NOT NULL,
+      contact_qq TEXT,
+      contact_phone TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      reviewed_by TEXT,
+      review_note TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_join_applications_status ON join_applications(status);
+    CREATE INDEX IF NOT EXISTS idx_join_applications_created_at ON join_applications(created_at);
+
+    -- ============= 活动签到 =============
+    CREATE TABLE IF NOT EXISTS event_checkins (
+      id TEXT PRIMARY KEY,
+      event_id TEXT NOT NULL,
+      registration_id TEXT,
+      user_id TEXT,
+      checkin_code TEXT NOT NULL,
+      checked_in_at TEXT,
+      checked_in_by TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+      FOREIGN KEY (registration_id) REFERENCES event_registrations(id) ON DELETE SET NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+      FOREIGN KEY (checked_in_by) REFERENCES users(id) ON DELETE SET NULL,
+      UNIQUE(registration_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_event_checkins_event_id ON event_checkins(event_id);
+    CREATE INDEX IF NOT EXISTS idx_event_checkins_code ON event_checkins(checkin_code);
+
+    -- ============= 协会任务 =============
+    CREATE TABLE IF NOT EXISTS tasks (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      content_markdown TEXT,
+      category TEXT NOT NULL DEFAULT 'general',
+      tags TEXT DEFAULT '[]',
+      points INTEGER NOT NULL DEFAULT 10,
+      max_claimants INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'draft',
+      created_by TEXT NOT NULL,
+      published_at TEXT,
+      closed_at TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+    CREATE INDEX IF NOT EXISTS idx_tasks_category ON tasks(category);
+    CREATE INDEX IF NOT EXISTS idx_tasks_created_by ON tasks(created_by);
+
+    -- 任务认领
+    CREATE TABLE IF NOT EXISTS task_claims (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'claimed',
+      claim_note TEXT,
+      completed_at TEXT,
+      reviewed_by TEXT,
+      review_note TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+      UNIQUE(task_id, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_task_claims_task_id ON task_claims(task_id);
+    CREATE INDEX IF NOT EXISTS idx_task_claims_user_id ON task_claims(user_id);
+    CREATE INDEX IF NOT EXISTS idx_task_claims_status ON task_claims(status);
+
+    -- ============= 积分系统 =============
+    CREATE TABLE IF NOT EXISTS points_transactions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      amount INTEGER NOT NULL DEFAULT 0,
+      reason TEXT NOT NULL,
+      source_type TEXT NOT NULL DEFAULT 'system',
+      source_id TEXT,
+      balance_after INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_points_user ON points_transactions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_points_created ON points_transactions(created_at);
+
+    -- ============= 博客系统 =============
+    CREATE TABLE IF NOT EXISTS blog_posts (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      slug TEXT UNIQUE NOT NULL,
+      excerpt TEXT,
+      content_markdown TEXT NOT NULL,
+      cover_image TEXT,
+      category TEXT NOT NULL DEFAULT 'general',
+      tags TEXT DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'draft',
+      author_id TEXT NOT NULL,
+      series_id TEXT,
+      series_order INTEGER DEFAULT 0,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      like_count INTEGER NOT NULL DEFAULT 0,
+      published_at TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (series_id) REFERENCES blog_series(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_blog_posts_status ON blog_posts(status);
+    CREATE INDEX IF NOT EXISTS idx_blog_posts_category ON blog_posts(category);
+    CREATE INDEX IF NOT EXISTS idx_blog_posts_author ON blog_posts(author_id);
+    CREATE INDEX IF NOT EXISTS idx_blog_posts_published ON blog_posts(published_at);
+
+    -- 博客系列
+    CREATE TABLE IF NOT EXISTS blog_series (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      slug TEXT UNIQUE NOT NULL,
+      created_by TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    -- 博客点赞
+    CREATE TABLE IF NOT EXISTS blog_likes (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (post_id) REFERENCES blog_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      UNIQUE(post_id, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_blog_likes_post ON blog_likes(post_id);
+    CREATE INDEX IF NOT EXISTS idx_blog_likes_user ON blog_likes(user_id);
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
@@ -1144,6 +1326,16 @@ function initSchema(db: DB): void {
     db.exec("ALTER TABLE users ADD COLUMN tech_tags TEXT DEFAULT '[]';");
   }
 
+  // 增量迁移：为已存在的 resources 表添加 file_url 列
+  const existingResourceCols = new Set(
+    (db.prepare('PRAGMA table_info(resources)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+  if (!existingResourceCols.has('file_url')) {
+    db.exec('ALTER TABLE resources ADD COLUMN file_url TEXT;');
+  }
+
   // 增量迁移之后创建索引（确保列已存在）
   // 使用唯一索引实现 github_id 的唯一性约束（SQLite ALTER TABLE 不支持 ADD COLUMN UNIQUE）
   // 超级管理员唯一约束：role='root' 的记录最多 1 条（partial unique index）
@@ -1214,6 +1406,10 @@ export function getDb(): DB {
   db.pragma('foreign_keys = ON');
 
   initSchema(db);
+
+  // 版本化迁移（在 initSchema 之后执行，不破坏现有逻辑）
+  const { runMigrations } = require('./migrations') as typeof import('./migrations');
+  runMigrations(db);
 
   dbInstance = db;
   return db;

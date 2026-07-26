@@ -59,7 +59,7 @@ export async function PUT(
   const { contentMarkdown } = result.data;
 
   const { id } = await context.params;
-  const isAdmin = session.user.role === 'admin';
+  const isAdmin = session.user.role === 'admin' || session.user.role === 'root';
 
   try {
     const reply = updateReply(session.user.id, isAdmin, id, contentMarkdown);
@@ -87,7 +87,7 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const isAdmin = session.user.role === 'admin';
+  const isAdmin = session.user.role === 'admin' || session.user.role === 'root';
 
   try {
     deleteReply(session.user.id, isAdmin, id);

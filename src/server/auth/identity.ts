@@ -73,6 +73,23 @@ const DUMMY_PASSWORD_HASH = (function () {
 /** 用户角色 */
 export type UserRole = 'user' | 'admin' | 'root';
 
+/** 所有管理员角色（含细粒度角色） */
+export type AdminRole = 'admin' | 'root' | 'content_moderator' | 'exam_admin' | 'task_publisher';
+
+/** 判断角色是否为管理员或管理员等价角色 */
+export function isAdminRole(role: string): boolean {
+  return role === 'admin' || role === 'root' || role === 'content_moderator' || role === 'exam_admin' || role === 'task_publisher';
+}
+
+/** 判断角色是否具有指定模块的管理权限 */
+export function hasModulePermission(role: string, module: 'content' | 'exam' | 'task'): boolean {
+  if (role === 'admin' || role === 'root') return true;
+  if (module === 'content' && role === 'content_moderator') return true;
+  if (module === 'exam' && role === 'exam_admin') return true;
+  if (module === 'task' && role === 'task_publisher') return true;
+  return false;
+}
+
 /** 公开用户对象（不含 password_hash） */
 export interface SafeUser {
   id: string;

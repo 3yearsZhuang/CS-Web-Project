@@ -5,7 +5,7 @@
  */
 
 /** 用户角色 */
-export type UserRole = 'user' | 'admin' | 'root';
+export type UserRole = 'user' | 'admin' | 'root' | 'content_moderator' | 'exam_admin' | 'task_publisher';
 
 /** 用户信息（与后端 SafeUser 一致） */
 export interface User {

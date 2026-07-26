@@ -69,6 +69,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { Avatar } from '@/components/avatar';
 import { AdminForumPanel } from '@/components/forum/admin-forum-panel';
+import { AdminToolsPanel } from '@/components/tools/admin-tools-panel';
 import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
 import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
 import { useToast, ToastProvider } from '@/components/toast';
@@ -246,7 +247,7 @@ type Modal =
   | { type: 'logDelete'; action: AdminAction }
   | { type: 'logDeleteBatch' };
 
-type AdminTab = 'users' | 'events' | 'notifications' | 'forum' | 'logs';
+type AdminTab = 'users' | 'events' | 'notifications' | 'forum' | 'tools' | 'logs';
 type UserSubView = 'list' | 'resets';
 type ResetStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
@@ -851,7 +852,8 @@ export default function AdminPage() {
     { key: 'events', num: '02', label: '活动 / Activities' },
     { key: 'notifications', num: '03', label: '通知 / Notifications' },
     { key: 'forum', num: '04', label: '论坛 / Forum' },
-    ...(isRootAdmin ? [{ key: 'logs' as AdminTab, num: '05', label: '日志 / Logs' }] : []),
+    { key: 'tools', num: '05', label: '工具 / Tools' },
+    ...(isRootAdmin ? [{ key: 'logs' as AdminTab, num: '06', label: '日志 / Logs' }] : []),
   ];
 
   /** 判断目标是否为普通管理员 admin（普通管理员不可操作其他管理员） */
@@ -1523,7 +1525,9 @@ export default function AdminPage() {
                           ? '通知管理'
                           : activeTab === 'forum'
                             ? '论坛管理'
-                            : '日志管理'}
+                            : activeTab === 'tools'
+                              ? '工具管理'
+                              : '日志管理'}
                     <span className="text-[var(--muted-foreground)]"> / Admin</span>
                   </h1>
                 </RevealTitle>
@@ -3015,6 +3019,12 @@ export default function AdminPage() {
             {activeTab === 'forum' && (
               <RevealItem>
                 <AdminForumPanel />
+              </RevealItem>
+            )}
+
+            {activeTab === 'tools' && (
+              <RevealItem>
+                <AdminToolsPanel />
               </RevealItem>
             )}
 

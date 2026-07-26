@@ -23,16 +23,23 @@ import { useEffect, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationBell } from '@/components/notification-bell';
 import { UserMenu } from '@/components/user-menu';
+import { useAuth } from '@/lib/client/use-auth';
 
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About & Join' },
   { href: '/events', label: '活动', en: 'Events' },
   { href: '/forum', label: '论坛', en: 'Forum' },
+  { href: '/tools', label: '工具', en: 'Tools', requireAuth: true },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { isLoggedIn } = useAuth();
+
+  const visibleLinks = NAV_LINKS.filter(
+    (link) => !link.requireAuth || isLoggedIn,
+  );
 
   useEffect(() => {
     setMobileOpen(false);
@@ -71,7 +78,7 @@ export function Navbar() {
           {/* 桌面端右侧 — 导航 + 主题切换 + 登录 */}
           <div className="hidden md:flex items-center gap-1">
             <nav className="flex items-center gap-1">
-              {NAV_LINKS.map((link) => {
+              {visibleLinks.map((link) => {
                 const isActive =
                   pathname === link.href ||
                   (link.href !== '/' && pathname.startsWith(`${link.href}/`));
@@ -140,7 +147,7 @@ export function Navbar() {
       >
         <div className="flex-1 flex flex-col justify-between px-6 py-12">
           <nav className="flex flex-col gap-2">
-            {NAV_LINKS.map((link, idx) => {
+            {visibleLinks.map((link, idx) => {
               const isActive =
                 pathname === link.href ||
                 (link.href !== '/' && pathname.startsWith(`${link.href}/`));

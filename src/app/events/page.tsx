@@ -65,6 +65,16 @@ const STATUS_OPTIONS: { value: '' | 'upcoming' | 'ongoing' | 'ended'; label: str
   { value: 'ended', label: '已结束' },
 ];
 
+/** 从活动列表中提取所有唯一标签 */
+function extractAllTags(events: EventItem[]): string[] {
+  const tagSet = new Set<string>();
+  for (const e of events) {
+    for (const t of e.tags) tagSet.add(t);
+    for (const t of e.topics) tagSet.add(t);
+  }
+  return Array.from(tagSet).sort();
+}
+
 /** 将活动列表按 year 降序分组 */
 function groupByYear(events: EventItem[]): YearGroup[] {
   const map = new Map<string, EventItem[]>();
@@ -210,6 +220,7 @@ export default function EventsPage() {
 
   const [searchInput, setSearchInput] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | 'upcoming' | 'ongoing' | 'ended'>('');
+  const [tagFilter, setTagFilter] = useState('');
 
   // 年份手风琴：展开的年份集合（默认全部展开）
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
@@ -220,12 +231,13 @@ export default function EventsPage() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set('search', debouncedSearch);
     if (statusFilter) params.set('status', statusFilter);
+    if (tagFilter) params.set('tag', tagFilter);
 
     const res = await fetch(`/api/events?${params.toString()}`);
     if (!res.ok) throw new Error('加载失败');
     const data = await res.json();
     return data.events ?? [];
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, tagFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -432,6 +444,42 @@ export default function EventsPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* 标签筛选 */}
+                  {(() => {
+                    const allTags = extractAllTags(events);
+                    if (allTags.length === 0) return null;
+                    return (
+                      <div className="flex-shrink-0 w-full">
+                        <div className="meta-mono mb-2">Tags</div>
+                        <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 flex-wrap">
+                          <button
+                            onClick={() => setTagFilter('')}
+                            className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
+                              tagFilter === ''
+                                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                                : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                            }`}
+                          >
+                            全部
+                          </button>
+                          {allTags.map((tag) => (
+                            <button
+                              key={tag}
+                              onClick={() => setTagFilter(tag === tagFilter ? '' : tag)}
+                              className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
+                                tagFilter === tag
+                                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                                  : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* 年份手风琴时间轴 */}

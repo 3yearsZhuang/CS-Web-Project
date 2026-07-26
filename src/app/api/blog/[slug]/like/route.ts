@@ -1,0 +1,26 @@
+/**
+ * @file 博客点赞 API — POST /api/blog/[slug]/like
+ */
+import { NextResponse } from 'next/server';
+import { getSession } from '@/server/auth';
+import { getPostBySlug, toggleLike } from '@/server/blog';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getCookieValue } from '@/lib/security';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
+  if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
+  const session = getSession(token);
+  if (!session) return NextResponse.json({ error: '未登录' }, { status: 401 });
+
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+  if (!post) {
+    return NextResponse.json({ error: '文章不存在' }, { status: 404 });
+  }
+
+  const result = toggleLike(post.id, session.user.id);
+  return NextResponse.json(result);
+}

@@ -339,6 +339,11 @@ const RATE_LIMIT_CONFIG = {
   forumReply:     { max: 10, windowMs: 60_000, desc: '论坛回复：每个 IP 每分钟 10 次' },
   forumLike:      { max: 30, windowMs: 60_000, desc: '论坛点赞：每个 IP 每分钟 30 次（点赞轻量）' },
   forumUpload:    { max: 10, windowMs: 60_000, desc: '论坛图片上传：每个 IP 每分钟 10 次' },
+  examSubmit:     { max: 10, windowMs: 60_000, desc: '考试答题提交：每个 IP 每分钟 10 次（防刷分）' },
+  resourceSubmit: { max: 5,  windowMs: 60_000, desc: '资源提交：每个 IP 每分钟 5 次（防垃圾资源）' },
+  resourceUpload: { max: 5,  windowMs: 60_000, desc: '资源文件上传：每个 IP 每分钟 5 次' },
+  joinApplication:{ max: 3,  windowMs: 60_000, desc: '入社申请：每个 IP 每分钟 3 次（防垃圾申请）' },
+  eventCheckin:   { max: 10, windowMs: 60_000, desc: '活动签到核销：每个 IP 每分钟 10 次' },
 } as const satisfies Record<string, RateLimitEntry>;
 
 /**
@@ -398,3 +403,18 @@ export const forumLikeLimiter = createRateLimiter('forumLike');
 
 /** 论坛图片上传速率限制器 */
 export const forumUploadLimiter = createRateLimiter('forumUpload');
+
+/** 考试答题提交速率限制器 */
+export const examSubmitLimiter = createRateLimiter('examSubmit');
+
+/** 资源提交速率限制器 */
+export const resourceSubmitLimiter = createRateLimiter('resourceSubmit');
+
+/** 资源文件上传速率限制器 */
+export const resourceUploadLimiter = createRateLimiter('resourceUpload');
+
+/** 入社申请速率限制器 */
+export const joinApplicationLimiter = createRateLimiter('joinApplication');
+
+/** 活动签到核销速率限制器 */
+export const eventCheckinLimiter = createRateLimiter('eventCheckin');

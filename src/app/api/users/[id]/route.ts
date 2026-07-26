@@ -8,14 +8,21 @@
  */
 import { NextResponse } from 'next/server';
 import { getDb } from '@/server/db';
+import { getSession } from '@/server/auth';
+import { getCookieValue } from '@/lib/security';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 
 export const runtime = 'nodejs';
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
+  const session = token ? getSession(token) : null;
+  const isLoggedIn = session !== null;
 
   const db = getDb();
 
@@ -74,7 +81,7 @@ export async function GET(
   return NextResponse.json({
     user: {
       id: row.id,
-      email: row.email,
+      email: isLoggedIn ? row.email : undefined,
       displayName: row.display_name,
       bio: row.bio,
       avatarUrl: row.avatar_url,

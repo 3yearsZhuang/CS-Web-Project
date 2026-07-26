@@ -23,6 +23,15 @@ pnpm create-admin     # CLI 创建/提升管理员
 pnpm create-root      # CLI 创建超级管理员
 ```
 
+内网穿透（Cloudflare Tunnel）：
+
+```bash
+pnpm tunnel           # 一键启动内网穿透，自动更新 .env 中的公网地址
+pnpm tunnel --port 3000  # 指定端口（默认 5100）
+```
+
+> 前置条件：需先启动本地服务器（`pnpm dev`），运行 `pnpm tunnel` 后会自动清理旧进程、启动 Cloudflare Tunnel、提取公网地址并更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`。
+
 ---
 
 ## 页面
@@ -118,6 +127,7 @@ pnpm create-root      # CLI 创建超级管理员
 | `pnpm dev` | 启动开发服务器（端口 5100） |
 | `pnpm build` | 构建生产版本 |
 | `pnpm start` | 启动生产服务器 |
+| `pnpm tunnel` | 一键启动 Cloudflare Tunnel 内网穿透 |
 | `pnpm create-admin` | CLI 创建/提升管理员 |
 | `pnpm create-root` | CLI 创建超级管理员 |
 | `pnpm validate` | TS 类型检查 + ESLint（并行） |

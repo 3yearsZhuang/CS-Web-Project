@@ -31,6 +31,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
+import TwoFactorSettings from '@/components/two-factor-settings';
 import { ProfileForumTab } from '@/components/forum/profile-forum-tab';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/lib/config/avatar-presets';
@@ -896,6 +897,7 @@ function ProfileContent() {
 
           {/* ============ Tab 02 — 账号安全 ============ */}
           {activeTab === 'security' && (
+            <>
             <form
               onSubmit={handlePasswordSubmit}
               className="grid grid-cols-12 gap-0 border-t border-[var(--border)]"
@@ -1007,6 +1009,13 @@ function ProfileContent() {
                 </div>
               </div>
             </form>
+
+            {/* 双因素认证 */}
+            <TwoFactorSettings />
+
+            {/* 活跃会话管理 */}
+            <SessionManager />
+            </>
           )}
 
           {/* ============ Tab 03 — 活动记录 ============ */}
@@ -1070,6 +1079,116 @@ function ProfileContent() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** 会话管理器组件 — 展示活跃会话列表 + 远程登出 */
+function SessionManager() {
+  const [sessions, setSessions] = useState<Array<{
+    id: string;
+    ip: string | null;
+    userAgent: string | null;
+    createdAt: string;
+    expiresAt: string;
+  }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/sessions')
+      .then(async (res) => {
+        if (!res.ok) throw new Error('加载失败');
+        const data = await res.json();
+        if (cancelled) return;
+        setSessions(data.sessions || []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleDelete = async (sessionId: string) => {
+    setDeletingId(sessionId);
+    try {
+      const res = await fetch('/api/sessions', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      });
+      if (!res.ok) throw new Error('操作失败');
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    } catch {
+      // 静默失败
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+        <div className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8">
+          <div className="meta-mono text-[var(--muted-foreground)]">Loading sessions...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+        <div className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8">
+          <div className="meta-mono text-[var(--destructive)]">{error}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
+      <div className="col-span-12 md:col-span-8 md:col-start-3 p-6 sm:p-8 md:py-10 space-y-6">
+        <div className="meta-mono text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>[ Sessions ]</span>
+          <span>{sessions.length} active</span>
+        </div>
+
+        {sessions.length === 0 ? (
+          <div className="meta-mono text-[var(--muted-foreground)]">没有活跃会话</div>
+        ) : (
+          <div className="space-y-3">
+            {sessions.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between p-4 border border-[var(--border)]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-1">
+                    {s.userAgent || '未知设备'}
+                  </div>
+                  <div className="meta-mono text-[10px] text-[var(--muted-foreground)]">
+                    IP: {s.ip || '—'} · Created: {s.createdAt}
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleDelete(s.id)}
+                  disabled={deletingId === s.id}
+                  className="meta-mono text-[11px] text-[var(--muted-foreground)] hover:text-[var(--destructive)] transition-colors shrink-0 ml-4"
+                >
+                  {deletingId === s.id ? '...' : '登出'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

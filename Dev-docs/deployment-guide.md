@@ -11,6 +11,7 @@
 - Node.js 20+
 - pnpm 9+
 - 反向代理（Nginx / Caddy / Cloudflare Tunnel）
+- [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/)（仅内网穿透需要）
 
 ### 环境变量
 
@@ -75,7 +76,35 @@ pnpm start
 
 配合 Nginx / Caddy / Cloudflare Tunnel 等反向代理使用。
 
-### 方式三：静态导出 + 独立后端（不推荐）
+### 方式三：内网穿透（开发调试 / 临时公网访问）
+
+使用 Cloudflare Tunnel 一键将本地服务暴露到公网，无需公网 IP 或端口转发。
+
+```bash
+# 1. 先启动本地服务器
+pnpm dev
+
+# 2. 另开终端，启动内网穿透
+pnpm tunnel
+```
+
+脚本会自动完成以下操作：
+
+1. 检测并安装 cloudflared（如未安装则通过 Homebrew 自动安装）
+2. 清理已有的旧 tunnel 进程
+3. 启动 Cloudflare Tunnel 并提取 `*.trycloudflare.com` 公网地址
+4. 自动更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`
+
+**命令行选项**：
+
+```bash
+pnpm tunnel --port 3000      # 指定本地端口（默认 5100）
+pnpm tunnel --no-update-env  # 不更新 .env 文件
+```
+
+> **注意**：`NEXT_PUBLIC_*` 变量在 Next.js 构建时嵌入，修改 `.env` 后需要重启 `pnpm dev` 才能生效。
+
+### 方式四：静态导出 + 独立后端（不推荐）
 
 项目使用 App Router + API Routes，不支持 `next export` 静态导出。
 

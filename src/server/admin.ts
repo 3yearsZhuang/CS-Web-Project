@@ -23,7 +23,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from './db';
-import { toSafeUser, hashPassword, getSession, verifyPassword, type SafeUser, type UserRow, type UserRole } from './auth/identity';
+import { toSafeUser, hashPassword, getSession, verifyPassword, isAdminRole, type SafeUser, type UserRow, type UserRole } from './auth/identity';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
 import { getCookieValue } from '@/lib/security';
@@ -116,8 +116,8 @@ export function requireAdmin(req: Request):
     return { ok: false, response: NextResponse.json({ error: '用户不存在' }, { status: 401 }) };
   }
 
-  // root 与 admin 均可访问管理接口
-  if (row.role !== 'admin' && row.role !== 'root') {
+  // root 与 admin 及细粒度管理角色均可访问管理接口
+  if (!isAdminRole(row.role)) {
     return { ok: false, response: NextResponse.json({ error: '权限不足' }, { status: 403 }) };
   }
 
@@ -198,7 +198,7 @@ export function requirePasswordConfirmation(
 function countActiveAdmins(): number {
   const db = getDb();
   const row = db
-    .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin' AND is_active = 1")
+    .prepare("SELECT COUNT(*) as cnt FROM users WHERE role IN ('admin', 'content_moderator', 'exam_admin', 'task_publisher') AND is_active = 1")
     .get() as { cnt: number };
   return row.cnt;
 }
@@ -444,22 +444,23 @@ export function updateUserByAdmin(
     auditDetails.techTags = tagsValidation.tags;
   }
 
-  // 角色 — 仅允许 user ↔ admin，不允许 root
+  // 角色 — 允许所有管理角色
   if (update.role !== undefined) {
-    if (update.role !== 'user' && update.role !== 'admin') {
-      const err = new Error('角色必须为 user 或 admin');
+    const validRoles = ['user', 'admin', 'content_moderator', 'exam_admin', 'task_publisher'];
+    if (!validRoles.includes(update.role)) {
+      const err = new Error(`角色必须为 ${validRoles.join(' / ')}`);
       err.name = 'VALIDATION_ERROR';
       throw err;
     }
-    if (adminId === targetUserId && update.role === 'user' && target.role === 'admin') {
-      const err = new Error('不能降级自己的管理员权限');
+    if (adminId === targetUserId && update.role !== target.role) {
+      const err = new Error('不能修改自己的角色');
       err.name = 'SELF_DEMOTE';
       throw err;
     }
     // 最后管理员保护：降级最后一个 active admin 会导致系统失去管理员
     if (
       update.role === 'user' &&
-      target.role === 'admin' &&
+      isAdminRole(target.role) &&
       target.is_active === 1 &&
       countActiveAdmins() <= 1
     ) {
@@ -486,7 +487,7 @@ export function updateUserByAdmin(
     if (
       newActive === 0 &&
       target.is_active === 1 &&
-      target.role === 'admin' &&
+      isAdminRole(target.role) &&
       countActiveAdmins() <= 1
     ) {
       const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
@@ -570,7 +571,7 @@ export function setUserActiveByAdmin(
   }
 
   // 跨级保护：普通管理员不可禁用 / 启用其他管理员（仅 root 可操作 admin 目标）
-  if (isAdminOperator && (target.role === 'admin' || target.role === 'root')) {
+  if (isAdminOperator && isAdminRole(target.role)) {
     const err = new Error('普通管理员不可操作其他管理员账号');
     err.name = 'FORBIDDEN';
     throw err;
@@ -587,7 +588,7 @@ export function setUserActiveByAdmin(
   if (
     !active &&
     target.is_active === 1 &&
-    target.role === 'admin' &&
+    isAdminRole(target.role) &&
     countActiveAdmins() <= 1
   ) {
     const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
@@ -654,7 +655,7 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string, 
   }
 
   // 跨级保护：普通管理员不可重置其他管理员 / root 的密码
-  if (isAdminOperator && (target.role === 'admin' || target.role === 'root')) {
+  if (isAdminOperator && isAdminRole(target.role)) {
     const err = new Error('普通管理员不可重置其他管理员的密码');
     err.name = 'FORBIDDEN';
     throw err;
@@ -767,7 +768,7 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string, auditCt
   }
 
   // 最后管理员保护：删除最后一个 active admin 会导致系统失去管理员
-  if (target.role === 'admin' && target.is_active === 1 && countActiveAdmins() <= 1) {
+  if (isAdminRole(target.role) && target.is_active === 1 && countActiveAdmins() <= 1) {
     const err = new Error('不能删除最后一个管理员，请先提升其他用户为管理员');
     err.name = 'LAST_ADMIN';
     throw err;
