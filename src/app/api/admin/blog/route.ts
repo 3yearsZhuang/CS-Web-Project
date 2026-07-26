@@ -9,10 +9,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/server/admin';
 import { publishPost, archivePost, deletePost } from '@/server/blog';
 import { isAdminRole } from '@/server/auth/identity';
+import { assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const admin = requireAdmin(req);
   if (!admin.ok) return admin.response;
 
@@ -43,8 +46,7 @@ export async function POST(req: NextRequest) {
       deletePost(admin.user.id, body.postId, isAdminRole(admin.user.role));
       return NextResponse.json({ ok: true });
     } catch (e: any) {
-      const statusMap: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
-      return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+      return errorResponse(e);
     }
   }
 

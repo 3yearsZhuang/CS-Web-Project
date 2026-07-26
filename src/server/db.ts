@@ -11,6 +11,7 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { runMigrations } from './migrations';
 
 export type DB = Database.Database;
 
@@ -1408,7 +1409,6 @@ export function getDb(): DB {
   initSchema(db);
 
   // 版本化迁移（在 initSchema 之后执行，不破坏现有逻辑）
-  const { runMigrations } = require('./migrations') as typeof import('./migrations');
   runMigrations(db);
 
   dbInstance = db;

@@ -19,6 +19,7 @@ import {
   listPendingClaims,
   reviewClaim,
 } from '@/server/tools/task';
+import { assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -67,6 +68,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const admin = requireTaskAdmin(req);
   if (!admin.ok) return admin.response;
 
@@ -83,8 +86,7 @@ export async function POST(req: NextRequest) {
       const result = reviewClaim(admin.user.id, claimId, approved === true, note);
       return NextResponse.json({ claim: result });
     } catch (e: any) {
-      const statusMap: Record<string, number> = { NOT_FOUND: 404, INVALID_STATUS: 400 };
-      return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+      return errorResponse(e);
     }
   }
 
@@ -129,6 +131,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const admin = requireTaskAdmin(req);
   if (!admin.ok) return admin.response;
 
@@ -154,6 +158,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const admin = requireTaskAdmin(req);
   if (!admin.ok) return admin.response;
 

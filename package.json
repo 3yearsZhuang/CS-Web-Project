@@ -15,7 +15,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "ts-check": "tsc -p tsconfig.json",
-    "validate": "pnpm run --parallel '/^(ts-check|lint:build)$/'"
+    "validate": "pnpm run --parallel '/^(ts-check|lint:build)$/'",
+    "create-root": "tsx scripts/create-root.mjs",
+    "seed": "tsx scripts/seed-tools.mjs",
+    "e2e": "playwright test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",

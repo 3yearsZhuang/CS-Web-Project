@@ -124,24 +124,37 @@ export function verifyTOTPCode(secret: string, code: string): boolean {
 
 // ============ Secret 加密存储 ============
 
-const ENCRYPTION_KEY = process.env.TOTP_ENCRYPTION_KEY || process.env.AUTH_SESSION_SECRET || 'totp-encryption-key-change-me';
-const ENCRYPTION_KEY_BUFFER = crypto.createHash('sha256').update(ENCRYPTION_KEY).digest();
+const ENCRYPTION_KEY = process.env.TOTP_ENCRYPTION_KEY || process.env.AUTH_SESSION_SECRET || '';
+
+/** 获取加密密钥缓冲区（生产环境缺失时抛错） */
+function getKeyBuffer(): Buffer {
+  const key = ENCRYPTION_KEY || (process.env.NODE_ENV === 'production' ? '' : 'dev-only-insecure-key-do-not-use-in-production');
+  if (!key) {
+    throw new Error('TOTP_ENCRYPTION_KEY 或 AUTH_SESSION_SECRET 必须在生产环境中设置');
+  }
+  if (!ENCRYPTION_KEY && process.env.NODE_ENV !== 'production') {
+    console.warn('[totp] 开发环境未设置加密密钥，使用不安全的默认值');
+  }
+  return crypto.createHash('sha256').update(key).digest();
+}
 
 function encryptSecret(secret: string): string {
+  const keyBuffer = getKeyBuffer();
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', ENCRYPTION_KEY_BUFFER, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
   const encrypted = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
 }
 
 function decryptSecret(encrypted: string): string {
+  const keyBuffer = getKeyBuffer();
   const [ivHex, tagHex, dataHex] = encrypted.split(':');
   if (!ivHex || !tagHex || !dataHex) throw new Error('Invalid encrypted secret format');
   const iv = Buffer.from(ivHex, 'hex');
   const tag = Buffer.from(tagHex, 'hex');
   const data = Buffer.from(dataHex, 'hex');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', ENCRYPTION_KEY_BUFFER, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, iv);
   decipher.setAuthTag(tag);
   const decrypted = Buffer.concat([decipher.update(data), decipher.final()]);
   return decrypted.toString('utf8');

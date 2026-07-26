@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { listSeries, createSeries } from '@/server/blog';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { getCookieValue, assertAllowedOrigin } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);

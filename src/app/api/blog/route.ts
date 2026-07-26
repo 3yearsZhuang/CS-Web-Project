@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { listPosts, createPost } from '@/server/blog';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -33,6 +33,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ post }, { status: 201 });
   } catch (e: any) {
     if (e.name === 'VALIDATION_ERROR') {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+      return errorResponse(e);
     }
     throw e;
   }

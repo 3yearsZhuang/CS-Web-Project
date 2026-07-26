@@ -10,7 +10,7 @@ import { getSession } from '@/server/auth';
 import { getPostBySlug, incrementViewCount, updatePost, deletePost } from '@/server/blog';
 import { isAdminRole } from '@/server/auth/identity';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { getCookieValue, assertAllowedOrigin } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -36,6 +36,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);
@@ -63,6 +65,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ slug: st
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);

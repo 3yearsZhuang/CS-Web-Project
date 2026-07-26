@@ -80,10 +80,12 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   INVALID_PARENT: 400,
   FILE_TOO_LARGE: 400,
   INVALID_TYPE: 400,
+  INVALID_STATUS: 400,
   STATE_INVALID: 400,
   STATE_EXPIRED: 400,
   // 403 Forbidden — 权限不足
   NOT_OWNER: 403,
+  FORBIDDEN: 403,
   // 404 Not Found
   NOT_FOUND: 404,
   // 409 Conflict — 资源已存在或状态冲突
@@ -93,6 +95,8 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   FULL: 409,
   STATUS_CONFLICT: 409,
   SLUG_EXISTS: 409,
+  CLAIM_LIMIT: 409,
+  ALREADY_CLAIMED: 409,
   // 500 Internal Server Error
   SAVE_FAILED: 500,
   OAUTH_ERROR: 500,

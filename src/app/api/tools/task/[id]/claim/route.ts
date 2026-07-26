@@ -6,11 +6,13 @@ import { getSession } from '@/server/auth';
 import { claimTask, cancelClaim } from '@/server/tools/task';
 import { getDb } from '@/server/db';
 import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import { getCookieValue } from '@/lib/security';
+import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
@@ -32,18 +34,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const result = claimTask(session.user.id, id, body.note);
     return NextResponse.json({ claim: result });
   } catch (e: any) {
-    const statusMap: Record<string, number> = {
-      NOT_FOUND: 404,
-      INVALID_STATUS: 400,
-      CLAIM_LIMIT: 409,
-      ALREADY_CLAIMED: 409,
-      VALIDATION_ERROR: 400,
-    };
-    return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+    return errorResponse(e);
   }
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
@@ -65,10 +62,6 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     cancelClaim(session.user.id, claimRow.id);
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    const statusMap: Record<string, number> = {
-      NOT_FOUND: 404,
-      INVALID_STATUS: 400,
-    };
-    return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+    return errorResponse(e);
   }
 }

@@ -10,6 +10,7 @@
  *   - 作者可删除自己的文章；管理员可删除任何文章
  */
 
+import crypto from 'node:crypto';
 import { getDb } from './db';
 
 interface BlogPostRow {
