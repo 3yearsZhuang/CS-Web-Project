@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError, assertOwnership } from '@/lib/app-error';
 import type { BlogSeries, BlogSeriesInput } from '../types';
 import { generateSlug } from './utils';
 
@@ -13,11 +14,7 @@ interface BlogSeriesRow {
 }
 
 export function createSeries(userId: string, input: BlogSeriesInput): BlogSeries {
-  if (!input.title?.trim()) {
-    const e = new Error('系列标题不能为空');
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (!input.title?.trim()) throw new AppError('系列标题不能为空', 'VALIDATION_ERROR');
 
   const db = getDb();
   const id = crypto.randomUUID();
@@ -69,16 +66,9 @@ export function listSeries(): BlogSeries[] {
 export function deleteSeries(userId: string, seriesId: string, isAdmin: boolean): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_series WHERE id = ?').get(seriesId) as BlogSeriesRow | undefined;
-  if (!existing) {
-    const e = new Error('系列不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (!isAdmin && existing.created_by !== userId) {
-    const e = new Error('无权删除他人系列');
-    e.name = 'FORBIDDEN';
-    throw e;
-  }
+  if (!existing) throw new AppError('系列不存在', 'NOT_FOUND');
+
+  assertOwnership(userId, existing.created_by, isAdmin, '系列', '删除');
 
   db.prepare('UPDATE blog_posts SET series_id = NULL WHERE series_id = ?').run(seriesId);
   db.prepare('DELETE FROM blog_series WHERE id = ?').run(seriesId);

@@ -1,4 +1,5 @@
 import { getDb } from '@/shared/db';
+import { AppError } from '@/lib/app-error';
 import {
   type PointsTransaction,
   LEVEL_THRESHOLDS,
@@ -48,11 +49,7 @@ export function addPoints(
   sourceId: string | null,
   reason: string,
 ): PointsTransaction {
-  if (amount <= 0) {
-    const e = new Error('积分数量必须大于 0');
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (amount <= 0) throw new AppError('积分数量必须大于 0', 'VALIDATION_ERROR');
 
   const db = getDb();
   const currentBalance = getUserPointsBalance(userId);
@@ -75,19 +72,13 @@ export function deductPoints(
   sourceId: string | null,
   reason: string,
 ): PointsTransaction {
-  if (amount <= 0) {
-    const e = new Error('扣除数量必须大于 0');
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (amount <= 0) throw new AppError('扣除数量必须大于 0', 'VALIDATION_ERROR');
 
   const db = getDb();
   const currentBalance = getUserPointsBalance(userId);
 
   if (currentBalance < amount) {
-    const e = new Error(`积分不足（当前 ${currentBalance}，需要 ${amount}）`);
-    e.name = 'INSUFFICIENT_POINTS';
-    throw e;
+    throw new AppError(`积分不足（当前 ${currentBalance}，需要 ${amount}）`, 'INSUFFICIENT_POINTS');
   }
 
   const newBalance = currentBalance - amount;

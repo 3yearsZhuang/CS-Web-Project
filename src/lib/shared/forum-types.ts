@@ -19,9 +19,6 @@ import type {
 
 export type { ForumStatus, ForumCategory, ForumAuthorSummary };
 
-/** 主题作者邮箱（用于 Avatar 回退） — 后端返回 email，直接使用 */
-export type ForumAuthorWithFallback = ForumAuthorSummary;
-
 /** 版块摘要（主题列表用） */
 export type ForumCategorySummary = Pick<ForumCategory, 'id' | 'slug' | 'name'>;
 

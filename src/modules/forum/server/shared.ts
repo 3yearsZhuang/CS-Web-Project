@@ -231,16 +231,3 @@ export function topicRowToBase(row: ForumTopicRow): import('../types').ForumTopi
     updatedAt: row.updated_at,
   };
 }
-
-/** 将 ForumTopicRow 转换为公开对象，并附加作者与版块摘要 */
-export function topicRowWithRelations(
-  row: ForumTopicRow,
-  authorMap: Map<string, ForumAuthorSummary>,
-  categoryMap: Map<string, Pick<ForumCategory, 'id' | 'slug' | 'name'>>,
-): import('../types').ForumTopic {
-  return {
-    ...topicRowToBase(row),
-    author: authorMap.get(row.author_id) ?? null,
-    category: categoryMap.get(row.category_id) ?? null,
-  };
-}

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError, assertOwnership } from '@/lib/app-error';
 import type { BlogListOptions, BlogPost, BlogPostInput } from '../types';
 import { VALID_CATEGORIES } from '../types';
 import { generateSlug, toPost, type BlogPostRow } from './utils';
@@ -14,11 +15,7 @@ function validateInput(input: BlogPostInput): string | null {
 
 export function createPost(authorId: string, input: BlogPostInput): BlogPost {
   const err = validateInput(input);
-  if (err) {
-    const e = new Error(err);
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (err) throw new AppError(err, 'VALIDATION_ERROR');
 
   const db = getDb();
   const id = crypto.randomUUID();
@@ -48,17 +45,9 @@ export function createPost(authorId: string, input: BlogPostInput): BlogPost {
 export function updatePost(authorId: string, postId: string, input: Partial<BlogPostInput>, isAdmin: boolean): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
-  if (!existing) {
-    const e = new Error('文章不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
+  if (!existing) throw new AppError('文章不存在', 'NOT_FOUND');
 
-  if (!isAdmin && existing.author_id !== authorId) {
-    const e = new Error('无权编辑他人文章');
-    e.name = 'FORBIDDEN';
-    throw e;
-  }
+  assertOwnership(authorId, existing.author_id, isAdmin, '文章', '编辑');
 
   const merged: BlogPostInput = {
     title: input.title ?? existing.title,
@@ -72,11 +61,7 @@ export function updatePost(authorId: string, postId: string, input: Partial<Blog
   };
 
   const err = validateInput(merged);
-  if (err) {
-    const e = new Error(err);
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (err) throw new AppError(err, 'VALIDATION_ERROR');
 
   const tagsStr = merged.tags?.length ? JSON.stringify(merged.tags) : '[]';
 
@@ -100,16 +85,8 @@ export function updatePost(authorId: string, postId: string, input: Partial<Blog
 export function publishPost(_adminId: string, postId: string): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
-  if (!existing) {
-    const e = new Error('文章不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (existing.status === 'published') {
-    const e = new Error('文章已发布');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!existing) throw new AppError('文章不存在', 'NOT_FOUND');
+  if (existing.status === 'published') throw new AppError('文章已发布', 'INVALID_STATUS');
 
   db.prepare(
     `UPDATE blog_posts SET status = 'published', published_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`,
@@ -121,11 +98,7 @@ export function publishPost(_adminId: string, postId: string): BlogPost {
 export function archivePost(_adminId: string, postId: string): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
-  if (!existing) {
-    const e = new Error('文章不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
+  if (!existing) throw new AppError('文章不存在', 'NOT_FOUND');
 
   db.prepare(
     `UPDATE blog_posts SET status = 'archived', updated_at = datetime('now') WHERE id = ?`,
@@ -137,17 +110,9 @@ export function archivePost(_adminId: string, postId: string): BlogPost {
 export function deletePost(userId: string, postId: string, isAdmin: boolean): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
-  if (!existing) {
-    const e = new Error('文章不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
+  if (!existing) throw new AppError('文章不存在', 'NOT_FOUND');
 
-  if (!isAdmin && existing.author_id !== userId) {
-    const e = new Error('无权删除他人文章');
-    e.name = 'FORBIDDEN';
-    throw e;
-  }
+  assertOwnership(userId, existing.author_id, isAdmin, '文章', '删除');
 
   db.prepare('DELETE FROM blog_posts WHERE id = ?').run(postId);
 }

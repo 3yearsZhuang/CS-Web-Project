@@ -1,4 +1,5 @@
 import { getDb } from '@/shared/db';
+import { AppError } from '@/lib/app-error';
 import { logAdminAction } from '@/modules/admin/server';
 import { getUserPointsBalance, addPoints } from '../points';
 import {
@@ -80,11 +81,7 @@ function validateTaskInput(input: TaskInput): string | null {
 
 export function createTask(adminId: string, input: TaskInput): Task {
   const err = validateTaskInput(input);
-  if (err) {
-    const e = new Error(err);
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (err) throw new AppError(err, 'VALIDATION_ERROR');
 
   const db = getDb();
   const id = crypto.randomUUID();
@@ -114,11 +111,7 @@ export function createTask(adminId: string, input: TaskInput): Task {
 export function updateTask(adminId: string, taskId: string, input: Partial<TaskInput>): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
-  if (!existing) {
-    const e = new Error('任务不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
+  if (!existing) throw new AppError('任务不存在', 'NOT_FOUND');
 
   const merged: TaskInput = {
     title: input.title ?? existing.title,
@@ -131,11 +124,7 @@ export function updateTask(adminId: string, taskId: string, input: Partial<TaskI
   };
 
   const err = validateTaskInput(merged);
-  if (err) {
-    const e = new Error(err);
-    e.name = 'VALIDATION_ERROR';
-    throw e;
-  }
+  if (err) throw new AppError(err, 'VALIDATION_ERROR');
 
   const tagsStr = merged.tags?.length ? JSON.stringify(merged.tags) : '[]';
 
@@ -162,16 +151,8 @@ export function updateTask(adminId: string, taskId: string, input: Partial<TaskI
 export function publishTask(adminId: string, taskId: string): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
-  if (!existing) {
-    const e = new Error('任务不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (existing.status !== 'draft') {
-    const e = new Error('只能发布草稿状态的任务');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!existing) throw new AppError('任务不存在', 'NOT_FOUND');
+  if (existing.status !== 'draft') throw new AppError('只能发布草稿状态的任务', 'INVALID_STATUS');
 
   db.prepare(
     `UPDATE tasks SET status = 'published', published_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`,
@@ -186,16 +167,8 @@ export function publishTask(adminId: string, taskId: string): Task {
 export function closeTask(adminId: string, taskId: string): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
-  if (!existing) {
-    const e = new Error('任务不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (existing.status !== 'published') {
-    const e = new Error('只能关闭已发布的任务');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!existing) throw new AppError('任务不存在', 'NOT_FOUND');
+  if (existing.status !== 'published') throw new AppError('只能关闭已发布的任务', 'INVALID_STATUS');
 
   db.prepare(
     `UPDATE tasks SET status = 'closed', closed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`,
@@ -211,11 +184,7 @@ export function closeTask(adminId: string, taskId: string): Task {
 export function deleteTask(adminId: string, taskId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
-  if (!existing) {
-    const e = new Error('任务不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
+  if (!existing) throw new AppError('任务不存在', 'NOT_FOUND');
 
   logAdminAction(adminId, 'task_delete', null, { taskId, title: existing.title });
   db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
@@ -267,23 +236,11 @@ export function claimTask(userId: string, taskId: string, note?: string): TaskCl
   const db = getDb();
 
   const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
-  if (!task) {
-    const e = new Error('任务不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (task.status !== 'published') {
-    const e = new Error('任务未开放认领');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!task) throw new AppError('任务不存在', 'NOT_FOUND');
+  if (task.status !== 'published') throw new AppError('任务未开放认领', 'INVALID_STATUS');
 
   const currentClaims = (db.prepare('SELECT COUNT(*) AS c FROM task_claims WHERE task_id = ? AND status != ?').get(taskId, 'cancelled') as { c: number }).c;
-  if (currentClaims >= task.max_claimants) {
-    const e = new Error('认领已达上限');
-    e.name = 'CLAIM_LIMIT';
-    throw e;
-  }
+  if (currentClaims >= task.max_claimants) throw new AppError('认领已达上限', 'CLAIM_LIMIT');
 
   const existing = db.prepare('SELECT * FROM task_claims WHERE task_id = ? AND user_id = ?').get(taskId, userId) as ClaimRow | undefined;
   if (existing) {
@@ -294,9 +251,7 @@ export function claimTask(userId: string, taskId: string, note?: string): TaskCl
       const updated = db.prepare('SELECT * FROM task_claims WHERE id = ?').get(existing.id) as ClaimRow;
       return toClaim(updated);
     }
-    const e = new Error('你已经认领过该任务');
-    e.name = 'ALREADY_CLAIMED';
-    throw e;
+    throw new AppError('你已经认领过该任务', 'ALREADY_CLAIMED');
   }
 
   const id = crypto.randomUUID();
@@ -311,16 +266,8 @@ export function claimTask(userId: string, taskId: string, note?: string): TaskCl
 export function cancelClaim(userId: string, claimId: string): void {
   const db = getDb();
   const claim = db.prepare('SELECT * FROM task_claims WHERE id = ? AND user_id = ?').get(claimId, userId) as ClaimRow | undefined;
-  if (!claim) {
-    const e = new Error('认领不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (claim.status !== 'claimed') {
-    const e = new Error('只能取消未完成的认领');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!claim) throw new AppError('认领不存在', 'NOT_FOUND');
+  if (claim.status !== 'claimed') throw new AppError('只能取消未完成的认领', 'INVALID_STATUS');
 
   db.prepare("UPDATE task_claims SET status = 'cancelled' WHERE id = ?").run(claimId);
 }
@@ -328,16 +275,8 @@ export function cancelClaim(userId: string, claimId: string): void {
 export function reviewClaim(adminId: string, claimId: string, approved: boolean, note?: string): TaskClaim {
   const db = getDb();
   const claim = db.prepare('SELECT * FROM task_claims WHERE id = ?').get(claimId) as ClaimRow | undefined;
-  if (!claim) {
-    const e = new Error('认领不存在');
-    e.name = 'NOT_FOUND';
-    throw e;
-  }
-  if (claim.status !== 'claimed') {
-    const e = new Error('该认领已处理');
-    e.name = 'INVALID_STATUS';
-    throw e;
-  }
+  if (!claim) throw new AppError('认领不存在', 'NOT_FOUND');
+  if (claim.status !== 'claimed') throw new AppError('该认领已处理', 'INVALID_STATUS');
 
   if (approved) {
     const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(claim.task_id) as TaskRow | undefined;
