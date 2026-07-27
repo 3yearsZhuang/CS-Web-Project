@@ -6,14 +6,14 @@
  *
  * 功能：
  *   1. 释放目标端口（lsof / netstat 自动适配）
- *   2. 设置默认端口（5100，可被 DEPLOY_RUN_PORT 覆盖）
+ *   2. 设置默认端口（2333，可被 DEPLOY_RUN_PORT 覆盖）
  *   3. 通过 pnpm tsx watch 启动 src/server.ts，文件变更自动重启
  *
  * 环境变量：
- *   - DEPLOY_RUN_PORT — 自定义端口（默认 5100）
+ *   - DEPLOY_RUN_PORT — 自定义端口（默认 2333）
  *
  * 用法：
- *   pnpm dev                          # 默认端口 5100
+ *   pnpm dev                          # 默认端口 2333
  *   DEPLOY_RUN_PORT=3000 pnpm dev     # 指定端口 3000
  */
 import { execSync } from 'node:child_process';
@@ -24,8 +24,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = resolve(__dirname, '..');
 
-/** 默认端口 5100 — macOS AirPlay 占用 5000，避免冲突 */
-const DEFAULT_PORT = 5100;
+/** 默认端口 2333 — 自定义端口，避开 macOS AirPlay 占用的 5000 */
+const DEFAULT_PORT = 2333;
 const port = process.env.DEPLOY_RUN_PORT || process.env.PORT || DEFAULT_PORT;
 
 /**

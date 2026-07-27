@@ -109,7 +109,7 @@
 
 #### 发现 16 — 生产环境 ALLOWED_ORIGINS 未配置时回退到 localhost 🟠高
 - **位置**: [src/lib/shared/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/auth-constants.ts#L33-L38)
-- **描述**: `ALLOWED_ORIGINS` 默认值为 `http://localhost:5100,http://localhost:3000`。如果生产环境忘记配置 `ALLOWED_ORIGINS` 环境变量，Origin 白名单将回退到 localhost 地址，导致 Origin 校验形同虚设，Login CSRF 防护失效。
+- **描述**: `ALLOWED_ORIGINS` 默认值为 `http://localhost:2333,http://localhost:3000`。如果生产环境忘记配置 `ALLOWED_ORIGINS` 环境变量，Origin 白名单将回退到 localhost 地址，导致 Origin 校验形同虚设，Login CSRF 防护失效。
 - **修复建议**: 生产环境应强制要求配置 `ALLOWED_ORIGINS`，未配置时拒绝启动或至少输出严重告警。或根据 `NODE_ENV` 区分默认值：生产环境无默认值。
 
 ---

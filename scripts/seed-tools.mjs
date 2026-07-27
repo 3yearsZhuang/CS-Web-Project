@@ -292,7 +292,7 @@ async function main() {
     console.log(`  考试: ${examId}`);
     console.log(`  资源: ${resourceIds.join(', ')}`);
     console.log(`  待审核: ${pendingId}`);
-    console.log('\n现在可以访问 http://localhost:5100/tools/exam 和 http://localhost:5100/tools/resource 查看');
+    console.log('\n现在可以访问 http://localhost:2333/tools/exam 和 http://localhost:2333/tools/resource 查看');
 
   } finally {
     db.close();

@@ -4,8 +4,8 @@
  * 替代 Next.js 默认启动方式，支持通过 PORT 环境变量指定端口。
  * 由 scripts/dev.mjs（开发）和 scripts/start.mjs（生产）调用。
  *
- * 默认端口 5100 — macOS AirPlay 占用 5000，避免冲突。
- * 开发时可通过 `DEPLOY_RUN_PORT=5100 pnpm dev` 显式指定。
+ * 默认端口 2333 — 自定义端口，避开 macOS AirPlay 占用的 5000。
+ * 开发时可通过 `DEPLOY_RUN_PORT=2333 pnpm dev` 显式指定。
  *
  * 注意：自定义 server 不会自动加载 .env 文件，需在此处手动加载，
  * 确保环境变量在 Next.js 启动之前可用（如 AUTH_SESSION_SECRET）。
@@ -43,8 +43,8 @@ if (fs.existsSync(envPath)) {
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || 'localhost';
-// 默认端口 5100 — macOS AirPlay 占用 5000
-const port = parseInt(process.env.PORT || '5100', 10);
+// 默认端口 2333 — 自定义端口，避开 macOS AirPlay 占用的 5000
+const port = parseInt(process.env.PORT || '2333', 10);
 // 是否信任反向代理的 X-Forwarded-For / X-Real-IP
 // 默认 false：从 socket 注入真实 IP，防止伪造代理头绕过限流
 const trustProxy = process.env.TRUST_PROXY === 'true';

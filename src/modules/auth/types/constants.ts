@@ -44,7 +44,7 @@ export const ALLOWED_ORIGINS = ((): string[] => {
     );
     process.exit(1);
   }
-  return ['http://localhost:5100', 'http://localhost:3000'];
+  return ['http://localhost:2333', 'http://localhost:3000'];
 })();
 
 /**

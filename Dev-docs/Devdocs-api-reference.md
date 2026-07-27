@@ -5,7 +5,7 @@
 ### 1.1 基础 URL
 
 ```
-开发环境：http://localhost:5100
+开发环境：http://localhost:2333
 生产环境：https://<your-domain>
 ```
 

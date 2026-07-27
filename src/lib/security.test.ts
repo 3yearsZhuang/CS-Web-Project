@@ -9,7 +9,7 @@
  *   - getClientIp         反向代理 IP 提取
  *
  * 安全测试重点（assertAllowedOrigin）：
- *   - 同形子域名绕过（localhost:5100.evil.com）必须被拒绝
+ *   - 同形子域名绕过（localhost:2333.evil.com）必须被拒绝
  *   - 端口 / 协议敏感（不同端口、不同 https 协议必须拒绝）
  *   - 格式错误 Origin 必须拒绝（非 200）
  *   - 这些负例验证从 startsWith 前缀匹配改为 URL.origin 精确匹配的修复
@@ -28,7 +28,7 @@ import {
 function makeRequest(
   init: Partial<RequestInit> & { url?: string } = {},
 ): Request {
-  const { url = 'http://localhost:5100/api/test', ...rest } = init;
+  const { url = 'http://localhost:2333/api/test', ...rest } = init;
   return new Request(url, rest);
 }
 
@@ -101,7 +101,7 @@ describe('parseJsonBody', () => {
 describe('assertAllowedOrigin', () => {
   it('白名单内的 Origin 放行', () => {
     const req = makeRequest({
-      headers: { Origin: 'http://localhost:5100' },
+      headers: { Origin: 'http://localhost:2333' },
     });
     expect(assertAllowedOrigin(req)).toBeNull();
   });
@@ -117,7 +117,7 @@ describe('assertAllowedOrigin', () => {
 
   it('Referer 在白名单内时放行', () => {
     const req = makeRequest({
-      headers: { Referer: 'http://localhost:5100/login' },
+      headers: { Referer: 'http://localhost:2333/login' },
     });
     expect(assertAllowedOrigin(req)).toBeNull();
   });
@@ -131,7 +131,7 @@ describe('assertAllowedOrigin', () => {
     const req = makeRequest({
       headers: {
         Origin: 'https://evil.example.com',
-        Referer: 'http://localhost:5100/path',
+        Referer: 'http://localhost:2333/path',
       },
     });
     const result = assertAllowedOrigin(req);
@@ -145,26 +145,26 @@ describe('assertAllowedOrigin', () => {
   // startsWith('https://example.com') 返回 true → 绕过白名单。
   // 新实现使用 URL.origin 精确匹配 scheme+host+port，以下负例验证修复。
 
-  it('拒绝同形子域名绕过（localhost:5100.evil.com）', () => {
+  it('拒绝同形子域名绕过（localhost:2333.evil.com）', () => {
     const req = makeRequest({
-      headers: { Origin: 'http://localhost:5100.evil.com' },
+      headers: { Origin: 'http://localhost:2333.evil.com' },
     });
     const result = assertAllowedOrigin(req);
     expect(result).not.toBeNull();
     expect(result?.status).toBe(403);
   });
 
-  it('拒绝攻击者注册的子域名（evil.com.localhost:5100）', () => {
+  it('拒绝攻击者注册的子域名（evil.com.localhost:2333）', () => {
     const req = makeRequest({
-      headers: { Origin: 'http://evil.com.localhost:5100' },
+      headers: { Origin: 'http://evil.com.localhost:2333' },
     });
     const result = assertAllowedOrigin(req);
     expect(result).not.toBeNull();
     expect(result?.status).toBe(403);
   });
 
-  it('拒绝不同端口（localhost:3000 vs 5100）', () => {
-    // 注意：默认白名单包含 5100 和 3000，此例用 5101 验证端口敏感
+  it('拒绝不同端口（localhost:3000 vs 2333）', () => {
+    // 注意：默认白名单包含 2333 和 3000，此例用 5101 验证端口敏感
     const req = makeRequest({
       headers: { Origin: 'http://localhost:5101' },
     });
@@ -175,17 +175,17 @@ describe('assertAllowedOrigin', () => {
 
   it('拒绝不同协议（https vs http）', () => {
     const req = makeRequest({
-      headers: { Origin: 'https://localhost:5100' },
+      headers: { Origin: 'https://localhost:2333' },
     });
     const result = assertAllowedOrigin(req);
     expect(result).not.toBeNull();
     expect(result?.status).toBe(403);
   });
 
-  it('拒绝 Origin 中嵌入路径（http://localhost:5100/evil）', () => {
+  it('拒绝 Origin 中嵌入路径（http://localhost:2333/evil）', () => {
     // Origin 头规范上不应含 path，但攻击者可能构造；需确保不被绕过
     const req = makeRequest({
-      headers: { Origin: 'http://localhost:5100/evil' },
+      headers: { Origin: 'http://localhost:2333/evil' },
     });
     // URL.origin 会忽略 path，所以这个实际会放行（同源）—— 验证语义正确
     expect(assertAllowedOrigin(req)).toBeNull();
@@ -202,7 +202,7 @@ describe('assertAllowedOrigin', () => {
 
   it('拒绝 Referer 同形子域名绕过', () => {
     const req = makeRequest({
-      headers: { Referer: 'http://localhost:5100.evil.com/path' },
+      headers: { Referer: 'http://localhost:2333.evil.com/path' },
     });
     const result = assertAllowedOrigin(req);
     expect(result).not.toBeNull();
@@ -211,7 +211,7 @@ describe('assertAllowedOrigin', () => {
 
   it('白名单内 Origin 带 trailing slash 放行', () => {
     const req = makeRequest({
-      headers: { Origin: 'http://localhost:5100/' },
+      headers: { Origin: 'http://localhost:2333/' },
     });
     expect(assertAllowedOrigin(req)).toBeNull();
   });

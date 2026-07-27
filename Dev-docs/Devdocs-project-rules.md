@@ -35,11 +35,11 @@ pnpm run ts-check
 ## 启动项目
 
 ```bash
-# 开发模式（端口 5100）
+# 开发模式（端口 2333）
 pnpm run dev
 
 # 如果遇到端口占用或锁文件问题
-lsof -i :5100 -t | xargs kill -9
+lsof -i :2333 -t | xargs kill -9
 rm -f .next/dev/lock
 pnpm run dev
 ```

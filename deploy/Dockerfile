@@ -67,6 +67,6 @@ RUN chmod +x /app/docker-entrypoint.sh
 # - backups/: Litestream 本地备份目标
 RUN mkdir -p data backups
 
-EXPOSE 5100
+EXPOSE 2333
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

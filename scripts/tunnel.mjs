@@ -11,10 +11,10 @@
  *   6. 提示是否重启 dev 服务器使 NEXT_PUBLIC_ 变量生效
  *
  * 前置条件：
- *   - 本地服务器已在目标端口运行（默认 5100）
+ *   - 本地服务器已在目标端口运行（默认 2333）
  *
  * 用法：
- *   pnpm tunnel                       # 默认端口 5100
+ *   pnpm tunnel                       # 默认端口 2333
  *   pnpm tunnel --port 3000           # 指定端口 3000
  *   pnpm tunnel --no-update-env       # 启动 tunnel 但不更新 .env
  */
@@ -27,7 +27,7 @@ import { createInterface } from 'node:readline';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = resolve(__dirname, '..');
 
-const DEFAULT_PORT = 5100;
+const DEFAULT_PORT = 2333;
 
 // 解析命令行参数
 const args = process.argv.slice(2);

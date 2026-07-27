@@ -3,7 +3,7 @@
 
 cs.yourdomain.com {
 	# 反向代理到应用容器
-	reverse_proxy cs-website:5100
+	reverse_proxy cs-website:2333
 
 	# 传递客户端真实 IP 与协议（供速率限制与安全校验使用）
 	header_up X-Real-IP {remote_host}

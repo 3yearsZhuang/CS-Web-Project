@@ -11,7 +11,7 @@
 ```bash
 pnpm install          # 安装依赖
 cp .env.example .env  # 复制环境变量模板
-pnpm dev              # 启动开发服务器 → http://localhost:5100
+pnpm dev              # 启动开发服务器 → http://localhost:2333
 ```
 
 生产部署：
@@ -27,7 +27,7 @@ pnpm create-root      # CLI 创建超级管理员
 
 ```bash
 pnpm tunnel           # 一键启动内网穿透，自动更新 .env 中的公网地址
-pnpm tunnel --port 3000  # 指定端口（默认 5100）
+pnpm tunnel --port 3000  # 指定端口（默认 2333）
 ```
 
 > 前置条件：需先启动本地服务器（`pnpm dev`），运行 `pnpm tunnel` 后会自动清理旧进程、启动 Cloudflare Tunnel、提取公网地址并更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`。
@@ -149,8 +149,8 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 |------|------|------|
 | `SQLITE_DB_PATH` | SQLite 数据库路径 | `data/app.db` |
 | `AUTH_SESSION_SECRET` | Session 签名密钥（≥32字节，生产必填） | 随机 |
-| `NEXT_PUBLIC_SITE_URL` | 站点 URL | `http://localhost:5100` |
-| `ALLOWED_ORIGINS` | Origin 白名单（逗号分隔） | `http://localhost:5100,http://localhost:3000` |
+| `NEXT_PUBLIC_SITE_URL` | 站点 URL | `http://localhost:2333` |
+| `ALLOWED_ORIGINS` | Origin 白名单（逗号分隔） | `http://localhost:2333,http://localhost:3000` |
 | `SMTP_HOST/PORT/USER/PASS/FROM` | 邮件服务配置 | 控制台输出验证码 |
 | `PASSWORD_RESET_DEFAULT` | 重置后的默认密码 | `FZTBU_CS` |
 | `TRUST_PROXY` | 是否信任反向代理头 | `false` |
@@ -165,7 +165,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 
 | 命令 | 说明 |
 |------|------|
-| `pnpm dev` | 启动开发服务器（端口 5100） |
+| `pnpm dev` | 启动开发服务器（端口 2333） |
 | `pnpm build` | 构建生产版本 |
 | `pnpm start` | 启动生产服务器 |
 | `pnpm tunnel` | 一键启动 Cloudflare Tunnel 内网穿透 |

@@ -14,7 +14,7 @@
  * 环境变量：
  *   - GITHUB_CLIENT_ID：GitHub OAuth App 的 Client ID
  *   - GITHUB_CLIENT_SECRET：GitHub OAuth App 的 Client Secret
- *   - GITHUB_CALLBACK_URL：回调地址，默认 http://localhost:5100/api/auth/oauth/github/callback
+ *   - GITHUB_CALLBACK_URL：回调地址，默认 http://localhost:2333/api/auth/oauth/github/callback
  *
  * 安全要点：
  *   - state 参数防 CSRF，一次性使用，10 分钟过期
@@ -32,7 +32,7 @@ import { type UserRow } from '../types';
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 /** 默认回调地址 */
-const DEFAULT_CALLBACK_URL = 'http://localhost:5100/api/auth/oauth/github/callback';
+const DEFAULT_CALLBACK_URL = 'http://localhost:2333/api/auth/oauth/github/callback';
 
 /** 内存存储 state — Map<state, expiresAt> */
 const stateStore = new Map<string, number>();

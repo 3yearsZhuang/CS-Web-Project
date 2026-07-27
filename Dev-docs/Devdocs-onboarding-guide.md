@@ -13,7 +13,7 @@ pnpm install
 pnpm dev
 ```
 
-浏览器打开 **<http://localhost:5100>**（⚠️ 端口是 **5100**，不是 3000）
+浏览器打开 **<http://localhost:2333>**（⚠️ 端口是 **2333**，不是 3000）
 
 首次启动会自动：
 - 创建 `data/` 目录和 `data/app.db` SQLite 数据库
@@ -93,7 +93,7 @@ src/
 
 - `scripts/dev.mjs` 启动 `tsx watch src/server.ts`，文件变更自动重启
 - `scripts/build.mjs` 用 `tsup` 打包 `src/server.ts` → `dist/server.js`
-- 默认端口 5100（macOS AirPlay 占用 5000，避开冲突）
+- 默认端口 2333（macOS AirPlay 占用 5000，避开冲突）
 - 可通过 `DEPLOY_RUN_PORT=xxxx pnpm dev` 自定义
 
 ---
@@ -187,7 +187,7 @@ pnpm e2e              # Playwright E2E 测试
 
 | 坑 | 说明 |
 |----|------|
-| **端口是 5100 不是 3000** | macOS AirPlay 占用 5000，项目统一使用 5100。`localhost:3000` 打不开是正常的 |
+| **端口是 2333 不是 3000** | macOS AirPlay 占用 5000，项目统一使用 2333。`localhost:3000` 打不开是正常的 |
 | **pnpm 必须用** | `preinstall` 脚本会拒绝 npm/yarn。没有 pnpm？`npm i -g pnpm` |
 | **build 前会初始化数据库** | `next build` 阶段会执行 `shared/db.ts` 的 `getDb()`，确保 data/ 目录存在且 schema 就绪。CI 上 build 不需要先跑 dev |
 | **Docker volume 映射** | `docker-compose.yml` 中 `../data:/app/data` 将宿主机 data/ 挂载到容器。**不要忘记创建 data/ 目录**，否则容器内 SQLite 会写到容器文件系统（重启丢失） |

@@ -26,7 +26,7 @@ import './globals.css';
 /** 全局 SEO 元数据 */
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:5100',
+    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:2333',
   ),
   title: {
     default: '计算机协会 | 探索技术的无限可能',

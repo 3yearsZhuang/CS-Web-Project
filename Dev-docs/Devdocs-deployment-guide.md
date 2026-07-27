@@ -98,7 +98,7 @@ pnpm tunnel
 **命令行选项**：
 
 ```bash
-pnpm tunnel --port 3000      # 指定本地端口（默认 5100）
+pnpm tunnel --port 3000      # 指定本地端口（默认 2333）
 pnpm tunnel --no-update-env  # 不更新 .env 文件
 ```
 
@@ -123,7 +123,7 @@ server {
     ssl_certificate_key /path/to/key.pem;
 
     location / {
-        proxy_pass http://127.0.0.1:5100;
+        proxy_pass http://127.0.0.1:2333;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -137,7 +137,7 @@ server {
 
 ```caddy
 your-domain.com {
-    reverse_proxy 127.0.0.1:5100
+    reverse_proxy 127.0.0.1:2333
 }
 ```
 
@@ -262,11 +262,11 @@ docker compose up -d
 
 ### 端口冲突
 
-默认端口 5100，如果被占用：
+默认端口 2333，如果被占用：
 
 ```bash
 # 查看端口占用
-lsof -i :5100
+lsof -i :2333
 
 # 修改端口（通过环境变量或启动参数）
 PORT=5200 pnpm start
