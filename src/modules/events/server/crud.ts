@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/lib/app-error';
 import { logAdminAction } from '@/modules/admin/server';
 import { appBus } from '@/shared/events/event-bus';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
@@ -15,7 +16,7 @@ import {
   type EventRegistrationRow,
   type PaginatedEvents,
   type ListEventsFilters,
-  LIMITS,
+  EVENT_LIMITS as LIMITS,
 } from '../types';
 
 export function toEventItem(row: EventRow): EventItem {
@@ -231,11 +232,7 @@ export function getEventById(
 
 export function createEvent(adminId: string, input: EventInput): EventItem {
   const validationErr = validateInput(input);
-  if (validationErr) {
-    const err = new Error(validationErr);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
-  }
+  if (validationErr) throw new AppError(validationErr, 'VALIDATION_ERROR');
 
   const db = getDb();
   const id = crypto.randomUUID();
@@ -347,11 +344,7 @@ export function updateEvent(
   }
 
   const validationErr = validateInput(merged);
-  if (validationErr) {
-    const err = new Error(validationErr);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
-  }
+  if (validationErr) throw new AppError(validationErr, 'VALIDATION_ERROR');
 
   const topicsStr = merged.topics?.length ? JSON.stringify(merged.topics) : null;
   const tagsStr = merged.tags?.length ? JSON.stringify(merged.tags) : null;

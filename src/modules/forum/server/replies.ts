@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError, assertOwnership } from '@/lib/app-error';
+import type { PaginatedReplies } from '@/lib/shared/forum-types';
 import {
   FORUM_LIMITS,
   computePagination,
@@ -29,15 +30,6 @@ export interface ListRepliesFilters {
   /** 管理员视角：包含 hidden 状态；默认仅 published */
   includeHidden?: boolean;
   currentUserId?: string;
-}
-
-/** 回复分页结果 */
-export interface PaginatedReplies {
-  items: ForumReplyDetail[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
 }
 
 /**

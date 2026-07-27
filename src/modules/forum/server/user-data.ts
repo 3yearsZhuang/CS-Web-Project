@@ -16,8 +16,8 @@ import {
 } from './topics';
 import {
   buildReplyDetails,
-  type PaginatedReplies,
 } from './replies';
+import type { PaginatedReplies } from '@/lib/shared/forum-types';
 
 /** 列出某用户发布的主题（公开） */
 export function listUserTopics(

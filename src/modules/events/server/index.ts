@@ -49,4 +49,4 @@ export type {
   CheckinCode,
 } from '../types';
 
-export { LIMITS } from '../types';
+export { EVENT_LIMITS } from '../types';

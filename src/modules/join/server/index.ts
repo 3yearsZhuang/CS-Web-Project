@@ -10,6 +10,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/lib/app-error';
 import { logAdminAction } from '@/modules/admin/server';
 import type { JoinApplication, JoinApplicationInput, JoinApplicationStatus } from '../types';
 
@@ -55,7 +56,7 @@ function toJoinApplication(row: JoinApplicationRow): JoinApplication {
   };
 }
 
-const LIMITS = {
+const JOIN_LIMITS = {
   NAME_MAX: 20,
   STUDENT_ID_MAX: 20,
   MAJOR_MAX: 40,
@@ -68,29 +69,25 @@ const LIMITS = {
 
 function validateInput(input: JoinApplicationInput): string | null {
   if (!input.applicantName || !input.applicantName.trim()) return '姓名不能为空';
-  if (input.applicantName.length > LIMITS.NAME_MAX) return `姓名不能超过 ${LIMITS.NAME_MAX} 字符`;
+  if (input.applicantName.length > JOIN_LIMITS.NAME_MAX) return `姓名不能超过 ${JOIN_LIMITS.NAME_MAX} 字符`;
   if (!input.studentId || !input.studentId.trim()) return '学号不能为空';
-  if (input.studentId.length > LIMITS.STUDENT_ID_MAX) return `学号不能超过 ${LIMITS.STUDENT_ID_MAX} 字符`;
+  if (input.studentId.length > JOIN_LIMITS.STUDENT_ID_MAX) return `学号不能超过 ${JOIN_LIMITS.STUDENT_ID_MAX} 字符`;
   if (!input.major || !input.major.trim()) return '专业不能为空';
-  if (input.major.length > LIMITS.MAJOR_MAX) return `专业不能超过 ${LIMITS.MAJOR_MAX} 字符`;
+  if (input.major.length > JOIN_LIMITS.MAJOR_MAX) return `专业不能超过 ${JOIN_LIMITS.MAJOR_MAX} 字符`;
   if (!input.reason || !input.reason.trim()) return '申请理由不能为空';
-  if (input.reason.length > LIMITS.REASON_MAX) return `申请理由不能超过 ${LIMITS.REASON_MAX} 字符`;
-  if (input.contactQq && input.contactQq.length > LIMITS.QQ_MAX) return `QQ 不能超过 ${LIMITS.QQ_MAX} 字符`;
-  if (input.contactPhone && input.contactPhone.length > LIMITS.PHONE_MAX) return `手机号不能超过 ${LIMITS.PHONE_MAX} 字符`;
+  if (input.reason.length > JOIN_LIMITS.REASON_MAX) return `申请理由不能超过 ${JOIN_LIMITS.REASON_MAX} 字符`;
+  if (input.contactQq && input.contactQq.length > JOIN_LIMITS.QQ_MAX) return `QQ 不能超过 ${JOIN_LIMITS.QQ_MAX} 字符`;
+  if (input.contactPhone && input.contactPhone.length > JOIN_LIMITS.PHONE_MAX) return `手机号不能超过 ${JOIN_LIMITS.PHONE_MAX} 字符`;
   const tags = input.techTags ?? [];
-  if (tags.length > LIMITS.TAGS_MAX) return `技术标签不能超过 ${LIMITS.TAGS_MAX} 个`;
-  if (tags.some((t) => t.length > LIMITS.TAG_MAX)) return `单个标签不能超过 ${LIMITS.TAG_MAX} 字符`;
+  if (tags.length > JOIN_LIMITS.TAGS_MAX) return `技术标签不能超过 ${JOIN_LIMITS.TAGS_MAX} 个`;
+  if (tags.some((t) => t.length > JOIN_LIMITS.TAG_MAX)) return `单个标签不能超过 ${JOIN_LIMITS.TAG_MAX} 字符`;
   return null;
 }
 
 /** 提交入社申请（公开） */
 export function submitJoinApplication(input: JoinApplicationInput): JoinApplication {
   const validationErr = validateInput(input);
-  if (validationErr) {
-    const err = new Error(validationErr);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
-  }
+  if (validationErr) throw new AppError(validationErr, 'VALIDATION_ERROR');
 
   const db = getDb();
   const id = crypto.randomUUID();

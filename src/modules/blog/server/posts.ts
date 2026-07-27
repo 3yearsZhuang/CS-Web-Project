@@ -3,7 +3,7 @@ import { getDb } from '@/shared/db';
 import { AppError, assertOwnership } from '@/lib/app-error';
 import type { BlogListOptions, BlogPost, BlogPostInput } from '../types';
 import { VALID_CATEGORIES } from '../types';
-import { generateSlug, toPost, type BlogPostRow } from './utils';
+import { generateSlug, parseTagsJson, toPost, type BlogPostRow } from './utils';
 
 function validateInput(input: BlogPostInput): string | null {
   if (!input.title || input.title.trim().length === 0) return '标题不能为空';
@@ -55,7 +55,7 @@ export function updatePost(authorId: string, postId: string, input: Partial<Blog
     contentMarkdown: input.contentMarkdown ?? existing.content_markdown,
     coverImage: input.coverImage !== undefined ? input.coverImage : existing.cover_image ?? undefined,
     category: input.category ?? existing.category,
-    tags: input.tags ?? (() => { try { return JSON.parse(existing.tags); } catch { return []; } })(),
+    tags: input.tags ?? parseTagsJson(existing.tags),
     seriesId: input.seriesId !== undefined ? input.seriesId : existing.series_id ?? undefined,
     seriesOrder: input.seriesOrder ?? existing.series_order,
   };

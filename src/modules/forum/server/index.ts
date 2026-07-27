@@ -62,10 +62,10 @@ export {
   updateReply,
   deleteReply,
   type ListRepliesFilters,
-  type PaginatedReplies,
   type NestedRepliesResult,
   type ReplyInput,
 } from './replies';
+export type { PaginatedReplies } from '@/lib/shared/forum-types';
 
 // ============= 点赞与收藏 =============
 export {

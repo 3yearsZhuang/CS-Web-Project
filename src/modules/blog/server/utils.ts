@@ -21,6 +21,17 @@ interface BlogPostRow {
   updated_at: string;
 }
 
+/** 解析 blog_posts.tags JSON 字符串为字符串数组，失败时返回空数组 */
+export function parseTagsJson(tagsStr: string | null | undefined): string[] {
+  if (!tagsStr) return [];
+  try {
+    const parsed = JSON.parse(tagsStr);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function generateSlug(title: string): string {
   const base = title
     .toLowerCase()
@@ -34,10 +45,7 @@ export function generateSlug(title: string): string {
 }
 
 export function toPost(row: BlogPostRow, authorName: string | null): BlogPost {
-  let tags: string[] = [];
-  try {
-    tags = JSON.parse(row.tags) as string[];
-  } catch { /* ignore */ }
+  const tags = parseTagsJson(row.tags);
 
   return {
     id: row.id,

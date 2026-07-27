@@ -104,7 +104,7 @@ export interface ListEventsFilters {
   pageSize?: number;
 }
 
-export const LIMITS = {
+export const EVENT_LIMITS = {
   MONTH_MAX: 8,
   DATE_MAX: 32,
   TITLE_MAX: 120,
