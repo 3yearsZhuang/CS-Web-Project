@@ -37,6 +37,7 @@
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
+import { Button } from '@/shared/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { EMAIL_REGEX } from '@/modules/auth/types/constants';
@@ -411,16 +412,14 @@ function LoginContent() {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={loading}
-              className="btn-primary focus-amber w-full py-4"
+              loading={loading}
+              className="w-full py-4"
             >
-              {loading && (
-                <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-              )}
               {loading ? 'Verifying...' : 'Verify →'}
-            </button>
+            </Button>
 
             <div className="mt-4 text-center">
               <button
@@ -607,20 +606,18 @@ function LoginContent() {
           )}
 
           {/* Submit button — 直角琥珀实色 + spinner */}
-          <button
+          <Button
             type="submit"
             disabled={loading}
-            className="btn-primary focus-amber w-full py-4"
+            loading={loading}
+            className="w-full py-4"
           >
-            {loading && (
-              <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-            )}
             {loading
               ? 'Processing...'
               : isLogin
                 ? 'Sign In →'
                 : 'Create Account →'}
-          </button>
+          </Button>
 
           {/* OR 分隔线 */}
           <div className="flex items-center gap-4">
@@ -632,7 +629,7 @@ function LoginContent() {
           {/* GitHub 登录按钮 */}
           <Link
             href="/api/auth/oauth/github"
-            className="flex items-center justify-center gap-3 w-full py-4 border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] text-[13px] font-mono hover:bg-[var(--accent)] transition-colors"
+            className="flex items-center justify-center gap-3 w-full py-4 border border-[var(--border)] bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-[13px] font-mono hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
           >
             <Github className="w-5 h-5" />
             使用 GitHub 登录
@@ -728,13 +725,13 @@ function LoginContent() {
                   className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors"
                   placeholder="your@email.com"
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={forgotLoading}
-                  className="btn-primary focus-amber w-full"
+                  className="w-full"
                 >
                   {forgotLoading ? 'Submitting...' : 'Submit Request →'}
-                </button>
+                </Button>
               </form>
             )}
           </div>

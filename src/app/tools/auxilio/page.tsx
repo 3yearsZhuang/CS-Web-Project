@@ -22,9 +22,11 @@
 'use client';
 
 import Link from 'next/link';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { useRouter } from 'next/navigation';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import { useCallback, useEffect, useState } from 'react';
 
 interface WeaknessTag {
@@ -63,7 +65,15 @@ const RESOURCE_TYPE_LABELS: Record<string, string> = {
 };
 
 export default function AuxilioPage() {
-  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const router = useRouter();
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const [analysis, setAnalysis] = useState<AuxilioAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,10 +119,10 @@ export default function AuxilioPage() {
           <p className="text-[14px] text-[var(--muted-foreground)] mb-8">
             Auxilio 需要基于你的考试数据进行分析，请先登录。
           </p>
-          <Link href="/login" className="btn-primary focus-amber">
+          <Button onClick={() => router.push('/login')}>
             <span>登录</span>
             <span>→</span>
-          </Link>
+          </Button>
         </div>
       </main>
     );
@@ -137,78 +147,61 @@ export default function AuxilioPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section
-        data-section-nav="00|Auxilio"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-16 sm:py-24 min-h-[45vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Auxilio"
+        hero={hero}
+        pageKey="auxilio"
+        minHeight="45vh"
+        sidebarBottom={
+          <Link
+            href="/tools"
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="auxilio" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className="grid grid-cols-12 gap-0">
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-                <Link
-                  href="/tools"
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-                >
-                  ← 返回
-                </Link>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                        : 'text-[clamp(36px,7vw,88px)] leading-[1.05] sm:leading-[0.95]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    Auxilio
-                    <span className="text-[var(--primary)]"> 学习助手</span>
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Agent
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed ? 'max-h-[14px] opacity-30 mt-1' : 'max-h-[200px] opacity-100 mt-6 sm:mt-10'
-                    }`}
-                  >
-                    <p
-                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-                      }`}
-                    >
-                      基于考试结果分析薄弱点，
-                      <span className="serif-italic text-[var(--foreground)]">推荐学习路径</span>
-                      。
-                    </p>
-                  </div>
-                </RevealItem>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(36px,7vw,88px)] leading-[1.05] sm:leading-[0.95]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            Auxilio
+            <span className="text-[var(--primary)]"> 学习助手</span>
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Agent
+            </span>
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed ? 'max-h-[14px] opacity-30 mt-1' : 'max-h-[200px] opacity-100 mt-6 sm:mt-10'
+            }`}
+          >
+            <p
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+              }`}
+            >
+              基于考试结果分析薄弱点，
+              <span className="serif-italic text-[var(--foreground)]">推荐学习路径</span>
+              。
+            </p>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ 分析结果 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">

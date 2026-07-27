@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { useRouter } from 'next/navigation';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import Link from 'next/link';
 
 type AboutTab = 'belief' | 'directions' | 'process';
@@ -140,6 +142,7 @@ const STEPS = [
 ];
 
 export default function AboutPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AboutTab>('belief');
 
   const aboutTabs: CapsuleTab[] = [
@@ -150,99 +153,84 @@ export default function AboutPage() {
 
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
 
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
+
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section
-        data-section-nav="00|About"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[70vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="About"
+        hero={hero}
+        pageKey="about"
+        minHeight="70vh"
+        capsule={{
+          tabs: aboutTabs,
+          activeKey: activeTab,
+          onTabChange: (key) => setActiveTab(key as AboutTab),
+        }}
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="about" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                        : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    一群
-                    <span className="text-[var(--primary)]">热爱</span>
-                    技术的人，
-                    <span
-                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'inline opacity-100 ml-1'
-                          : 'block max-h-[1.5em] opacity-100'
-                      } overflow-hidden`}
-                    >
-                      聚在一起。
-                    </span>
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / About &amp; Join
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'max-h-[14px] opacity-30 mt-1'
-                        : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
-                    }`}
-                  >
-                    <p
-                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-                      } animate-fade-up`}
-                    >
-                      计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
-                      <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
-                      ，更是表达创意、解决问题、连接未来的语言。
-                    </p>
-                  </div>
-                </RevealItem>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            一群
+            <span className="text-[var(--primary)]">热爱</span>
+            技术的人，
+            <span
+              className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'inline opacity-100 ml-1'
+                  : 'block max-h-[1.5em] opacity-100'
+              } overflow-hidden`}
+            >
+              聚在一起。
+            </span>
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / About &amp; Join
+            </span>
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'max-h-[14px] opacity-30 mt-1'
+                : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+            }`}
+          >
+            <p
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+              } animate-fade-up`}
+            >
+              计算机协会成立于 2017 年，是校园中最纯粹的技术社区。我们相信，
+              <span className="serif-italic text-[var(--foreground)]">代码不只是工具</span>
+              ，更是表达创意、解决问题、连接未来的语言。
+            </p>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ Tab 区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          {/* 悬浮胶囊侧边栏（桌面端） — Hero 折叠后淡入，展开时淡出 */}
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={aboutTabs}
-            activeKey={activeTab}
-            onTabChange={(key) => setActiveTab(key as AboutTab)}
-          />
-
           <div>
             {activeTab === 'belief' && (
               <div>
@@ -427,20 +415,14 @@ export default function AboutPage() {
                       我们会在 3 个工作日内联系你。
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4">
-                      <Link
-                        href="/join"
-                        className="btn-primary focus-amber"
-                      >
+                      <Button onClick={() => router.push('/join')}>
                         <span>填写报名表</span>
                         <span>→</span>
-                      </Link>
-                      <Link
-                        href="/login"
-                        className="btn-outline focus-amber"
-                      >
+                      </Button>
+                      <Button variant="outline" onClick={() => router.push('/login')}>
                         <span>登录</span>
                         <span>→</span>
-                      </Link>
+                      </Button>
                     </div>
                   </div>
                 </div>

@@ -20,12 +20,14 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ExternalLink, Plus, BookOpen, Video, GraduationCap, Wrench, BookMarked, Package, X, Upload } from 'lucide-react';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useAuth } from '@/shared/client/use-auth';
 import { TECH_TAGS, type TechTag } from '@/shared/tech-tags';
+import { EASE } from '@/shared/ui-constants';
+import { Button } from '@/shared/ui';
 import { motion, AnimatePresence } from 'motion/react';
 
 type ResourceType = 'all' | 'article' | 'video' | 'course' | 'tool' | 'book' | 'other';
@@ -116,6 +118,13 @@ export default function ResourcePage() {
     onRevealComplete,
     onTitleClick,
   } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -246,95 +255,76 @@ export default function ResourcePage() {
   return (
     <main className="relative pt-16">
       {/* ============ [ 00 ] Hero ============ */}
-      <section
-        data-section-nav="00|学习资源站"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[50vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="学习资源站"
+        hero={hero}
+        pageKey="resource"
+        minHeight="50vh"
+        capsule={{
+          tabs: typeTabs,
+          activeKey: activeType,
+          onTabChange: (key: string) => {
+            setActiveType(key as ResourceType);
+            setPage(1);
+          },
+        }}
+        sidebarBottom={
+          <Link
+            href="/tools"
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="resource" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-                <Link
-                  href="/tools"
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-                >
-                  ← 返回
-                </Link>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                        : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    学习资源站
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Resource Hub
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'max-h-[14px] opacity-30 mt-1'
-                        : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
-                    }`}
-                  >
-                    <p
-                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-                      }`}
-                    >
-                      发现优质技术资源
-                      <span className="serif-italic text-[var(--foreground)]">
-                        。社区共建知识库，每个人都是贡献者
-                      </span>
-                      。
-                    </p>
-                  </div>
-                </RevealItem>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            学习资源站
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Resource Hub
+            </span>
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'max-h-[14px] opacity-30 mt-1'
+                : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+            }`}
+          >
+            <p
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+              }`}
+            >
+              发现优质技术资源
+              <span className="serif-italic text-[var(--foreground)]">
+                。社区共建知识库，每个人都是贡献者
+              </span>
+              。
+            </p>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ [ 01 ] 资源列表 ============ */}
       <section data-section-nav="01|资源列表" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={typeTabs}
-            activeKey={activeType}
-            onTabChange={(key) => {
-              setActiveType(key as ResourceType);
-              setPage(1);
-            }}
-          />
-
           <div>
             <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-4">
               {activeType === 'all' ? '全部资源' : activeTypeLabel}
@@ -399,13 +389,14 @@ export default function ResourcePage() {
               </div>
 
               {isLoggedIn && (
-                <button
+                <Button
+                  size="sm"
                   onClick={() => router.push('/tools/resource?submit=1', { scroll: false })}
-                  className="btn-primary-sm whitespace-nowrap"
+                  className="whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   提交资源
-                </button>
+                </Button>
               )}
             </div>
 
@@ -455,7 +446,7 @@ export default function ResourcePage() {
                           visible: {
                             opacity: 1,
                             y: 0,
-                            transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+                            transition: { duration: 0.5, ease: EASE },
                           },
                         }}
                         className="block p-6 border border-[var(--border)] card-minimal hover:bg-[var(--primary)]/[0.03] group transition-colors"
@@ -564,7 +555,7 @@ export default function ResourcePage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.3, ease: EASE }}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between p-6 border-b border-[var(--border)]">

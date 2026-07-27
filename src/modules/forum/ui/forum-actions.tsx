@@ -22,6 +22,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/shared/ui';
 
 type TargetType = 'topic' | 'reply';
 
@@ -144,12 +145,12 @@ export function ForumActions({
       aria-label="论坛内容操作"
     >
       {/* 点赞 */}
-      <button
-        type="button"
+      <Button
+        variant="outline"
         onClick={handleLike}
         disabled={!isLoggedIn || likeBusy}
         aria-pressed={isLikedByMe}
-        className={`btn-outline focus-amber flex items-center font-mono uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed ${btnCls} ${
+        className={`flex items-center font-mono uppercase tracking-wider ${btnCls} ${
           isLikedByMe
             ? 'border-[var(--primary)] !text-[var(--primary)] bg-[var(--primary)]/5'
             : ''
@@ -158,16 +159,16 @@ export function ForumActions({
       >
         <span aria-hidden="true">{isLikedByMe ? '♥' : '♡'}</span>
         <span className="tabular-nums">{likeCount}</span>
-      </button>
+      </Button>
 
       {/* 收藏（仅主题） */}
       {showFavorite && targetType === 'topic' && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={handleFavorite}
           disabled={!isLoggedIn || favBusy}
           aria-pressed={isFavoritedByMe}
-          className={`btn-outline focus-amber flex items-center font-mono uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed ${btnCls} ${
+          className={`flex items-center font-mono uppercase tracking-wider ${btnCls} ${
             isFavoritedByMe
               ? 'border-[var(--primary)] !text-[var(--primary)] bg-[var(--primary)]/5'
               : ''
@@ -176,7 +177,7 @@ export function ForumActions({
         >
           <span aria-hidden="true">{isFavoritedByMe ? '★' : '☆'}</span>
           <span className="tabular-nums">{favoriteCount}</span>
-        </button>
+        </Button>
       )}
 
       {/* 分隔发丝线 */}
@@ -186,41 +187,41 @@ export function ForumActions({
 
       {/* 回复（仅回复项） */}
       {onReply && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={onReply}
           disabled={!isLoggedIn}
-          className={`btn-outline focus-amber flex items-center font-mono uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed ${btnCls}`}
+          className={`flex items-center font-mono uppercase tracking-wider ${btnCls}`}
           title={isLoggedIn ? '回复' : '请先登录'}
         >
           Reply
-        </button>
+        </Button>
       )}
 
       {/* 编辑（作者或管理员） */}
       {canEdit && onEdit && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={handleEdit}
           disabled={editBusy}
-          className={`btn-outline focus-amber flex items-center font-mono uppercase tracking-wider disabled:opacity-50 ${btnCls}`}
+          className={`flex items-center font-mono uppercase tracking-wider ${btnCls}`}
           title="编辑"
         >
           {editBusy ? '...' : 'Edit'}
-        </button>
+        </Button>
       )}
 
       {/* 删除（作者或管理员） */}
       {canEdit && onDelete && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={handleDelete}
           disabled={deleteBusy}
-          className={`btn-outline focus-amber flex items-center font-mono uppercase tracking-wider disabled:opacity-50 ${btnCls}`}
+          className={`flex items-center font-mono uppercase tracking-wider ${btnCls}`}
           title="删除"
         >
           {deleteBusy ? '...' : 'Del'}
-        </button>
+        </Button>
       )}
     </div>
   );

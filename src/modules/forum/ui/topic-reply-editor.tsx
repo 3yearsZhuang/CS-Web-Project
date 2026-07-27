@@ -11,7 +11,8 @@
  */
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/shared/ui';
 import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
 
 interface TopicReplyEditorProps {
@@ -35,15 +36,17 @@ export function TopicReplyEditor({
   onSubmit,
   onCancel,
 }: TopicReplyEditorProps) {
+  const router = useRouter();
+
   if (!isLoggedIn) {
     return (
       <div className="border border-[var(--border)] p-8 sm:p-12 text-center">
         <p className="meta-mono text-[var(--muted-foreground)] mb-6">
           {'// 登录后才能参与讨论'}
         </p>
-        <Link href="/login" className="btn-primary focus-amber">
+        <Button onClick={() => router.push('/login')}>
           立即登录 →
-        </Link>
+        </Button>
       </div>
     );
   }
@@ -73,23 +76,22 @@ export function TopicReplyEditor({
         </div>
       )}
       <div className="flex gap-3 mt-4">
-        <button
+        <Button
           type="button"
           onClick={onSubmit}
           disabled={submittingReply || !replyContent.trim()}
-          className="btn-primary focus-amber disabled:opacity-50"
         >
           {submittingReply ? 'Posting...' : '发布回复'}
-        </button>
+        </Button>
         {replyContent && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
             disabled={submittingReply}
-            className="btn-outline focus-amber"
           >
             清空
-          </button>
+          </Button>
         )}
       </div>
     </div>

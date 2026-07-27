@@ -29,6 +29,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+import { Button } from '@/shared/ui';
 
 /** 2FA 状态 */
 interface TwoFAStatus {
@@ -55,7 +56,7 @@ const CODE_INPUT_CLASS =
 const OUTLINE_BTN_CLASS =
   'px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors focus-amber';
 
-export default function TwoFactorSettings() {
+export function TwoFactorSettings() {
   // ===== 状态 =====
   const [status, setStatus] = useState<TwoFAStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -337,18 +338,14 @@ export default function TwoFactorSettings() {
               <p className="text-[12px] text-[var(--muted-foreground)] mt-2 leading-relaxed">
                 启用后，登录时除密码外还需输入由认证 App（如 Google Authenticator、1Password）生成的 6 位验证码，显著提升账号安全性。
               </p>
-              <button
+              <Button
                 onClick={handleStartSetup}
                 disabled={setupLoading}
-                className="btn-primary focus-amber mt-4"
+                loading={setupLoading}
+                className="mt-4"
               >
-                {setupLoading ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <ShieldCheck size={14} />
-                )}
                 {setupLoading ? 'Initializing...' : '启用双因素认证 →'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -458,18 +455,13 @@ export default function TwoFactorSettings() {
 
           {/* 操作按钮 */}
           <div className="flex items-center gap-3">
-            <button
+            <Button
               onClick={handleVerifySetup}
               disabled={verifying || verifyCode.length !== 6}
-              className="btn-primary focus-amber"
+              loading={verifying}
             >
-              {verifying ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <ShieldCheck size={14} />
-              )}
               {verifying ? 'Verifying...' : '确认启用 →'}
-            </button>
+            </Button>
             <button
               onClick={handleCancelSetup}
               disabled={verifying}
@@ -616,28 +608,18 @@ export default function TwoFactorSettings() {
               </div>
 
               <div className="flex items-center gap-3">
-                <button
+                <Button
+                  variant={actionMode === 'disable' ? 'danger' : 'primary'}
                   onClick={actionMode === 'disable' ? handleDisable : handleRegenerate}
                   disabled={actionLoading || actionCode.length !== 6}
-                  className={
-                    actionMode === 'disable'
-                      ? 'btn-danger focus-amber'
-                      : 'btn-primary focus-amber'
-                  }
+                  loading={actionLoading}
                 >
-                  {actionLoading ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : actionMode === 'disable' ? (
-                    <Shield size={14} />
-                  ) : (
-                    <Key size={14} />
-                  )}
                   {actionLoading
                     ? 'Processing...'
                     : actionMode === 'disable'
-                      ? '确认禁用 →'
-                      : '生成新备用码 →'}
-                </button>
+                      ? '确认禁用'
+                      : '确认重新生成 →'}
+                </Button>
                 <button
                   onClick={handleCancelAction}
                   disabled={actionLoading}

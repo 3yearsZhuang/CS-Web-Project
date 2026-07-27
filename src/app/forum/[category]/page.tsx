@@ -29,12 +29,13 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/shared/forum-types';
 
 type CategoryTab = 'topics' | 'rules';
@@ -61,6 +62,7 @@ interface CategoriesResponse {
 
 export default function CategoryPage() {
   const params = useParams<{ category: string }>();
+  const router = useRouter();
   const slug = params?.category ?? '';
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
@@ -274,12 +276,12 @@ export default function CategoryPage() {
                         </div>
                       </div>
                     </div>
-                    <Link
-                      href={`/forum/new?category=${category?.slug ?? ''}`}
-                      className="btn-primary focus-amber flex-shrink-0"
+                    <Button
+                      onClick={() => router.push(`/forum/new?category=${category?.slug ?? ''}`)}
+                      className="flex-shrink-0"
                     >
                       发新主题 →
-                    </Link>
+                    </Button>
                   </div>
                 </RevealItem>
               </div>

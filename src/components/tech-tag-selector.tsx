@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { EASE } from '@/shared/ui-constants';
 import { TECH_TAGS, TECH_TAGS_MAX } from '@/shared/tech-tags';
 
 interface TechTagSelectorProps {
@@ -63,7 +64,7 @@ export function TechTagSelector({ selected, onChange, disabled }: TechTagSelecto
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.3, ease: EASE }}
             className="overflow-hidden"
           >
             <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">

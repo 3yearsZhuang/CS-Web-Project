@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { RevealItem } from '@/components/motion-primitives';
 import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
+import { Button } from '@/shared/ui';
 import type { ForumTopicDetail } from '@/shared/forum-types';
 
 interface TopicEditFormProps {
@@ -77,22 +78,23 @@ export function TopicEditForm({ topic, onCancel, onSaved }: TopicEditFormProps) 
           </div>
         )}
         <div className="flex gap-3">
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={handleSave}
             disabled={savingTopic}
-            className="btn-primary-sm focus-amber"
           >
             {savingTopic ? 'Saving...' : 'Save'}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
             onClick={onCancel}
             disabled={savingTopic}
-            className="btn-outline-sm focus-amber"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     </RevealItem>

@@ -26,9 +26,9 @@
  */
 'use client';
 
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { EventCard } from '@/modules/events/ui/event-card';
 import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
 import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
@@ -36,6 +36,8 @@ import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useDebounce } from '@/shared/client/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/shared/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type EventTab = 'timeline' | 'next';
@@ -58,6 +60,7 @@ function groupByYear(events: EventItem[]): YearGroup[] {
 }
 
 export default function EventsPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<EventTab>('timeline');
 
   // 悬浮胶囊侧边栏 Tab 配置（2 个 Tab：时间线 + 下一步）
@@ -68,6 +71,13 @@ export default function EventsPage() {
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,97 +173,73 @@ export default function EventsPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero — 1s 后自动收缩悬浮（亚克力框） ============ */}
-      <section
-        data-section-nav="00|Events"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[60vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Events"
+        hero={hero}
+        pageKey="events"
+        capsule={{
+          tabs: eventsTabs,
+          activeKey: activeTab,
+          onTabChange: (key) => setActiveTab(key as EventTab),
+        }}
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="events" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                        : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    一年的
-                    <span className="text-[var(--primary)]">节奏</span>
-                    ，
-                    <span
-                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'inline opacity-100 ml-1'
-                          : 'block max-h-[1.5em] opacity-100'
-                      } overflow-hidden`}
-                    >
-                      由活动串联。
-                    </span>
-                    {/* 斜杠内联英文注释 — 标题同行 muted 色 */}
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Events
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'max-h-[14px] opacity-30 mt-1'
-                        : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
-                    }`}
-                  >
-                    <p
-                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-                      }`}
-                    >
-                      从招新到换届，从内部技术分享到对外黑客松，
-                      <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
-                      。
-                    </p>
-                  </div>
-                </RevealItem>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            一年的
+            <span className="text-[var(--primary)]">节奏</span>
+            ，
+            <span
+              className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'inline opacity-100 ml-1'
+                  : 'block max-h-[1.5em] opacity-100'
+              } overflow-hidden`}
+            >
+              由活动串联。
+            </span>
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Events
+            </span>
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'max-h-[14px] opacity-30 mt-1'
+                : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+            }`}
+          >
+            <p
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+              }`}
+            >
+              从招新到换届，从内部技术分享到对外黑客松，
+              <span className="serif-italic text-[var(--foreground)]">每个节点都有它的意义</span>
+              。
+            </p>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ Tab 合并区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          {/* 悬浮胶囊侧边栏（桌面端） + 移动端 Tab 条 */}
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={eventsTabs}
-            activeKey={activeTab}
-            onTabChange={(key) => setActiveTab(key as EventTab)}
-          />
-
           {/* 内容区 */}
           <div>
             {/* Tab 01 — 统一时间轴（年份手风琴 + 铁路线终端日志节点） */}
@@ -298,13 +284,12 @@ export default function EventsPage() {
                     我们欢迎每一位对技术充满热情的同学加入。无论你是编程新手还是资深开发者，
                     在这里都能找到属于你的位置。
                   </p>
-                  <Link
-                    href="/about"
-                    className="btn-primary focus-amber"
+                  <Button
+                    onClick={() => router.push('/about')}
                   >
                     <span>加入我们</span>
                     <span>→</span>
-                  </Link>
+                  </Button>
                 </div>
               </div>
             )}

@@ -18,6 +18,7 @@ import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import Link from 'next/link';
+import { Button } from '@/shared/ui';
 
 interface ExamDetail {
   id: string;
@@ -261,9 +262,9 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
         <div className="max-w-[1600px] mx-auto px-6 py-24 text-center">
           <div className="meta-mono text-[var(--muted-foreground)] mb-4">[ ERROR ]</div>
           <h1 className="display-serif text-4xl mb-4">{error}</h1>
-          <Link href="/tools/exam" className="btn-outline inline-block">
+          <Button variant="outline" onClick={() => router.push('/tools/exam')}>
             返回考试列表
-          </Link>
+          </Button>
         </div>
       </main>
     );
@@ -476,36 +477,38 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
 
                 {/* 导航 */}
                 <div className="flex items-center justify-between mt-8 pt-6 border-t border-[var(--border)]">
-                  <button
+                  <Button
+                    variant="outline"
                     type="button"
                     disabled={currentQuestionIdx === 0}
                     onClick={() => setCurrentQuestionIdx((i) => i - 1)}
-                    className="btn-outline text-sm disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="text-sm"
                   >
                     ← 上一题
-                  </button>
+                  </Button>
 
                   <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
                     {currentQuestionIdx + 1} / {questions.length}
                   </span>
 
                   {currentQuestionIdx < questions.length - 1 ? (
-                    <button
+                    <Button
+                      variant="outline"
                       type="button"
                       onClick={() => setCurrentQuestionIdx((i) => i + 1)}
-                      className="btn-outline text-sm"
+                      className="text-sm"
                     >
                       下一题 →
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
                       type="button"
                       onClick={handleSubmit}
                       disabled={submitting || submitted}
-                      className="btn-primary text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="text-sm"
                     >
                       {submitting ? '提交中...' : submitted ? '已提交' : isLoggedIn ? '提交答案' : '登录后提交'}
-                    </button>
+                    </Button>
                   )}
                 </div>
 

@@ -9,6 +9,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Button } from '@/shared/ui';
 import { captureErrorSync } from '@/shared/monitoring';
 
 export default function GlobalError({
@@ -40,12 +41,11 @@ export default function GlobalError({
             Error ID: {error.digest}
           </p>
         )}
-        <button
+        <Button
           onClick={reset}
-          className="btn-primary focus-amber"
         >
           重试
-        </button>
+        </Button>
       </div>
     </main>
   );

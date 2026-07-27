@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
 import { useToast } from '@/components/toast';
+import { Button } from '@/shared/ui';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
 import {
   LIMITS,
@@ -1104,20 +1105,20 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
                           <div className="flex items-center justify-end gap-2">
                             {r.status === 'pending' ? (
                               <>
-                                <button
-                                  type="button"
+                                <Button
+                                  size="sm"
                                   onClick={() => openApprove(r)}
-                                  className="btn-primary-sm focus-amber"
                                 >
                                   批准并重置
-                                </button>
-                                <button
-                                  type="button"
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
                                   onClick={() => openReject(r)}
-                                  className="btn-outline-sm focus-amber hover:text-[var(--destructive)] hover:border-[var(--destructive)]/60"
+                                  className="hover:text-[var(--destructive)] hover:border-[var(--destructive)]/60"
                                 >
                                   拒绝
-                                </button>
+                                </Button>
                               </>
                             ) : (
                               <span className="meta-mono text-[var(--muted-foreground)]">—</span>
@@ -1175,20 +1176,21 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
                     </div>
                     {r.status === 'pending' && (
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
                           onClick={() => openApprove(r)}
-                          className="btn-primary-sm focus-amber flex-1"
+                          className="flex-1"
                         >
                           批准并重置
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => openReject(r)}
-                          className="btn-outline-sm focus-amber flex-1 hover:text-[var(--destructive)] hover:border-[var(--destructive)]/60"
+                          className="flex-1 hover:text-[var(--destructive)] hover:border-[var(--destructive)]/60"
                         >
                           拒绝
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -1312,16 +1314,12 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="submit"
-                disabled={editSaving}
-                className="btn-primary focus-amber"
+                loading={editSaving}
               >
-                {editSaving && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {editSaving ? '保存中 / Saving...' : '保存更改 / Save Changes →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1364,16 +1362,12 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="submit"
-                disabled={resetSaving}
-                className="btn-primary focus-amber"
+                loading={resetSaving}
               >
-                {resetSaving && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {resetSaving ? 'Resetting...' : 'Reset Password →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1402,13 +1396,12 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             </div>
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={handleResetDefaultSubmit}
-                className="btn-primary focus-amber"
               >
                 确认重置 / Confirm →
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1445,17 +1438,14 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="button"
-                disabled={deleteSaving}
+                loading={deleteSaving}
+                variant="danger"
                 onClick={handleDelete}
-                className="btn-danger focus-amber"
               >
-                {deleteSaving && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {deleteSaving ? '删除中 / Deleting...' : '确认删除 / Confirm Delete →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1501,13 +1491,13 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={handleToggleActive}
-                className={modal.user.isActive ? 'btn-danger focus-amber' : 'btn-primary focus-amber'}
+                variant={modal.user.isActive ? 'danger' : 'primary'}
               >
                 {modal.user.isActive ? '确认禁用 / Confirm Disable →' : '确认启用 / Confirm Enable →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1550,17 +1540,13 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="button"
-                disabled={resetActionLoading}
+                loading={resetActionLoading}
                 onClick={handleApprove}
-                className="btn-primary focus-amber"
               >
-                {resetActionLoading && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {resetActionLoading ? 'Processing...' : 'Confirm Approve →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -1600,17 +1586,14 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
                 type="button"
-                disabled={resetActionLoading}
+                loading={resetActionLoading}
+                variant="danger"
                 onClick={handleReject}
-                className="btn-danger focus-amber"
               >
-                {resetActionLoading && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {resetActionLoading ? 'Processing...' : 'Confirm Reject →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}

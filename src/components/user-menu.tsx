@@ -26,8 +26,10 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
+import { EASE } from '@/shared/ui-constants';
+import { Button } from '@/shared/ui';
+import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 import { Avatar } from './avatar';
 import type { User } from '@/modules/user/types';
 
@@ -84,7 +86,7 @@ const itemVariants = {
     opacity: 1,
     y: 0,
     filter: 'blur(0px)',
-    transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] as const },
+    transition: { duration: 0.25, ease: EASE },
   },
   exit: {
     opacity: 0,
@@ -115,7 +117,14 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
+
+  const menuRef = useFocusTrap<HTMLDivElement>({
+    active: open,
+    triggerRef: avatarRef,
+    onClose: () => setOpen(false),
+    lockScroll: false,
+  });
 
   // 获取当前用户 — 首次挂载 + 每次路由变化都重新获取
   // 解决登录后从 /login 跳回时 Navbar（持久化在 layout）未更新的问题
@@ -139,28 +148,6 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
       cancelled = true;
     };
   }, [pathname]);
-
-  // 点击外部关闭
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  // Esc 关闭
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [open]);
 
   /** 处理菜单项点击 */
   const handleAction = async (action: string, href: string) => {
@@ -193,18 +180,18 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
   // 未登录：显示登录按钮（与原有样式一致）
   if (!user) {
     return (
-      <Link
-        href="/login"
-        className="btn-primary-sm focus-amber"
+      <Button
+        size="sm"
+        onClick={() => router.push('/login')}
       >
         登录
-      </Link>
+      </Button>
     );
   }
 
   // 已登录：显示头像 + 下拉菜单
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={avatarRef} className="relative">
       <Avatar
         email={user.email}
         displayName={user.displayName}
@@ -218,6 +205,7 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             initial="hidden"
             animate="visible"
             exit="exit"

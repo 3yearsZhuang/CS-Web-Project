@@ -22,6 +22,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 
 type TaskTab = 'board' | 'my-claims' | 'points';
 
@@ -501,9 +502,9 @@ export default function TaskPage() {
                       />
                     </div>
                     <div className="flex gap-3">
-                      <button type="submit" disabled={creating} className="btn-primary focus-amber">
+                      <Button type="submit" disabled={creating}>
                         {creating ? '创建中...' : '创建任务'}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
@@ -606,13 +607,13 @@ export default function TaskPage() {
 
                               <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border)]">
                                 {user && task.status === 'published' && (
-                                  <button
+                                  <Button
                                     onClick={(e) => { e.stopPropagation(); handleClaim(task.id); }}
                                     disabled={claimingId === task.id || task.claimCount >= task.maxClaimants}
-                                    className="btn-primary focus-amber text-[11px] px-4 py-2"
+                                    className="text-[11px] px-4 py-2"
                                   >
                                     {task.claimCount >= task.maxClaimants ? '已满' : claimingId === task.id ? '认领中...' : '认领任务'}
-                                  </button>
+                                  </Button>
                                 )}
                                 {isAdmin && task.status === 'draft' && (
                                   <button

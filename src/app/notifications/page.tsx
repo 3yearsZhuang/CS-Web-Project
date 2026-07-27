@@ -28,6 +28,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDateTime } from '@/shared/utils';
@@ -82,7 +83,14 @@ function NotificationsContent() {
   const searchParams = useSearchParams();
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
-  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const initialPage = Number(searchParams.get('page')) || 1;
   const initialFilter = (searchParams.get('filter') as FilterType) || 'all';
@@ -340,7 +348,6 @@ function NotificationsContent() {
                   >
                     通知
                     <span className="text-[var(--primary)]"> 中心</span>
-                    {/* 英文小字注释 — 放在标题后方 */}
                     <span
                       className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         heroCollapsed

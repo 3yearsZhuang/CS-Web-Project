@@ -1,13 +1,11 @@
 /**
- * @file 管理员面板共享 UI 外壳 — 从 src/app/admin/page.tsx 底部提取
+ * @file 管理员面板共享 UI 外壳 — ModalShell + Field 通用组件
  *
- * 注意：
- *   admin/page.tsx 原本内联了 ModalShell / Field 两个本地组件，其 API 与视觉
- *   与全局 @/components/modal-shell、@/components/field 并不一致：
- *     - 本地 ModalShell：无 open prop（条件渲染）、meta-mono 标题、✕ 文本关闭、bg-black/70
- *     - 本地 Field：支持 count prop（如「0/120」字符计数）
- *   为保持 admin 终端既有的视觉身份与功能（字符计数、meta-mono 标题）不回归，
- *   子面板继续使用此处保留的精确副本，而非切换到全局组件。
+ * ModalShell 特性：
+ *   - focus trap：打开时聚焦内容区首个可聚焦元素，关闭时恢复焦点到触发按钮
+ *   - Escape 关闭 + body 滚动锁定
+ *   - 点击遮罩关闭 + ✕ 按钮关闭
+ *   - meta-mono 标题栏 + bg-black/70 遮罩
  */
 
 'use client';
@@ -26,24 +24,11 @@ export function ModalShell({
   children: ReactNode;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  // 焦点陷阱：打开时聚焦首个元素，Tab 循环限制在容器内，关闭后还原焦点
-  useFocusTrap(true, dialogRef);
-
-  // Esc 关闭
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    // 锁定滚动
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
+  const containerRef = useFocusTrap<HTMLDivElement>({
+    active: true,
+    onClose,
+    lockScroll: true,
+  });
 
   return (
     <div
@@ -51,7 +36,7 @@ export function ModalShell({
       onClick={onClose}
     >
       <div
-        ref={dialogRef}
+        ref={containerRef}
         className="relative w-full max-w-lg my-8 bg-[var(--background)] border border-[var(--border)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >

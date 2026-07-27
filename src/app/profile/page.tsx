@@ -31,15 +31,16 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
-import TwoFactorSettings from '@/modules/auth/ui/two-factor-settings';
+import { TwoFactorSettings } from '@/modules/auth/ui/two-factor-settings';
 import { ProfileForumTab } from '@/modules/forum/ui/profile-forum-tab';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/shared/config/avatar-presets';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import type { User, ActivityParticipation } from '@/modules/user/types';
 import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/user/types';
 import { formatDate } from '@/shared/utils';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { INPUT_CLASS, EASE } from '@/shared/ui-constants';
 
 /** 资料编辑表单状态 */
 interface ProfileForm {
@@ -663,7 +664,7 @@ function ProfileContent() {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.3, ease: EASE }}
                         className="overflow-hidden"
                       >
                         <div className="grid grid-cols-3 gap-3 pt-4">
@@ -713,17 +714,14 @@ function ProfileContent() {
                     [ Upload ]
                   </div>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
                       disabled={avatarSaving}
+                      loading={avatarSaving}
                       onClick={() => fileInputRef.current?.click()}
-                      className="btn-outline focus-amber"
                     >
-                      {avatarSaving && (
-                        <span className="w-3 h-3 border border-[var(--current)] border-t-transparent rounded-full animate-spin" />
-                      )}
                       {avatarSaving ? 'Uploading...' : 'Choose File →'}
-                    </button>
+                    </Button>
                     <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
                       JPEG / PNG / WebP / GIF · ≤ 2MB
                     </span>
@@ -863,16 +861,13 @@ function ProfileContent() {
                   )}
 
                   <div className="flex items-center gap-4">
-                    <button
+                    <Button
                       type="submit"
                       disabled={savingProfile}
-                      className="btn-primary focus-amber"
+                      loading={savingProfile}
                     >
-                      {savingProfile && (
-                        <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                      )}
                       {savingProfile ? 'Saving...' : 'Save Changes →'}
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       onClick={() => {
@@ -982,16 +977,13 @@ function ProfileContent() {
 
                 {/* 提交按钮 */}
                 <div className="flex items-center gap-4">
-                  <button
+                  <Button
                     type="submit"
                     disabled={savingPassword}
-                    className="btn-primary focus-amber"
+                    loading={savingPassword}
                   >
-                    {savingPassword && (
-                      <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                    )}
                     {savingPassword ? 'Updating...' : 'Update Password →'}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => {

@@ -38,9 +38,14 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isLoggedIn } = useAuth();
-  const drawerRef = useRef<HTMLDivElement>(null);
-  // 焦点陷阱：抽屉打开时聚焦首个链接，Tab 循环限制在抽屉内，关闭后还原焦点到汉堡按钮
-  useFocusTrap(mobileOpen, drawerRef);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+
+  const mobileDrawerRef = useFocusTrap<HTMLDivElement>({
+    active: mobileOpen,
+    triggerRef: hamburgerRef,
+    onClose: () => setMobileOpen(false),
+    lockScroll: true,
+  });
 
   const visibleLinks = NAV_LINKS.filter(
     (link) => !link.requireAuth || isLoggedIn,
@@ -49,13 +54,6 @@ export function Navbar() {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [mobileOpen]);
 
   return (
     <>
@@ -124,6 +122,7 @@ export function Navbar() {
             <ThemeToggle />
             <NotificationBell />
             <button
+              ref={hamburgerRef}
               onClick={() => setMobileOpen((v) => !v)}
               className="flex flex-col gap-[5px] p-2 focus-amber"
               aria-label="切换菜单"
@@ -145,10 +144,9 @@ export function Navbar() {
       </header>
 
       {/* 移动端全屏菜单 — 始终渲染以保持 UserMenu 缓存，用 opacity + pointer-events 控制显隐
-       *  z-[45] 确保高于公告横幅(z-40)，低于 header(z-50) 以保留汉堡按钮可点击
-       *  焦点陷阱通过 useFocusTrap(mobileOpen, drawerRef) 实现，抽屉打开时 Tab 循环限制在内 */}
+       *  z-[45] 确保高于公告横幅(z-40)，低于 header(z-50) 以保留汉堡按钮可点击 */}
       <div
-        ref={drawerRef}
+        ref={mobileDrawerRef}
         className={`fixed inset-0 z-[45] bg-[var(--background)] md:hidden flex flex-col pt-16 transition-opacity duration-300 ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}

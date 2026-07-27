@@ -17,6 +17,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'motion/react';
+import { EASE } from '@/shared/ui-constants';
 import { EventCard } from './event-card';
 import type { EventItem } from '@/modules/events/types';
 
@@ -144,7 +145,7 @@ export function YearAccordionTimeline({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.35, ease: EASE }}
                       className="overflow-hidden"
                     >
                       {group.events.map((event, idx) => (

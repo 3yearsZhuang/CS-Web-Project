@@ -65,6 +65,18 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --z-base: var(--z-base);
+  --z-sticky: var(--z-sticky);
+  --z-banner: var(--z-banner);
+  --z-header: var(--z-header);
+  --z-toast: var(--z-toast);
+  --z-transition: var(--z-transition);
+  --z-overlay: var(--z-overlay);
+  --duration-fast: var(--duration-fast);
+  --duration-base: var(--duration-base);
+  --duration-cinematic: var(--duration-cinematic);
+  --duration-epic: var(--duration-epic);
+  --ease-ark: var(--ease-ark);
   --font-sans:
     'Manrope', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
@@ -75,39 +87,6 @@
   --font-serif:
     'Fraunces', 'Noto Serif SC', 'Songti SC', ui-serif, Georgia, Cambria,
     'Times New Roman', Times, serif;
-
-  /* === z-index 层级规模（消除 ad-hoc 数字管理） ===
-   *   base     = 内容层基础
-   *   sticky   = sticky 子头（hero-acrylic 条等）
-   *   banner   = 全站公告横幅
-   *   header   = Navbar / 下拉菜单 / 模态遮罩
-   *   modal    = 模态框
-   *   toast    = Toast 通知
-   *   transition = 页面切换遮罩
-   *   overlay  = 装饰叠加层（scanline / noise）
-   */
-  --z-base: 10;
-  --z-sticky: 30;
-  --z-banner: 40;
-  --z-header: 50;
-  --z-modal: 60;
-  --z-toast: 70;
-  --z-transition: 70;
-  --z-overlay: 9998;
-
-  /* === 动效 timing token（统一散落的 duration-xxx） === */
-  --duration-fast: 200ms;
-  --duration-base: 400ms;
-  --duration-cinematic: 800ms;
-  --duration-epic: 1400ms;
-
-  /* === 间距规模（8px 基准） === */
-  --spacing-xs: 0.5rem;
-  --spacing-sm: 0.75rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-  --spacing-2xl: 3rem;
 }
 
 /**
@@ -185,6 +164,49 @@
   --hover-overlay: rgba(255, 255, 255, 0.02);
 }
 
+/* z-index 层级 token — 集中管理全站层级，消除 ad-hoc 与注释维护依赖
+ *
+ * 层级体系（由低到高）：
+ *   --z-base       = 10   — 页面主要内容区域
+ *   --z-sticky     = 30   — 粘性页头 hero-acrylic / section-nav / capsule-sidebar
+ *   --z-banner     = 40   — 公告横幅 / 子页面导航
+ *   --z-header     = 50   — 顶部导航栏 / 下拉菜单 / Modal
+ *   --z-toast      = 60   — Toast 消息容器
+ *   --z-transition = 70   — 页面过渡遮罩 (page-transition)
+ *   --z-overlay    = 9998 — 全屏装饰层 (ark-scanline / noise-overlay)
+ *
+ * 注意：--z-banner(z-40) 与 --z-header(z-50) 之间，
+ * Navbar 移动端全屏菜单用 z-[45] 确保高于公告但低于 header，
+ * 该值不纳入 token（仅一处使用，无复用价值）。
+ */
+:root {
+  --z-base: 10;
+  --z-sticky: 30;
+  --z-banner: 40;
+  --z-header: 50;
+  --z-toast: 60;
+  --z-transition: 70;
+  --z-overlay: 9998;
+}
+
+/* 动画时长 token — 替代散落在全站的 duration-[800ms] 等硬编码
+ *
+ * 语义命名，便于全局统调：
+ *   --duration-fast      = 200ms — hover 颜色过渡、微交互
+ *   --duration-base      = 300ms — 标准过渡（常用）
+ *   --duration-cinematic = 800ms — Hero 折叠 / 焦点拉近入场
+ *   --duration-epic      = 1400ms — 首页莫比乌斯环入场
+ *
+ * 缓动曲线统一为项目级 EASE = cubic-bezier(0.16, 1, 0.3, 1)
+ */
+:root {
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+  --duration-cinematic: 800ms;
+  --duration-epic: 1400ms;
+  --ease-ark: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 * {
   border-color: var(--border);
 }
@@ -194,9 +216,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-weight: 400;
-  /* Manrope 字宽略宽，正常字间距即可；中文需要正常字距防止挤压 */
   letter-spacing: 0;
-  /* 优化中文渲染 */
   font-feature-settings: 'palt' 1, 'kern' 1;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -383,7 +403,7 @@ body {
   height: 100%;
   pointer-events: none;
   opacity: 0.008;
-  z-index: 9999;
+  z-index: var(--z-overlay);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
@@ -560,7 +580,7 @@ body,
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 9998;
+  z-index: var(--z-overlay);
   opacity: 0.04;
   background-image: repeating-linear-gradient(
     0deg,
@@ -793,4 +813,16 @@ body,
 .btn-outline-sm:disabled {
   opacity: 0.3;
   cursor: not-allowed;
+}
+
+/* Hero 入场统一过渡 — 替代全站散落的 duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]
+ *
+ * 所有子页面的 Hero 标题/副标题/描述块均使用：
+ *   <div className="hero-reveal">
+ * 等价于同时写入 transition-duration + transition-timing-function，
+ * 配合 motion primitives 的 opacity/transform 属性驱动。
+ */
+.hero-reveal {
+  transition-duration: var(--duration-cinematic);
+  transition-timing-function: var(--ease-ark);
 }

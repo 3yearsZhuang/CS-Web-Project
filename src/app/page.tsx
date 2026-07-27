@@ -34,7 +34,8 @@ import { MobiusRing } from '@/components/mobius-ring';
 import { Avatar } from '@/components/avatar';
 import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/config/admin-avatars';
 import { EASE } from '@/shared/ui-constants';
-import { heroTitleVariants, listItemVariants, listContainerVariants } from '@/shared/motion-variants';
+import { Button } from '@/shared/ui';
+import { RevealItem, RevealTitle, StaggerContainer } from '@/components/motion-primitives';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
  *
@@ -124,13 +125,7 @@ function useBreakpoint(): Breakpoint {
   return bp;
 }
 
-/** 首页组件 — 极简单屏 Hero
- *
- * 动画 variants 已抽取到 @/shared/motion-variants 中央库：
- *   - heroTitleVariants    Hero 大标题
- *   - listItemVariants     通用列表 / 卡片子项
- *   - listContainerVariants 交错容器
- */
+/** 首页组件 — 极简单屏 Hero */
 export default function Home() {
   const breakpoint = useBreakpoint();
   const mobius = MOBIUS_CONFIGS[breakpoint];
@@ -265,39 +260,26 @@ export default function Home() {
         {/* 主标题区 — 交错入场
          * pointer-events-none: 让点击穿透到下层莫比乌斯环（z-auto），使环可点击
          * CTA 按钮单独 pointer-events-auto 恢复可点击 */}
-        <motion.div
+        <StaggerContainer
           className="relative max-w-[1600px] mx-auto w-full z-10 pointer-events-none"
-          variants={listContainerVariants}
-          initial="hidden"
-          animate="visible"
         >
           <div className="grid grid-cols-12 gap-0">
-            {/* 左侧标题 — 移动端占 12 栏，桌面端占 9 栏 */}
             <div className="col-span-12 md:col-span-9">
-              {/* 小标签 — 工业感 // 分隔 */}
-              <motion.div
-                className="ark-divider mb-6 sm:mb-8 md:mb-10"
-                variants={listItemVariants}
-              >
+              <RevealItem className="ark-divider mb-6 sm:mb-8 md:mb-10" duration={0.9}>
                 A Community of Code, Curiosity &amp; Craft
-              </motion.div>
+              </RevealItem>
 
-              {/* 大标题 — 影院级 scale-blur-focus 入场 */}
-              <motion.h1
+              <RevealTitle
                 className="ark-corner-bracket inline-block display-serif text-[clamp(38px,10vw,180px)] text-[var(--foreground)] mb-0 leading-[1.05] tracking-tight"
-                variants={heroTitleVariants}
+                duration={1.4}
               >
                 探索<span className="text-[var(--primary)]">技术</span>
                 <br />
                 的无限可能
-              </motion.h1>
+              </RevealTitle>
 
-              {/* 副文案 + CTA — 更大间距，层次分明 */}
               <div className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-12 gap-6 sm:gap-8 items-start">
-                <motion.div
-                  className="col-span-12 md:col-span-6"
-                  variants={listItemVariants}
-                >
+                <RevealItem className="col-span-12 md:col-span-6" duration={0.9}>
                   <p className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,17px)] leading-[1.8] max-w-xl">
                     我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
                     <span className="text-[var(--foreground)] font-medium">
@@ -305,38 +287,34 @@ export default function Home() {
                       而是表达创意、解决问题、连接未来的语言。
                     </span>
                   </p>
-                </motion.div>
+                </RevealItem>
 
-                {/* CTA — 直角按钮，移动端水平排列
-                 * pointer-events-auto: 父级 motion.div 是 pointer-events-none 让点击穿透到环，
-                 *                       按钮需要单独恢复可点击 */}
-                <motion.div
-                  className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3"
-                  variants={listItemVariants}
-                >
+                <RevealItem className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3" duration={0.9}>
                   <Link
                     href="/login"
-                    className="btn-primary focus-amber pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
+                    className="pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
                   >
-                    <span>立即加入</span>
-                    <span>→</span>
+                    <Button className="w-full">
+                      <span>立即加入</span>
+                      <span>→</span>
+                    </Button>
                   </Link>
                   <Link
                     href="/about"
-                    className="btn-outline focus-amber pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
+                    className="pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
                   >
-                    <span>了解更多</span>
-                    <span>→</span>
+                    <Button variant="outline" className="w-full">
+                      <span>了解更多</span>
+                      <span>→</span>
+                    </Button>
                   </Link>
-                </motion.div>
+                </RevealItem>
               </div>
             </div>
 
-            {/* 右侧占位 — 桌面端 3 栏留白（莫比乌斯环可见区域） */}
             <div className="hidden md:block md:col-span-3" />
           </div>
 
-          {/* 单条琥珀色细线 — 工业感横向擦除 */}
           <motion.div
             className="mt-12 sm:mt-16 md:mt-24 h-[1px] bg-[var(--primary)] origin-left"
             initial={{ scaleX: 0, opacity: 0 }}
@@ -344,7 +322,7 @@ export default function Home() {
             transition={{ duration: 1.2, ease: EASE, delay: 1 }}
             style={{ width: '40%' }}
           />
-        </motion.div>
+        </StaggerContainer>
       </section>
 
       {/* ============ 彩蛋：管理员头像浮层 — 跟随点击位置出现 ============

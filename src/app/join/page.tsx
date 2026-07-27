@@ -21,8 +21,9 @@
 'use client';
 
 import Link from 'next/link';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { Button } from '@/shared/ui';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useState } from 'react';
@@ -33,7 +34,14 @@ const TECH_TAG_OPTIONS = [
 ];
 
 export default function JoinPage() {
-  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const [form, setForm] = useState({
     applicantName: '',
@@ -107,72 +115,53 @@ export default function JoinPage() {
   return (
     <main className="relative pt-16">
       {/* ============ Hero ============ */}
-      <section
-        data-section-nav="00|Join"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[45vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Join"
+        hero={hero}
+        pageKey="join"
+        minHeight="45vh"
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="join" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className="grid grid-cols-12 gap-0">
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                        : 'text-[clamp(36px,7vw,88px)] leading-[1.05] sm:leading-[0.95]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    加入
-                    <span className="text-[var(--primary)]">我们</span>
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Join
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed ? 'max-h-[14px] opacity-30 mt-1' : 'max-h-[200px] opacity-100 mt-6 sm:mt-10'
-                    }`}
-                  >
-                    <p
-                      className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-                      }`}
-                    >
-                      填写下方表单提交申请，管理员审核通过后
-                      <span className="serif-italic text-[var(--foreground)]">与你联系</span>
-                      。
-                    </p>
-                  </div>
-                </RevealItem>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(36px,7vw,88px)] leading-[1.05] sm:leading-[0.95]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            加入
+            <span className="text-[var(--primary)]">我们</span>
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Join
+            </span>
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed ? 'max-h-[14px] opacity-30 mt-1' : 'max-h-[200px] opacity-100 mt-6 sm:mt-10'
+            }`}
+          >
+            <p
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+              }`}
+            >
+              填写下方表单提交申请，管理员审核通过后
+              <span className="serif-italic text-[var(--foreground)">与你联系</span>
+              。
+            </p>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ 申请表单 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
@@ -328,13 +317,12 @@ export default function JoinPage() {
                 )}
 
                 <div className="flex items-center gap-4">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="btn-primary focus-amber"
-                  >
-                    {submitting ? '提交中...' : '提交申请 →'}
-                  </button>
+                  <Button
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {submitting ? '提交中...' : '提交申请 →'}
+                </Button>
                 </div>
               </form>
             )}

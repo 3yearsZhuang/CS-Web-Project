@@ -35,6 +35,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
+import { Button } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import type {
@@ -390,13 +391,13 @@ function CategoriesManager() {
           </div>
         )}
         <div className="mt-4">
-          <button
+          <Button
+            size="sm"
             type="submit"
             disabled={creating}
-            className="btn-primary-sm focus-amber"
           >
             {creating ? '创建中 / Creating...' : '创建 / Create →'}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -499,25 +500,26 @@ function CategoriesManager() {
                     </div>
                   )}
                   <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
-                    <button
+                    <Button
+                      size="sm"
                       type="button"
                       onClick={() => handleSaveEdit(cat.id)}
                       disabled={savingEdit}
-                      className="btn-primary-sm focus-amber"
                     >
                       {savingEdit ? '保存中 / Saving...' : '保存 / Save'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
                       onClick={() => {
                         setEditingId(null);
                         setEditError(null);
                       }}
                       disabled={savingEdit}
-                      className="btn-outline-sm focus-amber"
                     >
                       取消 / Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -960,52 +962,59 @@ function TopicsManager() {
                 {/* 操作 */}
                 <div className="lg:col-span-4 flex flex-wrap gap-1.5 lg:justify-end">
                   {/* 置顶 */}
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => handleTogglePin(topic)}
                     disabled={busy}
-                    className={`btn-outline-sm focus-amber ${
+                    className={
                       topic.isPinned
                         ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
                         : ''
-                    }`}
+                    }
                     title={topic.isPinned ? '取消置顶' : '置顶'}
                   >
                     {topic.isPinned ? '取消置顶 / Unpin' : '置顶 / Pin'}
-                  </button>
+                  </Button>
                   {/* 加精 */}
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => handleToggleFeature(topic)}
                     disabled={busy}
-                    className={`btn-outline-sm focus-amber ${
+                    className={
                       topic.isFeatured
                         ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
                         : ''
-                    }`}
+                    }
                     title={topic.isFeatured ? '取消加精' : '加精'}
                   >
                     {topic.isFeatured ? '取消加精 / Unfeat' : '加精 / Feat'}
-                  </button>
+                  </Button>
                   {/* 隐藏 / 恢复 */}
                   {topic.status === 'published' ? (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
                       onClick={() => handleHide(topic)}
                       disabled={busy}
-                      className="btn-outline-sm focus-amber hover:text-[var(--destructive)] hover:border-[var(--destructive)]"
+                      className="hover:text-[var(--destructive)] hover:border-[var(--destructive)]"
                     >
                       隐藏 / Hide
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
                       onClick={() => handleRestore(topic)}
                       disabled={busy}
-                      className="btn-outline-sm focus-amber"
                     >
                       恢复 / Restore
-                    </button>
+                    </Button>
                   )}
                   {/* 硬删除 */}
                   <button

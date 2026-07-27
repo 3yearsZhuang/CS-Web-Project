@@ -25,6 +25,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell } from 'lucide-react';
+import { EASE } from '@/shared/ui-constants';
 import { formatRelativeTime } from '@/shared/utils';
 
 /** 通知类型 */
@@ -86,7 +87,7 @@ const itemVariants = {
     opacity: 1,
     y: 0,
     filter: 'blur(0px)',
-    transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const },
+    transition: { duration: 0.2, ease: EASE },
   },
   exit: {
     opacity: 0,

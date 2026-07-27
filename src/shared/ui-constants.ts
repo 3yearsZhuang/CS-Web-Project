@@ -1,11 +1,39 @@
 /**
- * @file 共享 UI 常量 — 输入框样式、表单限制等
+ * @file 共享 UI 常量 — 输入框样式、表单限制、z-index 层级、动效参数等
  *
  * 统一项目中多处重复定义的 UI 相关常量，避免样式漂移。
  * 原则：
  *   - 仅包含 CSS 类名字符串和数值常量
  *   - 不依赖 React / 浏览器 API
  */
+
+/**
+ * z-index 层级常量 — 全站唯一权威来源
+ *
+ * 所有组件的 z-index 必须引用此常量，禁止在 JSX 中直接写 z-50 等 Tailwind 类。
+ * 层级体系与 globals.css 的 --z-* CSS 变量一一对应。
+ *
+ * 使用示例：
+ *   import { Z } from '@/shared/ui-constants';
+ *   <nav style={{ zIndex: Z.header }}>...</nav>
+ *   <div className="z-[var(--z-sticky)]">...</div>
+ */
+export const Z = {
+  /** 页面主要内容区域 */
+  base: 10,
+  /** 粘性页头 hero-acrylic / section-nav / capsule-sidebar */
+  sticky: 30,
+  /** 公告横幅 / 子页面导航 */
+  banner: 40,
+  /** 顶部导航栏 / 下拉菜单 / Modal */
+  header: 50,
+  /** Toast 消息容器 */
+  toast: 60,
+  /** 页面过渡遮罩 */
+  transition: 70,
+  /** 全屏装饰层 (ark-scanline / noise-overlay) */
+  overlay: 9998,
+} as const;
 
 /**
  * 统一的输入框样式 — 工业终端风格
@@ -59,24 +87,3 @@ export const FORM_LIMITS = {
  * 比原生 easeOut 更平滑，适用于入场动画、交错揭示等场景。
  */
 export const EASE = [0.16, 1, 0.3, 1] as const;
-
-/**
- * z-index 层级常量 — 与 globals.css 的 --z-* token 一一对应
- *
- * 使用方式：
- *   <div style={{ zIndex: Z.modal }}>        // 动态场景
- *   <div className={`z-[${Z.header}]`}>     // 静态场景（需 Tailwind 任意值语法）
- *
- * 层级关系（从低到高）：
- *   base(10) → sticky(30) → banner(40) → header(50) → modal(60) → toast(70) → overlay(9998)
- */
-export const Z = {
-  base: 10,
-  sticky: 30,
-  banner: 40,
-  header: 50,
-  modal: 60,
-  toast: 70,
-  transition: 70,
-  overlay: 9998,
-} as const;

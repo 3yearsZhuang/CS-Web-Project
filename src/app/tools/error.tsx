@@ -5,6 +5,7 @@
 
 import { useEffect } from 'react';
 import { captureErrorSync } from '@/shared/monitoring';
+import { Button } from '@/shared/ui';
 
 export default function SubError({
   error,
@@ -32,9 +33,9 @@ export default function SubError({
             Error ID: {error.digest}
           </p>
         )}
-        <button onClick={reset} className="btn-primary focus-amber">
+        <Button onClick={reset}>
           重试
-        </button>
+        </Button>
       </div>
     </main>
   );

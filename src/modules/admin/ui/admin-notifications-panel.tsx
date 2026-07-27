@@ -17,6 +17,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
+import { Button } from '@/shared/ui';
 import { type NotifHistoryItem, type NotifType } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -161,14 +162,15 @@ export function AdminNotificationsPanel({ onForbidden }: AdminNotificationsPanel
               </p>
             </div>
             <div className="col-span-12 md:col-span-4 flex md:justify-end">
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => fetchNotifHistory()}
                 disabled={notifHistoryLoading}
-                className="btn-outline-sm focus-amber"
               >
                 {notifHistoryLoading ? '刷新中...' : '刷新历史 / Refresh'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -221,12 +223,9 @@ export function AdminNotificationsPanel({ onForbidden }: AdminNotificationsPanel
           )}
 
           <div className="flex items-center gap-4">
-            <button type="submit" disabled={notifSaving} className="btn-primary focus-amber">
-              {notifSaving && (
-                <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-              )}
+            <Button type="submit" disabled={notifSaving} loading={notifSaving}>
               {notifSaving ? '发送中 / Sending...' : '群发 / Broadcast →'}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => {

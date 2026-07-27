@@ -29,10 +29,11 @@
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import type { ForumCategory } from '@/shared/forum-types';
 
@@ -73,7 +74,14 @@ function ComposePageContent() {
   const searchParams = useSearchParams();
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
-  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   // 预选版块（来自 query string，例如从 /forum/[category] 跳转过来）
   const initialCategory = searchParams.get('category') ?? '';
@@ -235,12 +243,11 @@ function ComposePageContent() {
             <p className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[13px] leading-[1.8] mb-8">
               {'// 发帖需要登录账户，加入社区讨论'}
             </p>
-            <Link
-              href="/login?redirect=/forum/new"
-              className="btn-primary focus-amber"
+            <Button
+              onClick={() => router.push('/login?redirect=/forum/new')}
             >
               立即登录 →
-            </Link>
+            </Button>
           </div>
         </section>
       </main>
@@ -252,74 +259,46 @@ function ComposePageContent() {
   return (
     <main className="relative pt-16">
       {/* ============ [ 00 ] Hero — 1s 后自动收缩悬浮 ============ */}
-      <section
-        data-section-nav="00|Compose"
-        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 hero-acrylic'
-            : 'py-20 sm:py-32'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Compose"
+        hero={hero}
+        pageKey="forum-new"
       >
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
+                : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            发起 <span className="text-[var(--primary)]">讨论</span>
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Compose
+            </span>
+          </h1>
+        </RevealTitle>
         <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
           }`}
         >
-          <PageHeaderBackground pageKey="forum-new" />
+          <RevealItem>
+            <p className="max-w-2xl text-[var(--muted-foreground)] text-[15px] leading-[1.8]">
+              <span className="ark-divider mr-2">{'//'}</span>
+              选择版块，写下你的问题、思考或作品。支持 Markdown 与图片上传。
+            </p>
+          </RevealItem>
         </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-                {/* 返回按键 — 设计在 [ 00 ] 下方 */}
-                <Link
-                  href="/community"
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-                >
-                  ← 返回
-                </Link>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
-                        : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    发起 <span className="text-[var(--primary)]">讨论</span>
-                    {/* 斜杠内联英文注释 — 标题同行 muted 色 */}
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Compose
-                    </span>
-                  </h1>
-                </RevealTitle>
-                <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    heroCollapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
-                  }`}
-                >
-                  <RevealItem>
-                    <p className="max-w-2xl text-[var(--muted-foreground)] text-[15px] leading-[1.8]">
-                      <span className="ark-divider mr-2">{'//'}</span>
-                      选择版块，写下你的问题、思考或作品。支持 Markdown 与图片上传。
-                    </p>
-                  </RevealItem>
-                </div>
-              </div>
-            </div>
-          </StaggerContainer>
-        </div>
-      </section>
+      </CollapsingHero>
 
       {/* ============ [ 01 ] Form ============ */}
       <section
@@ -457,14 +436,15 @@ function ComposePageContent() {
 
               {/* 操作按钮 */}
               <div className="flex flex-wrap gap-3 pt-4 border-t border-[var(--border)]">
-                <button
+                <Button
                   type="submit"
                   disabled={submitting}
-                  className="px-8 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] font-mono uppercase tracking-wider text-[12px] hover:opacity-90 transition-opacity focus-amber btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-8 py-3 font-mono uppercase tracking-wider text-[12px]"
                 >
                   {submitting ? 'Posting...' : '发布主题 →'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={() => {
                     const hasContent = title.trim() || content.trim();
@@ -476,10 +456,9 @@ function ComposePageContent() {
                     }
                   }}
                   disabled={submitting}
-                  className="btn-outline focus-amber"
                 >
                   清空
-                </button>
+                </Button>
                 <Link
                   href="/community"
                   className="px-6 py-3 border border-[var(--border)] text-[var(--muted-foreground)] font-mono uppercase tracking-wider text-[12px] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors focus-amber flex items-center"

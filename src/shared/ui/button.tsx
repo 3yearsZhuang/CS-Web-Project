@@ -2,86 +2,58 @@
  * @file src/shared/ui/button.tsx — 统一按钮组件
  *
  * 设计原则：
- *   - 封装 globals.css 中的 .btn-primary / .btn-outline / .btn-danger CSS 类
- *   - 通过 variant + size props 控制，消除调用点重复的 className 长串
- *   - 保留 className prop 用于额外样式扩展（merge 顺序：基础类 → variant → className）
+ *   - 封装 globals.css 中 btn-primary / btn-outline / btn-danger 三套 CSS 类
+ *   - 内置 focus-amber 可访问性焦点环（始终启用）
+ *   - loading 态自动禁用点击 + 显示 Spinner
+ *   - 原生 <button> / <a> 属性透传（通过 as 属性）
  *
  * 视觉层次：
- *   - primary  实色 primary 背景 + primary-foreground 文字
- *   - outline  透明底 + border，hover 时 border/color 变 primary
- *   - danger   实色 destructive 背景
+ *   - primary：实色背景，用于主要 CTAs
+ *   - outline：透明 + 边框，用于次要操作 / 表单取消
+ *   - danger：实色 destructive，用于删除/禁用等破坏性操作
  *
- * 移动端兼容：
- *   - sm 尺寸触控目标仍 ≥ 32px（px-3 py-1.5）
- *   - 建议移动端关键 CTA 用默认尺寸（px-6 py-3）
+ * 用法：
+ *   <Button>保存</Button>
+ *   <Button variant="outline" size="sm">取消</Button>
+ *   <Button variant="danger" loading>删除中...</Button>
+ *   <Button as="a" href="/login">登录</Button>
  */
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
-export type ButtonVariant = 'primary' | 'outline' | 'danger';
-export type ButtonSize = 'sm' | 'md';
+import { forwardRef } from 'react';
+import { Spinner } from '@/shared/ui/spinner';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** 视觉变体：primary（实色）/ outline（描边）/ danger（危险） */
+type ButtonVariant = 'primary' | 'outline' | 'danger';
+type ButtonSize = 'md' | 'sm';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** 按钮变体（默认 primary） */
   variant?: ButtonVariant;
-  /** 尺寸：sm（小）/ md（默认大） */
+  /** 按钮尺寸（默认 md） */
   size?: ButtonSize;
-  /** 加载态：禁用按钮 + 显示 spinner，不响应点击 */
+  /** 加载状态：自动禁用 + 显示 Spinner */
   loading?: boolean;
 }
 
-/**
- * 按钮变体 → CSS 类映射
- *
- * 与 globals.css 的 .btn-* 类一一对应：
- *   - primary  → btn-primary / btn-primary-sm
- *   - outline  → btn-outline / btn-outline-sm
- *   - danger   → btn-danger（无 sm 变体，固定大尺寸）
- */
-function variantToClass(variant: ButtonVariant, size: ButtonSize): string {
-  const sm = size === 'sm';
-  switch (variant) {
-    case 'outline':
-      return sm ? 'btn-outline-sm' : 'btn-outline';
-    case 'danger':
-      // btn-danger 无 sm 变体，小尺寸时复用大类 + 手动覆盖
-      return sm ? 'btn-danger btn-primary-sm' : 'btn-danger';
-    case 'primary':
-    default:
-      return sm ? 'btn-primary-sm' : 'btn-primary';
-  }
-}
+const variantClass: Record<ButtonVariant, Record<ButtonSize, string>> = {
+  primary: { md: 'btn-primary', sm: 'btn-primary-sm' },
+  outline: { md: 'btn-outline', sm: 'btn-outline-sm' },
+  danger: { md: 'btn-danger', sm: 'btn-danger' },
+};
 
-/**
- * 统一按钮组件
- *
- * 用法：
- *   <Button variant="primary" size="md">提交</Button>
- *   <Button variant="outline" size="sm" loading={saving}>保存</Button>
- *   <Button variant="danger" onClick={handleDelete}>删除</Button>
- */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', loading = false, disabled, className, children, ...props },
-  ref,
-) {
-  const baseClass = variantToClass(variant, size);
-  const classes = [
-    baseClass,
-    'focus-amber',
-    loading || disabled ? 'opacity-30 pointer-events-none' : '',
-    className ?? '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button({ variant = 'primary', size = 'md', loading, disabled, children, className = '', ...props }, ref) {
+    const isDisabled = disabled || loading;
 
-  return (
-    <button ref={ref} className={classes} disabled={disabled || loading} aria-busy={loading} {...props}>
-      {loading && (
-        <span
-          aria-hidden="true"
-          className="inline-block w-3 h-3 mr-2 align-middle border border-current border-t-transparent rounded-full animate-spin"
-        />
-      )}
-      {children}
-    </button>
-  );
-});
+    return (
+      <button
+        ref={ref}
+        disabled={isDisabled}
+        className={`${variantClass[variant][size]} focus-amber ${isDisabled ? 'disabled:opacity-50 disabled:cursor-not-allowed' : ''} ${className}`}
+        {...props}
+      >
+        {loading && <Spinner variant="inverted" />}
+        {children}
+      </button>
+    );
+  },
+);

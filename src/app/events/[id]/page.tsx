@@ -35,9 +35,10 @@
 'use client';
 
 import Link from 'next/link';
+import { Button } from '@/shared/ui';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
 
 interface RegistrationField {
@@ -68,6 +69,7 @@ interface EventDetail {
 
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const eventId = params.id;
 
   const [event, setEvent] = useState<EventDetail | null>(null);
@@ -456,46 +458,37 @@ export default function EventDetailPage() {
                       )}
 
                       {isLoggedIn === false ? (
-                        <Link
-                          href="/login"
-                          className="btn-primary focus-amber"
-                        >
+                        <Button onClick={() => router.push('/login')}>
                           <span>登录后报名</span>
                           <span>→</span>
-                        </Link>
+                        </Button>
                       ) : registered ? (
                         <div className="flex flex-col sm:flex-row gap-3">
-                          <button
-                            disabled
-                            className="btn-outline opacity-30 cursor-not-allowed pointer-events-none"
-                          >
+                          <Button variant="outline" disabled className="opacity-30 cursor-not-allowed pointer-events-none">
                             <span>已报名</span>
                             <span>✓</span>
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="outline"
                             onClick={handleCancel}
                             disabled={actionLoading}
-                            className="btn-outline focus-amber hover:text-[var(--destructive)] hover:border-[var(--destructive)]"
+                            className="hover:text-[var(--destructive)] hover:border-[var(--destructive)]"
                           >
                             {actionLoading ? '处理中...' : '取消报名'}
-                          </button>
+                          </Button>
                         </div>
                       ) : isFull ? (
-                        <button
-                          disabled
-                          className="btn-outline opacity-30 cursor-not-allowed pointer-events-none"
-                        >
+                        <Button variant="outline" disabled className="opacity-30 cursor-not-allowed pointer-events-none">
                           <span>报名已满</span>
-                        </button>
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           onClick={handleRegister}
                           disabled={actionLoading}
-                          className="btn-primary focus-amber"
                         >
                           <span>{actionLoading ? '处理中...' : '立即报名'}</span>
                           <span>→</span>
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>

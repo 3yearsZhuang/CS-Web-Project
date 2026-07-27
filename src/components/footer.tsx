@@ -4,6 +4,7 @@
  * 设计原则：
  *   - 左侧 Logo + 版权，右侧导航链接（关于/活动/加入）
  *   - 极简发丝线分隔（border-t），无强调色
+ *   - 所有颜色走 CSS 变量，深色/浅色模式自动适配
  *
  * 视觉层次：
  *   - 主信息 13px，副标语 11px，层级靠字号与 muted 色阶区分
@@ -14,7 +15,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
 
-/** 全局页脚组件 */
 export function Footer() {
   return (
     <footer className="border-t border-[var(--border)] py-14 px-6">
@@ -52,7 +52,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 text-center">
-          <p className="text-[11px] text-[var(--muted-foreground)] opacity-60 tracking-wide">
+          <p className="text-[11px] text-[var(--muted-foreground)] tracking-wide">
             Made with passion by Computer Association
           </p>
         </div>

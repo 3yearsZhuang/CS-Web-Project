@@ -21,7 +21,9 @@ import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-c
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { Button } from '@/shared/ui';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 
@@ -77,6 +79,7 @@ const TAG_LABELS: Record<string, string> = {
 
 export default function UserPublicPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const { collapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
 
@@ -146,9 +149,9 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
         <div className="max-w-[1600px] mx-auto px-6 py-24 text-center">
           <div className="meta-mono text-[var(--muted-foreground)] mb-4">[ 404 ]</div>
           <h1 className="display-serif text-4xl mb-4">{error || '用户不存在'}</h1>
-          <Link href="/" className="btn-outline inline-block">
+          <Button variant="outline" onClick={() => router.push('/')}>
             返回首页
-          </Link>
+          </Button>
         </div>
       </main>
     );

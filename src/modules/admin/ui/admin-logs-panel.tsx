@@ -18,6 +18,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/shared/ui';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
@@ -451,17 +452,15 @@ export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
+                variant="danger"
                 type="button"
                 disabled={logDeleteSaving}
+                loading={logDeleteSaving}
                 onClick={handleLogDelete}
-                className="btn-danger focus-amber"
               >
-                {logDeleteSaving && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {logDeleteSaving ? '删除中 / Deleting...' : '确认删除 / Confirm Delete →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
@@ -503,17 +502,15 @@ export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
+                variant="danger"
                 type="button"
                 disabled={logDeleteSaving}
+                loading={logDeleteSaving}
                 onClick={handleLogBatchDelete}
-                className="btn-danger focus-amber"
               >
-                {logDeleteSaving && (
-                  <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                )}
                 {logDeleteSaving ? '删除中 / Deleting...' : '确认批量删除 / Confirm →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}

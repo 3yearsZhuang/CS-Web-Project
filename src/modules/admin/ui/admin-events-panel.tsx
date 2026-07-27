@@ -14,6 +14,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { RevealItem } from '@/components/motion-primitives';
+import { Button } from '@/shared/ui';
 import { MarkdownEditorBase } from '@/modules/forum/ui/markdown-editor-base';
 import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
 import { useToast } from '@/components/toast';
@@ -24,7 +25,7 @@ import {
   type RegistrationRecord,
   type YearGroup,
 } from '@/modules/admin/ui/types';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { INPUT_CLASS, EASE } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
 
 /* ============= 类型定义 ============= */
@@ -657,14 +658,14 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
               </p>
             </div>
             <div className="col-span-12 md:col-span-5 flex items-center md:justify-end gap-4">
-              <button
+              <Button
+                size="sm"
                 type="button"
                 onClick={openEventCreate}
-                className="btn-primary-sm focus-amber"
               >
                 <span className="text-[14px] leading-none">+</span>
                 New Event
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() => fetchEvents()}
@@ -708,14 +709,13 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
             <p className="text-[14px] text-[var(--muted-foreground)] mb-6">
               还没有任何活动，点击下方按钮创建第一条。
             </p>
-            <button
+            <Button
               type="button"
               onClick={openEventCreate}
-              className="btn-primary focus-amber"
             >
               <span className="text-[14px] leading-none">+</span>
               New Event
-            </button>
+            </Button>
           </div>
         )}
 
@@ -807,7 +807,7 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.3, ease: EASE }}
                         className="overflow-hidden"
                       >
                         {/* 桌面表格 */}
@@ -863,13 +863,13 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
                 )}
               </div>
               {registrations.length > 0 && (
-                <button
+                <Button
+                  size="sm"
                   type="button"
                   onClick={() => exportRegistrationsCsv(modal.event, registrations)}
-                  className="btn-primary-sm focus-amber"
                 >
                   CSV 导出 / Export
-                </button>
+                </Button>
               )}
             </div>
 
@@ -1220,20 +1220,17 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
                 )}
 
                 <div className="flex items-center gap-4 pt-2">
-                  <button
+                  <Button
                     type="submit"
                     disabled={eventSaving}
-                    className="btn-primary focus-amber"
+                    loading={eventSaving}
                   >
-                    {eventSaving && (
-                      <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
-                    )}
                     {eventSaving
                       ? '保存中 / Saving...'
                       : modal.type === 'eventCreate'
                         ? '创建活动 / Create Event →'
                         : '保存更改 / Save Changes →'}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={closeModal}
@@ -1278,17 +1275,17 @@ export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
             )}
 
             <div className="flex items-center gap-4 pt-2">
-              <button
+              <Button
+                variant="danger"
                 type="button"
                 disabled={eventDeleteSaving}
                 onClick={handleEventDelete}
-                className="btn-danger focus-amber"
               >
                 {eventDeleteSaving && (
                   <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
                 )}
                 {eventDeleteSaving ? '删除中 / Deleting...' : '确认删除 / Confirm Delete →'}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={closeModal}
