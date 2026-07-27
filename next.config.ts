@@ -24,9 +24,40 @@
  */
 import type { NextConfig } from 'next';
 
+/**
+ * 从 ALLOWED_ORIGINS 环境变量构建 allowedDevOrigins
+ *
+ * Next.js 16 默认阻止跨域访问 dev 资源（HMR、JS chunks）。
+ * 通过 Cloudflare tunnel 访问时，tunnel URL 与 localhost 不同源，
+ * 需将其加入白名单，否则客户端 JS 无法加载 → React 水合失败
+ * → 表单 onSubmit 等事件处理器不生效 → 回退为原生表单提交。
+ *
+ * allowedDevOrigins 接受 hostname（不含协议），如 'bond-prize-limitations-squad.trycloudflare.com'。
+ * tunnel.mjs 更新 .env 的 ALLOWED_ORIGINS 时自动覆盖此列表。
+ */
+const allowedDevOrigins: string[] = (() => {
+  const env = process.env.ALLOWED_ORIGINS;
+  if (!env) return [];
+  return env
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((o) => {
+      // 提取 hostname：去掉协议前缀
+      try {
+        return new URL(o).hostname;
+      } catch {
+        return o;
+      }
+    });
+})();
+
 const nextConfig: NextConfig = {
   // 禁用 X-Powered-By 头，避免暴露技术栈指纹
   poweredByHeader: false,
+
+  // 允许 Cloudflare tunnel 等外部 origin 访问 dev 资源（HMR / JS chunks）
+  allowedDevOrigins,
 
   async redirects() {
     return [
@@ -35,9 +66,26 @@ const nextConfig: NextConfig = {
         destination: '/about',
         permanent: true,
       },
+      // 社区聚合：三个独立列表页永久重定向到 /community
+      // 详情页（/forum/[category]/[topicId]、/blog/[slug]、/users/[id]）不受影响
+      {
+        source: '/forum',
+        destination: '/community',
+        permanent: true,
+      },
+      {
+        source: '/blog',
+        destination: '/community',
+        permanent: true,
+      },
+      {
+        source: '/members',
+        destination: '/community',
+        permanent: true,
+      },
       {
         source: '/forum/search',
-        destination: '/forum',
+        destination: '/community',
         permanent: true,
       },
     ];

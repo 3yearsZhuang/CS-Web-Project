@@ -28,9 +28,8 @@ import { useAuth } from '@/lib/client/use-auth';
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About & Join' },
   { href: '/events', label: '活动', en: 'Events' },
-  { href: '/members', label: '成员', en: 'Members' },
-  { href: '/blog', label: '博客', en: 'Blog' },
-  { href: '/forum', label: '论坛', en: 'Forum' },
+  // 社区聚合入口 — 合并论坛 / 博客 / 成员三页为统一 Feed
+  { href: '/community', label: '社区', en: 'Community' },
   { href: '/tools', label: '工具', en: 'Tools', requireAuth: true },
 ];
 
@@ -141,9 +140,10 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* 移动端全屏菜单 — 始终渲染以保持 UserMenu 缓存，用 visibility 控制显隐 */}
+      {/* 移动端全屏菜单 — 始终渲染以保持 UserMenu 缓存，用 opacity + pointer-events 控制显隐
+       *  z-[45] 确保高于公告横幅(z-40)，低于 header(z-50) 以保留汉堡按钮可点击 */}
       <div
-        className={`fixed inset-0 z-40 bg-[var(--background)] md:hidden flex flex-col pt-16 transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[45] bg-[var(--background)] md:hidden flex flex-col pt-16 transition-opacity duration-300 ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >

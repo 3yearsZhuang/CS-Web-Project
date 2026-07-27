@@ -274,7 +274,7 @@ function ComposePageContent() {
                 <div className="section-marker">[ 00 ]</div>
                 {/* 返回按键 — 设计在 [ 00 ] 下方 */}
                 <Link
-                  href="/forum"
+                  href="/community"
                   className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
                 >
                   ← 返回
@@ -481,7 +481,7 @@ function ComposePageContent() {
                   清空
                 </button>
                 <Link
-                  href="/forum"
+                  href="/community"
                   className="px-6 py-3 border border-[var(--border)] text-[var(--muted-foreground)] font-mono uppercase tracking-wider text-[12px] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors focus-amber flex items-center"
                 >
                   取消

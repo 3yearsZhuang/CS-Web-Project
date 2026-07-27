@@ -176,21 +176,24 @@ export function PageTransition({ children }: PageTransitionProps) {
   const prevPathRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // 首次挂载（整页加载）— 播放完整 2s 动画
+    // 首次挂载（整页加载）— 播放完整动画
     if (isFirstMountRef.current) {
       isFirstMountRef.current = false;
       prevPathRef.current = pathname;
       progress.set(0);
       setIsTransitioning(true);
 
-      const controls = animate(progress, 100, {
+      animate(progress, 100, {
         duration: FIRST_LOAD_DURATION,
         ease: EASE,
         onComplete: () => {
           setTimeout(() => setIsTransitioning(false), 80);
         },
       });
-      return () => controls.stop();
+      // 首次加载动画不随 cleanup 停止 — React Strict Mode 开发模式下会双调用 effect，
+      // 若在首次 cleanup 中停止动画，onComplete 永不触发，z-70 遮罩将永久覆盖页面，
+      // 导致移动端汉堡菜单展开后被遮罩遮挡不可见。
+      return;
     }
 
     // SPA 路由切换 — 播放 0.2s 加速版
@@ -200,15 +203,16 @@ export function PageTransition({ children }: PageTransitionProps) {
     progress.set(0);
     setIsTransitioning(true);
 
-    const controls = animate(progress, 100, {
+    animate(progress, 100, {
       duration: ROUTE_CHANGE_DURATION,
       ease: EASE,
       onComplete: () => {
         setTimeout(() => setIsTransitioning(false), 30);
       },
     });
-
-    return () => controls.stop();
+    // 不返回 cleanup — React Strict Mode 开发模式下会双调用 effect，
+    // 若 cleanup 停止动画，onComplete 永不触发，z-70 遮罩将永久覆盖页面。
+    return;
   }, [pathname, progress]);
 
   const percentDisplay = useTransform(progress, (v) => `${Math.round(v)}%`);

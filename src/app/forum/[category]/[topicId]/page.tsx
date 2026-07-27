@@ -337,7 +337,7 @@ export default function TopicDetailPage() {
                 >
                   <RevealItem>
                     <div className="flex items-center gap-2 mb-6 meta-mono text-[var(--muted-foreground)]">
-                      <Link href="/forum" className="hover:text-[var(--primary)] transition-colors">
+                      <Link href="/community" className="hover:text-[var(--primary)] transition-colors">
                         Forum
                       </Link>
                       <span>/</span>

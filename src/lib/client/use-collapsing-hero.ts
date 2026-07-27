@@ -61,7 +61,12 @@ export function useCollapsingHero() {
         window.removeEventListener('scroll', onScroll);
       }
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    // 立即检查当前滚动位置 — 用户可能在动画完成前已滚动，
+    // 仅靠 scroll 事件监听会漏掉已发生的滚动
+    onScroll();
+    if (!collapsedRef.current) {
+      window.addEventListener('scroll', onScroll, { passive: true });
+    }
     return () => {
       window.removeEventListener('scroll', onScroll);
       if (capsuleTimerRef.current) clearTimeout(capsuleTimerRef.current);

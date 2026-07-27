@@ -166,7 +166,7 @@ export default function CategoryPage() {
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="meta-mono text-[var(--destructive)] mb-4">{error}</div>
-          <Link href="/forum" className="meta-mono text-[var(--primary)] underline-grow">
+          <Link href="/community" className="meta-mono text-[var(--primary)] underline-grow">
             返回论坛
           </Link>
         </div>
@@ -199,7 +199,7 @@ export default function CategoryPage() {
                 <div className="section-marker">[ 00 ]</div>
                 {/* 返回按键 — 设计在 [ 00 ] 下方 */}
                 <Link
-                  href="/forum"
+                  href="/community"
                   className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
                 >
                   ← 返回

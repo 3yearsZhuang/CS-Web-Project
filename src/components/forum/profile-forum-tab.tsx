@@ -201,7 +201,7 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
           )}
           {activeSubTab === 'favorites' && (
             <Link
-              href="/forum"
+              href="/community"
               className="meta-mono text-[var(--primary)] underline-grow shrink-0 ml-4"
             >
               浏览版块 →
@@ -230,7 +230,7 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
                   : '暂无内容。'}
               </p>
               <Link
-                href="/forum"
+                href="/community"
                 className="meta-mono text-[var(--primary)] underline-grow"
               >
                 浏览论坛 →
@@ -304,7 +304,7 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
                 : '你还没有收藏过主题。'}
             </p>
             <Link
-              href="/forum"
+              href="/community"
               className="meta-mono text-[var(--primary)] underline-grow"
             >
               浏览论坛 →

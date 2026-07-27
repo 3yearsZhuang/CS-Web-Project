@@ -236,7 +236,7 @@ export default function BlogPostPage() {
             该文章可能已被删除或链接错误
           </p>
           <Link
-            href="/blog"
+            href="/community"
             className="meta-mono text-[12px] text-[var(--primary)] hover:underline inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" /> 返回博客
@@ -257,7 +257,7 @@ export default function BlogPostPage() {
           </h1>
           <p className="text-[var(--muted-foreground)] text-sm">{error}</p>
           <Link
-            href="/blog"
+            href="/community"
             className="meta-mono text-[12px] text-[var(--primary)] hover:underline inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" /> 返回博客
@@ -359,7 +359,7 @@ export default function BlogPostPage() {
             <article className="col-span-12 lg:col-span-9 max-w-3xl">
               {/* 返回链接 */}
               <Link
-                href="/blog"
+                href="/community"
                 className="inline-flex items-center gap-2 meta-mono text-[12px] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors mb-8"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -560,7 +560,7 @@ export default function BlogPostPage() {
               {/* 底部返回 */}
               <div className="mt-10">
                 <Link
-                  href="/blog"
+                  href="/community"
                   className="inline-flex items-center gap-2 meta-mono text-[12px] text-[var(--primary)] hover:underline"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
