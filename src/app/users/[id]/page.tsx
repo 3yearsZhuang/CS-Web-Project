@@ -17,14 +17,14 @@
 'use client';
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 
 type ProfileTab = 'profile' | 'exam' | 'forum';
@@ -81,6 +81,13 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const router = useRouter();
   const { collapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
 
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -162,73 +169,57 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
   return (
     <main className="relative pt-16">
       {/* [00] Hero — 用户身份 */}
-      <section
-        data-section-nav="00|Profile"
-        className={`relative overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          collapsed ? 'py-4' : 'py-24'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Profile"
+        hero={hero}
+        pageKey="profile"
+        minHeight="50vh"
+        capsule={{
+          tabs,
+          activeKey: activeTab,
+          onTabChange: (key) => setActiveTab(key as ProfileTab),
+        }}
+        sidebarBottom={<span aria-hidden="true" />}
       >
-        <PageHeaderBackground pageKey="profile" />
-        <StaggerContainer onComplete={onRevealComplete}>
-          <div className="grid grid-cols-12 gap-0 max-w-[1600px] mx-auto px-6">
-            <div className="col-span-12 md:col-span-2">
-              <div className={`section-marker ${collapsed ? 'opacity-0' : 'opacity-100'} transition-opacity duration-500`}>
-                [ 00 ]
-              </div>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <RevealItem>
-                <div className="flex items-center gap-4 mb-4">
-                  <Avatar
-                    email={user.email}
-                    displayName={user.displayName}
-                    avatarUrl={user.avatarUrl}
-                    avatarType={user.avatarType}
-                    size={collapsed ? 32 : 64}
-                  />
-                  <div>
-                    <h1
-                      className={`display-serif transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        collapsed
-                          ? 'text-xl cursor-pointer hover:text-[var(--primary)]'
-                          : 'text-4xl md:text-5xl'
-                      }`}
-                      onClick={collapsed ? onTitleClick : undefined}
-                    >
-                      {displayName}
-                    </h1>
-                    <p className="meta-mono text-[var(--muted-foreground)] mt-1">
-                      {user.role === 'root' ? '超级管理员' : user.role === 'admin' ? '管理员' : '成员'} · 加入于 {new Date(user.createdAt).toLocaleDateString('zh-CN')}
-                    </p>
-                  </div>
-                </div>
-                {user.bio && (
-                  <p className={`text-sm text-[var(--muted-foreground)] max-w-2xl transition-all duration-700 ${
-                    collapsed ? 'opacity-0 h-0 mt-0 overflow-hidden' : 'opacity-100 mt-3'
-                  }`}>
-                    {user.bio}
-                  </p>
-                )}
-              </RevealItem>
+        <RevealItem>
+          <div className="flex items-center gap-4 mb-4">
+            <Avatar
+              email={user.email}
+              displayName={user.displayName}
+              avatarUrl={user.avatarUrl}
+              avatarType={user.avatarType}
+              size={hero.collapsed ? 32 : 64}
+            />
+            <div>
+              <h1
+                className={`display-serif transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  hero.collapsed
+                    ? 'text-xl cursor-pointer hover:text-[var(--primary)]'
+                    : 'text-4xl md:text-5xl'
+                }`}
+                onClick={hero.collapsed ? hero.onTitleClick : undefined}
+              >
+                {displayName}
+              </h1>
+              <p className="meta-mono text-[var(--muted-foreground)] mt-1">
+                {user.role === 'root' ? '超级管理员' : user.role === 'admin' ? '管理员' : '成员'} · 加入于 {new Date(user.createdAt).toLocaleDateString('zh-CN')}
+              </p>
             </div>
           </div>
-        </StaggerContainer>
-      </section>
+          {user.bio && (
+            <p className={`text-sm text-[var(--muted-foreground)] max-w-2xl transition-all duration-700 ${
+              hero.collapsed ? 'opacity-0 h-0 mt-0 overflow-hidden' : 'opacity-100 mt-3'
+            }`}>
+              {user.bio}
+            </p>
+          )}
+        </RevealItem>
+      </CollapsingHero>
 
       {/* Tab 内容区 */}
       <section className="border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto md:pl-[72px] lg:pl-[88px]">
-          <AnimatePresence>
-            {capsuleVisible && (
-              <FloatingCapsuleSidebar
-                tabs={tabs}
-                activeKey={activeTab}
-                onTabChange={(key) => setActiveTab(key as ProfileTab)}
-                visible={capsuleVisible}
-              />
-            )}
-          </AnimatePresence>
-
           <div className="px-6 py-12">
             {/* [01] 资料 */}
             {activeTab === 'profile' && (

@@ -26,8 +26,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Heart, Eye, Calendar, ArrowLeft, Clock } from 'lucide-react';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useAuth } from '@/shared/client/use-auth';
 import ReactMarkdown from 'react-markdown';
@@ -126,6 +126,13 @@ export default function BlogPostPage() {
     onRevealComplete,
     onTitleClick,
   } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
   const { isLoggedIn } = useAuth();
 
   const [post, setPost] = useState<BlogPost | null>(null);
@@ -274,79 +281,60 @@ export default function BlogPostPage() {
   return (
     <main className="relative pt-16">
       {/* ============ [ 00 ] Hero ============ */}
-      <section
-        data-section-nav="00|文章"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[50vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="文章"
+        hero={hero}
+        pageKey="blog"
+        minHeight="50vh"
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="blog" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(18px,3.6vw,32px)] leading-[1.2] line-clamp-1'
-                        : 'text-[clamp(28px,6vw,80px)] leading-[1.1] sm:leading-[1.05]'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    {post.title}
-                  </h1>
-                </RevealTitle>
-                <RevealItem>
-                  <div
-                    className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'max-h-[16px] opacity-40 mt-1'
-                        : 'max-h-[200px] opacity-100 mt-6 sm:mt-8'
-                    }`}
-                  >
-                    <div
-                      className={`flex flex-wrap items-center gap-x-5 gap-y-2 meta-mono text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[9px]'
-                          : 'text-[11px] sm:text-[12px] uppercase tracking-wider'
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3" />
-                        {formatDate(post.publishedAt ?? post.createdAt)}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Eye className="w-3 h-3" />
-                        {post.viewCount} 次浏览
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Clock className="w-3 h-3" />
-                        约 {readTime} 分钟
-                      </span>
-                      <span>{post.authorName || '匿名'}</span>
-                      <span className="px-2 py-0.5 border border-[var(--border)]">
-                        {post.category}
-                      </span>
-                    </div>
-                  </div>
-                </RevealItem>
-              </div>
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(18px,3.6vw,32px)] leading-[1.2] line-clamp-1'
+                : 'text-[clamp(28px,6vw,80px)] leading-[1.1] sm:leading-[1.05]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            {post.title}
+          </h1>
+        </RevealTitle>
+        <RevealItem>
+          <div
+            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'max-h-[16px] opacity-40 mt-1'
+                : 'max-h-[200px] opacity-100 mt-6 sm:mt-8'
+            }`}
+          >
+            <div
+              className={`flex flex-wrap items-center gap-x-5 gap-y-2 meta-mono text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[9px]'
+                  : 'text-[11px] sm:text-[12px] uppercase tracking-wider'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Calendar className="w-3 h-3" />
+                {formatDate(post.publishedAt ?? post.createdAt)}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Eye className="w-3 h-3" />
+                {post.viewCount} 次浏览
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3 h-3" />
+                约 {readTime} 分钟
+              </span>
+              <span>{post.authorName || '匿名'}</span>
+              <span className="px-2 py-0.5 border border-[var(--border)]">
+                {post.category}
+              </span>
             </div>
-          </StaggerContainer>
-        </div>
-      </section>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ [ 01 ] 正文 ============ */}
       <section

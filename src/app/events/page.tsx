@@ -13,6 +13,7 @@
  *   ─────────────────────────────────────────
  *   [01] — Timeline         →  统一时间轴（年份手风琴分组 + 铁路线终端日志节点）
  *   [02] — Next             →  CTA「加入我们 →」
+ *   [99] — Admin            →  活动管理（仅管理员可见）
  *
  * 数据流：
  *   - GET /api/events?search=&status=&year=  →  全部活动
@@ -29,18 +30,18 @@
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { EventCard } from '@/modules/events/ui/event-card';
 import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
 import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
+import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useDebounce } from '@/shared/client/use-debounce';
 import type { EventItem } from '@/modules/events/types';
-import Link from 'next/link';
+import type { SafeUser } from '@/modules/admin/ui/types';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/shared/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-type EventTab = 'timeline' | 'next';
+type EventTab = 'timeline' | 'next' | 'admin';
 
 /** 将活动列表按 year 降序分组 */
 function groupByYear(events: EventItem[]): YearGroup[] {
@@ -63,10 +64,34 @@ export default function EventsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<EventTab>('timeline');
 
-  // 悬浮胶囊侧边栏 Tab 配置（2 个 Tab：时间线 + 下一步）
+  const [currentUser, setCurrentUser] = useState<SafeUser | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => {
+        if (res.status === 401) return null;
+        if (!res.ok) return null;
+        return res.json() as Promise<{ user: SafeUser }>;
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        const user = data.user;
+        if ((user.role === 'admin' || user.role === 'root') && user.isActive) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const isAdmin = currentUser !== null;
+
+  // 悬浮胶囊侧边栏 Tab 配置（管理员可见 [99]）
   const eventsTabs: CapsuleTab[] = [
     { key: 'timeline', num: '01', label: '时间线 / Timeline' },
     { key: 'next', num: '02', label: '下一步 / Next' },
+    ...(isAdmin ? [{ key: 'admin', num: '99', label: '管理 / Admin' }] : []),
   ];
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
@@ -291,6 +316,15 @@ export default function EventsPage() {
                     <span>→</span>
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {/* Tab 99 — 活动管理（仅管理员） */}
+            {activeTab === 'admin' && currentUser && (
+              <div>
+                <AdminEventsPanel
+                  onForbidden={() => router.push('/')}
+                />
               </div>
             )}
           </div>

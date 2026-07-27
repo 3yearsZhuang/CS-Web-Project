@@ -29,7 +29,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { TwoFactorSettings } from '@/modules/auth/ui/two-factor-settings';
 import { ProfileForumTab } from '@/modules/forum/ui/profile-forum-tab';
@@ -77,6 +77,13 @@ function ProfileContent() {
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   // GitHub 自动绑定提示
   const [githubBound, setGithubBound] = useState(false);
@@ -424,107 +431,86 @@ function ProfileContent() {
   return (
     <main className="relative pt-16">
       {/* ============ [01] Hero — 身份信息（1s 后自动收缩悬浮） ============ */}
-      <section
-        data-section-nav="00|身份信息"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-16 sm:py-24 min-h-[60vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="身份信息"
+        hero={hero}
+        pageKey="profile"
+        minHeight="60vh"
+        sidebarBottom={<span aria-hidden="true" />}
       >
-        <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <PageHeaderBackground pageKey="profile" />
-        </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className="grid grid-cols-12 gap-0 items-center">
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                <div className={`flex flex-col sm:flex-row sm:items-center ${heroCollapsed ? 'gap-3 sm:gap-4' : 'gap-6 sm:gap-10'}`}>
-                  {/* 大尺寸头像 — 收缩时缩小 */}
-                  <RevealItem duration={0.9}>
-                    <div
-                      className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'scale-[0.5] origin-left' : 'scale-100'
-                      }`}
-                    >
-                      <Avatar
-                        email={user.email}
-                        displayName={user.displayName}
-                        avatarUrl={user.avatarUrl}
-                        avatarType={user.avatarType}
-                        size={128}
-                      />
-                    </div>
-                  </RevealItem>
-                  <div className="flex-1 min-w-0">
-                    <RevealTitle>
-                      <h1
-                        className={`display-serif text-[var(--foreground)] break-words transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                          heroCollapsed
-                            ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                            : 'text-[clamp(32px,6vw,72px)] leading-[1.05] sm:leading-[0.95]'
-                        }`}
-                        onClick={heroCollapsed ? onTitleClick : undefined}
-                      >
-                        {user.displayName || (
-                          <>
-                            未命名
-                            <span className="text-[var(--muted-foreground)]"> 用户</span>
-                          </>
-                        )}
-                        {/* 英文小字注释 — 放在标题后方 */}
-                        <span
-                          className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                            heroCollapsed
-                              ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                              : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                          }`}
-                        >
-                          / Identity
-                        </span>
-                      </h1>
-                    </RevealTitle>
-                    {/* 邮箱 + Joined — 收缩时折叠 */}
-                    <div
-                      className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-3'
-                      }`}
-                    >
-                      <RevealItem>
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
-                          <span className="break-all">{user.email}</span>
-                          <span className="hidden sm:inline">/</span>
-                          <span>Joined {formatDate(user.createdAt)}</span>
-                        </div>
-                      </RevealItem>
-                    </div>
-                    {user.bio && (
-                      <div
-                        className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                          heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[200px] opacity-100 mt-6'
-                        }`}
-                      >
-                        <RevealItem>
-                          <p className="max-w-2xl text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
-                            {user.bio}
-                          </p>
-                        </RevealItem>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+        <div className={`flex flex-col sm:flex-row sm:items-center ${hero.collapsed ? 'gap-3 sm:gap-4' : 'gap-6 sm:gap-10'}`}>
+          <RevealItem duration={0.9}>
+            <div
+              className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'scale-[0.5] origin-left' : 'scale-100'
+              }`}
+            >
+              <Avatar
+                email={user.email}
+                displayName={user.displayName}
+                avatarUrl={user.avatarUrl}
+                avatarType={user.avatarType}
+                size={128}
+              />
             </div>
-          </StaggerContainer>
+          </RevealItem>
+          <div className="flex-1 min-w-0">
+            <RevealTitle>
+              <h1
+                className={`display-serif text-[var(--foreground)] break-words transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  hero.collapsed
+                    ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                    : 'text-[clamp(32px,6vw,72px)] leading-[1.05] sm:leading-[0.95]'
+                }`}
+                onClick={hero.collapsed ? hero.onTitleClick : undefined}
+              >
+                {user.displayName || (
+                  <>
+                    未命名
+                    <span className="text-[var(--muted-foreground)]"> 用户</span>
+                  </>
+                )}
+                <span
+                  className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    hero.collapsed
+                      ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                      : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                  }`}
+                >
+                  / Identity
+                </span>
+              </h1>
+            </RevealTitle>
+            <div
+              className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-3'
+              }`}
+            >
+              <RevealItem>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
+                  <span className="break-all">{user.email}</span>
+                  <span className="hidden sm:inline">/</span>
+                  <span>Joined {formatDate(user.createdAt)}</span>
+                </div>
+              </RevealItem>
+            </div>
+            {user.bio && (
+              <div
+                className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  hero.collapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[200px] opacity-100 mt-6'
+                }`}
+              >
+                <RevealItem>
+                  <p className="max-w-2xl text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.85]">
+                    {user.bio}
+                  </p>
+                </RevealItem>
+              </div>
+            )}
+          </div>
         </div>
-      </section>
+      </CollapsingHero>
 
       {/* ============ [01] Tab 区域 — 资料 / 安全 / 活动 ============ */}
       <section data-section-nav="01|资料" className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">

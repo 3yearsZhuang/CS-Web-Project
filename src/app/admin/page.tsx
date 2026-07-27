@@ -29,13 +29,10 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { ToastProvider } from '@/components/toast';
 import { AdminUsersPanel } from '@/modules/admin/ui/admin-users-panel';
-import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';
 import { AdminNotificationsPanel } from '@/modules/admin/ui/admin-notifications-panel';
 import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';
 import { AdminRolesPanel } from '@/modules/admin/ui/admin-roles-panel';
 import { AdminJoinPanel } from '@/modules/admin/ui/admin-join-panel';
-import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
-import { AdminToolsPanel } from '@/modules/tools/ui/admin-tools-panel';
 import { AdminAnnouncementsPanel } from '@/modules/announcement/ui/admin-announcements-panel';
 import { type AdminTab, type SafeUser } from '@/modules/admin/ui/types';
 
@@ -48,14 +45,8 @@ function tabTitle(tab: AdminTab): string {
       return '角色权限';
     case 'users':
       return '用户管理';
-    case 'events':
-      return '活动管理';
     case 'notifications':
       return '通知管理';
-    case 'forum':
-      return '论坛管理';
-    case 'tools':
-      return '工具管理';
     case 'join':
       return '入社申请';
     case 'announcements':
@@ -126,13 +117,10 @@ export default function AdminPage() {
   const adminTabs: CapsuleTab[] = [
     ...(isRootAdmin ? [{ key: 'roles', num: '00', label: '角色权限 / Roles' }] : []),
     { key: 'users', num: '01', label: '用户 / Users' },
-    { key: 'events', num: '02', label: '活动 / Activities' },
-    { key: 'notifications', num: '03', label: '通知 / Notifications' },
-    { key: 'forum', num: '04', label: '论坛 / Forum' },
-    { key: 'tools', num: '05', label: '工具 / Tools' },
-    { key: 'join', num: '06', label: '入社申请 / Join' },
-    { key: 'announcements', num: '07', label: '公告 / Announcements' },
-    ...(isRootAdmin ? [{ key: 'logs', num: '08', label: '日志 / Logs' }] : []),
+    { key: 'notifications', num: '02', label: '通知 / Notifications' },
+    { key: 'join', num: '03', label: '入社申请 / Join' },
+    { key: 'announcements', num: '04', label: '公告 / Announcements' },
+    ...(isRootAdmin ? [{ key: 'logs', num: '05', label: '日志 / Logs' }] : []),
   ];
 
   /* ============= 渲染：加载中 ============= */
@@ -206,39 +194,22 @@ export default function AdminPage() {
                 <AdminUsersPanel currentUser={currentUser} onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 02 — 活动管理 ============ */}
-              {activeTab === 'events' && <AdminEventsPanel onForbidden={handleForbidden} />}
-
-              {/* ============ Tab 03 — 通知管理 ============ */}
+              {/* ============ Tab 02 — 通知管理 ============ */}
               {activeTab === 'notifications' && (
                 <AdminNotificationsPanel onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 04 — 论坛管理 ============ */}
-              {activeTab === 'forum' && (
-                <RevealItem>
-                  <AdminForumPanel />
-                </RevealItem>
-              )}
-
-              {/* ============ Tab 05 — 工具管理 ============ */}
-              {activeTab === 'tools' && (
-                <RevealItem>
-                  <AdminToolsPanel />
-                </RevealItem>
-              )}
-
-              {/* ============ Tab 06 — 入社申请审核 ============ */}
+              {/* ============ Tab 03 — 入社申请审核 ============ */}
               {activeTab === 'join' && (
                 <AdminJoinPanel onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 07 — 公告管理 ============ */}
+              {/* ============ Tab 04 — 公告管理 ============ */}
               {activeTab === 'announcements' && (
                 <AdminAnnouncementsPanel />
               )}
 
-              {/* ============ Tab 08 — 日志管理（仅 root） ============ */}
+              {/* ============ Tab 05 — 日志管理（仅 root） ============ */}
               {activeTab === 'logs' && isRootAdmin && (
                 <AdminLogsPanel onForbidden={handleForbidden} />
               )}

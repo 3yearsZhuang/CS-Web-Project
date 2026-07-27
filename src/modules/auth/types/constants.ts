@@ -28,7 +28,7 @@ export const PASSWORD_MAX_LENGTH = 1024;
  * 用于 POST 端点的 Login CSRF 防御。优先读取 ALLOWED_ORIGINS 环境变量（逗号分隔）。
  *
  * 生产环境（NODE_ENV=production）必须配置 ALLOWED_ORIGINS，否则服务拒绝启动。
- * 开发环境默认允许 localhost 地址。
+ * 开发环境默认允许 localhost 与局域网 IP 地址。
  *
  * 示例：`ALLOWED_ORIGINS=https://example.com,https://www.example.com`
  */
@@ -44,7 +44,21 @@ export const ALLOWED_ORIGINS = ((): string[] => {
     );
     process.exit(1);
   }
-  return ['http://localhost:2333', 'http://localhost:3000'];
+  const origins = ['http://localhost:2333', 'http://localhost:3000'];
+  try {
+    const interfaces = (require('os') as typeof import('os')).networkInterfaces();
+    for (const addrs of Object.values(interfaces)) {
+      if (!addrs) continue;
+      for (const addr of addrs) {
+        if (addr.family === 'IPv4' && !addr.internal) {
+          origins.push(`http://${addr.address}:2333`);
+        }
+      }
+    }
+  } catch {
+    // 获取网络接口失败时保持默认白名单
+  }
+  return origins;
 })();
 
 /**

@@ -32,7 +32,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
 import { ForumActions } from '@/modules/forum/ui/forum-actions';
@@ -52,6 +53,13 @@ export default function TopicDetailPage() {
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
   const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible: false,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   // 数据加载（hook 聚合 topic + replies + currentUser）
   const {
@@ -308,134 +316,119 @@ export default function TopicDetailPage() {
   return (
     <main className="relative pt-16">
       {/* ============ [ 00 ] Topic Hero — 1s 后自动收缩悬浮（仅标题/元信息） ============ */}
-      <section
-        data-section-nav="00|Topic"
-        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 hero-acrylic'
-            : 'py-16 sm:py-24 border-b border-[var(--border)]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="Topic"
+        hero={hero}
+        minHeight="50vh"
+        sidebarBottom={
+          <Link
+            href={`/forum/${categorySlug}`}
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
       >
-        <div className="max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-                <Link
-                  href={`/forum/${categorySlug}`}
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-                >
-                  ← 返回
-                </Link>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                {/* 面包屑 — 折叠时隐藏 */}
-                <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    heroCollapsed ? 'max-h-0 opacity-0' : 'max-h-[100px] opacity-100'
-                  }`}
-                >
-                  <RevealItem>
-                    <div className="flex items-center gap-2 mb-6 meta-mono text-[var(--muted-foreground)]">
-                      <Link href="/community" className="hover:text-[var(--primary)] transition-colors">
-                        Forum
-                      </Link>
-                      <span>/</span>
-                      <Link
-                        href={`/forum/${categorySlug}`}
-                        className="hover:text-[var(--primary)] transition-colors"
-                      >
-                        {topic.category?.name ?? categorySlug}
-                      </Link>
-                    </div>
-                  </RevealItem>
-                </div>
-
-                {/* 状态标记 — 折叠时隐藏 */}
-                <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    heroCollapsed ? 'max-h-0 opacity-0' : 'max-h-[100px] opacity-100'
-                  }`}
-                >
-                  {(topic.isPinned || topic.isFeatured) && (
-                    <RevealItem>
-                      <div className="flex gap-2 mb-4">
-                        {topic.isPinned && (
-                          <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
-                            PIN
-                          </span>
-                        )}
-                        {topic.isFeatured && (
-                          <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
-                            FEAT
-                          </span>
-                        )}
-                      </div>
-                    </RevealItem>
-                  )}
-                </div>
-
-                {/* 标题 — 折叠时压缩字号 */}
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
-                        : 'text-[clamp(28px,5vw,56px)] leading-[1.1] mb-6'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    {topic.title}
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / Topic
-                    </span>
-                  </h1>
-                </RevealTitle>
-
-                {/* 元信息 — 折叠时隐藏 */}
-                <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    heroCollapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
-                  }`}
-                >
-                  <RevealItem>
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-8">
-                      <Avatar
-                        email={topic.author?.displayName ?? 'anonymous'}
-                        displayName={topic.author?.displayName}
-                        avatarUrl={topic.author?.avatarUrl}
-                        avatarType={topic.author?.avatarType}
-                        size={28}
-                      />
-                      <span className="font-mono text-[13px] text-[var(--foreground)]">
-                        {topic.author?.displayName ?? '匿名'}
-                      </span>
-                      <span className="meta-mono">·</span>
-                      <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
-                        {formatDateTime(topic.createdAt)}
-                      </span>
-                      <span className="meta-mono">·</span>
-                      <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
-                        {topic.viewCount} views
-                      </span>
-                      <span className="meta-mono">·</span>
-                      <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
-                        {replyTotal} replies
-                      </span>
-                    </div>
-                  </RevealItem>
-                </div>
-              </div>
+        <div
+          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[100px] opacity-100'
+          }`}
+        >
+          <RevealItem>
+            <div className="flex items-center gap-2 mb-6 meta-mono text-[var(--muted-foreground)]">
+              <Link href="/community" className="hover:text-[var(--primary)] transition-colors">
+                Forum
+              </Link>
+              <span>/</span>
+              <Link
+                href={`/forum/${categorySlug}`}
+                className="hover:text-[var(--primary)] transition-colors"
+              >
+                {topic.category?.name ?? categorySlug}
+              </Link>
             </div>
-          </StaggerContainer>
+          </RevealItem>
         </div>
-      </section>
+
+        <div
+          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[100px] opacity-100'
+          }`}
+        >
+          {(topic.isPinned || topic.isFeatured) && (
+            <RevealItem>
+              <div className="flex gap-2 mb-4">
+                {topic.isPinned && (
+                  <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+                    PIN
+                  </span>
+                )}
+                {topic.isFeatured && (
+                  <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+                    FEAT
+                  </span>
+                )}
+              </div>
+            </RevealItem>
+          )}
+        </div>
+
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
+                : 'text-[clamp(28px,5vw,56px)] leading-[1.1] mb-6'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            {topic.title}
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Topic
+            </span>
+          </h1>
+        </RevealTitle>
+
+        <div
+          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
+          }`}
+        >
+          <RevealItem>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-8">
+              <Avatar
+                email={topic.author?.displayName ?? 'anonymous'}
+                displayName={topic.author?.displayName}
+                avatarUrl={topic.author?.avatarUrl}
+                avatarType={topic.author?.avatarType}
+                size={28}
+              />
+              <span className="font-mono text-[13px] text-[var(--foreground)]">
+                {topic.author?.displayName ?? '匿名'}
+              </span>
+              <span className="meta-mono">·</span>
+              <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
+                {formatDateTime(topic.createdAt)}
+              </span>
+              <span className="meta-mono">·</span>
+              <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
+                {topic.viewCount} views
+              </span>
+              <span className="meta-mono">·</span>
+              <span className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)]">
+                {replyTotal} replies
+              </span>
+            </div>
+          </RevealItem>
+        </div>
+      </CollapsingHero>
 
       {/* ============ [ 00 ] Topic Content（Hero 延续 — 正文 + 操作栏） ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-12 sm:py-16 border-b border-[var(--border)]">

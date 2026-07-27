@@ -30,6 +30,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { FeedItemCard } from '@/modules/community/ui/feed-item-card';
+import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
 import type {
@@ -38,6 +39,7 @@ import type {
   PaginatedFeed,
   FeedTag,
 } from '@/modules/community/types';
+import type { SafeUser } from '@/modules/admin/ui/types';
 
 interface FeedStats {
   topicCount: number;
@@ -45,7 +47,7 @@ interface FeedStats {
   memberCount: number;
 }
 
-type TabKey = 'all' | FeedKind;
+type TabKey = 'all' | FeedKind | 'admin';
 
 const PAGE_SIZE = 20;
 const SEARCH_MIN_LEN = 2;
@@ -58,7 +60,7 @@ const TAB_OPTIONS: { key: TabKey; num: string; label: string }[] = [
   { key: 'member', num: '04', label: '成员 / Members' },
 ];
 
-const TAB_TO_KIND: Record<TabKey, FeedKind | undefined> = {
+const TAB_TO_KIND: Record<Exclude<TabKey, 'admin'>, FeedKind | undefined> = {
   all: undefined,
   topic: 'topic',
   post: 'post',
@@ -86,6 +88,29 @@ function CommunityPageContent() {
   const initialSearchQuery = searchParams.get('q') ?? '';
   const initialTab = (searchParams.get('tab') as TabKey) ?? 'all';
 
+  const [currentUser, setCurrentUser] = useState<SafeUser | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => {
+        if (res.status === 401) return null;
+        if (!res.ok) return null;
+        return res.json() as Promise<{ user: SafeUser }>;
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        const user = data.user;
+        if ((user.role === 'admin' || user.role === 'root') && user.isActive) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const isAdmin = currentUser !== null;
+
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } =
     useCollapsingHero();
 
@@ -98,11 +123,14 @@ function CommunityPageContent() {
 
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
-  const communityTabs = TAB_OPTIONS.map((t) => ({
-    key: t.key,
-    num: t.num,
-    label: t.label,
-  }));
+  const communityTabs = [
+    ...TAB_OPTIONS.map((t) => ({
+      key: t.key,
+      num: t.num,
+      label: t.label,
+    })),
+    ...(isAdmin ? [{ key: 'admin' as TabKey, num: '99', label: '管理 / Admin' }] : []),
+  ];
 
   const [items, setItems] = useState<FeedItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -160,7 +188,7 @@ function CommunityPageContent() {
     setError(null);
     try {
       const params = new URLSearchParams();
-      const kind = TAB_TO_KIND[activeTab];
+      const kind = (TAB_TO_KIND as Record<string, FeedKind | undefined>)[activeTab];
       if (kind) params.set('kind', kind);
       const q = searchQuery.trim();
       if (q.length >= SEARCH_MIN_LEN) params.set('search', q);
@@ -508,6 +536,13 @@ function CommunityPageContent() {
               </div>
             )}
           </div>
+
+          {/* Tab 99 — 论坛管理（仅管理员） */}
+          {activeTab === 'admin' && currentUser && (
+            <div>
+              <AdminForumPanel />
+            </div>
+          )}
         </div>
       </section>
     </main>

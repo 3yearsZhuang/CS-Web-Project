@@ -96,6 +96,8 @@ export function FloatingCapsuleSidebar({
                 hero-acrylic
                 border border-[var(--border)]
                 rounded-[28px]
+                max-h-[calc(100vh-160px)]
+                overflow-y-auto
               "
             >
               {tabs.map((tab) => {

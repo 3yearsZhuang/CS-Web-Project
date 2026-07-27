@@ -30,9 +30,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
@@ -67,6 +67,13 @@ export default function CategoryPage() {
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const [category, setCategory] = useState<ForumCategory | null>(null);
   const [topics, setTopics] = useState<ForumTopic[]>([]);
@@ -179,128 +186,103 @@ export default function CategoryPage() {
   return (
     <main className="relative pt-16">
       {/* ============ [ 00 ] Hero — 1s 后自动收缩悬浮 ============ */}
-      <section
-        data-section-nav={`00|${category?.slug ?? 'category'}`}
-        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[50vh] flex flex-col justify-center'
-        }`}
+      <CollapsingHero
+        index="00"
+        label={category?.slug ?? 'category'}
+        hero={hero}
+        pageKey={`forum-${category?.slug ?? ''}`}
+        minHeight="50vh"
+        capsule={{
+          tabs: categoryTabs,
+          activeKey: activeTab,
+          onTabChange: (key) => setActiveTab(key as CategoryTab),
+        }}
+        sidebarBottom={
+          <Link
+            href="/community"
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
       >
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
+                : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            {category?.name ?? '—'}
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / {category?.slug ?? 'Category'}
+            </span>
+          </h1>
+        </RevealTitle>
+
         <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroCollapsed ? 'opacity-0' : 'opacity-100'
+          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
           }`}
         >
-          <PageHeaderBackground pageKey={`forum-${category?.slug ?? ''}`} />
+          {category?.description && (
+            <RevealItem>
+              <p className="max-w-2xl text-[var(--muted-foreground)] text-[15px] leading-[1.8] mb-6">
+                {category.description}
+              </p>
+            </RevealItem>
+          )}
         </div>
-        <div className="relative z-10 max-w-[1600px] mx-auto w-full">
-          <StaggerContainer onComplete={onRevealComplete}>
-            <div className={`grid grid-cols-12 gap-0 ${heroCollapsed ? 'items-center' : ''}`}>
-              <div className={`col-span-12 md:col-span-2 ${heroCollapsed ? 'mb-0' : 'mb-6 md:mb-0'}`}>
-                <div className="section-marker">[ 00 ]</div>
-                {/* 返回按键 — 设计在 [ 00 ] 下方 */}
-                <Link
-                  href="/community"
-                  className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-                >
-                  ← 返回
-                </Link>
-              </div>
-              <div className="col-span-12 md:col-span-10">
-                {/* 标题 — 折叠时压缩字号 */}
-                <RevealTitle>
-                  <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed
-                        ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
-                        : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
-                    }`}
-                    onClick={heroCollapsed ? onTitleClick : undefined}
-                  >
-                    {category?.name ?? '—'}
-                    {/* 斜杠内联英文注释 — 标题同行 muted 色 */}
-                    <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        heroCollapsed
-                          ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                          : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
-                      }`}
-                    >
-                      / {category?.slug ?? 'Category'}
-                    </span>
-                  </h1>
-                </RevealTitle>
 
-                {/* 描述 — 折叠时隐藏 */}
+        <RevealItem>
+          <div
+            className={`flex items-end justify-between gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              hero.collapsed ? 'pt-2 border-t-0' : ''
+            }`}
+          >
+            <div className="flex gap-6 sm:gap-10">
+              <div>
+                <div className="meta-mono text-[10px] mb-1">Topics</div>
                 <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    heroCollapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
+                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    hero.collapsed ? 'text-[14px]' : 'text-[24px]'
                   }`}
                 >
-                  {category?.description && (
-                    <RevealItem>
-                      <p className="max-w-2xl text-[var(--muted-foreground)] text-[15px] leading-[1.8] mb-6">
-                        {category.description}
-                      </p>
-                    </RevealItem>
-                  )}
+                  {category?.topicCount ?? 0}
                 </div>
-
-                {/* 统计 + 发帖按钮 — 折叠时压缩为单行 */}
-                <RevealItem>
-                  <div
-                    className={`flex items-end justify-between gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      heroCollapsed ? 'pt-2 border-t-0' : ''
-                    }`}
-                  >
-                    <div className="flex gap-6 sm:gap-10">
-                      <div>
-                        <div className="meta-mono text-[10px] mb-1">Topics</div>
-                        <div
-                          className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                            heroCollapsed ? 'text-[14px]' : 'text-[24px]'
-                          }`}
-                        >
-                          {category?.topicCount ?? 0}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="meta-mono text-[10px] mb-1">Posts</div>
-                        <div
-                          className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                            heroCollapsed ? 'text-[14px]' : 'text-[24px]'
-                          }`}
-                        >
-                          {category?.postCount ?? 0}
-                        </div>
-                      </div>
-                    </div>
-                    <Button
-                      onClick={() => router.push(`/forum/new?category=${category?.slug ?? ''}`)}
-                      className="flex-shrink-0"
-                    >
-                      发新主题 →
-                    </Button>
-                  </div>
-                </RevealItem>
+              </div>
+              <div>
+                <div className="meta-mono text-[10px] mb-1">Posts</div>
+                <div
+                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    hero.collapsed ? 'text-[14px]' : 'text-[24px]'
+                  }`}
+                >
+                  {category?.postCount ?? 0}
+                </div>
               </div>
             </div>
-          </StaggerContainer>
-        </div>
-      </section>
+            <Button
+              onClick={() => router.push(`/forum/new?category=${category?.slug ?? ''}`)}
+              className="flex-shrink-0"
+            >
+              发新主题 →
+            </Button>
+          </div>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ Tab 合并区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          {/* 悬浮胶囊侧边栏（桌面端） + 移动端 Tab 条 */}
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={categoryTabs}
-            activeKey={activeTab}
-            onTabChange={(key) => setActiveTab(key as CategoryTab)}
-          />
-
           {/* 右侧内容区 */}
           <div>
               {/* Tab 01 — Topics */}

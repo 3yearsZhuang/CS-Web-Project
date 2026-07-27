@@ -675,6 +675,21 @@ export function initSchema(db: DB): void {
 
     CREATE INDEX IF NOT EXISTS idx_blog_likes_post ON blog_likes(post_id);
     CREATE INDEX IF NOT EXISTS idx_blog_likes_user ON blog_likes(user_id);
+
+    -- ============= 系统设置（key-value 配置） =============
+    -- module: 模块标识（如 events、forum、users 等）
+    -- key: 设置项 key（如 title_max、capacity_limit 等）
+    -- value: 设置值（JSON 序列化）
+    CREATE TABLE IF NOT EXISTS settings (
+      id TEXT PRIMARY KEY,
+      module TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL,
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(module, key)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_settings_module ON settings(module);
   `);
 
   // 迁移：将 /events 页面原有硬编码数据导入 DB（仅首次创建 events 表时执行）
@@ -796,6 +811,20 @@ export function initSchema(db: DB): void {
   if (!existingResourceCols.has('file_url')) {
     db.exec('ALTER TABLE resources ADD COLUMN file_url TEXT;');
   }
+
+  // 增量迁移：确保 settings 表存在（首次创建使用 CREATE TABLE IF NOT EXISTS，
+  // 此处为已在运行的旧数据库补充表结构，idempotent）
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS settings (
+      id TEXT PRIMARY KEY,
+      module TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL,
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(module, key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_settings_module ON settings(module);
+  `);
 
   // 增量迁移之后创建索引（确保列已存在）
   // 使用唯一索引实现 github_id 的唯一性约束（SQLite ALTER TABLE 不支持 ADD COLUMN UNIQUE）

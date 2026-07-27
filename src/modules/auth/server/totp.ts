@@ -341,7 +341,7 @@ export function regenerateBackupCodes(userId: string, code: string): { ok: boole
   return { ok: true, codes: newCodes };
 }
 
-/** 检查管理员是否需要强制启用 2FA */
+/** 检查管理员（admin 角色，不含 root）是否需要强制启用 2FA */
 export function require2FAForAdmin(role: string): boolean {
-  return role === 'admin' || role === 'root';
+  return role === 'admin';
 }

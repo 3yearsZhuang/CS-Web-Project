@@ -19,8 +19,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { ClipboardList, Trophy, CheckCircle, Clock, XCircle, Plus, Zap } from 'lucide-react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { PageHeaderBackground } from '@/components/page-header-background';
+import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
 
@@ -105,6 +105,13 @@ const INPUT_CLASS =
 
 export default function TaskPage() {
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
+
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible,
+    onRevealComplete,
+    onTitleClick,
+  };
   const [activeTab, setActiveTab] = useState<TaskTab>('board');
 
   // 任务列表
@@ -315,64 +322,52 @@ export default function TaskPage() {
 
   return (
     <main className="relative pt-16">
-      <PageHeaderBackground pageKey="tools" />
 
       {/* ============ [ 00 ] Hero ============ */}
-      <section
-        data-section-nav="00|任务板"
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          heroCollapsed
-            ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : 'py-20 sm:py-32 min-h-[50vh]'
-        }`}
+      <CollapsingHero
+        index="00"
+        label="任务板"
+        hero={hero}
+        minHeight="50vh"
+        capsule={{
+          tabs: taskTabs,
+          activeKey: activeTab,
+          onTabChange: (key) => setActiveTab(key as TaskTab),
+        }}
+        sidebarBottom={
+          <Link
+            href="/tools"
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
       >
-        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="col-span-12 md:col-span-2">
-              <div className="section-marker">[ 00 ]</div>
-              <Link
-                href="/tools"
-                className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
-              >
-                ← 返回
-              </Link>
-            </div>
-            <div className="col-span-12 md:col-span-10">
-              <StaggerContainer onComplete={onRevealComplete}>
-                <RevealTitle>
-                  <h1
-                    className={`display-serif cursor-pointer transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] origin-left ${
-                      heroCollapsed
-                        ? 'text-[clamp(22px,4vw,36px)] leading-tight'
-                        : 'text-[clamp(36px,9vw,120px)] leading-[1.1]'
-                    }`}
-                    onClick={onTitleClick}
-                  >
-                    任务<button className="text-[var(--primary)] focus-amber" onClick={onTitleClick}>发布板</button>
-                  </h1>
-                </RevealTitle>
-                <RevealItem className="mt-4 sm:mt-6">
-                  <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl">
-                    协会任务板 — 类似冒险者公会。
-                    <span className="serif-italic text-[var(--foreground)]">领取任务、完成挑战、获得积分奖励</span>
-                    。
-                  </p>
-                </RevealItem>
-              </StaggerContainer>
-            </div>
-          </div>
-        </div>
-      </section>
+        <RevealTitle>
+          <h1
+            className={`display-serif cursor-pointer transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] origin-left ${
+              hero.collapsed
+                ? 'text-[clamp(22px,4vw,36px)] leading-tight'
+                : 'text-[clamp(36px,9vw,120px)] leading-[1.1]'
+            }`}
+            onClick={onTitleClick}
+          >
+            任务<button className="text-[var(--primary)] focus-amber" onClick={onTitleClick}>发布板</button>
+          </h1>
+        </RevealTitle>
+        <RevealItem className="mt-4 sm:mt-6">
+          <p className="text-[14px] sm:text-[15px] text-[var(--muted-foreground)] leading-[1.8] max-w-2xl">
+            协会任务板 — 类似冒险者公会。
+            <span className="serif-italic text-[var(--foreground)]">领取任务、完成挑战、获得积分奖励</span>
+            。
+          </p>
+        </RevealItem>
+      </CollapsingHero>
 
       {/* ============ Tab 合并区 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          <FloatingCapsuleSidebar
-            visible={capsuleVisible}
-            tabs={taskTabs}
-            activeKey={activeTab}
-            onTabChange={(key) => setActiveTab(key as TaskTab)}
-          />
+
 
           <div>
             {/* Tab 01 — 任务板 */}

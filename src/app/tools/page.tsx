@@ -20,10 +20,12 @@ import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle } from 'luci
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { AdminToolsPanel } from '@/modules/tools/ui/admin-tools-panel';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { useMemo, useState } from 'react';
+import type { SafeUser } from '@/modules/admin/ui/types';
+import { useEffect, useMemo, useState } from 'react';
 
-type ToolTab = 'available' | 'coming-soon' | 'planned';
+type ToolTab = 'available' | 'coming-soon' | 'planned' | 'admin';
 
 interface ToolCard {
   href: string;
@@ -91,6 +93,8 @@ function statusLabel(status: ToolTab): string {
       return '即将上线';
     case 'planned':
       return '规划中';
+    default:
+      return '';
   }
 }
 
@@ -108,6 +112,30 @@ export default function ToolsPage() {
     onRevealComplete,
     onTitleClick,
   };
+
+  const [currentUser, setCurrentUser] = useState<SafeUser | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => {
+        if (res.status === 401) return null;
+        if (!res.ok) return null;
+        return res.json() as Promise<{ user: SafeUser }>;
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        const user = data.user;
+        if ((user.role === 'admin' || user.role === 'root') && user.isActive) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const isAdmin = currentUser !== null;
+
   const [activeTab, setActiveTab] = useState('available' as ToolTab);
 
   const toolsTabs: CapsuleTab[] = useMemo(
@@ -115,8 +143,9 @@ export default function ToolsPage() {
       { key: 'available', num: '01', label: '可用' },
       { key: 'coming-soon', num: '02', label: '即将上线' },
       { key: 'planned', num: '03', label: '规划中' },
+      ...(isAdmin ? [{ key: 'admin', num: '99', label: '管理 / Admin' }] : []),
     ],
-    [],
+    [isAdmin],
   );
 
   const filteredTools = useMemo(
@@ -264,6 +293,15 @@ export default function ToolsPage() {
           </div>
         </div>
       </section>
+
+      {/* Tab 99 — 工具管理（仅管理员） */}
+      {activeTab === 'admin' && currentUser && (
+        <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
+          <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+            <AdminToolsPanel />
+          </div>
+        </section>
+      )}
     </main>
   );
 }
