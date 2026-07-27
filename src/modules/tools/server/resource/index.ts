@@ -385,3 +385,15 @@ export function readResourceFile(filename: string): {
     return null;
   }
 }
+
+export type {
+  ResourceType,
+  ResourceStatus,
+  Resource,
+  ResourceWithAuthor,
+  CreateResourceInput,
+  UpdateResourceInput,
+  ReviewResourceInput,
+  ResourceQueryInput,
+  ResourceListResult,
+} from '../../types';

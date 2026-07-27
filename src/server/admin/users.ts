@@ -27,7 +27,7 @@ import {
   type UserRow,
   type UserRole,
 } from '../auth/identity';
-import { validateProfileFields, type ProfileFields } from '@/lib/shared/user-fields';
+import { validateProfileFields, type ProfileFields } from '@/modules/user/types';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import { validateTechTags } from '@/lib/shared/tech-tags';
 import { logAdminAction, type AuditContext } from './audit';

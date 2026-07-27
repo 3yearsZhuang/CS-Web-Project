@@ -26,7 +26,7 @@ import {
   type PasswordResetRequest,
   type UserRole,
 } from '@/components/admin/types';
-import { isValidHttpUrl as isValidUrl } from '@/lib/shared/user-fields';
+import { isValidHttpUrl as isValidUrl } from '@/modules/user/types';
 import { INPUT_CLASS } from '@/lib/shared/ui-constants';
 import { formatDate } from '@/lib/utils';
 

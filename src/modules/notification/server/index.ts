@@ -14,6 +14,12 @@ import type {
   PaginatedNotifications,
 } from '../types';
 
+export { initNotificationEvents } from './notification-events';
+
+// 首次导入此模块时自动注册事件监听
+import { initNotificationEvents as _initEvents } from './notification-events';
+_initEvents();
+
 export type { BroadcastRecord, Notification, NotificationType, PaginatedNotifications };
 
 interface NotificationRow {

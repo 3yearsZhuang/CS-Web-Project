@@ -1,0 +1,76 @@
+/**
+ * @file 登录 API 路由 — POST /api/auth/login
+ *
+ * 接收 { email, password }，验证凭据后创建 session 并设置 cookie。
+ *
+ * 安全控制（服务端强制）：
+ *   - Content-Type 必须为 application/json（防 text/plain CSRF）
+ *   - Origin / Referer 必须命中白名单（防 Login CSRF）
+ *   - 每个 IP+邮箱每分钟最多 10 次登录尝试（防暴力破解）
+ *   - 密码长度上限校验（防 scryptSync DoS）
+ *   - Cookie 在生产环境启用 Secure 标志
+ */
+import { NextResponse } from 'next/server';
+import { authenticateUser, createSession, create2FAToken } from '@/modules/auth/server';
+import { is2FAEnabled } from '@/server/totp';
+import {
+  AUTH_COOKIE_NAME,
+  AUTH_COOKIE_MAX_AGE,
+  COOKIE_SECURE,
+} from '@/lib/shared/auth-constants';
+import {
+  parseJsonBody,
+  assertAllowedOrigin,
+  jsonError,
+  getClientIp,
+  loginRateLimiter,
+} from '@/lib/security';
+import { loginSchema } from '@/lib/shared/schemas';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: Request) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
+  const parsed = await parseJsonBody(req);
+  if (!parsed.ok) return parsed.response;
+
+  const result = loginSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+  }
+  const { email, password } = result.data;
+
+  const ip = getClientIp(req);
+  const rateKey = `${ip}:${email.toLowerCase()}`;
+  if (!loginRateLimiter.check(rateKey)) {
+    const retryAfter = loginRateLimiter.retryAfterSeconds(rateKey);
+    return jsonError('尝试过于频繁，请稍后再试', 429, {
+      'Retry-After': String(retryAfter),
+      'X-RateLimit-Remaining': '0',
+    });
+  }
+
+  const user = authenticateUser(email, password);
+  if (!user) {
+    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+  }
+
+  if (is2FAEnabled(user.id)) {
+    const twoFactorToken = create2FAToken(user.id);
+    return NextResponse.json({ requires2FA: true, twoFactorToken });
+  }
+
+  const token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
+
+  const res = NextResponse.json({ user: { id: user.id, email: user.email } });
+  res.cookies.set(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: AUTH_COOKIE_MAX_AGE,
+    secure: COOKIE_SECURE,
+  });
+  return res;
+}

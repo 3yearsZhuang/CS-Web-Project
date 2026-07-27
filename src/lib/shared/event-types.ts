@@ -1,10 +1,7 @@
 /**
- * @file 活动共享类型 — 从后端 CRUD 定义派生
+ * @file 活动共享类型 — 兼容层
  *
- * 设计原则：
- *   - 所有基础类型从 server/events/crud.ts 派生
- *   - 避免前后端各维护一份 EventItem 定义
- *   - 前端列表页可选择性使用 Partial 或 Pick 限制可见字段
+ * 已迁移至 @/modules/events/types，此处保留 re-export 以兼容旧引用。
  */
 
 export type {
@@ -12,4 +9,4 @@ export type {
   EventItem,
   EventRow,
   RegistrationField,
-} from '@/server/events/crud';
+} from '@/modules/events/types';

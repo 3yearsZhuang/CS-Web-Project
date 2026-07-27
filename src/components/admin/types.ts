@@ -7,7 +7,7 @@
  *   - 面板内部专属类型（如 EditForm、各面板的 Modal 联合）保留在各自面板文件内
  */
 
-import { USER_LIMITS } from '@/lib/shared/user-fields';
+import { USER_LIMITS } from '@/modules/user/types';
 import { PASSWORD_MIN_LENGTH } from '@/lib/shared/auth-constants';
 import type { EventItem, RegistrationField } from '@/lib/shared/event-types';
 

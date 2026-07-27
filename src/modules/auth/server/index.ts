@@ -33,6 +33,8 @@ export {
 export {
   type UserRole,
   type SessionData,
+  type AdminRole,
+  hasModulePermission,
 } from '../types';
 
 // ============= 忘记密码 =============

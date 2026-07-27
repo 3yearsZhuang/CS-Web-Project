@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/server/db';
 import { logAdminAction } from '@/server/admin';
-import { notifyNewEventForAll } from '@/server/notifications';
+import { appBus } from '@/shared/events/event-bus';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import { autoArchivePastEvents } from './archive';
 import {
@@ -272,7 +272,12 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   const eventItem = toEventItem(row);
 
   try {
-    notifyNewEventForAll(eventItem.title, eventItem.description, adminId);
+    appBus.emit('event.created', {
+      eventId: id,
+      title: eventItem.title,
+      description: eventItem.description,
+      adminId,
+    });
   } catch (err) {
     console.error('[Events] 新活动通知发送失败:', err);
   }

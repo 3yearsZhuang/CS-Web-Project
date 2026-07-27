@@ -1,0 +1,87 @@
+/**
+ * @file 修改密码 API 路由 — POST /api/profile/password
+ *
+ * 接收 { currentPassword, newPassword }，校验当前密码后更新为新密码。
+ *
+ * 安全控制（服务端强制）：
+ *   - 必须登录（session cookie 校验）
+ *   - Content-Type 必须为 application/json
+ *   - Origin / Referer 必须命中白名单
+ *   - 每个 IP 每分钟最多 10 次
+ *   - 必须验证当前密码（authenticateUser 时序抗性，防枚举）
+ *   - 新密码长度校验（6-1024，与注册一致）
+ *   - 修改后删除所有其他 session（保留当前 session）
+ */
+import { NextResponse } from 'next/server';
+import { getSession, authenticateUser, hashPassword } from '@/modules/auth/server';
+import { getDb } from '@/server/db';
+import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
+import {
+  parseJsonBody,
+  assertAllowedOrigin,
+  getCookieValue,
+  getClientIp,
+  jsonError,
+  profileUpdateLimiter,
+} from '@/lib/security';
+import { changePasswordSchema } from '@/lib/shared/schemas';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: Request) {
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
+  const token = getCookieValue(req, AUTH_COOKIE_NAME);
+  if (!token) {
+    return NextResponse.json({ error: '未登录' }, { status: 401 });
+  }
+  const session = getSession(token);
+  if (!session) {
+    return NextResponse.json({ error: '未登录' }, { status: 401 });
+  }
+
+  const ip = getClientIp(req);
+  const rateKey = `profile-password:${ip}`;
+  if (!profileUpdateLimiter.check(rateKey)) {
+    const retryAfter = profileUpdateLimiter.retryAfterSeconds(rateKey);
+    return jsonError('请求过于频繁，请稍后再试', 429, {
+      'Retry-After': String(retryAfter),
+    });
+  }
+
+  const parsed = await parseJsonBody(req);
+  if (!parsed.ok) return parsed.response;
+
+  const result = changePasswordSchema.safeParse(parsed.body);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: result.error.issues[0]?.message || '请求格式不正确' },
+      { status: 400 },
+    );
+  }
+  const { currentPassword, newPassword } = result.data;
+
+  if (currentPassword.length > PASSWORD_MAX_LENGTH) {
+    return NextResponse.json({ error: '当前密码错误' }, { status: 400 });
+  }
+
+  const user = authenticateUser(session.user.email, currentPassword);
+  if (!user) {
+    return NextResponse.json({ error: '当前密码错误' }, { status: 400 });
+  }
+
+  const db = getDb();
+  const passwordHash = hashPassword(newPassword);
+  db.prepare(
+    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+  ).run(passwordHash, session.user.id);
+
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(
+    session.user.id,
+    session.session.id,
+  );
+
+  return NextResponse.json({ ok: true });
+}

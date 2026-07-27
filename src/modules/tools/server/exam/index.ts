@@ -21,3 +21,17 @@ export {
   getUserAttempts,
   getExamRanking,
 } from './attempts';
+
+export type {
+  ExamStatus,
+  QuestionType,
+  Exam,
+  ExamQuestion,
+  ExamOption,
+  ExamAttempt,
+  ExamRanking,
+  ExamInput,
+  QuestionInput,
+  OptionInput,
+  AnswerInput,
+} from '../../types';

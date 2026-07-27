@@ -31,6 +31,8 @@ export {
   getCheckinStats,
 } from './checkin';
 
+export { getDb } from '@/server/db';
+
 export type {
   EventStatus,
   EventRow,

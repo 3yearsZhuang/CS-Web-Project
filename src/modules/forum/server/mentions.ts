@@ -6,7 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/server/db';
-import { createNotification } from '@/server/notifications';
+import { appBus } from '@/shared/events/event-bus';
 import {
   FORUM_LIMITS,
   MENTION_PATTERN,
@@ -61,9 +61,13 @@ export function notifyMentionsForContent(
     )
     .all(...names) as Array<{ id: string; display_name: string }>;
 
+  const mentionedUserIds: string[] = [];
+
   for (const user of rows) {
     // 不通知自己
     if (user.id === sourceAuthorId) continue;
+
+    mentionedUserIds.push(user.id);
 
     // 写入提及记录（用于审计与统计）
     const mentionId = crypto.randomUUID();
@@ -71,16 +75,16 @@ export function notifyMentionsForContent(
       `INSERT INTO forum_mentions (id, mentioned_user_id, source_type, source_id, source_author_id, is_notified)
        VALUES (?, ?, ?, ?, ?, 1)`,
     ).run(mentionId, user.id, sourceType, sourceId, sourceAuthorId);
+  }
 
-    // 发送站内通知
-    const title =
-      sourceType === 'topic'
-        ? `你在主题「${topicTitle ?? '未命名'}」中被提及`
-        : '你在论坛回复中被提及';
-    const content2 =
-      sourceType === 'topic'
-        ? `${topicTitle ? `「${topicTitle}」` : '某主题'}中提到了你，点击查看。`
-        : '某条回复中提到了你，点击查看。';
-    createNotification(user.id, 'system', title, content2, sourceAuthorId);
+  // 通过事件总线发送通知（通知模块订阅此事件）
+  if (mentionedUserIds.length > 0) {
+    appBus.emit('reply.created', {
+      replyId: sourceId,
+      topicId: sourceId,
+      authorId: sourceAuthorId,
+      contentMarkdown: content,
+      mentionedUserIds,
+    });
   }
 }

@@ -1,22 +1,2 @@
-/**
- * @file 公开公告 API — GET /api/announcements
- *
- * 获取当前生效的全站公告列表，在前端以横幅形式展示。
- * 支持按用户角色过滤（targetRoles 字段）。
- */
-import { NextResponse } from 'next/server';
-import { getActiveAnnouncements } from '@/server/announcements';
-import { getSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
-import { getCookieValue } from '@/lib/security';
-
-export const runtime = 'nodejs';
-
-export async function GET(req: Request) {
-  const token = getCookieValue(req, AUTH_COOKIE_NAME);
-  const session = token ? getSession(token) : null;
-
-  const announcements = getActiveAnnouncements(session?.user.role);
-
-  return NextResponse.json({ announcements });
-}
+// 兼容层 - 已迁移至 @/modules/announcement/api/announcements/route
+export { GET } from '@/modules/announcement/api/announcements/route';

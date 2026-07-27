@@ -37,7 +37,7 @@ import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/lib/config/avatar-presets';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
 import type { User, ActivityParticipation } from '@/lib/shared/types';
-import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/lib/shared/user-fields';
+import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/user/types';
 import { formatDate } from '@/lib/utils';
 import { INPUT_CLASS } from '@/lib/shared/ui-constants';
 

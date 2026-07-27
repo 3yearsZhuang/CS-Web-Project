@@ -1,0 +1,36 @@
+import { NextResponse } from 'next/server';
+import { restoreTopic } from '@/modules/forum/server';
+import { requireAdmin } from '@/modules/admin/server';
+import {
+  assertAllowedOrigin,
+  getClientIp,
+  jsonError,
+  errorResponse,
+  adminActionsLimiter,
+} from '@/lib/security';
+
+export const runtime = 'nodejs';
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin.response;
+
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
+  const ip = getClientIp(req);
+  if (!adminActionsLimiter.check(`forum-topic-restore:${ip}`)) {
+    return jsonError('操作过于频繁，请稍后再试', 429);
+  }
+
+  const { id } = await context.params;
+  try {
+    restoreTopic(admin.user.id, id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
