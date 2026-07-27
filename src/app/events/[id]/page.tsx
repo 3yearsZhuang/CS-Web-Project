@@ -38,7 +38,7 @@ import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
+import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
 
 interface RegistrationField {
   key: string;

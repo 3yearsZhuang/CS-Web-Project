@@ -20,7 +20,7 @@ import {
   type UserRow,
 } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue } from '@/lib/security';
+import { getCookieValue } from '@/shared/security';
 import { NextResponse } from 'next/server';
 
 /**

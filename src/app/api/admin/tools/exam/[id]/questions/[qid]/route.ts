@@ -20,8 +20,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/lib/security';
-import { updateQuestionSchema } from '@/lib/shared/schemas';
+} from '@/shared/security';
+import { updateQuestionSchema } from '@/shared/schemas';
 
 export const runtime = 'nodejs';
 

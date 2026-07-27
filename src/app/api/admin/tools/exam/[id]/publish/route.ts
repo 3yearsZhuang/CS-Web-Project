@@ -17,7 +17,7 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/lib/security';
+} from '@/shared/security';
 
 export const runtime = 'nodejs';
 

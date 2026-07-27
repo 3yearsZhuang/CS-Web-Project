@@ -14,10 +14,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
 import { toSafeUser, type SafeUser, type UserRow } from '@/modules/auth/server';
-import { isValidPresetId, getPresetById } from '@/lib/config/avatar-presets';
+import { isValidPresetId, getPresetById } from '@/shared/config/avatar-presets';
 import { validateProfileFields, type ProfileFields } from '../types';
-import { validateTechTags } from '@/lib/shared/tech-tags';
-import { validateImageMagicBytes } from '@/lib/image-utils';
+import { validateTechTags } from '@/shared/tech-tags';
+import { validateImageMagicBytes } from '@/shared/image-utils';
 
 /**
  * 个人资料可编辑字段

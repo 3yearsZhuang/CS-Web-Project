@@ -43,4 +43,4 @@
 - @/shared/db — 数据库
 - @/modules/admin/server/audit — 审计日志
 - @/modules/notification/server — 新活动通知
-- @/lib/shared/pagination — 分页工具
+- @/shared/pagination — 分页工具

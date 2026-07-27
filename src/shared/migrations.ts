@@ -14,7 +14,7 @@
  */
 
 import type { Database as DB } from 'better-sqlite3';
-import { BUILTIN_ROLES, isRootOnlyPermission } from '@/lib/shared/permissions';
+import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/permissions';
 
 /** 迁移定义 */
 interface Migration {

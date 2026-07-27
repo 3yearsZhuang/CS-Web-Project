@@ -14,18 +14,18 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { RevealItem } from '@/components/motion-primitives';
-import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
-import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
+import { MarkdownEditorBase } from '@/modules/forum/ui/markdown-editor-base';
+import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
 import { useToast } from '@/components/toast';
-import { ModalShell, Field } from '@/components/admin/shared';
+import { ModalShell, Field } from '@/modules/admin/ui/shared';
 import {
   type EventItem,
   type EventForm,
   type RegistrationRecord,
   type YearGroup,
-} from '@/components/admin/types';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
-import { formatDate } from '@/lib/utils';
+} from '@/modules/admin/ui/types';
+import { INPUT_CLASS } from '@/shared/ui-constants';
+import { formatDate } from '@/shared/utils';
 
 /* ============= 类型定义 ============= */
 

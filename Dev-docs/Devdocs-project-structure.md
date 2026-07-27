@@ -1,6 +1,6 @@
 # 项目结构
 
-> 最后更新：2026-07-27（反映模块化重构 + 根目录精简）
+> 最后更新：2026-07-27（反映方案 D 重构：取消 modules/api 中间层 + 组件共置 + lib 收敛到 shared）
 
 ---
 
@@ -11,13 +11,12 @@ fztbucs-projects/
 ├── Dev-docs/                # 14 份设计与开发文档（统一 Devdocs-xxx-xxx.md 命名）
 ├── deploy/                  # 部署配置（Docker + Caddy + Litestream）
 ├── public/                  # 静态资源（头像预设、logo）
-├── scripts/                 # Node.js 工具脚本（dev/start/build/create-root 等）
+├── scripts/                 # Node.js 工具脚本（dev/start/build/create-user 等）
 ├── src/                     # 源代码
-│   ├── app/                 # Next.js App Router（页面 + API re-export 层）
-│   ├── components/          # React 组件
-│   ├── lib/                 # 通用工具（security/utils/shared/config/client）
-│   ├── modules/             # 12 个业务模块（api/server/types）
-│   ├── shared/              # 全局共享基础设施（db/mail/migrations/role-types）
+│   ├── app/                 # Next.js App Router（页面 + API 路由直接实现）
+│   ├── components/          # 全局 React 组件（仅跨模块共享的 16 个）
+│   ├── modules/             # 12 个业务模块（server/types/ui 三层自洽）
+│   ├── shared/              # 全局共享基础设施（db/mail/security/utils/config/client）
 │   └── server.ts            # 自定义 Node.js 服务器入口
 ├── tests/                   # 所有测试
 │   ├── e2e/                 # Playwright E2E 测试
@@ -40,7 +39,7 @@ fztbucs-projects/
 
 ### app/ — Next.js App Router
 
-包含页面路由和 API 路由。所有 API 路由已转为 re-export 模式，实际实现位于 `src/modules/*/api/`。
+包含页面路由和 API 路由。API 路由直接在 `route.ts` 中实现，调用 `@/modules/*/server` 中的业务逻辑。
 
 **页面路由**（共 23 个）：
 
@@ -72,7 +71,9 @@ fztbucs-projects/
 
 全局文件：`layout.tsx`、`template.tsx`、`globals.css`、`robots.ts`、`error.tsx`、`loading.tsx`
 
-### components/ — React 组件
+### components/ — 全局 React 组件（16 个）
+
+仅保留跨模块共享的全局组件。模块专属组件已共置到 `src/modules/*/ui/`。
 
 | 文件 | 说明 |
 |------|------|
@@ -90,43 +91,53 @@ fztbucs-projects/
 | `motion-primitives.tsx` | 动画原语（StaggerContainer/RevealTitle/RevealItem） |
 | `toast.tsx` | Toast 通知（Provider + useToast Hook） |
 | `floating-capsule-sidebar.tsx` | 悬浮折叠胶囊侧边栏 |
-| `two-factor-settings.tsx` | 2FA 设置面板（QR + 验证码 + 备用码） |
 | `announcement-banner.tsx` | 全站公告横幅 |
-| `tech-tag-selector.tsx` | 技术方向标签选择器 |
-| `admin-announcements-panel.tsx` | 公告管理面板（Tab 07） |
+| `tech-tag-selector.tsx` | 技术方向标签选择器（跨 user/join 模块使用） |
 
-子目录：
-- `admin/` — 7 个管理面板组件 + shared.tsx + types.ts
-- `forum/` — 8 个论坛组件（markdown-editor/renderer/topic-item/reply-item 等）
-- `tools/` — admin-tools-panel.tsx
+> **已共置到模块的组件**：`modules/admin/ui/`（8 个管理面板）、`modules/forum/ui/`（11 个论坛组件）、`modules/events/ui/`（3 个活动组件）、`modules/community/ui/`（feed-item-card）、`modules/tools/ui/`（admin-tools-panel）、`modules/announcement/ui/`（admin-announcements-panel）、`modules/auth/ui/`（two-factor-settings）
 
-### lib/ — 通用工具
+### shared/ — 全局共享基础设施
 
 ```
-src/lib/
+src/shared/
+├── db.ts                       # SQLite 单例 + schema 初始化 + seed 数据
+├── mail.ts                     # 邮件发送（nodemailer）
+├── migrations.ts               # 数据库迁移工具
+├── role-types.ts               # UserRole / AdminRole 单一定义来源
 ├── utils.ts                    # 日期格式化（formatDate/formatDateTime/formatRelativeTime）
 ├── security.ts                 # 速率限制 · Origin 校验 · 输入校验
 ├── image-utils.ts              # 图片魔数校验
 ├── monitoring.ts               # 错误监控封装
-├── shared/                     # 前后端共享模块
-│   ├── forum-types.ts          # 论坛类型定义
-│   ├── schemas.ts              # zod 校验 schema
-│   ├── permissions.ts          # 权限定义
-│   ├── tech-tags.ts            # 技术方向标签常量
-│   ├── pagination.ts           # 分页工具
-│   └── ui-constants.ts         # UI 常量（INPUT_CLASS 等）
+├── app-error.ts                # 应用错误类
+├── security.test.ts            # security 模块单元测试
+├── forum-types.ts              # 论坛类型定义
+├── schemas.ts                  # zod 校验 schema
+├── permissions.ts              # 权限定义
+├── tech-tags.ts                # 技术方向标签常量
+├── pagination.ts               # 分页工具
+├── ui-constants.ts             # UI 常量（INPUT_CLASS 等）
 ├── client/                     # 客户端 hooks
+│   ├── use-auth.ts             # 认证状态 hook
 │   ├── use-collapsing-hero.ts  # Hero 收缩动画 hook
-│   └── use-auth.ts             # 认证状态 hook
-└── config/                     # 配置
-    ├── avatar-presets.ts       # 预设头像列表
-    ├── admin-avatars.ts        # 管理员头像彩蛋
-    └── header-images.ts        # 页首背景图配置
+│   ├── use-debounce.ts         # 防抖 hook
+│   └── use-topic-detail.ts     # 主题详情 hook
+├── config/                     # 配置
+│   ├── avatar-presets.ts       # 预设头像列表
+│   ├── admin-avatars.ts        # 管理员头像彩蛋
+│   └── header-images.ts        # 页首背景图配置
+├── db/                         # 数据库子模块
+│   ├── schema.ts               # 表结构定义 + 初始化
+│   ├── seeds.ts                # 种子数据
+│   ├── seed-events-data.ts     # 活动种子数据
+│   └── cleanup.ts              # 过期数据清理
+└── events/                     # 事件总线
+    ├── event-bus.ts            # 进程内事件总线
+    └── event-types.ts          # 事件类型定义
 ```
 
 ### modules/ — 业务模块（12 个）
 
-每个模块统一结构：`api/`（路由实现）+ `server/`（业务逻辑）+ `types/`（类型定义）+ `README.md`
+每个模块统一结构：`server/`（业务逻辑）+ `types/`（类型定义）+ `ui/`（模块专属组件）+ `README.md`。API 路由直接在 `src/app/api/` 中实现，调用 `@/modules/*/server`。
 
 | 模块 | 说明 | server 文件数 |
 |------|------|:---:|
@@ -139,24 +150,8 @@ src/lib/
 | `members/` | 成员名录 | 1 |
 | `notification/` | 通知（含事件总线 notification-events.ts） | 2 |
 | `announcement/` | 公告 | 1 |
-| `tools/` | 工具集（考试/资源/任务，API 实现位于 api/） | — |
-| `user/` | 用户类型（User 接口、ProfileFields） | — |
-| `profile/` | 个人资料（profile server 逻辑） | — |
-
-### shared/ — 全局共享基础设施
-
-```
-src/shared/
-├── db.ts                       # SQLite 单例 + schema 初始化 + seed 数据
-├── mail.ts                     # 邮件发送（nodemailer）
-├── migrations.ts               # 数据库迁移工具
-├── role-types.ts               # UserRole / AdminRole 单一定义来源
-└── db/                         # 数据库子模块
-    ├── schema.ts               # 表结构定义 + 初始化
-    ├── seeds.ts                # 种子数据
-    ├── seed-events-data.ts     # 活动种子数据
-    └── cleanup.ts              # 过期数据清理
-```
+| `tools/` | 工具集（考试/资源/任务） | 7 |
+| `user/` | 用户资料（profile server 逻辑） | 2 |
 
 ### server.ts — 自定义服务器入口
 
@@ -187,8 +182,7 @@ Node.js 自定义服务器入口，用于生产环境启动（tsup 打包为 `di
 | `build.mjs` | 构建脚本（tsup 打包 server.ts） |
 | `start.mjs` | 生产服务器启动 |
 | `prepare.mjs` | 仅安装依赖 |
-| `create-admin.mjs` | CLI 创建/提升管理员 (admin) |
-| `create-root.mjs` | CLI 创建超级管理员 (root，唯一) |
+| `create-user.mjs` | CLI 创建/提升特权账号 (root / admin) |
 | `seed-tools.mjs` | 填充工具集种子数据 |
 | `tunnel.mjs` | Cloudflare Tunnel 内网穿透 |
 | `setup-litestream.sh` | Litestream 配置脚本 |

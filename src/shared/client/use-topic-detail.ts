@@ -13,7 +13,7 @@ import type {
   ForumTopicDetail,
   NestedRepliesResult,
   PaginatedReplies,
-} from '@/lib/shared/forum-types';
+} from '@/shared/forum-types';
 
 const REPLIES_PAGE_SIZE = 10;
 

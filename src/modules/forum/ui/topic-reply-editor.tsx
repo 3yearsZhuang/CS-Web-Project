@@ -12,7 +12,7 @@
 'use client';
 
 import Link from 'next/link';
-import { MarkdownEditor } from '@/components/forum/markdown-editor';
+import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
 
 interface TopicReplyEditorProps {
   replyContent: string;

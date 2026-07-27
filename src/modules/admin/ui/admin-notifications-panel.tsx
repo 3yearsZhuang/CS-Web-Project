@@ -17,9 +17,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { type NotifHistoryItem, type NotifType } from '@/components/admin/types';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
-import { formatDate } from '@/lib/utils';
+import { type NotifHistoryItem, type NotifType } from '@/modules/admin/ui/types';
+import { INPUT_CLASS } from '@/shared/ui-constants';
+import { formatDate } from '@/shared/utils';
 
 /* ============= 常量 ============= */
 

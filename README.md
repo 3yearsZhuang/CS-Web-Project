@@ -19,8 +19,8 @@ pnpm dev              # 启动开发服务器 → http://localhost:2333
 ```bash
 pnpm build            # 构建生产版本
 pnpm start            # 启动生产服务器
-pnpm create-admin     # CLI 创建/提升管理员
-pnpm create-root      # CLI 创建超级管理员
+pnpm create-user --role admin   # CLI 创建/提升管理员
+pnpm create-user --role root    # CLI 创建超级管理员
 ```
 
 内网穿透（Cloudflare Tunnel）：
@@ -169,8 +169,8 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | `pnpm build` | 构建生产版本 |
 | `pnpm start` | 启动生产服务器 |
 | `pnpm tunnel` | 一键启动 Cloudflare Tunnel 内网穿透 |
-| `pnpm create-admin` | CLI 创建/提升管理员 |
-| `pnpm create-root` | CLI 创建超级管理员 |
+| `pnpm create-user --role admin` | CLI 创建/提升管理员 |
+| `pnpm create-user --role root` | CLI 创建超级管理员 |
 | `pnpm seed` | 填充工具集种子数据 |
 | `pnpm e2e` | 运行 E2E 测试（Playwright） |
 | `pnpm validate` | TS 类型检查 + ESLint（并行） |

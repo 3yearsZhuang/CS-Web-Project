@@ -62,8 +62,8 @@ docker compose up -d
 **首次部署后创建管理员**：
 
 ```bash
-docker compose exec app node scripts/create-root.mjs
-docker compose exec app node scripts/create-admin.mjs
+docker compose exec app node scripts/create-user.mjs --role root
+docker compose exec app node scripts/create-user.mjs --role admin
 ```
 
 ### 方式二：直接运行
@@ -227,10 +227,10 @@ LITESTREAM_ACCESS_KEY_ID=AKIA... docker compose up -d
 
 ```bash
 # 创建超级管理员（root）
-pnpm create-root
+pnpm create-user --role root
 
 # 创建普通管理员（admin）
-pnpm create-admin
+pnpm create-user --role admin
 ```
 
 管理员账户只能通过 CLI 创建，不暴露 HTTP 接口。

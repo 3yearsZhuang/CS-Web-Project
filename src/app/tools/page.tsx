@@ -20,7 +20,7 @@ import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle } from 'luci
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useMemo, useState } from 'react';
 
 type ToolTab = 'available' | 'coming-soon' | 'planned';

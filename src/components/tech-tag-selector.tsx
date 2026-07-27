@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { TECH_TAGS, TECH_TAGS_MAX } from '@/lib/shared/tech-tags';
+import { TECH_TAGS, TECH_TAGS_MAX } from '@/shared/tech-tags';
 
 interface TechTagSelectorProps {
   selected: string[];

@@ -4,7 +4,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { captureErrorSync } from '@/lib/monitoring';
+import { captureErrorSync } from '@/shared/monitoring';
 
 export default function SubError({
   error,

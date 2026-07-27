@@ -30,8 +30,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { ModalShell, Field } from '@/components/admin/shared';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
+import { ModalShell, Field } from '@/modules/admin/ui/shared';
+import { INPUT_CLASS } from '@/shared/ui-constants';
 
 /* ============= 类型定义 ============= */
 

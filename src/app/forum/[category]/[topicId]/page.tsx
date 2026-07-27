@@ -34,15 +34,15 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
-import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
-import { ForumActions } from '@/components/forum/forum-actions';
-import { TopicEditForm } from '@/components/forum/topic-edit-form';
-import { TopicReplies } from '@/components/forum/topic-replies';
-import { TopicReplyEditor } from '@/components/forum/topic-reply-editor';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import { useTopicDetail } from '@/lib/client/use-topic-detail';
-import { formatDateTime } from '@/lib/utils';
-import type { ForumTopicDetail } from '@/lib/shared/forum-types';
+import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
+import { ForumActions } from '@/modules/forum/ui/forum-actions';
+import { TopicEditForm } from '@/modules/forum/ui/topic-edit-form';
+import { TopicReplies } from '@/modules/forum/ui/topic-replies';
+import { TopicReplyEditor } from '@/modules/forum/ui/topic-reply-editor';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useTopicDetail } from '@/shared/client/use-topic-detail';
+import { formatDateTime } from '@/shared/utils';
+import type { ForumTopicDetail } from '@/shared/forum-types';
 
 export default function TopicDetailPage() {
   const params = useParams<{ category: string; topicId: string }>();

@@ -24,9 +24,9 @@ import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { TechTagSelector } from '@/components/tech-tag-selector';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useState } from 'react';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
+import { INPUT_CLASS } from '@/shared/ui-constants';
 
 const TECH_TAG_OPTIONS = [
   '前端', '后端', 'AI', '安全', '设计', '移动端', '运维', '数据科学', '嵌入式', '游戏开发',

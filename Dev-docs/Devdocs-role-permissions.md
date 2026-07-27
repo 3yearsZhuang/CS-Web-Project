@@ -12,8 +12,8 @@
 
 | 角色 | DB 字段值 | 数量限制 | 创建方式 | 用途 |
 |------|----------|---------|---------|------|
-| 超级管理员 | `role = 'root'` | 唯一（最多 1 个） | CLI `pnpm create-root` | 系统级管控、审计日志、自定义重置密码 |
-| 普通管理员 | `role = 'admin'` | 任意 | CLI `pnpm create-admin` | 用户管理（受限）、活动管理、通知群发、论坛管理 |
+| 超级管理员 | `role = 'root'` | 唯一（最多 1 个） | CLI `pnpm create-user --role root` | 系统级管控、审计日志、自定义重置密码 |
+| 普通管理员 | `role = 'admin'` | 任意 | CLI `pnpm create-user --role admin` | 用户管理（受限）、活动管理、通知群发、论坛管理 |
 | 内容管理员 | `role = 'content_moderator'` | 任意 | root 提权 | 论坛审核（主题/回复隐藏、恢复、置顶、加精） |
 | 考试管理员 | `role = 'exam_admin'` | 任意 | root 提权 | 考试系统管理（组卷、发布、结束、排名） |
 | 任务发布者 | `role = 'task_publisher'` | 任意 | root 提权 | 任务系统管理（发布、关闭、认领审核） |

@@ -15,12 +15,12 @@
  */
 'use client';
 
-import { ForumReplyItem } from '@/components/forum/reply-item';
+import { ForumReplyItem } from '@/modules/forum/ui/reply-item';
 import type {
   CurrentUser,
   ForumReplyDetail,
   NestedRepliesResult,
-} from '@/lib/shared/forum-types';
+} from '@/shared/forum-types';
 
 interface TopicRepliesProps {
   replies: ForumReplyDetail[];

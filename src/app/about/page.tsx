@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import Link from 'next/link';
 
 type AboutTab = 'belief' | 'directions' | 'process';

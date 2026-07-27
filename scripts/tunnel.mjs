@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file scripts/tunnel.mjs — 一键启动 Cloudflare Tunnel 内网穿透脚本
+ * @file scripts/tunnel.mjs — Cloudflare Tunnel 内网穿透一键启动脚本
  *
  * 功能：
  *   1. 检测 cloudflared 是否已安装，未安装则自动通过 Homebrew 安装
@@ -9,6 +9,9 @@
  *   4. 启动 Cloudflare Tunnel 并自动提取 trycloudflare.com 公网地址
  *   5. 自动更新 .env 中的 ALLOWED_ORIGINS 和 NEXT_PUBLIC_SITE_URL
  *   6. 提示是否重启 dev 服务器使 NEXT_PUBLIC_ 变量生效
+ *
+ * 环境变量：
+ *   无（通过 --port 参数指定端口）
  *
  * 前置条件：
  *   - 本地服务器已在目标端口运行（默认 2333）

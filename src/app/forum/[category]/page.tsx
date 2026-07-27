@@ -33,9 +33,9 @@ import { useParams } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { ForumTopicItem } from '@/components/forum/topic-item';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/lib/shared/forum-types';
+import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/shared/forum-types';
 
 type CategoryTab = 'topics' | 'rules';
 type FilterStatus = 'all' | 'pinned' | 'featured';

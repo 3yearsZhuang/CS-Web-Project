@@ -29,11 +29,11 @@
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { EventCard } from '@/components/events/event-card';
-import { EventFilterBar, type StatusFilter } from '@/components/events/event-filter-bar';
-import { YearAccordionTimeline, type YearGroup } from '@/components/events/year-accordion-timeline';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import { useDebounce } from '@/lib/client/use-debounce';
+import { EventCard } from '@/modules/events/ui/event-card';
+import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
+import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useDebounce } from '@/shared/client/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';

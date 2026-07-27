@@ -65,7 +65,7 @@ export {
   type NestedRepliesResult,
   type ReplyInput,
 } from './replies';
-export type { PaginatedReplies } from '@/lib/shared/forum-types';
+export type { PaginatedReplies } from '@/shared/forum-types';
 
 // ============= 点赞与收藏 =============
 export {

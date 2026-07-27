@@ -32,7 +32,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { EASE } from '@/lib/shared/ui-constants';
+import { EASE } from '@/shared/ui-constants';
 
 /** Hero 入场时序（毫秒）— 与 useCollapsingHero 对齐
  *

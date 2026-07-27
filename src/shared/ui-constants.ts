@@ -59,3 +59,24 @@ export const FORM_LIMITS = {
  * 比原生 easeOut 更平滑，适用于入场动画、交错揭示等场景。
  */
 export const EASE = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * z-index 层级常量 — 与 globals.css 的 --z-* token 一一对应
+ *
+ * 使用方式：
+ *   <div style={{ zIndex: Z.modal }}>        // 动态场景
+ *   <div className={`z-[${Z.header}]`}>     // 静态场景（需 Tailwind 任意值语法）
+ *
+ * 层级关系（从低到高）：
+ *   base(10) → sticky(30) → banner(40) → header(50) → modal(60) → toast(70) → overlay(9998)
+ */
+export const Z = {
+  base: 10,
+  sticky: 30,
+  banner: 40,
+  header: 50,
+  modal: 60,
+  toast: 70,
+  transition: 70,
+  overlay: 9998,
+} as const;

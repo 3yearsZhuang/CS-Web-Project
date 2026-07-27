@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 /**
- * @file scripts/start.mjs — 跨平台生产服务器启动脚本（Node.js 版）
+ * @file scripts/start.mjs — 跨平台生产服务器启动脚本
  *
- * 替代原 start.sh，使用 Node.js 内置模块实现跨平台兼容。
- *
- * 前置条件：必须先运行 `pnpm build` 生成 dist/server.js
+ * 功能：
+ *   1. 检查 dist/server.js 是否存在（必须先运行 pnpm build）
+ *   2. 设置默认端口（2333，可被 DEPLOY_RUN_PORT 覆盖）
+ *   3. 通过 node 启动打包后的生产服务器
  *
  * 环境变量：
  *   - DEPLOY_RUN_PORT — 自定义端口（默认 2333）
+ *   - PORT — 自定义端口（与 DEPLOY_RUN_PORT 同义，优先级较低）
+ *
+ * 前置条件：
+ *   - 必须先运行 `pnpm build` 生成 dist/server.js
  *
  * 用法：
  *   pnpm start                          # 默认端口 2333

@@ -30,8 +30,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { FeedItemCard } from '@/components/community/feed-item-card';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { FeedItemCard } from '@/modules/community/ui/feed-item-card';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import type {
   FeedItem,
   FeedKind,

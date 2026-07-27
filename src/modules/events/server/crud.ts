@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { AppError } from '@/lib/app-error';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/modules/admin/server';
 import { appBus } from '@/shared/events/event-bus';
-import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
+import { computePagination, computeTotalPages } from '@/shared/pagination';
 import { autoArchivePastEvents } from './archive';
 import {
   type EventStatus,

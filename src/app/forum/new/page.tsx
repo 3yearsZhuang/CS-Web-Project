@@ -31,10 +31,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { MarkdownEditor } from '@/components/forum/markdown-editor';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
-import type { ForumCategory } from '@/lib/shared/forum-types';
+import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { INPUT_CLASS } from '@/shared/ui-constants';
+import type { ForumCategory } from '@/shared/forum-types';
 
 /** 后端长度限制（与 server/forum.ts LIMITS 保持一致） */
 const LIMITS = {

@@ -19,11 +19,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationBell } from '@/components/notification-bell';
 import { UserMenu } from '@/components/user-menu';
-import { useAuth } from '@/lib/client/use-auth';
+import { useAuth } from '@/shared/client/use-auth';
+import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About & Join' },
@@ -37,6 +38,9 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isLoggedIn } = useAuth();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  // 焦点陷阱：抽屉打开时聚焦首个链接，Tab 循环限制在抽屉内，关闭后还原焦点到汉堡按钮
+  useFocusTrap(mobileOpen, drawerRef);
 
   const visibleLinks = NAV_LINKS.filter(
     (link) => !link.requireAuth || isLoggedIn,
@@ -141,8 +145,10 @@ export function Navbar() {
       </header>
 
       {/* 移动端全屏菜单 — 始终渲染以保持 UserMenu 缓存，用 opacity + pointer-events 控制显隐
-       *  z-[45] 确保高于公告横幅(z-40)，低于 header(z-50) 以保留汉堡按钮可点击 */}
+       *  z-[45] 确保高于公告横幅(z-40)，低于 header(z-50) 以保留汉堡按钮可点击
+       *  焦点陷阱通过 useFocusTrap(mobileOpen, drawerRef) 实现，抽屉打开时 Tab 循环限制在内 */}
       <div
+        ref={drawerRef}
         className={`fixed inset-0 z-[45] bg-[var(--background)] md:hidden flex flex-col pt-16 transition-opacity duration-300 ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}

@@ -8,7 +8,7 @@
  *
  * 使用方式：
  *   ```ts
- *   import { AppError, assertOwnership } from '@/lib/app-error';
+ *   import { AppError, assertOwnership } from '@/shared/app-error';
  *
  *   if (!existing) throw new AppError('文章不存在', 'NOT_FOUND');
  *   assertOwnership(userId, existing.author_id, isAdmin, '文章', '编辑');

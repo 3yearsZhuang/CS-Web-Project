@@ -1,1 +1,14 @@
-export { GET } from '@/modules/forum/api/forum/categories/route';
+import { NextResponse } from 'next/server';
+import { listCategories } from '@/modules/forum/server';
+
+export const runtime = 'nodejs';
+
+export async function GET() {
+  try {
+    const categories = listCategories();
+    return NextResponse.json({ items: categories });
+  } catch (err) {
+    console.error('[Forum] 获取版块列表失败:', err);
+    return NextResponse.json({ error: '获取版块列表失败' }, { status: 500 });
+  }
+}

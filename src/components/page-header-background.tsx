@@ -5,7 +5,7 @@
  *   - 预留图片位 — 即使未配置图片，也渲染一层装饰背景（栅格发丝线）
  *   - 低透明度 — 默认 opacity 0.25，确保 Hero 文字始终可读
  *   - 渐变遮罩 — 底部淡出到背景色，避免图片边缘硬切
- *   - 可定制 — 通过 src/lib/header-images.ts 配置文件替换图片
+ *   - 可定制 — 通过 src/shared/config/header-images.ts 配置文件替换图片
  *
  * 视觉层次：
  *   [底层] 图片 / 装饰栅格  →  [中层] 渐变遮罩  →  [上层] 内容（由父级提供）
@@ -22,7 +22,7 @@
  */
 'use client';
 
-import { getHeaderImage } from '@/lib/config/header-images';
+import { getHeaderImage } from '@/shared/config/header-images';
 
 interface PageHeaderBackgroundProps {
   /** 页面标识 — 对应 header-images.ts 中的 key */

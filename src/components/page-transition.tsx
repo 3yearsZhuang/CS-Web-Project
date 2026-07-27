@@ -19,7 +19,7 @@ import { motion, AnimatePresence, useMotionValue, useTransform, animate } from '
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { EASE } from '@/lib/shared/ui-constants';
+import { EASE } from '@/shared/ui-constants';
 
 /** 首次加载动画时长（秒） */
 const FIRST_LOAD_DURATION = 1.0;

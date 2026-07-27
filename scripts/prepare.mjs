@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
- * @file scripts/prepare.mjs — 跨平台依赖安装脚本（Node.js 版）
+ * @file scripts/prepare.mjs — 跨平台依赖安装脚本
  *
- * 替代原 prepare.sh，用于 CI/CD 流水线前的依赖准备。
+ * 功能：
+ *   1. 通过 pnpm install 安装依赖（frozen-lockfile + prefer-offline）
+ *   2. 用于 CI/CD 流水线前的依赖准备
+ *
+ * 环境变量：
+ *   无
  *
  * 用法：
  *   pnpm prepare

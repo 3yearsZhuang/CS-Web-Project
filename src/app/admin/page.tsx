@@ -4,7 +4,7 @@
  * 设计原则：
  *   - 容器只负责：身份校验、Tab 路由、Hero/侧栏布局
  *   - 每个 Tab 的领域逻辑（列表 / 模态框 / API 调用）下沉到对应的子面板
- *   - 子面板位于 @/components/admin/* 与 @/components/{forum,tools}/*
+ *   - 子面板位于 @/modules/admin/ui/* 与 @/components/{forum,tools}/*
  *
  * 视觉层次：
  *   [Hero] — display-serif 大标题 + 当前管理员邮箱
@@ -28,16 +28,16 @@ import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { ToastProvider } from '@/components/toast';
-import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
-import { AdminEventsPanel } from '@/components/admin/admin-events-panel';
-import { AdminNotificationsPanel } from '@/components/admin/admin-notifications-panel';
-import { AdminLogsPanel } from '@/components/admin/admin-logs-panel';
-import { AdminRolesPanel } from '@/components/admin/admin-roles-panel';
-import { AdminJoinPanel } from '@/components/admin/admin-join-panel';
-import { AdminForumPanel } from '@/components/forum/admin-forum-panel';
-import { AdminToolsPanel } from '@/components/tools/admin-tools-panel';
-import { AdminAnnouncementsPanel } from '@/components/admin-announcements-panel';
-import { type AdminTab, type SafeUser } from '@/components/admin/types';
+import { AdminUsersPanel } from '@/modules/admin/ui/admin-users-panel';
+import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';
+import { AdminNotificationsPanel } from '@/modules/admin/ui/admin-notifications-panel';
+import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';
+import { AdminRolesPanel } from '@/modules/admin/ui/admin-roles-panel';
+import { AdminJoinPanel } from '@/modules/admin/ui/admin-join-panel';
+import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
+import { AdminToolsPanel } from '@/modules/tools/ui/admin-tools-panel';
+import { AdminAnnouncementsPanel } from '@/modules/announcement/ui/admin-announcements-panel';
+import { type AdminTab, type SafeUser } from '@/modules/admin/ui/types';
 
 /* ============= 工具函数 ============= */
 

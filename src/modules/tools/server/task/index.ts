@@ -1,5 +1,5 @@
 import { getDb } from '@/shared/db';
-import { AppError } from '@/lib/app-error';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/modules/admin/server';
 import { getUserPointsBalance, addPoints } from '../points';
 import {

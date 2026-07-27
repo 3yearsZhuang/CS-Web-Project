@@ -30,10 +30,11 @@
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MobiusRing } from '@/components/MobiusRing';
+import { MobiusRing } from '@/components/mobius-ring';
 import { Avatar } from '@/components/avatar';
-import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/config/admin-avatars';
-import { EASE } from '@/lib/shared/ui-constants';
+import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/config/admin-avatars';
+import { EASE } from '@/shared/ui-constants';
+import { heroTitleVariants, listItemVariants, listContainerVariants } from '@/shared/motion-variants';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
  *
@@ -123,52 +124,13 @@ function useBreakpoint(): Breakpoint {
   return bp;
 }
 
-/** 交错入场容器 — 子项 stagger 0.08s, delay 0.15s */
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.15,
-    },
-  },
-} as const;
-
-/** 通用子项入场 — opacity + y + 微弱 scale + blur */
-const itemVariants = {
-  hidden: {
-    opacity: 0,
-    y: 16,
-    scale: 0.99,
-    filter: 'blur(6px)',
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    filter: 'blur(0px)',
-    transition: { duration: 0.9, ease: EASE },
-  },
-} as const;
-
-/** 大标题专用 — 更慢、更大 scale blur，影院级焦点拉近 */
-const heroTitleVariants = {
-  hidden: {
-    opacity: 0,
-    y: 24,
-    scale: 1.02,
-    filter: 'blur(14px)',
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    filter: 'blur(0px)',
-    transition: { duration: 1.4, ease: EASE },
-  },
-} as const;
-
-/** 首页组件 — 极简单屏 Hero */
+/** 首页组件 — 极简单屏 Hero
+ *
+ * 动画 variants 已抽取到 @/shared/motion-variants 中央库：
+ *   - heroTitleVariants    Hero 大标题
+ *   - listItemVariants     通用列表 / 卡片子项
+ *   - listContainerVariants 交错容器
+ */
 export default function Home() {
   const breakpoint = useBreakpoint();
   const mobius = MOBIUS_CONFIGS[breakpoint];
@@ -305,7 +267,7 @@ export default function Home() {
          * CTA 按钮单独 pointer-events-auto 恢复可点击 */}
         <motion.div
           className="relative max-w-[1600px] mx-auto w-full z-10 pointer-events-none"
-          variants={containerVariants}
+          variants={listContainerVariants}
           initial="hidden"
           animate="visible"
         >
@@ -315,7 +277,7 @@ export default function Home() {
               {/* 小标签 — 工业感 // 分隔 */}
               <motion.div
                 className="ark-divider mb-6 sm:mb-8 md:mb-10"
-                variants={itemVariants}
+                variants={listItemVariants}
               >
                 A Community of Code, Curiosity &amp; Craft
               </motion.div>
@@ -334,7 +296,7 @@ export default function Home() {
               <div className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-12 gap-6 sm:gap-8 items-start">
                 <motion.div
                   className="col-span-12 md:col-span-6"
-                  variants={itemVariants}
+                  variants={listItemVariants}
                 >
                   <p className="text-[var(--muted-foreground)] text-[clamp(14px,1.2vw,17px)] leading-[1.8] max-w-xl">
                     我们是校园中最纯粹的技术社区。在这里，代码不只是工具，
@@ -350,7 +312,7 @@ export default function Home() {
                  *                       按钮需要单独恢复可点击 */}
                 <motion.div
                   className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3"
-                  variants={itemVariants}
+                  variants={listItemVariants}
                 >
                   <Link
                     href="/login"

@@ -35,13 +35,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { formatDateTime } from '@/lib/utils';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
+import { formatDateTime } from '@/shared/utils';
+import { INPUT_CLASS } from '@/shared/ui-constants';
 import type {
   ForumCategory,
   ForumTopic,
   PaginatedTopics,
-} from '@/lib/shared/forum-types';
+} from '@/shared/forum-types';
 
 /* ============= 类型定义 ============= */
 

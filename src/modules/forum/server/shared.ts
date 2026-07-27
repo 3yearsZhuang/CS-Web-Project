@@ -7,7 +7,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
+import { computePagination, computeTotalPages } from '@/shared/pagination';
 import {
   type ForumStatus,
   type ForumCategory,

@@ -14,8 +14,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/lib/security';
-import { reviewResourceSchema } from '@/lib/shared/schemas';
+} from '@/shared/security';
+import { reviewResourceSchema } from '@/shared/schemas';
 
 export const runtime = 'nodejs';
 

@@ -6,7 +6,7 @@ import { getSession } from '@/modules/auth/server';
 import { claimTask, cancelClaim } from '@/modules/tools/server';
 import { getDb } from '@/shared/db';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/lib/security';
+import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/shared/security';
 
 export const runtime = 'nodejs';
 

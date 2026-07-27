@@ -1,1 +1,44 @@
-export { POST } from '@/modules/forum/api/admin/forum/topics/[id]/hide/route';
+import { NextResponse } from 'next/server';
+import { hideTopic } from '@/modules/forum/server';
+import { requireAdmin } from '@/modules/admin/server';
+import {
+  parseJsonBody,
+  assertAllowedOrigin,
+  getClientIp,
+  jsonError,
+  errorResponse,
+  adminActionsLimiter,
+} from '@/shared/security';
+import { hideTopicSchema } from '@/shared/schemas';
+
+export const runtime = 'nodejs';
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin.response;
+
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
+  const ip = getClientIp(req);
+  if (!adminActionsLimiter.check(`forum-topic-hide:${ip}`)) {
+    return jsonError('操作过于频繁，请稍后再试', 429);
+  }
+
+  const parsed = await parseJsonBody(req);
+  if (!parsed.ok) return parsed.response;
+
+  const result = hideTopicSchema.safeParse(parsed.body);
+  const reason = result.success ? result.data.reason : undefined;
+
+  const { id } = await context.params;
+  try {
+    hideTopic(admin.user.id, id, reason);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

@@ -28,14 +28,14 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { ForumTopicItem } from '@/components/forum/topic-item';
-import { formatDateTime } from '@/lib/utils';
+import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
+import { formatDateTime } from '@/shared/utils';
 import type {
   ForumTopic,
   ForumReplyDetail,
   PaginatedTopics,
   PaginatedReplies,
-} from '@/lib/shared/forum-types';
+} from '@/shared/forum-types';
 
 const PAGE_SIZE = 10;
 

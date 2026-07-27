@@ -12,7 +12,8 @@
 
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 
 /* ============= 模态框外壳 ============= */
 
@@ -25,6 +26,10 @@ export function ModalShell({
   children: ReactNode;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // 焦点陷阱：打开时聚焦首个元素，Tab 循环限制在容器内，关闭后还原焦点
+  useFocusTrap(true, dialogRef);
+
   // Esc 关闭
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -46,6 +51,7 @@ export function ModalShell({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="relative w-full max-w-lg my-8 bg-[var(--background)] border border-[var(--border)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >

@@ -23,8 +23,8 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { formatDateTime } from '@/lib/utils';
-import type { ForumTopic } from '@/lib/shared/forum-types';
+import { formatDateTime } from '@/shared/utils';
+import type { ForumTopic } from '@/shared/forum-types';
 
 interface ForumTopicItemProps {
   /** 主题数据 */

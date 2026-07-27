@@ -28,7 +28,7 @@
 ├── Dev-docs/              # 14 份设计与开发文档（统一 Devdocs-xxx-xxx.md 命名）
 ├── deploy/                # Docker / Caddy / Litestream 部署配置
 ├── public/                # 静态资源（头像预设、logo）
-├── scripts/               # Node.js 工具脚本（dev/start/build/create-root 等）
+├── scripts/               # Node.js 工具脚本（dev/start/build/create-user 等）
 ├── src/                   # 源代码
 │   ├── app/               # Next.js App Router（页面 + API re-export 层）
 │   ├── components/        # React 组件

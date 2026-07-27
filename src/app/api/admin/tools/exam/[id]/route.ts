@@ -21,8 +21,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/lib/security';
-import { updateExamSchema } from '@/lib/shared/schemas';
+} from '@/shared/security';
+import { updateExamSchema } from '@/shared/schemas';
 
 export const runtime = 'nodejs';
 

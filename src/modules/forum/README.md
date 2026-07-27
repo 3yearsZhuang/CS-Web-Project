@@ -34,5 +34,5 @@
 - @/shared/db — 数据库（better-sqlite3）
 - @/modules/admin/server/audit — 管理员审计日志
 - @/modules/notification/server — 站内通知
-- @/lib/shared/pagination — 分页计算
-- @/lib/image-utils — 图片魔数校验
+- @/shared/pagination — 分页计算
+- @/shared/image-utils — 图片魔数校验

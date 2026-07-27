@@ -75,6 +75,39 @@
   --font-serif:
     'Fraunces', 'Noto Serif SC', 'Songti SC', ui-serif, Georgia, Cambria,
     'Times New Roman', Times, serif;
+
+  /* === z-index 层级规模（消除 ad-hoc 数字管理） ===
+   *   base     = 内容层基础
+   *   sticky   = sticky 子头（hero-acrylic 条等）
+   *   banner   = 全站公告横幅
+   *   header   = Navbar / 下拉菜单 / 模态遮罩
+   *   modal    = 模态框
+   *   toast    = Toast 通知
+   *   transition = 页面切换遮罩
+   *   overlay  = 装饰叠加层（scanline / noise）
+   */
+  --z-base: 10;
+  --z-sticky: 30;
+  --z-banner: 40;
+  --z-header: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-transition: 70;
+  --z-overlay: 9998;
+
+  /* === 动效 timing token（统一散落的 duration-xxx） === */
+  --duration-fast: 200ms;
+  --duration-base: 400ms;
+  --duration-cinematic: 800ms;
+  --duration-epic: 1400ms;
+
+  /* === 间距规模（8px 基准） === */
+  --spacing-xs: 0.5rem;
+  --spacing-sm: 0.75rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
 }
 
 /**

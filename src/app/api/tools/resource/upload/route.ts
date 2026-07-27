@@ -21,7 +21,7 @@ import {
   forumUploadLimiter,
   jsonError,
   errorResponse,
-} from '@/lib/security';
+} from '@/shared/security';
 import { saveResourceFile } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';

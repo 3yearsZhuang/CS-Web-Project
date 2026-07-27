@@ -21,7 +21,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
-import { formatDateTime, formatDate } from '@/lib/utils';
+import { formatDateTime, formatDate } from '@/shared/utils';
 import type { FeedItem } from '@/modules/community/types';
 
 interface FeedItemCardProps {

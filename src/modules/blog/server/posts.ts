@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { AppError, assertOwnership } from '@/lib/app-error';
+import { AppError, assertOwnership } from '@/shared/app-error';
 import type { BlogListOptions, BlogPost, BlogPostInput } from '../types';
 import { VALID_CATEGORIES } from '../types';
 import { generateSlug, parseTagsJson, toPost, type BlogPostRow } from './utils';

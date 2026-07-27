@@ -23,9 +23,9 @@ import { ExternalLink, Plus, BookOpen, Video, GraduationCap, Wrench, BookMarked,
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import { useAuth } from '@/lib/client/use-auth';
-import { TECH_TAGS, type TechTag } from '@/lib/shared/tech-tags';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useAuth } from '@/shared/client/use-auth';
+import { TECH_TAGS, type TechTag } from '@/shared/tech-tags';
 import { motion, AnimatePresence } from 'motion/react';
 
 type ResourceType = 'all' | 'article' | 'video' | 'course' | 'tool' | 'book' | 'other';

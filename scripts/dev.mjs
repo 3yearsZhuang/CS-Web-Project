@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * @file scripts/dev.mjs — 跨平台开发服务器启动脚本（Node.js 版）
- *
- * 替代原 dev.sh，使用 Node.js 内置模块实现跨平台兼容（macOS / Linux / Windows）。
+ * @file scripts/dev.mjs — 跨平台开发服务器启动脚本
  *
  * 功能：
  *   1. 释放目标端口（lsof / netstat 自动适配）
  *   2. 设置默认端口（2333，可被 DEPLOY_RUN_PORT 覆盖）
  *   3. 通过 pnpm tsx watch 启动 src/server.ts，文件变更自动重启
+ *   4. 自动创建 data/ 目录（SQLite DB 父目录）
  *
  * 环境变量：
  *   - DEPLOY_RUN_PORT — 自定义端口（默认 2333）
+ *   - PORT — 自定义端口（与 DEPLOY_RUN_PORT 同义，优先级较低）
  *
  * 用法：
  *   pnpm dev                          # 默认端口 2333

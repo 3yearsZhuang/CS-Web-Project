@@ -5,7 +5,7 @@
  * 未配置 SENTRY_DSN 时自动降级为 console.error，不影响运行。
  *
  * 使用方式：
- *   import { captureError, captureMessage } from '@/lib/monitoring';
+ *   import { captureError, captureMessage } from '@/shared/monitoring';
  *   captureError(err, { extra: { userId } });
  */
 

@@ -35,7 +35,7 @@
  */
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
-import { EASE } from '@/lib/shared/ui-constants';
+import { EASE } from '@/shared/ui-constants';
 
 export interface CapsuleTab {
   key: string;

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * @file scripts/build.mjs — 跨平台构建脚本（Node.js 版）
+ * @file scripts/build.mjs — 跨平台构建脚本
  *
- * 替代原 build.sh，使用 Node.js 内置模块实现跨平台兼容。
+ * 功能：
+ *   1. 安装依赖（pnpm install --frozen-lockfile --prefer-offline）
+ *   2. 构建 Next.js 生产版本（pnpm next build）
+ *   3. 打包自定义服务器到 dist/server.js（pnpm tsup）
  *
- * 流程：
- *   1. pnpm install --prefer-frozen-lockfile --prefer-offline
- *   2. pnpm next build — 构建 Next.js 生产版本
- *   3. pnpm tsup src/server.ts — 打包自定义服务器到 dist/server.js
+ * 环境变量：
+ *   无
  *
  * 用法：
  *   pnpm build

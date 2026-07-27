@@ -6,8 +6,8 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { AppError } from '@/lib/app-error';
-import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
+import { AppError } from '@/shared/app-error';
+import { computePagination, computeTotalPages } from '@/shared/pagination';
 import type {
   BroadcastRecord,
   Notification,

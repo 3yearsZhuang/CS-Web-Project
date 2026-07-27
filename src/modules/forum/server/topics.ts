@@ -6,7 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { AppError, assertOwnership } from '@/lib/app-error';
+import { AppError, assertOwnership } from '@/shared/app-error';
 import {
   FORUM_LIMITS,
   VIEW_DEDUP_WINDOW_HOURS,

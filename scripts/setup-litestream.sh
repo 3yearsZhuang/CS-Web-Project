@@ -1,9 +1,18 @@
 #!/bin/bash
-# ============ Litestream 安装脚本（裸机部署） ============
-# 自动检测架构，下载并安装 Litestream，创建 systemd 服务。
+# @file scripts/setup-litestream.sh — Litestream 安装脚本（裸机部署）
 #
-# 支持的操作系统：Linux (amd64 / arm64)
-# 安装后自动启用 systemd 服务，实现开机自启 + 进程守护。
+# 功能：
+#   1. 自动检测架构（amd64 / arm64），下载并安装 Litestream
+#   2. 部署配置文件到 /etc/litestream.yml
+#   3. 创建 systemd 服务，启用开机自启 + 进程守护
+#
+# 环境变量：
+#   无
+#
+# 前置条件：
+#   - 仅支持 Linux (amd64 / arm64)
+#   - 必须以 root 权限运行
+#   - 必须已存在 deploy/litestream.yml 配置文件
 #
 # 用法：
 #   chmod +x scripts/setup-litestream.sh

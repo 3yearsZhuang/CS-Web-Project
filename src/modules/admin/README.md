@@ -27,6 +27,6 @@
 - @/shared/role-types — UserRole
 - @/modules/auth/types/constants — PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH
 - @/modules/user/types — validateProfileFields
-- @/lib/shared/pagination — computePagination, computeTotalPages
-- @/lib/shared/tech-tags — validateTechTags
-- @/lib/security — getCookieValue
+- @/shared/pagination — computePagination, computeTotalPages
+- @/shared/tech-tags — validateTechTags
+- @/shared/security — getCookieValue

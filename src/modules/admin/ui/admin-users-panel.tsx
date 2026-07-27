@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
 import { useToast } from '@/components/toast';
-import { ModalShell, Field } from '@/components/admin/shared';
+import { ModalShell, Field } from '@/modules/admin/ui/shared';
 import {
   LIMITS,
   PAGE_SIZE,
@@ -25,10 +25,10 @@ import {
   type UserListResult,
   type PasswordResetRequest,
   type UserRole,
-} from '@/components/admin/types';
+} from '@/modules/admin/ui/types';
 import { isValidHttpUrl as isValidUrl } from '@/modules/user/types';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
-import { formatDate } from '@/lib/utils';
+import { INPUT_CLASS } from '@/shared/ui-constants';
+import { formatDate } from '@/shared/utils';
 
 /* ============= 类型定义 ============= */
 

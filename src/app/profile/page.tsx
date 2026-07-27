@@ -31,15 +31,15 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
-import TwoFactorSettings from '@/components/two-factor-settings';
-import { ProfileForumTab } from '@/components/forum/profile-forum-tab';
+import TwoFactorSettings from '@/modules/auth/ui/two-factor-settings';
+import { ProfileForumTab } from '@/modules/forum/ui/profile-forum-tab';
 import { TechTagSelector } from '@/components/tech-tag-selector';
-import { AVATAR_PRESETS } from '@/lib/config/avatar-presets';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { AVATAR_PRESETS } from '@/shared/config/avatar-presets';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import type { User, ActivityParticipation } from '@/modules/user/types';
 import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/user/types';
-import { formatDate } from '@/lib/utils';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
+import { formatDate } from '@/shared/utils';
+import { INPUT_CLASS } from '@/shared/ui-constants';
 
 /** 资料编辑表单状态 */
 interface ProfileForm {

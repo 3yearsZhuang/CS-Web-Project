@@ -24,7 +24,7 @@
 import Link from 'next/link';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useCallback, useEffect, useState } from 'react';
 
 interface WeaknessTag {

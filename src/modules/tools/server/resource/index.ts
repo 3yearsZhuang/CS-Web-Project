@@ -3,8 +3,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
-import { computePagination } from '@/lib/shared/pagination';
-import { TECH_TAGS } from '@/lib/shared/tech-tags';
+import { computePagination } from '@/shared/pagination';
+import { TECH_TAGS } from '@/shared/tech-tags';
 import {
   type ResourceType,
   type ResourceStatus,

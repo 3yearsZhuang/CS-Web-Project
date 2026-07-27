@@ -20,7 +20,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { Avatar } from '@/components/avatar';
-import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';

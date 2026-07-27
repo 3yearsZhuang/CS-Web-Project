@@ -21,8 +21,8 @@ import {
   jsonError,
   errorResponse,
   forumReplyLimiter,
-} from '@/lib/security';
-import { submitAnswerSchema } from '@/lib/shared/schemas';
+} from '@/shared/security';
+import { submitAnswerSchema } from '@/shared/schemas';
 
 export const runtime = 'nodejs';
 

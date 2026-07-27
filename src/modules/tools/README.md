@@ -24,5 +24,5 @@
 ## 依赖
 - @/shared/db — 数据库
 - @/modules/admin/server/audit — 审计日志
-- @/lib/shared/pagination — 分页工具
-- @/lib/shared/tech-tags — 技术标签
+- @/shared/pagination — 分页工具
+- @/shared/tech-tags — 技术标签

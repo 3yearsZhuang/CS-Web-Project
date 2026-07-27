@@ -20,10 +20,10 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { ModalShell, Field } from '@/components/admin/shared';
-import { type AdminAction } from '@/components/admin/types';
-import { INPUT_CLASS } from '@/lib/shared/ui-constants';
-import { formatDate } from '@/lib/utils';
+import { ModalShell, Field } from '@/modules/admin/ui/shared';
+import { type AdminAction } from '@/modules/admin/ui/types';
+import { INPUT_CLASS } from '@/shared/ui-constants';
+import { formatDate } from '@/shared/utils';
 
 /* ============= 类型定义 ============= */
 

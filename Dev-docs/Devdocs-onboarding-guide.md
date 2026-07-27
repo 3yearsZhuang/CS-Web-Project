@@ -23,8 +23,8 @@ pnpm dev
 ### 创建管理员账号
 
 ```bash
-pnpm create-admin                     # 交互式输入邮箱和密码
-pnpm create-admin --email a@b.com --password xxx   # 命令行参数式
+pnpm create-user --role admin                                # 交互式输入邮箱和密码
+pnpm create-user --role admin --email a@b.com --password xxx  # 命令行参数式
 ```
 
 ### 生成测试数据（考试 + 资源）

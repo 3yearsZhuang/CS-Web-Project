@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { validateTechTags } from '@/lib/shared/tech-tags';
-import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
+import { validateTechTags } from '@/shared/tech-tags';
+import { computePagination, computeTotalPages } from '@/shared/pagination';
 import {
   type ExamStatus,
   type ExamInput,

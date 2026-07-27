@@ -25,7 +25,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell } from 'lucide-react';
-import { formatRelativeTime } from '@/lib/utils';
+import { formatRelativeTime } from '@/shared/utils';
 
 /** 通知类型 */
 type NotificationType = 'system' | 'admin' | 'activity';

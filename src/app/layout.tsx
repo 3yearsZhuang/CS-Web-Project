@@ -15,8 +15,8 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
+import { Navbar } from '@/components/navbar';
+import { Footer } from '@/components/footer';
 import { ThemeProvider } from '@/components/theme-provider';
 import { PageTransition } from '@/components/page-transition';
 import { SectionNav } from '@/components/section-nav';

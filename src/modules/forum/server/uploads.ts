@@ -15,7 +15,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
-import { validateImageMagicBytes } from '@/lib/image-utils';
+import { validateImageMagicBytes } from '@/shared/image-utils';
 
 /**
  * 论坛图片上传限制

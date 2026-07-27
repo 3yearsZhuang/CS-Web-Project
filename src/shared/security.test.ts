@@ -1,7 +1,7 @@
 /**
  * @file 安全工具单元测试
  *
- * 覆盖 src/lib/security.ts 的入口点加固：
+ * 覆盖 src/shared/security.ts 的入口点加固：
  *   - parseJsonBody       Content-Type + JSON 解析
  *   - assertAllowedOrigin Origin/Referer 白名单（含子域名绕过安全负例）
  *   - RateLimiter         IP+key 速率限制

@@ -2,13 +2,21 @@
 /**
  * @file scripts/seed-tools.mjs — 生成测试用考试和资源数据
  *
- * 生成内容：
- *   1. 一场测试考试（含 5 道选择题 + 1 道编程题）
- *   2. 5 条测试资源分享
+ * 功能：
+ *   1. 生成一场测试考试（5 道选择题 + 1 道编程题，共 100 分）
+ *   2. 生成 5 条已发布 + 1 条待审核的测试资源
+ *   3. 可选清空旧测试数据（--clear）
+ *
+ * 环境变量：
+ *   - SQLITE_DB_PATH — 自定义数据库路径（默认 data/app.db）
+ *
+ * 前置条件：
+ *   - 必须先运行 pnpm create-user --role admin 创建管理员账号
+ *   - 必须已有至少一个普通用户（role='user'）
  *
  * 用法：
- *   pnpm tsx scripts/seed-tools.mjs
- *   pnpm tsx scripts/seed-tools.mjs --clear  (先清空再生成)
+ *   pnpm seed                       # 生成测试数据
+ *   pnpm seed --clear               # 先清空旧数据再生成
  */
 
 import crypto from 'node:crypto';
@@ -37,7 +45,7 @@ function getFirstAdminId(db) {
     "SELECT id FROM users WHERE role = 'admin' AND is_active = 1 ORDER BY created_at ASC LIMIT 1",
   ).get();
   if (!row) {
-    console.error('❌ 错误：没有找到管理员账号，请先运行 scripts/create-admin.mjs');
+    console.error('❌ 错误：没有找到管理员账号，请先运行 pnpm create-user --role admin');
     process.exit(1);
   }
   return row.id;

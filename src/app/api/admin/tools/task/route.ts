@@ -19,7 +19,7 @@ import {
   listPendingClaims,
   reviewClaim,
 } from '@/modules/tools/server';
-import { assertAllowedOrigin, errorResponse } from '@/lib/security';
+import { assertAllowedOrigin, errorResponse } from '@/shared/security';
 
 export const runtime = 'nodejs';
 

@@ -632,7 +632,7 @@ function LoginContent() {
           {/* GitHub 登录按钮 */}
           <Link
             href="/api/auth/oauth/github"
-            className="flex items-center justify-center gap-3 w-full py-4 border border-[var(--border)] bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-[13px] font-mono hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+            className="flex items-center justify-center gap-3 w-full py-4 border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] text-[13px] font-mono hover:bg-[var(--accent)] transition-colors"
           >
             <Github className="w-5 h-5" />
             使用 GitHub 登录
