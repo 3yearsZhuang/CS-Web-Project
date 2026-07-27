@@ -29,7 +29,7 @@
 **职责**：用户注册、登录、登出、Session 管理、TOTP 双因素认证、GitHub OAuth、密码重置
 
 **当前代码位置**：
-- 服务层：`src/server/auth/`（identity.ts、password-reset.ts、verification-code.ts、oauth.ts）
+- 服务层：`src/modules/auth/server/`（identity.ts、password-reset.ts、verification-code.ts、oauth.ts）
 - API 路由：`src/app/api/auth/`、`src/app/api/auth/2fa/`
 - 共享类型：`src/lib/shared/auth-constants.ts`、`src/lib/shared/types.ts`（User / UserRole）
 - 前端组件：`src/components/user-menu.tsx`
@@ -39,7 +39,7 @@
 **模块边界**：
 - 输入：用户凭据（邮箱 + 密码）、验证码、OAuth state / code
 - 输出：Session token（cookie）、SafeUser 对象
-- 外部依赖：`src/server/db.ts`（数据库）、`src/lib/security.ts`（速率限制、Origin 校验）
+- 外部依赖：`src/shared/db.ts`（数据库）、`src/lib/security.ts`（速率限制、Origin 校验）
 
 ---
 
@@ -48,7 +48,7 @@
 **职责**：用户个人资料管理（displayName、bio、URL、邮箱、头像、技术标签）、用户主页数据聚合
 
 **当前代码位置**：
-- 服务层：`src/server/profile.ts`（资料更新）、`src/server/admin/users.ts`（管理员用户管理）
+- 服务层：`src/modules/user/server/profile.ts`（资料更新）、`src/modules/admin/server/users.ts`（管理员用户管理）
 - API 路由：`src/app/api/profile/`、`src/app/api/users/`
 - 页面路由：`src/app/profile/`、`src/app/users/[id]/`
 - 共享类型：`src/lib/shared/user-fields.ts`（ProfileFields、校验函数）
@@ -58,7 +58,7 @@
 **模块边界**：
 - 输入：ProfileUpdate（displayName、bio、githubUrl、websiteUrl、techTags）
 - 输出：SafeUser（更新后的用户摘要）
-- 外部依赖：`src/server/db.ts`、`src/lib/shared/user-fields.ts`
+- 外部依赖：`src/shared/db.ts`、`src/lib/shared/user-fields.ts`
 
 **问题**：
 - 用户资料更新分散在 `profile.ts`（自身）和 `admin/users.ts`（管理员），类型和逻辑重复
@@ -71,7 +71,7 @@
 **职责**：版块管理、主题 CRUD、回复管理（含楼中楼）、点赞/收藏、@ 提及通知、论坛图片上传、内容审核（隐藏/恢复/删除）
 
 **当前代码位置**：
-- 服务层：`src/server/forum/`（categories.ts、topics.ts、replies.ts、reactions.ts、moderation.ts、mentions.ts、user-data.ts、uploads.ts、shared.ts）
+- 服务层：`src/modules/forum/server/`（categories.ts、topics.ts、replies.ts、reactions.ts、moderation.ts、mentions.ts、user-data.ts、uploads.ts、shared.ts）
 - API 路由：`src/app/api/forum/`
 - 页面路由：`src/app/forum/`（5 个页面）
 - 前端组件：`src/components/forum/`（9 个组件）
@@ -85,7 +85,7 @@
 - 内部子模块：categories、topics、replies、reactions、moderation、mentions、user-data、uploads
 - 输入：CreateTopicInput、CreateReplyInput、moderation 操作
 - 输出：ForumTopic、ForumReply、ForumCategory、分页结果
-- 外部依赖：`src/server/db.ts`、`src/server/notifications.ts`（@ 提及通知）、`src/lib/shared/forum-types.ts`、`src/lib/shared/pagination.ts`
+- 外部依赖：`src/shared/db.ts`、`src/modules/notification/server/`（@ 提及通知）、`src/lib/shared/forum-types.ts`、`src/lib/shared/pagination.ts`
 
 ---
 
@@ -94,7 +94,7 @@
 **职责**：活动 CRUD（年度计划 + 往期回顾）、报名管理（用户报名/取消/管理员代报名）、签到系统（签到码生成 + 核销）、自动归档
 
 **当前代码位置**：
-- 服务层：`src/server/events/`（crud.ts、registration.ts、archive.ts）、`src/server/events.ts`（兼容入口）、`src/server/checkin.ts`（签到独立文件）
+- 服务层：`src/modules/events/server/`（crud.ts、registration.ts、archive.ts、checkin.ts 签到独立文件）
 - API 路由：`src/app/api/events/`、`src/app/api/admin/events/`
 - 页面路由：`src/app/events/`、`src/app/events/[id]/`
 - 共享类型：`crud.ts` 中定义（EventItem、EventRegistration 等，无独立 shared 文件）
@@ -105,7 +105,7 @@
 - 内部子模块：crud.ts、registration.ts、archive.ts（签到 checkin.ts 为独立文件）
 - 输入：EventInput、报名数据、签到码
 - 输出：EventItem、EventRegistration、EventCheckin、签到统计
-- 外部依赖：`src/server/db.ts`、`src/server/admin.ts`（logAdminAction 审计日志）、`src/server/notifications.ts`（报名/取消通知 + 新活动通知群发）
+- 外部依赖：`src/shared/db.ts`、`src/modules/admin/server/audit.ts`（logAdminAction 审计日志）、`src/modules/notification/server/`（报名/取消通知 + 新活动通知群发）
 
 **问题**：
 - `checkin.ts` 是独立的顶层文件，未被归入 `events/` 子目录
@@ -119,7 +119,7 @@
 **职责**：文章 CRUD（草稿、发布、归档）、系列管理、点赞、浏览计数、Markdown 目录提取
 
 **当前代码位置**：
-- 服务层：`src/server/blog.ts`（全部逻辑集中在一个文件，~509 行）
+- 服务层：`src/modules/blog/server/`（全部逻辑集中在一个文件，~509 行）
 - API 路由：`src/app/api/blog/`、`src/app/api/admin/blog/`
 - 页面路由：`src/app/blog/`、`src/app/blog/[slug]/`
 
@@ -128,7 +128,7 @@
 **模块边界**：
 - 输入：BlogPostInput、admin 操作（publish / archive / delete）
 - 输出：BlogPost、BlogSeries、点赞状态
-- 外部依赖：`src/server/db.ts`
+- 外部依赖：`src/shared/db.ts`
 
 **问题**：
 - 所有逻辑集中在单个 blog.ts 文件（509 行），应拆分为子模块
@@ -142,7 +142,7 @@
 **职责**：考试系统（题库 CRUD、答题、自动判分、排名）、任务系统（发布、认领、审核、积分联动）、资源站（上传、下载、审核）、Auxilio 学习助手（薄弱点分析、资源推荐）
 
 **当前代码位置**：
-- 服务层：`src/server/tools/`（exam/、task/、resource/、agent/）
+- 服务层：`src/modules/tools/server/`（exam/、task/、resource/、agent/）
 - API 路由：`src/app/api/tools/`、`src/app/api/admin/tools/`
 - 页面路由：`src/app/tools/`、`src/app/tools/exam/`、`src/app/tools/resource/`、`src/app/tools/task/`、`src/app/tools/auxilio/`
 - 前端组件：`src/components/tools/`
@@ -153,8 +153,8 @@
 
 **模块边界**：
 - 四个子模块：exam、task、resource、agent
-- 抽象共享：积分系统（`src/server/points.ts`）为跨模块共享服务
-- 外部依赖：`src/server/db.ts`、`src/server/points.ts`（任务认领、考试通过后联动积分）、`src/server/admin.ts`（审计日志）
+- 抽象共享：积分系统（`src/modules/tools/server/points.ts`）为跨模块共享服务
+- 外部依赖：`src/shared/db.ts`、`src/modules/tools/server/points.ts`（任务认领、考试通过后联动积分）、`src/server/admin.ts`（审计日志）
 
 **问题**：
 - `points.ts` 被放在 server 顶层，未被归入 tools 模块，但它主要服务于工具集（任务奖励、考试奖励）
@@ -167,7 +167,7 @@
 **职责**：站内通知 CRUD、已读/未读管理、群发通知、特定场景通知（注册欢迎、活动报名、@ 提及）
 
 **当前代码位置**：
-- 服务层：`src/server/notifications.ts`（~368 行，全部集中）
+- 服务层：`src/modules/notification/server/`（~368 行，全部集中）
 - API 路由：`src/app/api/notifications/`
 - 页面路由：`src/app/notifications/`
 - 前端组件：`src/components/notification-bell.tsx`
@@ -177,7 +177,7 @@
 **模块边界**：
 - 输入：通知类型 + 标题 + 内容 + 接收用户
 - 输出：Notification、未读数、分页结果
-- 外部依赖：`src/server/db.ts`
+- 外部依赖：`src/shared/db.ts`
 
 **问题**：
 - 被多个模块调用（events、forum/mentions、auth 注册），但没有定义严格的接口契约
@@ -190,7 +190,7 @@
 **职责**：用户管理（列表、详情、禁用、启用、删除、角色分配、密码重置）、审计日志、论坛内容审核（隐藏/恢复）、活动管理、通知群发、博客审核发布、权限校验守卫
 
 **当前代码位置**：
-- 服务层：`src/server/admin.ts`（入口 re-export）、`src/server/admin/`（users.ts、audit.ts、require.ts、password-reset.ts）
+- 服务层：`src/modules/admin/server/`（users.ts、audit.ts、require.ts、password-reset.ts、roles.ts）
 - API 路由：`src/app/api/admin/`（大量路由，~30+ 端点）
 - 页面路由：`src/app/admin/`
 - 前端组件：`src/components/admin/`
@@ -214,7 +214,7 @@
 **职责**：全站公告 CRUD、角色定向展示、激活/过期管理
 
 **当前代码位置**：
-- 服务层：`src/server/announcements.ts`（~191 行）
+- 服务层：`src/modules/announcement/server/`（~191 行）
 - API 路由：`src/app/api/announcements/`（公开）、`src/app/api/admin/announcements/`（管理）
 - 前端组件：`src/components/announcement-banner.tsx`
 
@@ -223,7 +223,7 @@
 **模块边界**：
 - 输入：AnnouncementInput
 - 输出：Announcement（按 role 过滤）
-- 外部依赖：`src/server/db.ts`
+- 外部依赖：`src/shared/db.ts`
 
 ---
 
@@ -232,7 +232,7 @@
 **职责**：活跃成员列表查询、按技术标签筛选、标签聚合
 
 **当前代码位置**：
-- 服务层：`src/server/members.ts`（~106 行）
+- 服务层：`src/modules/members/server/`（~106 行）
 - API 路由：`src/app/api/members/`
 - 页面路由：`src/app/members/`
 
@@ -241,7 +241,7 @@
 **模块边界**：
 - 输入：tag（可选筛选）
 - 输出：MemberItem[]（脱敏后的用户列表）
-- 外部依赖：`src/server/db.ts`
+- 外部依赖：`src/shared/db.ts`
 
 ---
 
@@ -250,7 +250,7 @@
 **职责**：入社申请提交（公开，无需登录）、审批（管理员）、状态管理
 
 **当前代码位置**：
-- 服务层：`src/server/join.ts`（~194 行）
+- 服务层：`src/modules/join/server/`（~194 行）
 - API 路由：`src/app/api/join/`、`src/app/api/admin/join/`
 - 页面路由：`src/app/join/`
 
@@ -259,7 +259,7 @@
 **模块边界**：
 - 输入：JoinApplicationInput
 - 输出：JoinApplication
-- 外部依赖：`src/server/db.ts`、`src/server/admin.ts`（logAdminAction）
+- 外部依赖：`src/shared/db.ts`、`src/modules/admin/server/audit.ts`（logAdminAction）
 
 ---
 
@@ -268,14 +268,14 @@
 **职责**：数据库连接与迁移、安全工具（速率限制、Origin 校验、输入校验）、邮件发送、图片处理、监控
 
 **当前代码位置**：
-- `src/server/db.ts`、`src/server/db/`（schema.ts、seeds.ts、seed-events-data.ts、cleanup.ts）
-- `src/server/migrations.ts`
+- `src/shared/db.ts`、`src/shared/db/`（schema.ts、seeds.ts、seed-events-data.ts、cleanup.ts）
+- `src/shared/migrations.ts`
 - `src/lib/security.ts`（速率限制、Origin 校验、输入校验）
 - `src/lib/utils.ts`（日期格式化）
 - `src/lib/image-utils.ts`（图片魔数校验）
 - `src/lib/monitoring.ts`（Sentry 封装）
-- `src/server/mail.ts`（邮件发送）
-- `src/server/totp.ts`（TOTP 双因素认证）
+- `src/shared/mail.ts`（邮件发送）
+- `src/modules/auth/server/totp.ts`（TOTP 双因素认证）
 
 **跨模块共享**：
 - `src/lib/shared/` 目录（types、forum-types、auth-constants、user-fields、pagination、permissions、schemas、tech-tags、ui-constants）
@@ -353,7 +353,7 @@ auth/identity.ts     ──→  notifyWelcome()
 
 **影响**：通知模块的任何接口变更需要修改所有调用方；通知模块不能独立部署或替换。
 
-**示例代码**（[events/crud.ts:L427-L430](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/events/crud.ts#L427-L430)）：
+**示例代码**（[events/crud.ts:L427-L430](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/events/server/crud.ts#L427-L430)）：
 ```typescript
 // 同步站内通知：向所有活跃用户发送新活动通知
 // 失败不影响活动创建，仅记录日志
@@ -364,7 +364,7 @@ try {
 }
 ```
 
-同样，论坛回复中的 @ 提及通知（[forum/replies.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts)）：
+同样，论坛回复中的 @ 提及通知（[forum/replies.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts)）：
 ```typescript
 // @ 提及通知（失败不影响回复）
 try {
@@ -389,7 +389,7 @@ checkin.ts        ──→  logAdminAction()
 join.ts           ──→  logAdminAction()
 ```
 
-**示例代码**（[checkin.ts:L15](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/checkin.ts#L15)）：
+**示例代码**（[checkin.ts:L15](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/events/server/checkin.ts#L15)）：
 ```typescript
 import { logAdminAction } from './admin';
 ```
@@ -402,7 +402,7 @@ import { logAdminAction } from './admin';
 
 #### 问题 3：积分系统（points.ts）的模块归属模糊
 
-`src/server/points.ts` 被放在顶层，但它主要服务于 tools 模块：
+`src/modules/tools/server/points.ts` 被放在顶层，但它主要服务于 tools 模块：
 
 ```
 tools/task/index.ts  ──→  addPoints() / deductPoints()
@@ -915,6 +915,10 @@ export { GET, POST } from '@/modules/announcement/api/announcements/route';
 ## 五、附录
 
 ### A. 当前服务层文件清单与建议归属
+
+> 此表为当时迁移规划，已执行的部分见 [Devdocs-restructuring-summary.md](Devdocs-restructuring-summary.md)。
+> 当前实际目录结构以 [Devdocs-project-structure.md](Devdocs-project-structure.md) 为准。
+> 注：`src/lib/shared/` 下 6 个文件（forum-types/permissions/pagination/schemas/tech-tags/ui-constants）经评估后保留原位，未迁移；`totp.ts` 实际位于 `src/modules/auth/server/totp.ts`。
 
 | 当前路径 | 建议迁移至 |
 |:---|:---|

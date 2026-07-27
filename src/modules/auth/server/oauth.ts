@@ -24,7 +24,7 @@
 
 import crypto from 'node:crypto';
 import https from 'node:https';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { hashPassword, toSafeUser } from './identity';
 import { type UserRow } from '../types';
 

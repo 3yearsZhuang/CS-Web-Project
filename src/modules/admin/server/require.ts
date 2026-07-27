@@ -10,7 +10,7 @@
  *
  * 拆分自 src/server/admin.ts。
  */
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   toSafeUser,
   getSession,

@@ -5,7 +5,7 @@
  * 上限 FORUM_LIMITS.MENTIONS_MAX，超出截断。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { appBus } from '@/shared/events/event-bus';
 import {
   FORUM_LIMITS,

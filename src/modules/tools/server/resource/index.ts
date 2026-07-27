@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
 import { computePagination } from '@/lib/shared/pagination';
 import { TECH_TAGS } from '@/lib/shared/tech-tags';

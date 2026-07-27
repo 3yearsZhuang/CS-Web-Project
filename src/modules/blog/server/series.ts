@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import type { BlogSeries, BlogSeriesInput } from '../types';
 import { generateSlug } from './utils';
 

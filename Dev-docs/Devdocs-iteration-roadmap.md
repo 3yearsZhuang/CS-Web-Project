@@ -130,8 +130,8 @@
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
-| A4 | /tools 模块独立目录 | 新建 `src/server/tools/`（exam/resource/task/）与 `src/components/tools/`，遵循 forum 模块的 barrel 模式 | 高 | 低 | P0 |
-| A5 | 共享审核工作流提取 | 论坛帖子审核 + 资源站审核 + 入社申请审批，三处复用的审核状态机抽成通用模块 `src/server/approval.ts` | 中 | 中 | P1 |
+| A4 | /tools 模块独立目录 | 新建 `src/modules/tools/server/`（exam/resource/task/）与 `src/components/tools/`，遵循 forum 模块的 barrel 模式 | 高 | 低 | P0 |
+| A5 | 共享审核工作流提取 | 论坛帖子审核 + 资源站审核 + 入社申请审批，三处复用的审核状态机抽成通用模块 `src/shared/approval.ts` | 中 | 中 | P1 |
 
 ### 可观测性
 
@@ -260,7 +260,7 @@
 ### ADR-001: /tools 作为独立模块目录
 
 - **状态**: 已决定
-- **决策**: 新建 `src/server/tools/` 与 `src/components/tools/`，遵循 forum 模块的 barrel 导出模式。每个工具独立子目录，共享 `src/lib/` 工具库。
+- **决策**: 新建 `src/modules/tools/server/` 与 `src/components/tools/`，遵循 forum 模块的 barrel 导出模式。每个工具独立子目录，共享 `src/lib/` 工具库。
 - **替代方案**: 将考试/资源站等功能塞进论坛模块 → 拒绝，职责混乱；独立的 Next.js 项目或微服务 → 拒绝，当前阶段无需分布式复杂度。
 - **后果**: 正面 — 模块边界清晰，每个工具可独立迭代；负面 — exams 表和 resources 表需另建，不与 forum 表混用。
 - **可逆性**: 高。模块内部重构不影响外部 API。
@@ -272,7 +272,7 @@
 - **替代方案**: 完全复用论坛表（resource 作为一种特殊 topic）→ 可行但查询混淆；独立全新建表+独立审核逻辑 → 重复造轮子。
 - **后果**: 正面 — 审核、通知、审计等全套基础设施免费复用；负面 — 共享状态机后，修改审核流程需同时兼容论坛。
 - **可逆性**: 中。初期可以共用逻辑，后续如差异过大可拆分为独立状态机。
-- **实施建议**: 建独立 `resources` 表，但 `src/server/tools/resource/` 直接引用 `@/server/forum/moderation` 的 `toStatus` 转换与状态常量。
+- **实施建议**: 建独立 `resources` 表，但 `src/modules/tools/server/resource/` 直接引用 `@/modules/forum/server/moderation` 的 `toStatus` 转换与状态常量。
 
 ### ADR-003: 考试系统的存储与判题策略
 

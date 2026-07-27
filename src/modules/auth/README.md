@@ -28,6 +28,6 @@
 - subscribe: 无
 
 ## 依赖
-- @/server/db — 数据库
-- @/server/mail — 邮件发送
-- @/server/admin — 审计日志（logAdminAction）
+- @/shared/db — 数据库
+- @/shared/mail — 邮件发送
+- @/modules/admin/server/audit — 审计日志（logAdminAction）

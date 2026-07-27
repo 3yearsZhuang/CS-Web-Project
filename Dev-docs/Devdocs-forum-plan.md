@@ -39,7 +39,7 @@
 
 ### 3.1 表结构
 
-新增 8 张表，位于 `src/server/db.ts` 的 `initSchema()` 中，使用 `CREATE TABLE IF NOT EXISTS` 幂等初始化。
+新增 8 张表，位于 `src/shared/db.ts` 的 `initSchema()` 中，使用 `CREATE TABLE IF NOT EXISTS` 幂等初始化。
 
 | 表名 | 说明 | 关键特性 |
 |------|------|---------|
@@ -141,16 +141,16 @@
 
 | 文件 | 职责 |
 |------|------|
-| `src/server/forum/shared.ts` | 类型定义 · 常量 · IP HMAC · 批量加载 |
-| `src/server/forum/categories.ts` | 版块 CRUD |
-| `src/server/forum/topics.ts` | 主题 CRUD · 浏览计数去重 |
-| `src/server/forum/replies.ts` | 回复 CRUD · 楼中楼 |
-| `src/server/forum/reactions.ts` | 点赞 · 收藏 |
-| `src/server/forum/moderation.ts` | 管理员审核 |
-| `src/server/forum/mentions.ts` | @ 提及扫描与通知 |
-| `src/server/forum/user-data.ts` | 用户主页论坛数据 |
-| `src/server/forum/uploads.ts` | 论坛图片上传/读取 |
-| `src/server/forum/index.ts` | Barrel re-export |
+| `src/modules/forum/server/shared.ts` | 类型定义 · 常量 · IP HMAC · 批量加载 |
+| `src/modules/forum/server/categories.ts` | 版块 CRUD |
+| `src/modules/forum/server/topics.ts` | 主题 CRUD · 浏览计数去重 |
+| `src/modules/forum/server/replies.ts` | 回复 CRUD · 楼中楼 |
+| `src/modules/forum/server/reactions.ts` | 点赞 · 收藏 |
+| `src/modules/forum/server/moderation.ts` | 管理员审核 |
+| `src/modules/forum/server/mentions.ts` | @ 提及扫描与通知 |
+| `src/modules/forum/server/user-data.ts` | 用户主页论坛数据 |
+| `src/modules/forum/server/uploads.ts` | 论坛图片上传/读取 |
+| `src/modules/forum/server/index.ts` | Barrel re-export |
 
 ### 安全控制
 

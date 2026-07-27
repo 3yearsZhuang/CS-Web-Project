@@ -12,7 +12,7 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { toSafeUser, type SafeUser, type UserRow } from '@/modules/auth/server';
 import { isValidPresetId, getPresetById } from '@/lib/config/avatar-presets';
 import { validateProfileFields, type ProfileFields } from '../types';

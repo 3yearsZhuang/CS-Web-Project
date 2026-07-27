@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
 import { appBus } from '@/shared/events/event-bus';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';

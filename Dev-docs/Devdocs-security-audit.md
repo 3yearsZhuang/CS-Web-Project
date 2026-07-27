@@ -34,11 +34,11 @@
 - **修复建议**: 对 2FA 相关敏感端点添加 `authRateLimiter` 限制。
 
 #### 发现 3 — Admin 路由权限检查一致性良好 ✅
-- **位置**: [src/server/admin/require.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/admin/require.ts)
+- **位置**: [src/modules/admin/server/require.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/require.ts)
 - **评价**: `requireAdmin` / `requireRoot` 每次都从 DB 实时读取 role 和 is_active，不依赖 session 缓存。高危操作有 `requirePasswordConfirmation` 二次确认。权限模型完善（root → admin → 细粒度角色）。
 
 #### 发现 4 — 细粒度角色缺少模块级别 enforce 🟡中
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L80-L91)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L80-L91)
 - **描述**: `isAdminRole()` 将 `content_moderator` / `exam_admin` / `task_publisher` 全部视为管理员，`hasModulePermission()` 细粒度检查已定义但未在 API 路由层广泛使用。例如 `content_moderator` 可能访问 `exam` 管理接口。
 - **修复建议**: 在各 admin API 路由中根据模块类型调用 `hasModulePermission()` 进行细粒度权限校验。
 
@@ -47,21 +47,21 @@
 ### A02: 加密失效
 
 #### 发现 5 — TOTP Secret 加密密钥派生不够健壮 🟡中
-- **位置**: [src/server/totp.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/totp.ts#L127-L139)
+- **位置**: [src/modules/auth/server/totp.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/totp.ts#L127-L139)
 - **描述**: TOTP secret 的加密密钥从 `TOTP_ENCRYPTION_KEY` 或 `AUTH_SESSION_SECRET` 通过 SHA-256 哈希派生。如果两者都未设置，生产环境会报错，但开发环境使用硬编码字符串 `'dev-only-insecure-key-do-not-use-in-production'`，这可能导致开发环境配置意外泄漏到生产。
 - **影响**: 如果生产环境忘记设置密钥且未触发报错逻辑（NODE_ENV 设置错误），TOTP secret 将使用可预测的密钥加密。
 - **修复建议**: 生产环境强制要求设置 `TOTP_ENCRYPTION_KEY` 环境变量，不依赖 `NODE_ENV` 判断；开发环境也应使用随机密钥并输出明确警告。
 
 #### 发现 6 — 密码哈希实现良好 ✅
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L152-L172)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L152-L172)
 - **评价**: 使用 `scryptSync` + 随机 16 字节 salt，存储格式 `salt:hash`。验证使用 `timingSafeEqual` 防止时序攻击。`authenticateUser` 在用户不存在时执行 dummy scrypt 均衡时序。实现质量高。
 
 #### 发现 7 — Session Token 存储设计良好 ✅
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L57-L59)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L57-L59)
 - **评价**: DB 存储 token 的 HMAC-SHA256 签名值而非原始 token，即使数据库泄露攻击者也无法直接复用。原始 token 仅存于 cookie。
 
 #### 发现 8 — 生产环境 AUTH_SESSION_SECRET 缺失时仅警告 🟡中
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L45-L50)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L45-L50)
 - **描述**: 生产环境缺少 `AUTH_SESSION_SECRET` 时只输出 `console.warn`，服务仍继续运行。这会导致进程级随机密钥在重启后全部 session 失效，且密钥安全性不如静态环境变量。
 - **修复建议**: 生产环境缺少 `AUTH_SESSION_SECRET` 时应拒绝启动（抛出错误或 `process.exit(1)`），而非仅警告。
 
@@ -158,7 +158,7 @@
 - **修复建议**: 考虑将 cookie 名称改为 `__Host-auth_session`，浏览器将自动拒绝不符合 secure + path=/ 的 cookie。
 
 #### 发现 22 — Session 管理良好 ✅
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L258-L370)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L258-L370)
 - **评价**: 7 天 TTL，过期自动删除，禁用账号的 session 立即失效并清除所有 session。支持用户查看和远程注销其他 session。支持记录登录历史（IP、User-Agent）。
 
 ---
@@ -166,7 +166,7 @@
 ### A08: 软件和数据完整性故障
 
 #### 发现 23 — 文件上传安全良好 ✅
-- **位置**: [src/server/forum/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/uploads.ts#L46-L111)
+- **位置**: [src/modules/forum/server/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/uploads.ts#L46-L111)
 - **评价**: 论坛图片上传实现了多层防护：
   - 文件大小校验（≤ 5MB）
   - MIME 类型白名单（JPEG/PNG/WebP/GIF）
@@ -177,7 +177,7 @@
   - 读取时有文件名正则校验和路径遍历防护
 
 #### 发现 24 — 论坛图片读取端点无访问控制 🟡中
-- **位置**: [src/server/forum/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/uploads.ts#L120-L155)
+- **位置**: [src/modules/forum/server/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/uploads.ts#L120-L155)
 - **描述**: `readForumImage` 函数和对应的 API 路由 `/api/forum/images/[filename]` 没有访问控制——任何知道文件名的用户都可以读取。虽然文件名包含随机后缀难以猜测，但如果是敏感图片（如管理后台截图），缺少访问控制是潜在风险。
 - **修复建议**: 如果未来上传非公开图片，需要添加访问控制。当前影响有限，因为论坛图片默认公开可见。
 
@@ -186,11 +186,11 @@
 ### A09: 安全日志和监控故障
 
 #### 发现 25 — 审计日志设计良好但缺少失败尝试记录 🟢低
-- **位置**: [src/server/admin/audit.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/admin/audit.ts)
+- **位置**: [src/modules/admin/server/audit.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/audit.ts)
 - **评价**: `logAdminAction` 记录管理员操作，包含操作者 ID、action 类型、目标用户、详情、IP、User-Agent。支持查询和删除。删除操作自我审计。
 
 #### 发现 26 — 登录历史只记录成功登录 🟢低
-- **位置**: [src/server/auth/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/auth/identity.ts#L277-L288)
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L277-L288)
 - **描述**: `recordLoginHistory` 只在成功登录时调用（`success=true`），不记录失败的登录尝试。缺少失败登录记录不利于检测暴力破解攻击和账户劫持尝试。
 - **修复建议**: 在 `authenticateUser` 返回 null 时也记录失败登录历史（密码错误、用户不存在、账号禁用分别记录），用于安全监控和异常检测。
 

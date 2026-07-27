@@ -5,7 +5,7 @@
  * 前端通过 GET /api/announcements 获取当前生效的公告列表。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import type {
   Announcement,
   AnnouncementInput,

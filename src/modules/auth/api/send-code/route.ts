@@ -12,7 +12,7 @@
  */
 import { NextResponse } from 'next/server';
 import { generateCode } from '@/modules/auth/server';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   parseJsonBody,
   assertAllowedOrigin,

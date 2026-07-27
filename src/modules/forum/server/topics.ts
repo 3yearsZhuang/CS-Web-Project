@@ -5,7 +5,7 @@
  * 作者校验：编辑/删除前验证 author_id == 当前用户（或管理员）。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   FORUM_LIMITS,
   VIEW_DEDUP_WINDOW_HOURS,

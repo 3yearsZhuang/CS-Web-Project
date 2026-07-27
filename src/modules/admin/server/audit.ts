@@ -12,7 +12,7 @@
  * 拆分自 src/server/admin.ts。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import type { AdminAction, AuditContext } from '../types';
 
 export type { AdminAction, AuditContext };

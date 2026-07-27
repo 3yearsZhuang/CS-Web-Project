@@ -7,7 +7,7 @@
  *   - 考试统计：参加考试数、通过数
  */
 import { NextResponse } from 'next/server';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { getSession } from '@/modules/auth/server';
 import { getCookieValue } from '@/lib/security';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';

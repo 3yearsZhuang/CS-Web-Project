@@ -5,7 +5,7 @@
  * 目标必须存在且为 published 状态。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   FORUM_LIMITS,
   computePagination,

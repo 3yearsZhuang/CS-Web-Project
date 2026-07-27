@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 
 export function incrementViewCount(postId: string): void {
   const db = getDb();

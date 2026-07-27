@@ -9,7 +9,7 @@
  *   - 敏感信息（email 部分、role）脱敏
  *   - 按 displayName 排序
  */
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import type { MemberItem } from '../types';
 
 export type { MemberItem };

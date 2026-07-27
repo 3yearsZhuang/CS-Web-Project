@@ -23,7 +23,7 @@
 
 **位置：**
 - [forum-types.ts:L47-L131](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/forum-types.ts#L47-L131)
-- [shared.ts:L69-L130](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/shared.ts#L69-L130)
+- [shared.ts:L69-L130](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/shared.ts#L69-L130)
 
 **描述：**
 `ForumTopic`、`ForumTopicDetail`、`ForumReply`、`ForumReplyDetail`、`ForumStatus` 等类型在两个文件中各自定义了一份近乎完整的副本。前端版（`forum-types.ts`）省略了 `hiddenBy/hiddenAt/hiddenReason`，后端版（`shared.ts`）包含更多内部字段，但 90% 字段重复。
@@ -37,7 +37,7 @@
 
 **位置：**
 - [events/page.tsx:L39-L52](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/events/page.tsx#L39-L52)
-- [events/crud.ts:L55-L73](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/events/crud.ts#L55-L73)
+- [events/crud.ts:L55-L73](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/events/server/crud.ts#L55-L73)
 
 **描述：**
 `EventItem` 在前端页面中手写了一份，注释说"与后端 EventItem 一致"，但前端版本缺少 `capacity`、`contentMarkdown`、`registrationFields`、`createdBy`、`registeredCount` 字段。这种分散定义容易在 API 变更时导致字段遗漏。
@@ -76,13 +76,13 @@
 ### 1.5 isAdmin 参数传递模式重复（中）
 
 **位置：**
-- [blog.ts:L176](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L176) (`updatePost`)
-- [blog.ts:L268](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L268) (`deletePost`)
-- [blog.ts:L474](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L474) (`deleteSeries`)
-- [forum/topics.ts:L258](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/topics.ts#L258) (`updateTopic`)
-- [forum/topics.ts:L319](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/topics.ts#L319) (`deleteTopic`)
-- [forum/replies.ts:L307](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L307) (`updateReply`)
-- [forum/replies.ts:L361](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L361) (`deleteReply`)
+- [posts.ts:L48](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L48) (`updatePost`)
+- [posts.ts:L137](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L137) (`deletePost`)
+- [series.ts:L69](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/series.ts#L69) (`deleteSeries`)
+- [forum/topics.ts:L258](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/topics.ts#L258) (`updateTopic`)
+- [forum/topics.ts:L319](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/topics.ts#L319) (`deleteTopic`)
+- [forum/replies.ts:L307](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L307) (`updateReply`)
+- [forum/replies.ts:L361](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L361) (`deleteReply`)
 
 **描述：** 每个需要权限校验的写操作都接受 `isAdmin: boolean` 参数，然后在函数内部做 `if (!isAdmin && existing.author_id !== userId)` 校验。这种模式在 7 个函数中以几乎相同的代码重复出现。
 
@@ -93,11 +93,11 @@
 ### 1.7 错误抛出模式重复（中）
 
 **位置：**
-- [blog.ts:L143-L148](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L143-L148) (VALIDATION_ERROR)
-- [blog.ts:L179-L183](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L179-L183) (NOT_FOUND)
-- [blog.ts:L185-L189](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L185-L189) (FORBIDDEN)
-- [forum/replies.ts:L167-L172](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L167-L172) (VALIDATION_ERROR)
-- [forum/replies.ts:L316-L323](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L316-L323) (NOT_FOUND / NOT_OWNER)
+- [posts.ts:L7-L12](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L7-L12) (VALIDATION_ERROR)
+- [posts.ts:L70-L74](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L70-L74) (NOT_FOUND)
+- [posts.ts:L76-L80](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L76-L80) (FORBIDDEN)
+- [forum/replies.ts:L167-L172](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L167-L172) (VALIDATION_ERROR)
+- [forum/replies.ts:L316-L323](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L316-L323) (NOT_FOUND / NOT_OWNER)
 - 以及 topics.ts 中多处的同样模式
 
 **描述：** `const e = new Error(msg); e.name = 'XXX'; throw e;` 这个模式在 blog.ts、topics.ts、replies.ts 中大量重复，保守估计有 30+ 处。
@@ -120,10 +120,10 @@ export class AppError extends Error {
 ### 1.8 Row → Model 转换函数模式重复（低）
 
 **位置：**
-- [blog.ts:L105-L131](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L105-L131) (`toPost`)
-- [forum/shared.ts:L256-L270](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/shared.ts#L256-L270) (`toCategory`)
-- [forum/shared.ts:L330-L354](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/shared.ts#L330-L354) (`topicRowToBase`)
-- [forum/replies.ts:L113-L157](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L113-L157) (`buildReplyDetails`)
+- [utils.ts:L36](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/utils.ts#L36) (`toPost`)
+- [forum/shared.ts:L256-L270](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/shared.ts#L256-L270) (`toCategory`)
+- [forum/shared.ts:L330-L354](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/shared.ts#L330-L354) (`topicRowToBase`)
+- [forum/replies.ts:L113-L157](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L113-L157) (`buildReplyDetails`)
 
 **描述：** 每个模块都有自己的 snake_case → camelCase 转换逻辑，虽然字段不同，但模式高度一致。纯手动维护容易遗漏新增字段。
 
@@ -135,11 +135,11 @@ export class AppError extends Error {
 
 ### 2.1 Barrel Export 中间层（中）
 
-**位置：** [server/events.ts:L18-L56](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/events.ts#L18-L56)
+**位置：** [events/crud.ts:L18-L56](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/events/server/crud.ts#L18-L56)
 
 **描述：** `server/events.ts` 是一个纯 re-export barrel 文件，将 `events/crud.ts`、`events/registration.ts`、`events/archive.ts` 的导出合并。如果外部引用只用到 CRUD 操作，也需要加载所有模块的导出声明。
 
-**修复建议：** 考虑到模块已经被拆分成 3 个文件（对于 events 模块来说是合理的），保持 barrel 更好 — 但如果某处只用到 `listEvents`，`import { listEvents } from '@/server/events/crud'` 比 `from '@/server/events'` 更精确。权衡：barrel 对 API 消费者友好，但引入了过度抽象。建议保留但标记为"已足够"。
+**修复建议：** 考虑到模块已经被拆分成 3 个文件（对于 events 模块来说是合理的），保持 barrel 更好 — 但如果某处只用到 `listEvents`，`import { listEvents } from '@/modules/events/server/crud'` 比 `from '@/modules/events/server'` 更精确。权衡：barrel 对 API 消费者友好，但引入了过度抽象。建议保留但标记为"已足够"。
 
 ---
 
@@ -156,7 +156,7 @@ export class AppError extends Error {
 ### 2.3 PaginatedReplies 接口在 replies.ts 和 forum-types.ts 中重复定义（中）
 
 **位置：**
-- [replies.ts:L34-L40](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L34-L40)
+- [replies.ts:L34-L40](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L34-L40)
 - [forum-types.ts:L114-L120](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/forum-types.ts#L114-L120)
 
 **描述：** `PaginatedReplies` 在前端类型文件和后端 service 文件中各定义了一份，字段完全一致。
@@ -219,7 +219,7 @@ export class AppError extends Error {
 
 ### 3.4 blog.ts 中 updatePost 的合并逻辑复杂（低）
 
-**位置：** [blog.ts:L191-L200](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L191-L200)
+**位置：** [posts.ts:L82-L91](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L82-L91)
 
 **描述：** `merged` 对象的构建逻辑中，tags 字段的内联 IIFE `(() => { try { return JSON.parse(existing.tags); } catch { return []; } })()` 可读性差。
 
@@ -245,7 +245,7 @@ export type ForumAuthorWithFallback = ForumAuthorSummary;
 
 ### 4.2 topicRowWithRelations — 未被使用（中）
 
-**位置：** [forum/shared.ts:L357-L367](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/shared.ts#L357-L367)
+**位置：** [forum/shared.ts:L357-L367](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/shared.ts#L357-L367)
 
 **描述：** `topicRowWithRelations` 函数被导出，但在 topics.ts 的 `listTopics`（L118-L122）中，调用方没有使用它，而是手动 `topicRowToBase(row) + { ...author, category }`。搜索整个代码库，该函数没有被引用。
 
@@ -257,7 +257,7 @@ export type ForumAuthorWithFallback = ForumAuthorSummary;
 
 ### 4.3 topicRowWithRelations — 实际未使用，listTopics 手动展开（中）
 
-**位置：** [forum/topics.ts:L118-L122](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/topics.ts#L118-L122)
+**位置：** [forum/topics.ts:L118-L122](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/topics.ts#L118-L122)
 
 **描述：** `shared.ts` 导出了 `topicRowWithRelations`，但在 `listTopics` 中并没有用它，而是手动 `{...topicRowToBase(row), author, category}`。要么使用该函数，要么删除。
 
@@ -270,9 +270,9 @@ export type ForumAuthorWithFallback = ForumAuthorSummary;
 ### 5.1 错误处理模式：blog 用 'FORBIDDEN'，forum 用 'NOT_OWNER'（中）
 
 **位置：**
-- [blog.ts:L188](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L188) — `e.name = 'FORBIDDEN'`
-- [forum/replies.ts:L321](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L321) — `e.name = 'NOT_OWNER'`
-- [forum/topics.ts:L272](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/topics.ts#L272) — `e.name = 'NOT_OWNER'`
+- [posts.ts:L80](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L80) — `e.name = 'FORBIDDEN'`
+- [forum/replies.ts:L321](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L321) — `e.name = 'NOT_OWNER'`
+- [forum/topics.ts:L272](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/topics.ts#L272) — `e.name = 'NOT_OWNER'`
 
 **描述：** blog.ts 对"非作者/无权限"的场景使用 `FORBIDDEN`，forum 模块使用 `NOT_OWNER`。语义相近但名称不同。
 
@@ -283,10 +283,10 @@ export type ForumAuthorWithFallback = ForumAuthorSummary;
 ### 5.2 校验函数返回类型不一致（低）
 
 **位置：**
-- [blog.ts:L133](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/blog.ts#L133) — `validateInput` 返回 `string | null`
-- [events/crud.ts:L201](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/events/crud.ts#L201) — `validateInput` 返回 `string | null`
-- [forum/replies.ts:L167](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/replies.ts#L167) — `validateReplyInput` 直接 throw，返回 `void`
-- [forum/topics.ts:L183](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/server/forum/topics.ts#L183) — `validateTopicInput` 直接 throw，返回 `void`
+- [posts.ts:L7](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/blog/server/posts.ts#L7) — `validateInput` 返回 `string | null`
+- [events/crud.ts:L201](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/events/server/crud.ts#L201) — `validateInput` 返回 `string | null`
+- [forum/replies.ts:L167](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/replies.ts#L167) — `validateReplyInput` 直接 throw，返回 `void`
+- [forum/topics.ts:L183](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/forum/server/topics.ts#L183) — `validateTopicInput` 直接 throw，返回 `void`
 
 **描述：** 有的校验函数返回错误消息让调用方决定是否 throw（blog、events），有的校验函数直接 throw（forum）。forum 的调用方不能再做额外处理。
 

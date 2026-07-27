@@ -3,7 +3,7 @@
  *
  * 列出某用户发布的主题与回复（公开），用于个人主页 Profile > Forum 标签页。
  */
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   FORUM_LIMITS,
   computePagination,

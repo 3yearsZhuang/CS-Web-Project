@@ -31,8 +31,8 @@
 - subscribe: 无
 
 ## 依赖
-- @/server/db — 数据库（better-sqlite3）
-- @/server/admin — 管理员审计日志
-- @/server/notifications — 站内通知
+- @/shared/db — 数据库（better-sqlite3）
+- @/modules/admin/server/audit — 管理员审计日志
+- @/modules/notification/server — 站内通知
 - @/lib/shared/pagination — 分页计算
 - @/lib/image-utils — 图片魔数校验

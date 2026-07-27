@@ -1,29 +1,20 @@
 /**
  * @file 认证模块 — 共享类型
+ *
+ * UserRole / AdminRole 已统一至 @/shared/role-types，此处 re-export 保持向后兼容。
  */
 
-/** 用户角色 */
-export type UserRole = 'user' | 'admin' | 'root';
+import type { UserRole, AdminRole } from '@/shared/role-types';
+export type { UserRole, AdminRole };
 
-/** 所有管理员角色（含细粒度角色） */
-export type AdminRole = 'admin' | 'root' | 'content_moderator' | 'exam_admin' | 'task_publisher';
+import type { User } from '@/modules/user/types';
 
-/** 公开用户对象（不含 password_hash） */
-export interface SafeUser {
-  id: string;
-  email: string;
-  displayName: string | null;
-  bio: string | null;
-  avatarUrl: string | null;
-  avatarType: string;
-  githubUrl: string | null;
-  websiteUrl: string | null;
-  techTags: string[];
-  role: UserRole;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+/**
+ * 公开用户对象（不含 password_hash）
+ *
+ * 已统一至 @/modules/user/types 的 User 接口，此处仅保留别名以兼容现有引用。
+ */
+export type SafeUser = User;
 
 /** Session 关联用户信息 */
 export interface SessionData {

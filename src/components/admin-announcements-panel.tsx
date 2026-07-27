@@ -211,7 +211,7 @@ export function AdminAnnouncementsPanel() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-mono tracking-wider text-[var(--muted-foreground)]">
-              [05]
+              [07]
             </span>
             <h2 className="text-[13px] font-mono tracking-widest text-[var(--foreground)]">
               公告 / Announcements

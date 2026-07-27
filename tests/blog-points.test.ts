@@ -11,7 +11,7 @@ import Database from 'better-sqlite3';
 
 const inMemoryDb = new Database(':memory:');
 
-vi.mock('@/server/db', () => ({
+vi.mock('@/shared/db', () => ({
   getDb: () => inMemoryDb,
   __esModule: true,
 }));

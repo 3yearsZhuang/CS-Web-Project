@@ -124,7 +124,7 @@ async function loadDb() {
   return db;
 }
 
-/** scryptSync 密码哈希（与 src/server/auth/identity.ts 一致） */
+/** scryptSync 密码哈希（与 src/modules/auth/server/identity.ts 一致） */
 function hashPassword(password) {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(password, salt, 64);
@@ -156,7 +156,7 @@ async function main() {
   const db = await loadDb();
 
   try {
-    // 确保 schema 已初始化（与 src/server/db.ts 一致的最小集）
+    // 确保 schema 已初始化（与 src/shared/db.ts 一致的最小集）
     db.exec(`
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
@@ -187,7 +187,7 @@ async function main() {
       }
     }
 
-    // 创建 root 唯一索引（与 src/server/db.ts 一致）
+    // 创建 root 唯一索引（与 src/shared/db.ts 一致）
     db.exec(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique ON users(id) WHERE role = 'root';
     `);

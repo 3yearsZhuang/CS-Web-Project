@@ -1,4 +1,4 @@
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
 import { getUserPointsBalance, addPoints } from '../points';
 import {

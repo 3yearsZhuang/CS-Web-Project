@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import type { BlogListOptions, BlogPost, BlogPostInput } from '../types';
 import { VALID_CATEGORIES } from '../types';
 import { generateSlug, toPost, type BlogPostRow } from './utils';

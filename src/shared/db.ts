@@ -2,7 +2,7 @@
  * @file SQLite 数据库连接与 schema 初始化（入口模块）
  *
  * 使用 better-sqlite3 打开/创建本地 SQLite 数据库文件，启动时自动初始化 schema。
- * 通过单例模式导出 db 实例，供 auth.ts 与 API 路由使用。
+ * 通过单例模式导出 db 实例，供 modules 与 API 路由使用。
  *
  * 本文件只保留 getDb() 单例与 DB 类型导出；具体 schema / 种子 / 清理逻辑已拆分到：
  *   - db/schema.ts            initSchema / 增量迁移
@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import { runMigrations } from './migrations';
 import { initSchema } from './db/schema';
 
-// re-export 子模块的公开 API，保持 `import { ... } from '@/server/db'` 不变
+// re-export 子模块的公开 API，保持 `import { ... } from '@/shared/db'` 不变
 export { cleanupExpiredData } from './db/cleanup';
 export { seedEventsIfEmpty, seedForumCategoriesIfEmpty } from './db/seeds';
 export { initSchema } from './db/schema';

@@ -7,7 +7,7 @@
  * 反范式计数同步维护：隐藏 -1、恢复 +1、硬删除按原状态判断。
  * 审计日志通过 logAdminAction 记录。
  */
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
 
 /** 管理员隐藏主题 */

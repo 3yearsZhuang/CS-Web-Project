@@ -24,8 +24,8 @@
 - subscribe: 无
 
 ## 依赖
-- @/server/db — 数据库
-- @/server/auth — toSafeUser, SafeUser, UserRow
+- @/shared/db — 数据库
+- @/modules/auth/server/identity — toSafeUser, SafeUser, UserRow
 - @/lib/config/avatar-presets — 预设头像
 - @/lib/shared/tech-tags — validateTechTags
 - @/lib/image-utils — validateImageMagicBytes

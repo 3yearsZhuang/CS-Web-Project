@@ -8,6 +8,7 @@ import {
 } from '@/modules/forum/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
+import type { UserRole } from '@/shared/role-types';
 import {
   assertAllowedOrigin,
   parseJsonBody,
@@ -19,7 +20,7 @@ import { updateTopicSchema } from '@/lib/shared/schemas';
 
 export const runtime = 'nodejs';
 
-function optionalUser(req: Request): { id: string; role: 'user' | 'admin' | 'root' } | null {
+function optionalUser(req: Request): { id: string; role: UserRole } | null {
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return null;
   const session = getSession(token);

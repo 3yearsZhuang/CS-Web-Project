@@ -22,7 +22,7 @@
 - subscribe: 无
 
 ## 依赖
-- server/db.ts — 数据库
-- server/admin.ts — 审计日志
-- lib/shared/pagination.ts — 分页工具
-- lib/shared/tech-tags.ts — 技术标签
+- @/shared/db — 数据库
+- @/modules/admin/server/audit — 审计日志
+- @/lib/shared/pagination — 分页工具
+- @/lib/shared/tech-tags — 技术标签

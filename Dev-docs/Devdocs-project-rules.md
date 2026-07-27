@@ -48,7 +48,7 @@ pnpm run dev
 
 # 模块化开发规范
 
-> 基于 `Dev-docs/modular-analysis.md` 设计。所有新增功能必须在对应业务模块内实现，禁止跨模块直接 import server 代码。
+> 基于 `Dev-docs/Devdocs-modular-analysis.md` 设计。所有新增功能必须在对应业务模块内实现，禁止跨模块直接 import server 代码。
 
 ## 一、目录结构
 

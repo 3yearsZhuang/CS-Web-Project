@@ -31,7 +31,7 @@ export {
   getCheckinStats,
 } from './checkin';
 
-export { getDb } from '@/server/db';
+export { getDb } from '@/shared/db';
 
 export type {
   EventStatus,

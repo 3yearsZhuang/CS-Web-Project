@@ -1,9 +1,11 @@
 /**
  * @file 用户模块 — 共享类型
+ *
+ * UserRole 已统一至 @/shared/role-types，此处 re-export 保持向后兼容。
  */
 
-/** 用户角色 */
-export type UserRole = 'user' | 'admin' | 'root' | 'content_moderator' | 'exam_admin' | 'task_publisher';
+import type { UserRole } from '@/shared/role-types';
+export type { UserRole };
 
 /** 用户信息（与后端 SafeUser 一致） */
 export interface User {

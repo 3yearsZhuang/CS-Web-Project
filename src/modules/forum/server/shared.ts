@@ -6,7 +6,7 @@
  * 公开类型已迁移到 @/modules/forum/types。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import {
   type ForumStatus,

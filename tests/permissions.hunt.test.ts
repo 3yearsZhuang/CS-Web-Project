@@ -15,22 +15,22 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
-import type { DB } from '@/server/db';
+import type { DB } from '@/shared/db';
 
 // 测试用内存 DB（每个 beforeEach 重建）
 let testDb: DB;
 
-// mock @/server/db：保留真实 cleanupExpiredData，覆盖 getDb 返回测试 DB
-vi.mock('@/server/db', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/server/db')>();
+// mock @/shared/db：保留真实 cleanupExpiredData，覆盖 getDb 返回测试 DB
+vi.mock('@/shared/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/db')>();
   return {
     ...actual,
     getDb: () => testDb,
   } as typeof actual;
 });
 
-// mock @/server/mail：验证码发送改为空操作，避免依赖 SMTP
-vi.mock('@/server/mail', () => ({
+// mock @/shared/mail：验证码发送改为空操作，避免依赖 SMTP
+vi.mock('@/shared/mail', () => ({
   sendVerificationCode: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -50,7 +50,7 @@ import {
   logAdminAction,
   listAdminActions,
 } from '@/modules/admin/server';
-import { cleanupExpiredData } from '@/server/db';
+import { cleanupExpiredData } from '@/shared/db';
 
 /** 初始化测试 schema（与 db.ts 一致，使用 ON DELETE SET NULL） */
 function initTestSchema(db: DB): void {

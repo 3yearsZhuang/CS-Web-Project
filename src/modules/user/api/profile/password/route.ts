@@ -14,7 +14,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession, authenticateUser, hashPassword } from '@/modules/auth/server';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
 import {

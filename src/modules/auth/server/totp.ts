@@ -19,7 +19,7 @@
  */
 
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { hashPassword, verifyPassword } from './identity';
 
 // ============ TOTP 核心算法 ============

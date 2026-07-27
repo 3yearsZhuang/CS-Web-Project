@@ -16,22 +16,10 @@ export type RegistrationFieldDef = RegistrationField;
 
 /* ============= 角色与用户 ============= */
 
-export type UserRole = 'user' | 'admin' | 'root';
-
-export interface SafeUser {
-  id: string;
-  email: string;
-  displayName: string | null;
-  bio: string | null;
-  avatarUrl: string | null;
-  avatarType: string;
-  githubUrl: string | null;
-  websiteUrl: string | null;
-  role: UserRole;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+// UserRole / SafeUser 已统一至全局共享定义，此处 re-export 保持向后兼容
+import type { UserRole } from '@/shared/role-types';
+import type { SafeUser } from '@/modules/auth/types';
+export type { UserRole, SafeUser };
 
 export interface UserListResult {
   users: SafeUser[];
@@ -142,4 +130,5 @@ export type AdminTab =
   | 'forum'
   | 'tools'
   | 'join'
+  | 'announcements'
   | 'logs';

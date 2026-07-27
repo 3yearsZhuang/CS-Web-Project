@@ -22,9 +22,9 @@
 - subscribe: 无
 
 ## 依赖
-- @/server/db — 数据库
-- @/server/auth — toSafeUser, SafeUser, UserRow, isAdminRole
-- @/modules/auth/types — UserRole
+- @/shared/db — 数据库
+- @/modules/auth/server/identity — toSafeUser, SafeUser, UserRow, isAdminRole
+- @/shared/role-types — UserRole
 - @/modules/auth/types/constants — PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH
 - @/modules/user/types — validateProfileFields
 - @/lib/shared/pagination — computePagination, computeTotalPages

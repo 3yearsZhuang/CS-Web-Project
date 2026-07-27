@@ -1,4 +1,4 @@
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   type WeaknessTag,
   type RecommendedResource,

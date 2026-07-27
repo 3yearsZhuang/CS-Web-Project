@@ -14,7 +14,7 @@
  * 均衡"用户不存在"与"密码错误"两条路径的响应时序，防止邮箱枚举。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { type SafeUser, type UserRow, type UserRole, type LoginHistoryEntry, isAdminRole } from '../types';
 
 export { type SafeUser, type UserRow, type LoginHistoryEntry, isAdminRole };

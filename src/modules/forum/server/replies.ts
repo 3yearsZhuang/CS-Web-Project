@@ -5,7 +5,7 @@
  * 楼中楼约束：parent_reply_id 必须指向同主题下的主回复（parent_reply_id IS NULL）。
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import {
   FORUM_LIMITS,
   computePagination,

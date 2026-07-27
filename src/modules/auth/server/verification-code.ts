@@ -16,8 +16,8 @@
  *   被用于 DoS 放大攻击。
  */
 import crypto from 'node:crypto';
-import { getDb, cleanupExpiredData } from '@/server/db';
-import { sendVerificationCode } from '@/server/mail';
+import { getDb, cleanupExpiredData } from '@/shared/db';
+import { sendVerificationCode } from '@/shared/mail';
 
 /**
  * HMAC 签名密钥

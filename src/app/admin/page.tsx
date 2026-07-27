@@ -36,6 +36,7 @@ import { AdminRolesPanel } from '@/components/admin/admin-roles-panel';
 import { AdminJoinPanel } from '@/components/admin/admin-join-panel';
 import { AdminForumPanel } from '@/components/forum/admin-forum-panel';
 import { AdminToolsPanel } from '@/components/tools/admin-tools-panel';
+import { AdminAnnouncementsPanel } from '@/components/admin-announcements-panel';
 import { type AdminTab, type SafeUser } from '@/components/admin/types';
 
 /* ============= 工具函数 ============= */
@@ -57,6 +58,8 @@ function tabTitle(tab: AdminTab): string {
       return '工具管理';
     case 'join':
       return '入社申请';
+    case 'announcements':
+      return '公告管理';
     case 'logs':
       return '日志管理';
   }
@@ -128,7 +131,8 @@ export default function AdminPage() {
     { key: 'forum', num: '04', label: '论坛 / Forum' },
     { key: 'tools', num: '05', label: '工具 / Tools' },
     { key: 'join', num: '06', label: '入社申请 / Join' },
-    ...(isRootAdmin ? [{ key: 'logs', num: '07', label: '日志 / Logs' }] : []),
+    { key: 'announcements', num: '07', label: '公告 / Announcements' },
+    ...(isRootAdmin ? [{ key: 'logs', num: '08', label: '日志 / Logs' }] : []),
   ];
 
   /* ============= 渲染：加载中 ============= */
@@ -229,7 +233,12 @@ export default function AdminPage() {
                 <AdminJoinPanel onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 07 — 日志管理（仅 root） ============ */}
+              {/* ============ Tab 07 — 公告管理 ============ */}
+              {activeTab === 'announcements' && (
+                <AdminAnnouncementsPanel />
+              )}
+
+              {/* ============ Tab 08 — 日志管理（仅 root） ============ */}
               {activeTab === 'logs' && isRootAdmin && (
                 <AdminLogsPanel onForbidden={handleForbidden} />
               )}

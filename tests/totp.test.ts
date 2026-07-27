@@ -14,8 +14,8 @@ import crypto from 'node:crypto';
 // 内存数据库
 const inMemoryDb = new Database(':memory:');
 
-// mock db 模块（新 totp.ts 通过 @/server/db 引用）
-vi.mock('@/server/db', () => ({
+// mock db 模块（新 totp.ts 通过 @/shared/db 引用）
+vi.mock('@/shared/db', () => ({
   getDb: () => inMemoryDb,
   __esModule: true,
 }));

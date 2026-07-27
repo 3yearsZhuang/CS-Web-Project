@@ -9,7 +9,7 @@
  *   - 审计：审批操作记录到 admin_actions
  */
 import crypto from 'node:crypto';
-import { getDb } from '@/server/db';
+import { getDb } from '@/shared/db';
 import { logAdminAction } from '@/modules/admin/server';
 import type { JoinApplication, JoinApplicationInput, JoinApplicationStatus } from '../types';
 

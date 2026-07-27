@@ -16,7 +16,7 @@
  *   - 默认密码从环境变量 PASSWORD_RESET_DEFAULT 读取
  */
 import crypto from 'node:crypto';
-import { getDb, cleanupExpiredData } from '@/server/db';
+import { getDb, cleanupExpiredData } from '@/shared/db';
 import { hashPassword, toSafeUser } from './identity';
 import { type SafeUser, type UserRow } from '../types';
 import { logAdminAction } from '@/modules/admin/server';
