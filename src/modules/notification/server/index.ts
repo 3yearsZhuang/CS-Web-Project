@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/lib/app-error';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import type {
   BroadcastRecord,
@@ -171,17 +172,8 @@ export function markAsRead(userId: string, notificationId: string): void {
     | NotificationRow
     | undefined;
 
-  if (!row) {
-    const err = new Error('通知不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
-  }
-
-  if (row.user_id !== userId) {
-    const err = new Error('无权操作此通知');
-    err.name = 'NOT_OWNER';
-    throw err;
-  }
+  if (!row) throw new AppError('通知不存在', 'NOT_FOUND');
+  if (row.user_id !== userId) throw new AppError('无权操作此通知', 'FORBIDDEN');
 
   db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ?').run(notificationId);
 }

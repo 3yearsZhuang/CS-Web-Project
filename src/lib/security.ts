@@ -84,7 +84,6 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   STATE_INVALID: 400,
   STATE_EXPIRED: 400,
   // 403 Forbidden — 权限不足
-  NOT_OWNER: 403,
   FORBIDDEN: 403,
   // 404 Not Found
   NOT_FOUND: 404,

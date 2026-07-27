@@ -17,6 +17,7 @@
  * 数据流：
  *   - GET /api/events?search=&status=&year=  →  全部活动
  *   - 后端自动归档：status=ended 的 plan 自动移到 archive
+ *   - 组件分工：EventCard（节点）/ EventFilterBar（筛选）/ YearAccordionTimeline（时间轴）
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -28,37 +29,16 @@
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
+import { EventCard } from '@/components/events/event-card';
+import { EventFilterBar, type StatusFilter } from '@/components/events/event-filter-bar';
+import { YearAccordionTimeline, type YearGroup } from '@/components/events/year-accordion-timeline';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import { useDebounce } from '@/lib/client/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 
 type EventTab = 'timeline' | 'next';
-
-/** 按年份分组的结果 */
-interface YearGroup {
-  year: string;
-  events: EventItem[];
-}
-
-/** 状态选项 */
-const STATUS_OPTIONS: { value: '' | 'upcoming' | 'ongoing' | 'ended'; label: string }[] = [
-  { value: '', label: '全部' },
-  { value: 'upcoming', label: '即将开始' },
-  { value: 'ongoing', label: '进行中' },
-  { value: 'ended', label: '已结束' },
-];
-
-/** 从活动列表中提取所有唯一标签 */
-function extractAllTags(events: EventItem[]): string[] {
-  const tagSet = new Set<string>();
-  for (const e of events) {
-    for (const t of e.tags) tagSet.add(t);
-    for (const t of e.topics) tagSet.add(t);
-  }
-  return Array.from(tagSet).sort();
-}
 
 /** 将活动列表按 year 降序分组 */
 function groupByYear(events: EventItem[]): YearGroup[] {
@@ -77,117 +57,6 @@ function groupByYear(events: EventItem[]): YearGroup[] {
   return sorted.map(([year, events]) => ({ year, events }));
 }
 
-/** 判断活动日期是否已过 */
-function isPastDate(dateStr: string | null): boolean {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return false;
-    return d < new Date();
-  } catch {
-    return false;
-  }
-}
-
-/** 活动卡片组件 — 统一时间轴节点 */
-function EventCard({ event, isLeft }: { event: EventItem; isLeft: boolean }) {
-  const isArchived = event.status === 'ended';
-  const statusLabel =
-    isArchived ? 'ARCHIVED' :
-    event.status === 'upcoming' ? 'UPCOMING' :
-    event.status === 'ongoing' ? 'ONGOING' : '—';
-  const statusDot =
-    isArchived ? 'bg-[var(--muted-foreground)]/30 border-[var(--muted-foreground)]/30' :
-    event.status === 'upcoming' ? 'border-[var(--primary)] bg-transparent' :
-    event.status === 'ongoing' ? 'bg-[var(--primary)] border-[var(--primary)]' :
-    'bg-[var(--muted-foreground)]/30 border-[var(--muted-foreground)]/30';
-
-  return (
-    <div
-      className={`relative flex items-start py-6 sm:py-8 group ${
-        isLeft ? 'md:flex-row' : 'md:flex-row-reverse'
-      } flex-row`}
-    >
-      <div className={`absolute left-[12px] md:left-1/2 top-[34px] md:-translate-x-1/2 z-10 w-[15px] h-[15px] rounded-full border-2 bg-[var(--background)] transition-all duration-300 group-hover:scale-125 group-hover:shadow-[0_0_0_4px_var(--primary)]/20 shrink-0 ${statusDot}`} aria-hidden="true" />
-      <div className={`w-full md:w-[calc(50%-32px)] ${isLeft ? 'md:pr-8 md:text-right' : 'md:pl-8'} pl-12 md:pl-0`}>
-        <Link href={`/events/${event.id}`} className="block card-minimal focus-amber group/link">
-          <article className={`border p-5 sm:p-6 transition-colors ${
-            isArchived
-              ? 'border-[var(--border)] opacity-70 hover:opacity-100 hover:border-[var(--primary)]/50'
-              : 'border-[var(--border)] hover:border-[var(--primary)]'
-          }`}>
-            <div className={`meta-mono text-[11px] sm:text-[12px] mb-3 flex items-center gap-2 flex-wrap ${isLeft ? 'md:justify-end' : ''}`}>
-              <span className="text-[var(--muted-foreground)]">
-                {'//'} {event.date || event.month || event.year || '—'}
-              </span>
-              {event.isPinned && (
-                <span className="font-mono uppercase tracking-wider px-2 py-0.5 border text-[10px] border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5">
-                  [PINNED]
-                </span>
-              )}
-              <span className={`font-mono uppercase tracking-wider px-2 py-0.5 border text-[10px] ${
-                isArchived
-                  ? 'border-[var(--border)] text-[var(--muted-foreground)]'
-                  : event.status === 'upcoming'
-                    ? 'border-[var(--primary)] text-[var(--primary)]'
-                    : event.status === 'ongoing'
-                      ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
-                      : 'border-[var(--border)] text-[var(--muted-foreground)]'
-              }`}>
-                [{statusLabel}]
-              </span>
-            </div>
-            <h3 className={`display-serif text-[clamp(18px,3vw,24px)] mb-3 group-hover/link:text-[var(--primary)] transition-colors leading-[1.2] ${
-              isArchived ? 'text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'
-            }`}>
-              {event.isPinned && (
-                <span className="inline-block align-middle mr-2 text-[var(--primary)]" title="置顶">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block -mt-0.5">
-                    <line x1="12" y1="17" x2="12" y2="22"/>
-                    <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
-                  </svg>
-                </span>
-              )}
-              {event.title}
-            </h3>
-            <p className={`text-[13px] leading-[1.7] max-w-xl ${isLeft ? 'md:ml-auto' : ''} ${
-              isArchived ? 'text-[var(--muted-foreground)]/70' : 'text-[var(--muted-foreground)]'
-            }`}>
-              {event.description}
-            </p>
-            {(event.topics.length > 0 || event.tags.length > 0) && (
-              <div className={`mt-4 flex flex-wrap gap-2 ${isLeft ? 'md:justify-end' : ''}`}>
-                {[...event.topics, ...event.tags].map((t) => (
-                  <span key={t} className="tag-badge">
-                    {t}
-                  </span>
-                ))}
-              </div>
-            )}
-          </article>
-        </Link>
-      </div>
-      <div className="hidden md:block md:w-[calc(50%-32px)]" />
-    </div>
-  );
-}
-
-/** 防抖 hook */
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value, delay]);
-
-  return debouncedValue;
-}
-
 export default function EventsPage() {
   const [activeTab, setActiveTab] = useState<EventTab>('timeline');
 
@@ -204,7 +73,7 @@ export default function EventsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [searchInput, setSearchInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'' | 'upcoming' | 'ongoing' | 'ended'>('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
   const [tagFilter, setTagFilter] = useState('');
 
   // 年份手风琴：展开的年份集合（默认全部展开）
@@ -395,197 +264,24 @@ export default function EventsPage() {
                 </h2>
 
                 {/* 筛选区域 */}
-                <div className="border-t border-b border-[var(--border)] py-6 sm:py-8 mb-0">
-                  <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-                    {/* 搜索框 */}
-                    <div className="flex-1 w-full">
-                      <div className="meta-mono mb-2">Search</div>
-                      <input
-                        type="text"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder="搜索活动..."
-                        className="w-full bg-transparent border border-[var(--border)] px-4 py-2.5 text-[13px] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] font-mono transition-colors"
-                      />
-                    </div>
-
-                    {/* 状态筛选 */}
-                    <div className="flex-shrink-0">
-                      <div className="meta-mono mb-2">Status</div>
-                      <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-                        {STATUS_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value}
-                            onClick={() => setStatusFilter(opt.value)}
-                            className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                              statusFilter === opt.value
-                                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                                : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 标签筛选 */}
-                  {(() => {
-                    const allTags = extractAllTags(events);
-                    if (allTags.length === 0) return null;
-                    return (
-                      <div className="flex-shrink-0 w-full">
-                        <div className="meta-mono mb-2">Tags</div>
-                        <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 flex-wrap">
-                          <button
-                            onClick={() => setTagFilter('')}
-                            className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                              tagFilter === ''
-                                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                                : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                            }`}
-                          >
-                            全部
-                          </button>
-                          {allTags.map((tag) => (
-                            <button
-                              key={tag}
-                              onClick={() => setTagFilter(tag === tagFilter ? '' : tag)}
-                              className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                                tagFilter === tag
-                                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                                  : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                              }`}
-                            >
-                              {tag}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
+                <EventFilterBar
+                  searchInput={searchInput}
+                  statusFilter={statusFilter}
+                  tagFilter={tagFilter}
+                  events={events}
+                  onSearchChange={setSearchInput}
+                  onStatusChange={setStatusFilter}
+                  onTagChange={setTagFilter}
+                />
 
                 {/* 年份手风琴时间轴 */}
-                <div className="relative">
-                  {/* 垂直铁路线 — 桌面端居中，移动端左侧 */}
-                  <div className="absolute left-[19px] md:left-1/2 top-0 bottom-0 w-px bg-[var(--border)] md:-translate-x-px" aria-hidden="true" />
-
-                  {loading ? (
-                    <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-                      Loading...
-                    </div>
-                  ) : uncategorized.length === 0 && yearGroups.length === 0 ? (
-                    <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-                      暂无活动
-                    </div>
-                  ) : (
-                    <>
-                      {/* 未分类活动 — 直接平铺在最上方，不包裹年份手风琴 */}
-                      {uncategorized.length > 0 && (
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.4 }}
-                        >
-                          {uncategorized.map((event, idx) => (
-                            <EventCard key={event.id} event={event} isLeft={idx % 2 === 0} />
-                          ))}
-                          {/* 未分类与年份组之间的分隔 */}
-                          {yearGroups.length > 0 && (
-                            <div className="relative py-4">
-                              <div className="absolute left-[19px] md:left-1/2 md:-translate-x-px w-px h-full bg-[var(--border)]/30" aria-hidden="true" />
-                            </div>
-                          )}
-                        </motion.div>
-                      )}
-
-                      {/* 年份手风琴分组 */}
-                      {yearGroups.map((group) => {
-                      const isExpanded = expandedYears.has(group.year);
-                      const pastCount = group.events.filter((e) => e.status === 'ended' || isPastDate(e.date)).length;
-                      const activeCount = group.events.length - pastCount;
-
-                      return (
-                        <div key={group.year}>
-                          {/* 年份分割线 — 点击展开/折叠 */}
-                          <button
-                            type="button"
-                            onClick={() => toggleYear(group.year)}
-                            className="relative z-10 w-full flex items-center gap-4 py-6 group cursor-pointer focus-amber"
-                          >
-                            {/* 铁路线上的菱形节点 */}
-                            <div className={`absolute left-[13px] md:left-1/2 md:-translate-x-1/2 w-[14px] h-[14px] border-2 rotate-45 transition-all duration-300 ${
-                              isExpanded
-                                ? 'bg-[var(--primary)] border-[var(--primary)] shadow-[0_0_12px_var(--primary)]/30'
-                                : 'bg-[var(--background)] border-[var(--border)] group-hover:border-[var(--primary)]/50'
-                            }`} aria-hidden="true" />
-
-                            {/* 年份标题 */}
-                            <div className="w-full md:w-[calc(50%-32px)] md:text-right md:pr-8 pl-12 md:pl-0">
-                              <span className={`display-serif text-[clamp(24px,4vw,40px)] transition-colors duration-300 ${
-                                isExpanded ? 'text-[var(--primary)]' : 'text-[var(--foreground)] group-hover:text-[var(--primary)]/70'
-                              }`}>
-                                {group.year}
-                              </span>
-                            </div>
-                            {/* 统计信息 — 桌面端右侧 */}
-                            <div className="hidden md:flex md:w-[calc(50%-32px)] md:pl-8 items-center gap-4">
-                              <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
-                                {group.events.length} 个活动
-                              </span>
-                              {activeCount > 0 && (
-                                <span className="meta-mono text-[10px] text-[var(--primary)] px-2 py-0.5 border border-[var(--primary)]/30">
-                                  {activeCount} active
-                                </span>
-                              )}
-                              {pastCount > 0 && (
-                                <span className="meta-mono text-[10px] text-[var(--muted-foreground)] px-2 py-0.5 border border-[var(--border)]">
-                                  {pastCount} archived
-                                </span>
-                              )}
-                              <span className={`meta-mono text-[10px] transition-transform duration-300 ${
-                                isExpanded ? 'rotate-180' : ''
-                              }`}>
-                                ▼
-                              </span>
-                            </div>
-                            {/* 移动端统计 */}
-                            <div className="md:hidden flex items-center gap-2 pl-12">
-                              <span className="meta-mono text-[10px] text-[var(--muted-foreground)]">
-                                {group.events.length} 活动
-                              </span>
-                              <span className={`meta-mono text-[10px] transition-transform duration-300 ${
-                                isExpanded ? 'rotate-180' : ''
-                              }`}>
-                                ▼
-                              </span>
-                            </div>
-                          </button>
-
-                          {/* 年份内活动列表 — 手风琴展开 */}
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                                className="overflow-hidden"
-                              >
-                                {group.events.map((event, idx) => (
-                                  <EventCard key={event.id} event={event} isLeft={idx % 2 === 0} />
-                                ))}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
-                    </>
-                  )}
-                </div>
+                <YearAccordionTimeline
+                  uncategorized={uncategorized}
+                  yearGroups={yearGroups}
+                  expandedYears={expandedYears}
+                  loading={loading}
+                  onToggleYear={toggleYear}
+                />
               </div>
             )}
 

@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError, assertOwnership } from '@/lib/app-error';
 import {
   FORUM_LIMITS,
   computePagination,
@@ -312,21 +313,11 @@ export function updateReply(
   const existing = db.prepare('SELECT * FROM forum_replies WHERE id = ?').get(replyId) as
     | ForumReplyRow
     | undefined;
-  if (!existing) {
-    const err = new Error('回复不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
-  }
-  if (!isAdmin && existing.author_id !== userId) {
-    const err = new Error('无权编辑此回复');
-    err.name = 'NOT_OWNER';
-    throw err;
-  }
-  if (existing.status === 'deleted') {
-    const err = new Error('回复已删除');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
-  }
+  if (!existing) throw new AppError('回复不存在', 'NOT_FOUND');
+
+  assertOwnership(userId, existing.author_id, isAdmin, '回复', '编辑');
+
+  if (existing.status === 'deleted') throw new AppError('回复已删除', 'STATUS_CONFLICT');
 
   validateReplyInput({ contentMarkdown });
 
@@ -367,16 +358,10 @@ export function deleteReply(userId: string, isAdmin: boolean, replyId: string): 
     .get(replyId) as
     | { id: string; topic_id: string; author_id: string; parent_reply_id: string | null; status: string }
     | undefined;
-  if (!existing) {
-    const err = new Error('回复不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
-  }
-  if (!isAdmin && existing.author_id !== userId) {
-    const err = new Error('无权删除此回复');
-    err.name = 'NOT_OWNER';
-    throw err;
-  }
+  if (!existing) throw new AppError('回复不存在', 'NOT_FOUND');
+
+  assertOwnership(userId, existing.author_id, isAdmin, '回复', '删除');
+
   if (existing.status === 'deleted') return; // 幂等
 
   const tx = db.transaction(() => {

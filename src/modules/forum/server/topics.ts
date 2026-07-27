@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError, assertOwnership } from '@/lib/app-error';
 import {
   FORUM_LIMITS,
   VIEW_DEDUP_WINDOW_HOURS,
@@ -263,22 +264,12 @@ export function updateTopic(
   const existing = db.prepare('SELECT * FROM forum_topics WHERE id = ?').get(topicId) as
     | ForumTopicRow
     | undefined;
-  if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
-  }
-  if (!isAdmin && existing.author_id !== userId) {
-    const err = new Error('无权编辑此主题');
-    err.name = 'NOT_OWNER';
-    throw err;
-  }
+  if (!existing) throw new AppError('主题不存在', 'NOT_FOUND');
+
+  assertOwnership(userId, existing.author_id, isAdmin, '主题', '编辑');
+
   // 已删除的主题不允许编辑
-  if (existing.status === 'deleted') {
-    const err = new Error('主题已删除');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
-  }
+  if (existing.status === 'deleted') throw new AppError('主题已删除', 'STATUS_CONFLICT');
 
   const merged: TopicInput = {
     categoryId: existing.category_id,
@@ -323,16 +314,10 @@ export function deleteTopic(userId: string, isAdmin: boolean, topicId: string): 
     .get(topicId) as
     | { id: string; author_id: string; status: string; category_id: string }
     | undefined;
-  if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
-  }
-  if (!isAdmin && existing.author_id !== userId) {
-    const err = new Error('无权删除此主题');
-    err.name = 'NOT_OWNER';
-    throw err;
-  }
+  if (!existing) throw new AppError('主题不存在', 'NOT_FOUND');
+
+  assertOwnership(userId, existing.author_id, isAdmin, '主题', '删除');
+
   if (existing.status === 'deleted') return; // 幂等
 
   const tx = db.transaction(() => {

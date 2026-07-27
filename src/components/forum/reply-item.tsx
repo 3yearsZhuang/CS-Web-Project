@@ -42,7 +42,7 @@ interface ForumReplyItemProps {
   /** 回复按钮回调 — 用于打开楼中楼编辑器 */
   onReply?: (parentReplyId: string) => void;
   /** 编辑回调 */
-  onEdit?: (replyId: string, content: string) => Promise<void>;
+  onEdit?: (replyId: string, content: string) => void | Promise<void>;
   /** 删除回调 */
   onDelete?: (replyId: string) => Promise<void>;
   /** 主回复点赞回调 — 由父级管理状态（更新 replies 数组） */

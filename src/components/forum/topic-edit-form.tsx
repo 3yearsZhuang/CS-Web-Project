@@ -1,0 +1,100 @@
+/**
+ * @file 主题编辑表单 — 标题 + 正文 Markdown 编辑器 + 保存/取消按钮
+ *
+ * 设计原则：
+ *   - 受控组件，由调用方维护编辑状态
+ *   - 视觉风格与正文展示态保持一致（grid 12 栏，md:col-span-10 偏移）
+ *   - 移动端单栏自适应
+ */
+'use client';
+
+import { useState } from 'react';
+import { RevealItem } from '@/components/motion-primitives';
+import { MarkdownEditor } from '@/components/forum/markdown-editor';
+import type { ForumTopicDetail } from '@/lib/shared/forum-types';
+
+interface TopicEditFormProps {
+  topic: ForumTopicDetail;
+  onCancel: () => void;
+  onSaved: (topic: ForumTopicDetail) => void;
+}
+
+export function TopicEditForm({ topic, onCancel, onSaved }: TopicEditFormProps) {
+  const [editTitle, setEditTitle] = useState(topic.title);
+  const [editContent, setEditContent] = useState(topic.contentMarkdown);
+  const [savingTopic, setSavingTopic] = useState(false);
+  const [topicEditError, setTopicEditError] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    setSavingTopic(true);
+    setTopicEditError(null);
+    try {
+      const res = await fetch(`/api/forum/topics/${topic.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editTitle,
+          contentMarkdown: editContent,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? '保存失败');
+      }
+      const data = (await res.json()) as { topic: ForumTopicDetail };
+      onSaved(data.topic);
+    } catch (err) {
+      setTopicEditError(err instanceof Error ? err.message : '保存失败');
+    } finally {
+      setSavingTopic(false);
+    }
+  };
+
+  return (
+    <RevealItem>
+      <div className="space-y-4">
+        <div>
+          <div className="meta-mono mb-2">Title</div>
+          <input
+            type="text"
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            maxLength={120}
+            className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[16px] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors"
+          />
+        </div>
+        <div>
+          <div className="meta-mono mb-2">Content</div>
+          <MarkdownEditor
+            value={editContent}
+            onChange={setEditContent}
+            minHeight={300}
+          />
+        </div>
+        {topicEditError && (
+          <div className="meta-mono text-[var(--destructive)]">
+            {topicEditError}
+          </div>
+        )}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={savingTopic}
+            className="btn-primary-sm focus-amber"
+          >
+            {savingTopic ? 'Saving...' : 'Save'}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={savingTopic}
+            className="btn-outline-sm focus-amber"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </RevealItem>
+  );
+}
