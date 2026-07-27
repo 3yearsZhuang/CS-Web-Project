@@ -21,7 +21,7 @@
 import { useEffect, useState, useCallback } from 'react';
 
 interface SectionItem {
-  id: string;
+  key: string;
   index: string;
   title: string;
   el: HTMLElement;
@@ -29,9 +29,9 @@ interface SectionItem {
 
 export function SectionNav() {
   const [sections, setSections] = useState<SectionItem[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
 
-  /** 扫描页面内所有 data-section-nav 元素 */
+  /** 扫描页面内所有 data-section-nav 元素（只读，不修改 DOM） */
   const scanSections = useCallback(() => {
     const els = document.querySelectorAll<HTMLElement>('[data-section-nav]');
     const items: SectionItem[] = [];
@@ -39,10 +39,9 @@ export function SectionNav() {
       const raw = el.getAttribute('data-section-nav') || '';
       const [index, title] = raw.split('|');
       if (index) {
-        const id = `section-${index.trim()}`;
-        el.id = id;
+        const key = `section-${index.trim()}`;
         items.push({
-          id,
+          key,
           index: index.trim(),
           title: (title || '').trim(),
           el,
@@ -67,7 +66,8 @@ export function SectionNav() {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
+            const matched = sections.find((s) => s.el === entry.target);
+            if (matched) setActiveKey(matched.key);
           }
         }
       },
@@ -78,12 +78,9 @@ export function SectionNav() {
     return () => observer.disconnect();
   }, [sections]);
 
-  /** 点击跳转 */
-  const handleClick = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  /** 点击跳转 — 直接用元素引用，避免查询 DOM */
+  const handleClick = useCallback((el: HTMLElement) => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   if (sections.length < 2) return null;
@@ -95,15 +92,15 @@ export function SectionNav() {
     >
       {sections.map((s) => (
         <button
-          key={s.id}
-          onClick={() => handleClick(s.id)}
+          key={s.key}
+          onClick={() => handleClick(s.el)}
           className="group flex items-center gap-2 py-1 transition-all"
           aria-label={`跳转到 ${s.title || s.index}`}
         >
           {/* 标题 — 默认隐藏，hover 展开 */}
           <span
             className={`meta-mono text-[10px] transition-all whitespace-nowrap overflow-hidden ${
-              activeId === s.id
+              activeKey === s.key
                 ? 'text-[var(--primary)] max-w-[120px] opacity-100'
                 : 'text-[var(--muted-foreground)] max-w-0 opacity-0 group-hover:max-w-[120px] group-hover:opacity-100'
             }`}
@@ -114,7 +111,7 @@ export function SectionNav() {
           <span className="flex items-center gap-1.5">
             <span
               className={`meta-mono text-[10px] transition-colors ${
-                activeId === s.id
+                activeKey === s.key
                   ? 'text-[var(--primary)]'
                   : 'text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]'
               }`}
@@ -123,7 +120,7 @@ export function SectionNav() {
             </span>
             <span
               className={`block h-[1px] transition-all ${
-                activeId === s.id
+                activeKey === s.key
                   ? 'w-8 bg-[var(--primary)]'
                   : 'w-4 bg-[var(--muted-foreground)]/40 group-hover:w-6 group-hover:bg-[var(--foreground)]'
               }`}

@@ -28,6 +28,8 @@ import { useAuth } from '@/lib/client/use-auth';
 const NAV_LINKS = [
   { href: '/about', label: '关于', en: 'About & Join' },
   { href: '/events', label: '活动', en: 'Events' },
+  { href: '/members', label: '成员', en: 'Members' },
+  { href: '/blog', label: '博客', en: 'Blog' },
   { href: '/forum', label: '论坛', en: 'Forum' },
   { href: '/tools', label: '工具', en: 'Tools', requireAuth: true },
 ];

@@ -499,7 +499,7 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 | `src/components/Navbar.tsx` | 全局导航 |
 | `src/app/page.tsx` | 首页（Hero 折叠参考实现） |
 | `src/app/about/page.tsx` | 关于页（章节标记参考） |
-| `Dev-docs/design-spec.md` | 本文档 — 完整设计规范 |
+| `Dev-docs/Devdocs-design-spec.md` | 本文档 — 完整设计规范 |
 
 ---
 

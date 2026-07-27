@@ -14,6 +14,7 @@
  */
 
 import type { Database as DB } from 'better-sqlite3';
+import { BUILTIN_ROLES, isRootOnlyPermission } from '@/lib/shared/permissions';
 
 /** 迁移定义 */
 interface Migration {
@@ -43,12 +44,74 @@ const MIGRATIONS: Migration[] = [
       `);
     },
   },
-  // 后续迁移在此追加，例如：
-  // {
-  //   version: 2,
-  //   description: '添加博客系统表',
-  //   up: (db: DB) => { db.exec(`CREATE TABLE IF NOT EXISTS blog_posts (...)`); },
-  // },
+  {
+    version: 2,
+    description: '角色权限管理：创建 roles + role_permissions 表并种子内置角色',
+    up: (db: DB) => {
+      // 角色注册表
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS roles (
+          key TEXT PRIMARY KEY,
+          display_name TEXT NOT NULL,
+          description TEXT,
+          is_system INTEGER NOT NULL DEFAULT 0,
+          is_protected INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT DEFAULT (datetime('now')),
+          updated_at TEXT DEFAULT (datetime('now'))
+        );
+      `);
+
+      // 角色→权限映射表
+      // granted=1 表示授权；granted=0 表示显式拒绝（覆盖默认）
+      // 对于内置角色：granted=1 表示该角色拥有的权限（root 除外，root 永远全权限不存 DB）
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS role_permissions (
+          id TEXT PRIMARY KEY,
+          role_key TEXT NOT NULL,
+          permission TEXT NOT NULL,
+          granted INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT DEFAULT (datetime('now')),
+          FOREIGN KEY (role_key) REFERENCES roles(key) ON DELETE CASCADE,
+          UNIQUE(role_key, permission)
+        );
+        CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_key);
+      `);
+
+      // 种子内置角色（idempotent：使用 INSERT OR IGNORE 避免重复插入）
+      const insertRole = db.prepare(
+        `INSERT OR IGNORE INTO roles (key, display_name, description, is_system, is_protected, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      );
+      const insertPerm = db.prepare(
+        `INSERT OR IGNORE INTO role_permissions (id, role_key, permission, granted)
+         VALUES (?, ?, ?, 1)`,
+      );
+
+      for (const role of BUILTIN_ROLES) {
+        insertRole.run(
+          role.key,
+          role.label,
+          role.description,
+          role.isSystem ? 1 : 0,
+          role.isProtected ? 1 : 0,
+          role.sortOrder,
+        );
+        // root 与 user 都不写权限：root 永远全权限（硬编码），user 永远无管理权限
+        if (role.key === 'root' || role.key === 'user') continue;
+        for (const perm of role.defaultPermissions) {
+          // root_only 权限不写入 DB（仅 root 可用，硬编码在 hasPermission 中）
+          if (isRootOnlyPermission(perm)) continue;
+          insertPerm.run(
+            // 使用确定性 ID 便于幂等：role_key:permission
+            `${role.key}:${perm}`,
+            role.key,
+            perm,
+          );
+        }
+      }
+    },
+  },
 ];
 
 /** 执行所有未应用的迁移 */

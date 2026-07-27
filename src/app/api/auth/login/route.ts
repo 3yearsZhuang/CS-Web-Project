@@ -11,7 +11,7 @@
  *   - Cookie 在生产环境启用 Secure 标志
  */
 import { NextResponse } from 'next/server';
-import { authenticateUser, createSession } from '@/server/auth';
+import { authenticateUser, createSession, create2FAToken } from '@/server/auth';
 import { is2FAEnabled } from '@/server/totp';
 import {
   AUTH_COOKIE_NAME,
@@ -62,10 +62,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
   }
 
-  // 4.5. 2FA 检查 — 如果用户启用了 2FA，返回 requires2FA 标志
-  //       前端需要额外输入 TOTP 验证码，调用 /api/auth/2fa/verify 完成登录
+  // 4.5. 2FA 检查 — 如果用户启用了 2FA，返回短期 token
+  //       前端需携带 token + TOTP 验证码调用 /api/auth/2fa/verify 完成登录
+  //       使用短期 token 避免密码二次传输
   if (is2FAEnabled(user.id)) {
-    return NextResponse.json({ requires2FA: true, email });
+    const twoFactorToken = create2FAToken(user.id);
+    return NextResponse.json({ requires2FA: true, twoFactorToken });
   }
 
   // 5. 创建 session

@@ -19,6 +19,9 @@ import { getDb } from '../db';
 /** Session 有效期（毫秒）— 7 天 */
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** 2FA 预认证 token 有效期（毫秒）— 5 分钟 */
+const TWO_FACTOR_TOKEN_TTL_MS = 5 * 60 * 1000;
+
 /** scrypt 参数 */
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_SALT_LEN = 16;
@@ -267,6 +270,54 @@ export function createSession(userId: string, ip?: string, userAgent?: string): 
   recordLoginHistory(userId, ip, userAgent, true);
 
   return rawToken;
+}
+
+/**
+ * 创建 2FA 预认证短期 token
+ *
+ * 登录成功但用户启用了 2FA 时，不直接创建 session，而是发放一个短期
+ * （5 分钟）的加密 token。2FA 验证接口只需 token + TOTP code，无需
+ * 再次传输密码，避免密码二次暴露。
+ *
+ * token 格式：`base64(expiresAt_ts).base64(hmac)`，不可伪造。
+ *
+ * @param userId - 已通过密码验证的用户 ID
+ */
+export function create2FAToken(userId: string): string {
+  const expiresAt = Date.now() + TWO_FACTOR_TOKEN_TTL_MS;
+  const payload = `${userId}:${expiresAt}`;
+  const hmac = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const payloadEncoded = Buffer.from(payload).toString('base64url');
+  return `${payloadEncoded}.${hmac}`;
+}
+
+/**
+ * 验证 2FA 预认证 token
+ *
+ * 验证 token 签名与有效期。成功返回 userId，失败返回 null。
+ */
+export function verify2FAToken(token: string): string | null {
+  try {
+    const [payloadEncoded, hmac] = token.split('.');
+    if (!payloadEncoded || !hmac) return null;
+
+    const payload = Buffer.from(payloadEncoded, 'base64url').toString('utf8');
+    const expectedHmac = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+
+    if (!crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(expectedHmac))) {
+      return null;
+    }
+
+    const [userId, expiresAtStr] = payload.split(':');
+    const expiresAt = parseInt(expiresAtStr, 10);
+    if (!userId || !Number.isFinite(expiresAt) || expiresAt < Date.now()) {
+      return null;
+    }
+
+    return userId;
+  } catch {
+    return null;
+  }
 }
 
 /**

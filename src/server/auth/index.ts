@@ -1,15 +1,9 @@
 /**
- * @file 认证服务层 — barrel
+ * @file 认证服务层 — 兼容层 re-export
  *
- * 统一 re-export 各子模块的公开 API，保持导入路径 '@/server/auth' 向后兼容。
- *
- * 子模块职责：
- *   - identity.ts          密码哈希、用户类型、createUser、authenticateUser、session 管理
- *   - password-reset.ts    忘记密码申请-审批工作流
- *   - verification-code.ts 注册验证码生成与校验
- *   - oauth.ts             GitHub OAuth 登录
+ * 原 src/server/auth/index.ts 已迁移到 src/modules/auth/server/index.ts。
+ * 本文件保持向后兼容，所有 import '@/server/auth' 的路径无需修改。
  */
-// ============= 身份认证核心 =============
 export {
   hashPassword,
   verifyPassword,
@@ -22,30 +16,24 @@ export {
   deleteSessionById,
   listUserSessions,
   getLoginHistory,
+  create2FAToken,
+  verify2FAToken,
+  isAdminRole,
+  createResetRequest,
+  listResetRequests,
+  approveResetRequest,
+  rejectResetRequest,
+  generateCode,
+  verifyCode,
+  generateOAuthState,
+  getGitHubAuthUrl,
+  verifyGitHubCallback,
+  unlinkGitHub,
   type UserRole,
   type SafeUser,
   type SessionData,
   type UserRow,
   type LoginHistoryEntry,
-} from './identity';
-
-// ============= 忘记密码 =============
-export {
-  createResetRequest,
-  listResetRequests,
-  approveResetRequest,
-  rejectResetRequest,
   type ResetRequestStatus,
   type PasswordResetRequest,
-} from './password-reset';
-
-// ============= 注册验证码 =============
-export { generateCode, verifyCode } from './verification-code';
-
-// ============= GitHub OAuth =============
-export {
-  generateOAuthState,
-  getGitHubAuthUrl,
-  verifyGitHubCallback,
-  unlinkGitHub,
-} from './oauth';
+} from '@/modules/auth/server';

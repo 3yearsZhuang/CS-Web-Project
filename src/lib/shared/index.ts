@@ -8,3 +8,4 @@ export * from './auth-constants';
 export * from './forum-types';
 export * from './user-fields';
 export * from './pagination';
+export * from './permissions';

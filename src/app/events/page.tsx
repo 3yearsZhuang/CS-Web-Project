@@ -29,27 +29,12 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
+import type { EventItem } from '@/lib/shared/event-types';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
 type EventTab = 'timeline' | 'next';
-
-/** 活动项（与后端 EventItem 一致） */
-interface EventItem {
-  id: string;
-  month: string | null;
-  date: string | null;
-  title: string;
-  description: string | null;
-  status: 'upcoming' | 'ongoing' | 'ended' | null;
-  year: string | null;
-  topics: string[];
-  tags: string[];
-  isPinned: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
 
 /** 按年份分组的结果 */
 interface YearGroup {

@@ -50,6 +50,17 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 | `/forum/[category]` | 版块详情 — 主题列表 · 发帖入口 |
 | `/forum/[category]/[topicId]` | 主题详情 — 主帖 · 回复 · 楼中楼 |
 | `/forum/new` | 发新帖 — 版块选择 · Markdown 编辑器 |
+| `/blog` | 技术博客 — 文章列表 · 分类筛选 · 搜索 |
+| `/blog/[slug]` | 博客详情 — Markdown 渲染 · 目录导航 · 点赞 |
+| `/tools` | 工具集首页 — 考试 · 资源 · 任务 · Auxilio |
+| `/tools/exam` | 题库 — 按标签筛选 · 在线答题 |
+| `/tools/exam/[id]` | 考试详情 — 答题 · 结果 · 排名 |
+| `/tools/resource` | 资源库 — 上传 · 下载 · 审核 |
+| `/tools/task` | 任务发布板 — 认领 · 审核 · 积分 |
+| `/tools/auxilio` | Auxilio 学习助手 — 薄弱点分析 · 资源推荐 |
+| `/members` | 成员名录 — 技术方向 · 活跃度 |
+| `/join` | 入社申请 — 技术方向 · 联系方式 |
+| `/users/[id]` | 用户主页 — 个人信息 · 发帖 · 回复 |
 
 ---
 
@@ -65,6 +76,10 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 | 邮件 | nodemailer |
 | 测试 | Vitest |
 | 代码检查 | ESLint 9 · TypeScript 5 |
+| 双因素认证 | TOTP (RFC 6238) · 自实现 · AES-256-GCM 加密 |
+| 二维码 | qrcode |
+| 错误监控 | Sentry（可选，降级 console.error） |
+| E2E 测试 | Playwright |
 
 ---
 
@@ -75,22 +90,30 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 - **user** — 普通用户（默认）
 - **admin** — 管理员
 - **root** — 超级管理员（唯一，不可删除，拥有审计日志管理权限）
+- **content_moderator** — 内容管理员（论坛审核）
+- **exam_admin** — 考试管理员（题目/考试管理）
+- **task_publisher** — 任务发布者（任务管理）
 
 ### 权限矩阵
 
-| 操作 | user | admin | root |
-|------|------|-------|------|
-| 浏览活动 | ✅ | ✅ | ✅ |
-| 报名活动 | ✅ | ✅ | ✅ |
-| 论坛发帖/回复 | ✅ | ✅ | ✅ |
-| 管理用户（禁用/启用/编辑） | ❌ | ✅（不能操作管理员） | ✅ |
-| 管理活动（创建/编辑/删除） | ❌ | ✅ | ✅ |
-| 管理论坛（版块/主题审核） | ❌ | ✅ | ✅ |
-| 群发通知 | ❌ | ✅ | ✅ |
-| 审批密码重置 | ❌ | ✅（不能审批自己） | ✅ |
-| 审计日志（查看/删除） | ❌ | ❌ | ✅ |
-| 自定义重置密码 | ❌ | ❌ | ✅ |
-| 删除管理员 | ❌ | ❌ | ✅ |
+| 操作 | user | admin | root | 细粒度角色 |
+|------|------|-------|------|------------|
+| 浏览活动 | ✅ | ✅ | ✅ | ✅ |
+| 报名活动 | ✅ | ✅ | ✅ | ✅ |
+| 论坛发帖/回复 | ✅ | ✅ | ✅ | ✅ |
+| 管理用户（禁用/启用/编辑） | ❌ | ✅（不能操作管理员） | ✅ | ❌ |
+| 管理活动（创建/编辑/删除） | ❌ | ✅ | ✅ | ❌ |
+| 管理论坛（版块/主题审核） | ❌ | ✅ | ✅ | ❌ |
+| 管理论坛（审核/置精/删除） | ❌ | ✅ | ✅ | ✅(content_moderator) |
+| 管理考试（创建/发布/结束） | ❌ | ✅ | ✅ | ✅(exam_admin) |
+| 管理任务（创建/发布/关闭） | ❌ | ✅ | ✅ | ✅(task_publisher) |
+| 博客发文 | ✅ | ✅ | ✅ | ✅ |
+| 任务认领 | ✅ | ✅ | ✅ | ✅ |
+| 群发通知 | ❌ | ✅ | ✅ | ❌ |
+| 审批密码重置 | ❌ | ✅（不能审批自己） | ✅ | ❌ |
+| 审计日志（查看/删除） | ❌ | ❌ | ✅ | ❌ |
+| 自定义重置密码 | ❌ | ❌ | ✅ | ❌ |
+| 删除管理员 | ❌ | ❌ | ✅ | ❌ |
 
 ### 保护机制
 
@@ -116,6 +139,9 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 | `SMTP_HOST/PORT/USER/PASS/FROM` | 邮件服务配置 | 控制台输出验证码 |
 | `PASSWORD_RESET_DEFAULT` | 重置后的默认密码 | `FZTBU_CS` |
 | `TRUST_PROXY` | 是否信任反向代理头 | `false` |
+| `TOTP_ENCRYPTION_KEY` | TOTP 密钥加密密钥（生产必填） | 随机 |
+| `NEXT_PUBLIC_SENTRY_DSN` | Sentry 错误监控 DSN（可选） | 未启用 |
+| `SENTRY_RELEASE` | Sentry 发布版本标识 | `dev` |
 | `GITHUB_CLIENT_ID/SECRET` | GitHub OAuth 配置 | 未启用 |
 
 ---
@@ -130,6 +156,8 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 | `pnpm tunnel` | 一键启动 Cloudflare Tunnel 内网穿透 |
 | `pnpm create-admin` | CLI 创建/提升管理员 |
 | `pnpm create-root` | CLI 创建超级管理员 |
+| `pnpm seed` | 填充工具集种子数据 |
+| `pnpm e2e` | 运行 E2E 测试（Playwright） |
 | `pnpm validate` | TS 类型检查 + ESLint（并行） |
 | `pnpm test` | 运行单元测试 |
 | `pnpm lint` | ESLint 检查 |
@@ -141,15 +169,15 @@ pnpm tunnel --port 3000  # 指定端口（默认 5100）
 
 | 文档 | 说明 |
 |------|------|
-| [项目结构](Dev-docs/project-structure.md) | 完整目录结构与模块说明 |
-| [部署指南](Dev-docs/deployment-guide.md) | 部署到生产环境的注意事项 |
-| [迭代路线图](Dev-docs/iteration-roadmap.md) | 功能、安全、架构三大维度的迭代方向 |
-| [角色权限设计](Dev-docs/role-permissions.md) | 三级角色权限矩阵与保护机制 |
-| [UI 开发规范](Dev-docs/ui-guidelines.md) | 设计哲学、组件规范、动效系统 |
-| [论坛功能规划](Dev-docs/forum-plan.md) | 论坛功能设计文档 |
-| [侧边栏设计](Dev-docs/sidebar-design.md) | 悬浮胶囊侧边栏设计方案 |
-| [Markdown 编辑器](Dev-docs/markdown-editor.md) | 编辑器使用指南与场景说明 |
-| [API 接口参考](Dev-docs/api-reference.md) | 完整 API 端点与契约 |
+| [项目结构](Dev-docs/Devdocs-project-structure.md) | 完整目录结构与模块说明 |
+| [部署指南](Dev-docs/Devdocs-deployment-guide.md) | 部署到生产环境的注意事项 |
+| [迭代路线图](Dev-docs/Devdocs-iteration-roadmap.md) | 功能、安全、架构三大维度的迭代方向 |
+| [角色权限设计](Dev-docs/Devdocs-role-permissions.md) | 角色权限矩阵与保护机制 |
+| [设计规范](Dev-docs/Devdocs-design-spec.md) | 设计哲学、视觉规范、组件系统 |
+| [论坛功能规划](Dev-docs/Devdocs-forum-plan.md) | 论坛功能设计文档 |
+| [Markdown 编辑器](Dev-docs/Devdocs-markdown-editor.md) | 编辑器使用指南与场景说明 |
+| [API 接口参考](Dev-docs/Devdocs-api-reference.md) | 完整 API 端点与契约 |
+| [项目规则](Dev-docs/Devdocs-project-rules.md) | 项目开发约定与工程规范 |
 
 ---
 

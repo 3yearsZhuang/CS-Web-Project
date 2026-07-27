@@ -124,6 +124,8 @@ function LoginContent() {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState(false);
+  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -220,6 +222,10 @@ function LoginContent() {
 
   /**
    * 表单提交处理 — 根据当前模式调用对应 API
+   *
+   * 登录流程：
+   *   1. POST /api/auth/login → 如果 requires2FA=true，进入 2FA 验证
+   *   2. POST /api/auth/2fa/verify（mode=login，携带 twoFactorToken + code）→ 登录成功
    */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -277,10 +283,55 @@ function LoginContent() {
         return;
       }
 
+      const data = (await res.json().catch(() => null)) as { requires2FA?: boolean; twoFactorToken?: string } | null;
+
+      // 2FA 已启用 — 进入 2FA 验证流程
+      if (data?.requires2FA && data?.twoFactorToken) {
+        setTwoFactorToken(data.twoFactorToken);
+        return;
+      }
+
       // 成功 — 跳转个人主页
       router.push('/profile');
     } catch (err) {
       console.error('[Auth] 请求失败:', err instanceof Error ? err.message : err);
+      const msg = await resolveErrorMessage(null, '请求失败，请稍后再试');
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * 2FA 验证提交 — 发送 twoFactorToken + TOTP code
+   */
+  const handle2FASubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!twoFactorCode || twoFactorCode.length !== 6) {
+      setError('请输入 6 位验证码');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: twoFactorCode, mode: 'login', twoFactorToken }),
+      });
+
+      if (!res.ok) {
+        const msg = await resolveErrorMessage(res, '验证码错误');
+        setError(msg);
+        return;
+      }
+
+      router.push('/profile');
+    } catch (err) {
+      console.error('[Auth] 2FA 验证失败:', err instanceof Error ? err.message : err);
       const msg = await resolveErrorMessage(null, '请求失败，请稍后再试');
       setError(msg);
     } finally {
@@ -297,7 +348,12 @@ function LoginContent() {
             <div className="meta-mono mb-4 text-[var(--primary)]">[ Auth ]</div>
             <RevealTitle>
               <h1 className="display-serif text-[clamp(36px,8vw,64px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                {isLogin ? (
+                {twoFactorToken ? (
+                  <>
+                    两步
+                    <span className="text-[var(--primary)]"> 验证</span>
+                  </>
+                ) : isLogin ? (
                   <>
                     欢迎
                     <span className="text-[var(--primary)]"> 回来</span>
@@ -315,14 +371,75 @@ function LoginContent() {
             </RevealTitle>
             <RevealItem>
               <p className="mt-4 text-[13px] text-[var(--muted-foreground)]">
-                {isLogin ? '登录你的账号继续探索' : '只需邮箱与密码，30 秒完成注册'}
+                {twoFactorToken
+                  ? '请输入身份验证器中的 6 位验证码'
+                  : isLogin
+                    ? '登录你的账号继续探索'
+                    : '只需邮箱与密码，30 秒完成注册'}
               </p>
             </RevealItem>
           </div>
         </StaggerContainer>
 
-        {/* 表单 — 直角、发丝线边框 */}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {/* 2FA 验证界面 */}
+        {twoFactorToken ? (
+          <form onSubmit={handle2FASubmit} className="space-y-6">
+            <div>
+              <label
+                htmlFor="twoFactorCode"
+                className="meta-mono mb-2 block text-[var(--muted-foreground)]"
+              >
+                [ 01 ] Verify Code
+              </label>
+              <input
+                id="twoFactorCode"
+                type="text"
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                required
+                inputMode="numeric"
+                maxLength={6}
+                autoFocus
+                className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono tracking-[0.5em] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors text-center"
+                placeholder="000000"
+              />
+            </div>
+
+            {error && (
+              <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] text-[var(--destructive)] font-mono leading-relaxed">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary focus-amber w-full py-4"
+            >
+              {loading && (
+                <span className="w-3 h-3 border border-[var(--primary-foreground)] border-t-transparent rounded-full animate-spin" />
+              )}
+              {loading ? 'Verifying...' : 'Verify →'}
+            </button>
+
+            <div className="mt-4 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setTwoFactorToken(null);
+                  setTwoFactorCode('');
+                  setError(null);
+                }}
+                className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] underline-grow"
+              >
+                ← Back to Login
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {/* 表单 — 直角、发丝线边框 */}
+            <form onSubmit={handleSubmit} className="space-y-6">
           {/* Email */}
           <div>
             <label
@@ -632,6 +749,8 @@ function LoginContent() {
             ← Back to Home
           </Link>
         </div>
+      </>
+        )}
       </div>
     </main>
   );

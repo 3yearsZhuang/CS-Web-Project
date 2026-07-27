@@ -92,6 +92,8 @@ function initTestSchema(db: DB): void {
       action TEXT NOT NULL,
       target_user_id TEXT,
       details TEXT,
+      ip TEXT,
+      user_agent TEXT,
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
     );

@@ -1,14 +1,9 @@
 /**
- * @file /tools 工具集服务层 barrel
+ * @file /tools 工具集服务层 — 兼容层 re-export
  *
- * 子模块：
- *   - tools/exam     : 内网考试系统 ✅
- *   - tools/resource : 学习资源站 ✅
- *   - tools/task     : 协会任务发布 ✅
- *   - tools/agent    : Auxilio 学习成长 Agent ✅
+ * 代码已迁移至 src/modules/tools/。
+ * 此文件保持向后兼容，所有现有 import 路径继续工作。
+ *
+ * TODO(phase4): 迁移所有调用方到 @/modules/tools/ 后删除此文件。
  */
-
-export * from './exam';
-export * from './resource';
-export * from './agent';
-export * from './task';
+export * from '@/modules/tools/server';

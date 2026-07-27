@@ -97,6 +97,8 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   SLUG_EXISTS: 409,
   CLAIM_LIMIT: 409,
   ALREADY_CLAIMED: 409,
+  ROLE_EXISTS: 409,
+  ROLE_IN_USE: 409,
   // 500 Internal Server Error
   SAVE_FAILED: 500,
   OAUTH_ERROR: 500,
@@ -348,6 +350,7 @@ const RATE_LIMIT_CONFIG = {
   resourceUpload: { max: 5,  windowMs: 60_000, desc: '资源文件上传：每个 IP 每分钟 5 次' },
   joinApplication:{ max: 3,  windowMs: 60_000, desc: '入社申请：每个 IP 每分钟 3 次（防垃圾申请）' },
   eventCheckin:   { max: 10, windowMs: 60_000, desc: '活动签到核销：每个 IP 每分钟 10 次' },
+  twoFactor:      { max: 5,  windowMs: 60_000, desc: '2FA 验证：每个 IP+用户每分钟 5 次（防 TOTP 暴力破解）' },
 } as const satisfies Record<string, RateLimitEntry>;
 
 /**
@@ -422,3 +425,6 @@ export const joinApplicationLimiter = createRateLimiter('joinApplication');
 
 /** 活动签到核销速率限制器 */
 export const eventCheckinLimiter = createRateLimiter('eventCheckin');
+
+/** 2FA 验证速率限制器（防 TOTP 暴力破解） */
+export const twoFactorLimiter = createRateLimiter('twoFactor');

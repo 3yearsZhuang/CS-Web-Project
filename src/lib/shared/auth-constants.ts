@@ -1,45 +1,15 @@
 /**
- * @file 认证相关常量
+ * @file 认证常量 — 兼容层 re-export
  *
- * cookie 名称与配置、密码长度边界、邮箱正则，供 API 路由统一使用。
+ * 原 src/lib/shared/auth-constants.ts 已迁移到 src/modules/auth/types/constants.ts。
+ * 本文件保持向后兼容。
  */
-
-/** 认证 cookie 名称 */
-export const AUTH_COOKIE_NAME = 'auth_session';
-
-/** Session cookie 有效期（秒）— 7 天 */
-export const AUTH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
-
-/** 邮箱格式正则（RFC 5322 简化版） */
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/**
- * 密码长度边界
- *
- * - MIN：最低长度，NIST SP 800-63B 推荐 ≥ 8，本项目沿用 6 以兼容历史用户
- * - MAX：上限，防止 scryptSync 同步阻塞 DoS；1024 字节远超任何合理密码长度
- */
-export const PASSWORD_MIN_LENGTH = 6;
-export const PASSWORD_MAX_LENGTH = 1024;
-
-/**
- * 允许的请求来源（Origin / Referer 白名单）
- *
- * 用于 POST 端点的 Login CSRF 防御。优先读取 ALLOWED_ORIGINS 环境变量（逗号分隔），
- * 默认仅允许本机开发地址。生产环境必须配置为实际域名。
- *
- * 示例：`ALLOWED_ORIGINS=https://example.com,https://www.example.com`
- */
-export const ALLOWED_ORIGINS = (
-  process.env.ALLOWED_ORIGINS || 'http://localhost:5100,http://localhost:3000'
-)
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-/**
- * 是否启用生产环境 Cookie Secure 标志
- *
- * 仅在 NODE_ENV=production 时启用，dev 环境 HTTP 下不启用避免 cookie 永不写入。
- */
-export const COOKIE_SECURE = process.env.NODE_ENV === 'production';
+export {
+  AUTH_COOKIE_NAME,
+  AUTH_COOKIE_MAX_AGE,
+  EMAIL_REGEX,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  ALLOWED_ORIGINS,
+  COOKIE_SECURE,
+} from '@/modules/auth/types/constants';

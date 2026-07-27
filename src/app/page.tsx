@@ -33,9 +33,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MobiusRing } from '@/components/MobiusRing';
 import { Avatar } from '@/components/avatar';
 import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/lib/config/admin-avatars';
-
-/** 影院级缓动 — 工业感慢出 cubic-bezier(0.16, 1, 0.3, 1) */
-const EASE = [0.16, 1, 0.3, 1] as const;
+import { EASE } from '@/lib/shared/ui-constants';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
  *

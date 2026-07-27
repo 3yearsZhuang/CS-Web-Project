@@ -3,7 +3,7 @@
  *
  * 子视图：
  *   - resources: 待审核资源列表 + 审核操作（通过/拒绝）
- *   - exams: 考试列表 + 创建/管理入口
+ *   - exams: 考试列表 + 内联创建表单
  *
  * 视觉层次：
  *   [ 01 ] — 资源审核 / Resource Review
@@ -16,6 +16,9 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Check, X, ExternalLink, BookOpen, GraduationCap } from 'lucide-react';
 import { TECH_TAGS } from '@/lib/shared/tech-tags';
+import { ModalShell, Field } from '@/components/admin/shared';
+import { INPUT_CLASS } from '@/lib/shared/ui-constants';
+import { useToast } from '@/components/toast';
 
 type ToolSubView = 'resources' | 'exams';
 
@@ -55,6 +58,7 @@ function formatDate(iso: string): string {
 }
 
 export function AdminToolsPanel() {
+  const { pushToast } = useToast();
   const [subView, setSubView] = useState<ToolSubView>('resources');
 
   // 资源审核
@@ -71,6 +75,19 @@ export function AdminToolsPanel() {
   const [examPage, setExamPage] = useState(1);
   const [examLoading, setExamLoading] = useState(false);
   const [examError, setExamError] = useState<string | null>(null);
+
+  // 考试创建模态框
+  const [examModalOpen, setExamModalOpen] = useState(false);
+  const [examCreating, setExamCreating] = useState(false);
+  const [examFormError, setExamFormError] = useState<string | null>(null);
+  const [examForm, setExamForm] = useState({
+    title: '',
+    description: '',
+    startTime: '',
+    endTime: '',
+    durationMinutes: '60',
+    techTags: [] as string[],
+  });
 
   const RESOURCE_PAGE_SIZE = 10;
   const EXAM_PAGE_SIZE = 10;
@@ -139,6 +156,71 @@ export function AdminToolsPanel() {
     } else {
       const json = await res.json();
       alert(json.error || '操作失败');
+    }
+  };
+
+  /** 关闭考试创建模态框并重置表单 */
+  const closeExamModal = () => {
+    setExamModalOpen(false);
+    setExamFormError(null);
+    setExamForm({
+      title: '',
+      description: '',
+      startTime: '',
+      endTime: '',
+      durationMinutes: '60',
+      techTags: [],
+    });
+  };
+
+  /** 提交创建考试（POST /api/admin/tools/exam） */
+  const handleCreateExam = async () => {
+    setExamFormError(null);
+
+    // 客户端基础校验
+    if (!examForm.title.trim()) {
+      setExamFormError('标题不能为空');
+      return;
+    }
+    if (!examForm.startTime || !examForm.endTime) {
+      setExamFormError('开始时间和结束时间不能为空');
+      return;
+    }
+    const duration = parseInt(examForm.durationMinutes, 10);
+    if (!Number.isFinite(duration) || duration < 1 || duration > 1440) {
+      setExamFormError('考试时长需在 1-1440 分钟之间');
+      return;
+    }
+
+    setExamCreating(true);
+    try {
+      const res = await fetch('/api/admin/tools/exam', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: examForm.title.trim(),
+          description: examForm.description.trim() || undefined,
+          startTime: new Date(examForm.startTime).toISOString(),
+          endTime: new Date(examForm.endTime).toISOString(),
+          durationMinutes: duration,
+          techTags: examForm.techTags.length > 0 ? examForm.techTags : undefined,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setExamFormError(data.error || '创建失败');
+        return;
+      }
+
+      pushToast('success', '考试已创建（草稿状态）');
+      closeExamModal();
+      fetchExams(1);
+      setExamPage(1);
+    } catch {
+      setExamFormError('网络错误，请稍后再试');
+    } finally {
+      setExamCreating(false);
     }
   };
 
@@ -319,12 +401,13 @@ export function AdminToolsPanel() {
               共 {examTotal} 场考试
             </span>
             <div className="flex items-center gap-3">
-              <Link
-                href="/tools/exam"
+              <button
+                type="button"
+                onClick={() => setExamModalOpen(true)}
                 className="focus-amber meta-mono text-[11px] px-3 py-1.5 border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5 transition-colors"
               >
                 + 新建考试
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={() => fetchExams(examPage)}
@@ -453,6 +536,120 @@ export function AdminToolsPanel() {
             </div>
           )}
         </div>
+      )}
+
+      {/* 考试创建模态框 */}
+      {examModalOpen && (
+        <ModalShell title="新建考试 / New Exam" onClose={closeExamModal}>
+          <div className="space-y-5">
+            <Field label="标题" count={`${examForm.title.length}/200`}>
+              <input
+                type="text"
+                value={examForm.title}
+                onChange={(e) => setExamForm((f) => ({ ...f, title: e.target.value.slice(0, 200) }))}
+                maxLength={200}
+                className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
+                placeholder="例如：2026 春季算法周赛"
+              />
+            </Field>
+
+            <Field label="描述" count={`${examForm.description.length}/2000`}>
+              <textarea
+                value={examForm.description}
+                onChange={(e) => setExamForm((f) => ({ ...f, description: e.target.value.slice(0, 2000) }))}
+                maxLength={2000}
+                rows={3}
+                className={`${INPUT_CLASS} px-4 py-3 text-[13px] resize-y`}
+                placeholder="考试简介（选填）"
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="开始时间">
+                <input
+                  type="datetime-local"
+                  value={examForm.startTime}
+                  onChange={(e) => setExamForm((f) => ({ ...f, startTime: e.target.value }))}
+                  className={`${INPUT_CLASS} px-3 py-2.5 text-[13px]`}
+                />
+              </Field>
+              <Field label="结束时间">
+                <input
+                  type="datetime-local"
+                  value={examForm.endTime}
+                  onChange={(e) => setExamForm((f) => ({ ...f, endTime: e.target.value }))}
+                  className={`${INPUT_CLASS} px-3 py-2.5 text-[13px]`}
+                />
+              </Field>
+            </div>
+
+            <Field label="时长（分钟）">
+              <input
+                type="number"
+                min={1}
+                max={1440}
+                value={examForm.durationMinutes}
+                onChange={(e) => setExamForm((f) => ({ ...f, durationMinutes: e.target.value }))}
+                className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
+                placeholder="1-1440"
+              />
+            </Field>
+
+            <Field label="技术标签">
+              <div className="flex flex-wrap gap-1.5">
+                {TECH_TAGS.map((tag) => {
+                  const selected = examForm.techTags.includes(tag.key);
+                  return (
+                    <button
+                      key={tag.key}
+                      type="button"
+                      onClick={() => {
+                        setExamForm((f) => ({
+                          ...f,
+                          techTags: selected
+                            ? f.techTags.filter((t) => t !== tag.key)
+                            : [...f.techTags, tag.key],
+                        }));
+                      }}
+                      className={`meta-mono text-[10px] px-2.5 py-1 border transition-colors ${
+                        selected
+                          ? 'border-[var(--primary)] bg-[var(--primary)]/[0.08] text-[var(--primary)]'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50'
+                      }`}
+                    >
+                      {tag.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+
+            {examFormError && (
+              <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
+                [ Error ] {examFormError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={closeExamModal}
+                disabled={examCreating}
+                className="focus-amber meta-mono text-[12px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateExam}
+                disabled={examCreating}
+                className="focus-amber meta-mono text-[12px] px-4 py-2 border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors disabled:opacity-50"
+              >
+                {examCreating ? '创建中...' : '创建考试 →'}
+              </button>
+            </div>
+          </div>
+        </ModalShell>
       )}
     </div>
   );

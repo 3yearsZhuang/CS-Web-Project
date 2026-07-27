@@ -428,17 +428,17 @@ export default function AboutPage() {
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4">
                       <Link
-                        href="/login"
+                        href="/join"
                         className="btn-primary focus-amber"
                       >
-                        <span>注册并报名</span>
+                        <span>填写报名表</span>
                         <span>→</span>
                       </Link>
                       <Link
-                        href="/events"
+                        href="/login"
                         className="btn-outline focus-amber"
                       >
-                        <span>查看招新活动</span>
+                        <span>登录</span>
                         <span>→</span>
                       </Link>
                     </div>

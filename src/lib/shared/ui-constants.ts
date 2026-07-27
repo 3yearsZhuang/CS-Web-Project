@@ -51,3 +51,11 @@ export const FORM_LIMITS = {
   /** 单个标签最大长度 */
   TAG_MAX: 40,
 } as const;
+
+/**
+ * 项目级缓动曲线 — Motion / Framer Motion 统一使用
+ *
+ * [0.16, 1, 0.3, 1] 是 Expo Ease Out 风格的自定义贝塞尔曲线，
+ * 比原生 easeOut 更平滑，适用于入场动画、交错揭示等场景。
+ */
+export const EASE = [0.16, 1, 0.3, 1] as const;
