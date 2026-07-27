@@ -13,8 +13,8 @@
  * 调用方：API 路由 /api/admin/roles/* （仅 root 可访问）
  */
 
-import { getDb } from './db';
-import { logAdminAction, type AuditContext } from './admin/audit';
+import { getDb } from '@/server/db';
+import { logAdminAction, type AuditContext } from './audit';
 import {
   ALL_PERMISSIONS,
   BUILTIN_ROLE_KEYS,

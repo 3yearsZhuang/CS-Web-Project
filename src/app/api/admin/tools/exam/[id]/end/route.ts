@@ -9,8 +9,8 @@
  *   - 速率限制（adminActionsLimiter）
  */
 import { NextResponse } from 'next/server';
-import { endExam } from '@/server/tools/exam';
-import { requireAdmin } from '@/server/admin';
+import { endExam } from '@/modules/tools/server';
+import { requireAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,
   getClientIp,

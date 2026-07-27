@@ -6,7 +6,7 @@
  * 公开浏览，无需登录。
  */
 import { NextResponse } from 'next/server';
-import { listExams } from '@/server/tools/exam';
+import { listExams } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

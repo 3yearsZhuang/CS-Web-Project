@@ -12,12 +12,12 @@
  */
 import { NextResponse } from 'next/server';
 import { authenticateUser, createSession, create2FAToken } from '@/modules/auth/server';
-import { is2FAEnabled } from '@/server/totp';
+import { is2FAEnabled } from '@/modules/auth/server/totp';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
   COOKIE_SECURE,
-} from '@/lib/shared/auth-constants';
+} from '@/modules/auth/types/constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

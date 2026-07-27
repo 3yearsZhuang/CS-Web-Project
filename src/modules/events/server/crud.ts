@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/server/db';
-import { logAdminAction } from '@/server/admin';
+import { logAdminAction } from '@/modules/admin/server';
 import { appBus } from '@/shared/events/event-bus';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import { autoArchivePastEvents } from './archive';

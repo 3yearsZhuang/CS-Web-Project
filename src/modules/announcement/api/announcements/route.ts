@@ -6,8 +6,8 @@
  */
 import { NextResponse } from 'next/server';
 import { getActiveAnnouncements } from '@/modules/announcement/server';
-import { getSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getSession } from '@/modules/auth/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

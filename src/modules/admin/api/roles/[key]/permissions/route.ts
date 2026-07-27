@@ -8,7 +8,7 @@ import {
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
-import { updateRolePermissions } from '@/server/roles';
+import { updateRolePermissions } from '@/modules/admin/server';
 import { z } from 'zod';
 
 const updatePermissionsSchema = z.object({

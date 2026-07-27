@@ -5,9 +5,9 @@
  * POST: 提交新资源（需登录，进入 draft 审核状态）
  */
 import { NextResponse } from 'next/server';
-import { listResources, createResource, type CreateResourceInput } from '@/server/tools/resource';
-import { getSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { listResources, createResource, type CreateResourceInput } from '@/modules/tools/server';
+import { getSession } from '@/modules/auth/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

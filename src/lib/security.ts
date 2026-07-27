@@ -11,7 +11,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { ALLOWED_ORIGINS } from './shared/auth-constants';
+import { ALLOWED_ORIGINS } from '@/modules/auth/types/constants';
 
 import type { ZodSchema, ZodError } from 'zod';
 

@@ -6,7 +6,7 @@
  */
 import { NextResponse } from 'next/server';
 import { listJoinApplications, reviewJoinApplication, type JoinApplicationStatus } from '@/modules/join/server';
-import { requireAdmin } from '@/server/admin';
+import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,

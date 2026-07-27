@@ -15,22 +15,22 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
-import type { DB } from './db';
+import type { DB } from '@/server/db';
 
 // 测试用内存 DB（每个 beforeEach 重建）
 let testDb: DB;
 
-// mock ./db：保留真实 cleanupExpiredData，覆盖 getDb 返回测试 DB
-vi.mock('./db', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./db')>();
+// mock @/server/db：保留真实 cleanupExpiredData，覆盖 getDb 返回测试 DB
+vi.mock('@/server/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/server/db')>();
   return {
     ...actual,
     getDb: () => testDb,
   } as typeof actual;
 });
 
-// mock ./mail：验证码发送改为空操作，避免依赖 SMTP
-vi.mock('./mail', () => ({
+// mock @/server/mail：验证码发送改为空操作，避免依赖 SMTP
+vi.mock('@/server/mail', () => ({
   sendVerificationCode: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -43,14 +43,14 @@ import {
   listResetRequests,
   generateCode,
   verifyCode,
-} from './auth';
+} from '@/modules/auth/server';
 import {
   updateUserByAdmin,
   deleteUserByAdmin,
   logAdminAction,
   listAdminActions,
-} from './admin';
-import { cleanupExpiredData } from './db';
+} from '@/modules/admin/server';
+import { cleanupExpiredData } from '@/server/db';
 
 /** 初始化测试 schema（与 db.ts 一致，使用 ON DELETE SET NULL） */
 function initTestSchema(db: DB): void {

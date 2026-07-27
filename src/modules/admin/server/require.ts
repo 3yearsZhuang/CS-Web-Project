@@ -18,7 +18,7 @@ import {
   isAdminRole,
   type SafeUser,
   type UserRow,
-} from '@/server/auth';
+} from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 import { NextResponse } from 'next/server';

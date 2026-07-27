@@ -6,7 +6,7 @@
  * 登录后可查看，考试结束后可查看题目。
  */
 import { NextResponse } from 'next/server';
-import { getExamById, listQuestionsByExam, type ExamQuestion } from '@/server/tools/exam';
+import { getExamById, listQuestionsByExam, type ExamQuestion } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

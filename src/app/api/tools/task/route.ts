@@ -2,7 +2,7 @@
  * @file 任务列表 API — GET /api/tools/task
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listTasks } from '@/server/tools/task';
+import { listTasks } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

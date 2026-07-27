@@ -3,8 +3,8 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { disable2FA } from '@/server/totp';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { disable2FA } from '@/modules/auth/server/totp';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, getClientIp, twoFactorLimiter, jsonError } from '@/lib/security';
 
 export const runtime = 'nodejs';

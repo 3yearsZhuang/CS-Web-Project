@@ -14,7 +14,7 @@
  */
 import { NextResponse } from 'next/server';
 import { deleteSession } from '@/modules/auth/server';
-import { AUTH_COOKIE_NAME, COOKIE_SECURE } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { assertAllowedOrigin, getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

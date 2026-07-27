@@ -19,7 +19,7 @@ import {
   getEventById,
 } from '@/modules/events/server';
 import { appBus } from '@/shared/events/event-bus';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   assertAllowedOrigin,
   jsonError,

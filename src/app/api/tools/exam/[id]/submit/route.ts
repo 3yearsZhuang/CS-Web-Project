@@ -10,9 +10,9 @@
  *   - 速率限制
  */
 import { NextResponse } from 'next/server';
-import { submitAnswer, type AnswerInput } from '@/server/tools/exam';
-import { getSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { submitAnswer, type AnswerInput } from '@/modules/tools/server';
+import { getSession } from '@/modules/auth/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   assertAllowedOrigin,
   parseJsonBody,

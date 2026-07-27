@@ -12,8 +12,8 @@
  *   - MIME 白名单：JPEG/PNG/WebP/GIF/PDF/ZIP
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/server/auth';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getSession } from '@/modules/auth/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   assertAllowedOrigin,
   getCookieValue,
@@ -22,7 +22,7 @@ import {
   jsonError,
   errorResponse,
 } from '@/lib/security';
-import { saveResourceFile } from '@/server/tools/resource';
+import { saveResourceFile } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 
@@ -104,7 +104,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: '缺少文件名' }, { status: 400 });
   }
 
-  const { readResourceFile } = await import('@/server/tools/resource');
+  const { readResourceFile } = await import('@/modules/tools/server');
   const result = readResourceFile(filename);
   if (!result) {
     return NextResponse.json({ error: '文件不存在' }, { status: 404 });

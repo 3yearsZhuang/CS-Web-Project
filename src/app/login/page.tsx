@@ -39,7 +39,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
-import { EMAIL_REGEX } from '@/lib/shared/auth-constants';
+import { EMAIL_REGEX } from '@/modules/auth/types/constants';
 import { Github } from 'lucide-react';
 
 /** 密码强度等级 */

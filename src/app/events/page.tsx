@@ -29,7 +29,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { useCollapsingHero } from '@/lib/client/use-collapsing-hero';
-import type { EventItem } from '@/lib/shared/event-types';
+import type { EventItem } from '@/modules/events/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';

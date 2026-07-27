@@ -11,18 +11,18 @@ import Database from 'better-sqlite3';
 
 const inMemoryDb = new Database(':memory:');
 
-vi.mock('./db', () => ({
+vi.mock('@/server/db', () => ({
   getDb: () => inMemoryDb,
   __esModule: true,
 }));
 
-vi.mock('./auth/identity', () => ({
+vi.mock('@/modules/auth/server', () => ({
   hashPassword: (s: string) => `salt:${s}`,
   verifyPassword: (s: string, stored: string) => stored === `salt:${s}`,
   __esModule: true,
 }));
 
-vi.mock('./admin', () => ({
+vi.mock('@/modules/admin/server', () => ({
   logAdminAction: () => {},
   __esModule: true,
 }));
@@ -41,7 +41,7 @@ import {
   listSeries,
   deleteSeries,
   extractTableOfContents,
-} from './blog';
+} from '@/modules/blog/server';
 import {
   addPoints,
   getUserPointsBalance,
@@ -49,7 +49,7 @@ import {
   getLeaderboard,
   calculateLevel,
   LEVEL_THRESHOLDS,
-} from './points';
+} from '@/modules/tools/server';
 
 /** 初始化测试数据库 schema */
 function initTestSchema() {

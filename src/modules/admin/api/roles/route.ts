@@ -8,7 +8,7 @@ import {
   parseJsonBody,
   adminActionsLimiter,
 } from '@/lib/security';
-import { listRoles, createRole } from '@/server/roles';
+import { listRoles, createRole } from '@/modules/admin/server';
 import { z } from 'zod';
 
 const createRoleSchema = z.object({

@@ -10,7 +10,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/server/db';
-import { logAdminAction } from '@/server/admin';
+import { logAdminAction } from '@/modules/admin/server';
 import type { JoinApplication, JoinApplicationInput, JoinApplicationStatus } from '../types';
 
 export type { JoinApplication, JoinApplicationInput, JoinApplicationStatus };

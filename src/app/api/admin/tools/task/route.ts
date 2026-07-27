@@ -7,8 +7,8 @@
  * DELETE: 删除任务
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, requirePasswordConfirmation } from '@/server/admin';
-import { hasModulePermission } from '@/server/auth/identity';
+import { requireAdmin, requirePasswordConfirmation } from '@/modules/admin/server';
+import { hasModulePermission } from '@/modules/auth/server';
 import {
   createTask,
   updateTask,
@@ -18,7 +18,7 @@ import {
   listTasks,
   listPendingClaims,
   reviewClaim,
-} from '@/server/tools/task';
+} from '@/modules/tools/server';
 import { assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';

@@ -2,9 +2,9 @@
  * @file 积分详情 API — GET /api/tools/points
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/server/auth';
-import { getUserPointsProfile } from '@/server/points';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getSession } from '@/modules/auth/server';
+import { getUserPointsProfile } from '@/modules/tools/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

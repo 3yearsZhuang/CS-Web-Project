@@ -2,9 +2,9 @@
  * @file 我的认领列表 API — GET /api/tools/task/claims
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/server/auth';
-import { getUserClaims } from '@/server/tools/task';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getSession } from '@/modules/auth/server';
+import { getUserClaims } from '@/modules/tools/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

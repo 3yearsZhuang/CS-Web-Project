@@ -5,7 +5,7 @@
  * Schema 按业务领域分组，可被路由层和服务层复用。
  */
 import { z } from 'zod';
-import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/shared/auth-constants';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
 
 // ---------------------------------------------------------------------------
 // 基础类型

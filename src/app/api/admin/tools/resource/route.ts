@@ -5,8 +5,8 @@
  * PATCH: 审核资源（通过/拒绝）
  */
 import { NextResponse } from 'next/server';
-import { listPendingResources, reviewResource, type ReviewResourceInput } from '@/server/tools/resource';
-import { requireAdmin } from '@/server/admin';
+import { listPendingResources, reviewResource, type ReviewResourceInput } from '@/modules/tools/server';
+import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,

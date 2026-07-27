@@ -14,14 +14,14 @@ import crypto from 'node:crypto';
 // 内存数据库
 const inMemoryDb = new Database(':memory:');
 
-// mock db 模块
-vi.mock('./db', () => ({
+// mock db 模块（新 totp.ts 通过 @/server/db 引用）
+vi.mock('@/server/db', () => ({
   getDb: () => inMemoryDb,
   __esModule: true,
 }));
 
-// mock auth/identity（hashPassword/verifyPassword）
-vi.mock('./auth/identity', () => ({
+// mock auth/identity（新 totp.ts 通过 ./identity 引用，即 @/modules/auth/server/identity）
+vi.mock('@/modules/auth/server/identity', () => ({
   hashPassword: (s: string) => `salt:${s}`,
   verifyPassword: (s: string, stored: string) => stored === `salt:${s}`,
   __esModule: true,
@@ -38,7 +38,7 @@ import {
   disable2FA,
   is2FAEnabled,
   regenerateBackupCodes,
-} from './totp';
+} from '@/modules/auth/server/totp';
 
 /** 辅助：生成当前时间窗口的 TOTP 码（复用 totp.ts 内部算法） */
 function generateCurrentCode(secret: string): string {

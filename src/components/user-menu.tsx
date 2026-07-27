@@ -29,7 +29,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Avatar } from './avatar';
-import type { User } from '@/lib/shared/types';
+import type { User } from '@/modules/user/types';
 
 /** 下拉菜单项配置 */
 const MENU_ITEMS = [

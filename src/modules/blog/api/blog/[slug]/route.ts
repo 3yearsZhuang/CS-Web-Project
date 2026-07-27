@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { getPostBySlug, incrementViewCount, updatePost, deletePost } from '@/modules/blog/server';
 import { isAdminRole } from '@/modules/auth/server/identity';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, assertAllowedOrigin } from '@/lib/security';
 
 export const runtime = 'nodejs';

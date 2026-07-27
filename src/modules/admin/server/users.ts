@@ -25,7 +25,7 @@ import {
   isAdminRole,
   type SafeUser,
   type UserRow,
-} from '@/server/auth';
+} from '@/modules/auth/server';
 import { validateProfileFields, type ProfileFields } from '@/modules/user/types';
 import { computePagination, computeTotalPages } from '@/lib/shared/pagination';
 import { validateTechTags } from '@/lib/shared/tech-tags';

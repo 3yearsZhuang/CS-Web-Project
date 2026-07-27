@@ -2,7 +2,7 @@
  * @file 任务认领列表 API — GET /api/tools/task/[id]/claims
  */
 import { NextResponse } from 'next/server';
-import { getTaskClaims } from '@/server/tools/task';
+import { getTaskClaims } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

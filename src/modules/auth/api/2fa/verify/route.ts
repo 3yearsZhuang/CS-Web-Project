@@ -6,8 +6,8 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession, createSession, verify2FAToken } from '@/modules/auth/server';
-import { confirm2FA, verify2FA, is2FAEnabled } from '@/server/totp';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/lib/shared/auth-constants';
+import { confirm2FA, verify2FA, is2FAEnabled } from '@/modules/auth/server/totp';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { getCookieValue, getClientIp, assertAllowedOrigin, twoFactorLimiter, jsonError } from '@/lib/security';
 
 export const runtime = 'nodejs';

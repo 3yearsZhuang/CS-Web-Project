@@ -11,7 +11,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { setPresetAvatar } from '@/modules/user/server';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   parseJsonBody,
   assertAllowedOrigin,

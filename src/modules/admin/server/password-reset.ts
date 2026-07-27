@@ -15,7 +15,7 @@
  * 拆分自 src/server/admin.ts。
  */
 import { getDb } from '@/server/db';
-import { hashPassword, isAdminRole } from '@/server/auth';
+import { hashPassword, isAdminRole } from '@/modules/auth/server';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
 import { logAdminAction } from './audit';
 import type { AuditContext } from '../types';

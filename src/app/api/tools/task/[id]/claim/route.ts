@@ -2,10 +2,10 @@
  * @file 任务认领 API — POST / DELETE /api/tools/task/[id]/claim
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/server/auth';
-import { claimTask, cancelClaim } from '@/server/tools/task';
+import { getSession } from '@/modules/auth/server';
+import { claimTask, cancelClaim } from '@/modules/tools/server';
 import { getDb } from '@/server/db';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/lib/security';
 
 export const runtime = 'nodejs';

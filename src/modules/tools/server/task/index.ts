@@ -1,5 +1,5 @@
 import { getDb } from '@/server/db';
-import { logAdminAction } from '@/server/admin';
+import { logAdminAction } from '@/modules/admin/server';
 import { getUserPointsBalance, addPoints } from '../points';
 import {
   type TaskStatus,

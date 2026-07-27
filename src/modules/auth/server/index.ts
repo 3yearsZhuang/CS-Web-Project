@@ -1,7 +1,7 @@
 /**
  * @file 认证服务层 — barrel
  *
- * 统一 re-export 各子模块的公开 API，保持导入路径 '@/server/auth' 向后兼容。
+ * 统一 re-export 各子模块的公开 API，保持导入路径 '@/modules/auth/server' 向后兼容。
  *
  * 子模块职责：
  *   - identity.ts          密码哈希、用户类型、createUser、authenticateUser、session 管理
@@ -57,3 +57,6 @@ export {
   verifyGitHubCallback,
   unlinkGitHub,
 } from './oauth';
+
+// ============= TOTP 双因素认证 =============
+export * from './totp';

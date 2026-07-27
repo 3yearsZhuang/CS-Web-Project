@@ -15,7 +15,7 @@ import type {
   ForumTopicDetail as BackendForumTopicDetail,
   ForumReply as BackendForumReply,
   ForumReplyDetail as BackendForumReplyDetail,
-} from '@/server/forum/shared';
+} from '@/modules/forum/server';
 
 export type { ForumStatus, ForumCategory, ForumAuthorSummary };
 

@@ -2,7 +2,7 @@
  * @file 积分排行榜 API — GET /api/tools/points/leaderboard
  */
 import { NextResponse } from 'next/server';
-import { getLeaderboard } from '@/server/points';
+import { getLeaderboard } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

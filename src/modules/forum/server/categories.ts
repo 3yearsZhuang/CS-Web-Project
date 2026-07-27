@@ -6,7 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/server/db';
-import { logAdminAction } from '@/server/admin';
+import { logAdminAction } from '@/modules/admin/server';
 import {
   FORUM_LIMITS,
   SLUG_PATTERN,

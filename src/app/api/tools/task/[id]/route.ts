@@ -2,7 +2,7 @@
  * @file 任务详情 API — GET /api/tools/task/[id]
  */
 import { NextResponse } from 'next/server';
-import { getTaskById } from '@/server/tools/task';
+import { getTaskById } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 

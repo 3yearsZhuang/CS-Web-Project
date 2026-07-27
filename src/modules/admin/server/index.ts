@@ -36,3 +36,6 @@ export {
   type AdminAction,
   type AuditContext,
 } from './audit';
+
+// roles.ts — 角色权限管理
+export * from './roles';

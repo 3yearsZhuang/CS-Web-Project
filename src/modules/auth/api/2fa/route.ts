@@ -6,9 +6,9 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { is2FAEnabled, setup2FA, require2FAForAdmin } from '@/server/totp';
+import { is2FAEnabled, setup2FA, require2FAForAdmin } from '@/modules/auth/server/totp';
 import QRCode from 'qrcode';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

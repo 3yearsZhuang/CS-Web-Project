@@ -4,9 +4,9 @@
  * GET: 返回当前用户的学习分析结果
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/server/auth';
-import { analyzeLearningProfile } from '@/server/tools/agent';
-import { AUTH_COOKIE_NAME } from '@/lib/shared/auth-constants';
+import { getSession } from '@/modules/auth/server';
+import { analyzeLearningProfile } from '@/modules/tools/server';
+import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/lib/security';
 
 export const runtime = 'nodejs';

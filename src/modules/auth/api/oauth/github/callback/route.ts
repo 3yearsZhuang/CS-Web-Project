@@ -13,7 +13,7 @@
  */
 import { NextResponse } from 'next/server';
 import { verifyGitHubCallback, createSession } from '@/modules/auth/server';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/lib/shared/auth-constants';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { appBus } from '@/shared/events/event-bus';
 
 export const runtime = 'nodejs';

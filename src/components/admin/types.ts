@@ -8,8 +8,8 @@
  */
 
 import { USER_LIMITS } from '@/modules/user/types';
-import { PASSWORD_MIN_LENGTH } from '@/lib/shared/auth-constants';
-import type { EventItem, RegistrationField } from '@/lib/shared/event-types';
+import { PASSWORD_MIN_LENGTH } from '@/modules/auth/types/constants';
+import type { EventItem, RegistrationField } from '@/modules/events/types';
 
 export type { EventItem };
 export type RegistrationFieldDef = RegistrationField;

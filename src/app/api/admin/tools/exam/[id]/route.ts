@@ -12,8 +12,8 @@
  *   - 速率限制（adminActionsLimiter）
  */
 import { NextResponse } from 'next/server';
-import { getExamById, updateExam, deleteExam, type ExamInput } from '@/server/tools/exam';
-import { requireAdmin } from '@/server/admin';
+import { getExamById, updateExam, deleteExam, type ExamInput } from '@/modules/tools/server';
+import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,

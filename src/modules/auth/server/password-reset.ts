@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { getDb, cleanupExpiredData } from '@/server/db';
 import { hashPassword, toSafeUser } from './identity';
 import { type SafeUser, type UserRow } from '../types';
-import { logAdminAction } from '@/server/admin';
+import { logAdminAction } from '@/modules/admin/server';
 
 /** 密码重置申请状态 */
 export type ResetRequestStatus = 'pending' | 'approved' | 'rejected';

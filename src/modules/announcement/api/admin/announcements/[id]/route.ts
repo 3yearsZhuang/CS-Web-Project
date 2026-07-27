@@ -11,7 +11,7 @@ import {
   updateAnnouncement,
   deleteAnnouncement,
 } from '@/modules/announcement/server';
-import { requireAdmin, logAdminAction } from '@/server/admin';
+import { requireAdmin, logAdminAction } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,
