@@ -85,10 +85,11 @@ export function CollapsingHero({
     <>
       <section
         data-section-nav={`${index}|${label}`}
+        style={{ minHeight: collapsed ? undefined : minHeight }}
         className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
           collapsed
             ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
-            : `py-20 sm:py-32 min-h-[${minHeight}]`
+            : 'py-20 sm:py-32'
         }`}
       >
         {pageKey != null && pageKey !== '' && (

@@ -69,17 +69,19 @@ export function TopicReplyEditor({
         onChange={onContentChange}
         placeholder="在此输入你的回复... (支持 Markdown)"
         minHeight={200}
+        className="max-sm:!min-h-[150px]"
       />
       {replyError && (
         <div className="mt-3 meta-mono text-[var(--destructive)]">
           {replyError}
         </div>
       )}
-      <div className="flex gap-3 mt-4">
+      <div className="flex flex-col sm:flex-row gap-3 mt-4">
         <Button
           type="button"
           onClick={onSubmit}
           disabled={submittingReply || !replyContent.trim()}
+          className="w-full sm:w-auto"
         >
           {submittingReply ? 'Posting...' : '发布回复'}
         </Button>
@@ -89,6 +91,7 @@ export function TopicReplyEditor({
             variant="outline"
             onClick={onCancel}
             disabled={submittingReply}
+            className="w-full sm:w-auto"
           >
             清空
           </Button>

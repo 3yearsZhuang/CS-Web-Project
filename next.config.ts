@@ -66,13 +66,8 @@ const nextConfig: NextConfig = {
         destination: '/about',
         permanent: true,
       },
-      // 社区聚合：三个独立列表页永久重定向到 /community
+      // 社区聚合：独立列表页永久重定向到 /community
       // 详情页（/forum/[category]/[topicId]、/blog/[slug]、/users/[id]）不受影响
-      {
-        source: '/forum',
-        destination: '/community',
-        permanent: true,
-      },
       {
         source: '/blog',
         destination: '/community',

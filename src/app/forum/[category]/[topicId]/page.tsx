@@ -1,17 +1,19 @@
 /**
- * @file 主题详情 /forum/[category]/[topicId] — 正文 + 回复列表 + 回复编辑器（同页展示）
+ * @file 主题详情 /forum/[category]/[topicId] — 正文 + 右侧栏 + 回复列表 + 回复编辑器（同页展示）
  *
  * 设计原则：
- *   - 严格 12 栏栅格 — Hero / 正文 + 操作 / 回复列表 / 回复编辑器四段式
+ *   - 严格 12 栏栅格 — Hero / 正文 + 右侧栏 / 回复列表 / 回复编辑器四段式
  *   - section-marker [ NN ] 数字章节标记
  *   - 主回复使用 ForumReplyItem（左边缘 2px primary 竖条 + 楼中楼折叠）
  *   - 编辑器复用 MarkdownEditor + 工具栏 + 图片上传
  *   - 操作栏复用 ForumActions — 点赞 / 收藏 / 编辑 / 删除
+ *   - 右侧栏：楼主信息 + 相关推荐 + 版块导航
+ *   - 回复排序：最新 / 最早 / 最热
  *   - 回复列表和回复编辑器在同一页上下展示，无 Tab 切换
  *
  * 视觉层次：
  *   [ 00 ] — Topic           →  Hero（标题 + 元信息 + 正文 + 操作栏）
- *   [ 01 ] — Replies         →  主回复列表（分页 + 楼中楼折叠）
+ *   [ 01 ] — Replies         →  主回复列表（分页 + 楼中楼折叠）+ 排序
  *   [ 02 ] — Your Reply      →  回复编辑器（MarkdownEditor + 发布按钮）
  *
  * 数据流：
@@ -19,17 +21,19 @@
  *   - 主题编辑 → TopicEditForm 子组件
  *   - 回复列表 → TopicReplies 子组件
  *   - 回复编辑器 → TopicReplyEditor 子组件
+ *   - 右侧栏 → TopicSidebar 子组件
  *   - 页面容器仅负责编排与业务回调（点赞/收藏/删除等）
  *
  * 移动端兼容：
  *   - clamp 字号自适应（Hero 最大 56px）
  *   - 操作栏 flex-wrap 自动换行
+ *   - 右侧栏在 <md 时隐藏
  *   - 回复编辑器在小屏单栏（MarkdownEditor 已自适应）
  */
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
@@ -40,10 +44,12 @@ import { ForumActions } from '@/modules/forum/ui/forum-actions';
 import { TopicEditForm } from '@/modules/forum/ui/topic-edit-form';
 import { TopicReplies } from '@/modules/forum/ui/topic-replies';
 import { TopicReplyEditor } from '@/modules/forum/ui/topic-reply-editor';
+import { TopicSidebar } from '@/modules/forum/ui/topic-sidebar';
+import { ReplySortBar, type ReplySortMode } from '@/modules/forum/ui/reply-sort-bar';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useTopicDetail } from '@/shared/client/use-topic-detail';
 import { formatDateTime } from '@/shared/utils';
-import type { ForumTopicDetail } from '@/shared/forum-types';
+import type { ForumTopicDetail, ForumTopic } from '@/shared/forum-types';
 
 export default function TopicDetailPage() {
   const params = useParams<{ category: string; topicId: string }>();
@@ -87,6 +93,54 @@ export default function TopicDetailPage() {
 
   // 主题编辑状态
   const [editingTopic, setEditingTopic] = useState(false);
+
+  // 回复排序
+  const [replySort, setReplySort] = useState<ReplySortMode>('newest');
+
+  // 相关推荐（同版块热门帖子）
+  const [relatedTopics, setRelatedTopics] = useState<ForumTopic[]>([]);
+
+  // 加载相关推荐
+  useEffect(() => {
+    if (!topic?.category?.slug) return;
+    let cancelled = false;
+    const params = new URLSearchParams();
+    params.set('category', topic.category.slug);
+    params.set('sort', 'hot');
+    params.set('page_size', '6');
+    fetch(`/api/forum/topics?${params.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as { items: ForumTopic[] };
+        return data.items ?? [];
+      })
+      .then((items) => {
+        if (cancelled || !items) return;
+        // 排除当前帖子
+        setRelatedTopics(items.filter((t) => t.id !== topic.id).slice(0, 5));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [topic?.category?.slug, topic?.id]);
+
+  // 排序后的回复列表
+  const sortedReplies = useMemo(() => {
+    const sorted = [...replies];
+    switch (replySort) {
+      case 'newest':
+        sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        break;
+      case 'oldest':
+        sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        break;
+      case 'hottest':
+        sorted.sort((a, b) => b.likeCount - a.likeCount);
+        break;
+    }
+    return sorted;
+  }, [replies, replySort]);
 
   // ===== 主题业务回调 =====
 
@@ -433,9 +487,8 @@ export default function TopicDetailPage() {
       {/* ============ [ 00 ] Topic Content（Hero 延续 — 正文 + 操作栏） ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-12 sm:py-16 border-b border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="hidden md:block md:col-span-2" aria-hidden />
-            <div className="col-span-12 md:col-span-10">
+          <div className="flex flex-col md:flex-row gap-0">
+            <div className="w-full md:flex-1 md:pr-8 lg:pr-12">
               {/* 正文 / 编辑模式 */}
               {editingTopic ? (
                 <TopicEditForm
@@ -474,6 +527,11 @@ export default function TopicDetailPage() {
                 </RevealItem>
               )}
             </div>
+
+            {/* 右侧栏 — 桌面端显示 */}
+            <div className="hidden md:block w-[240px] lg:w-[280px] flex-shrink-0 md:pl-4 md:border-l md:border-[var(--border)]">
+              <TopicSidebar topic={topic} relatedTopics={relatedTopics} />
+            </div>
           </div>
         </div>
       </section>
@@ -481,12 +539,22 @@ export default function TopicDetailPage() {
       {/* ============ [ 01 ] 回复列表 + [ 02 ] 回复编辑器 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-b border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto w-full">
-          <div className="grid grid-cols-12 gap-0">
-            <div className="hidden md:block md:col-span-2" aria-hidden />
-            <div className="col-span-12 md:col-span-10">
+          <div className="flex flex-col md:flex-row gap-0">
+            <div className="w-full md:flex-1 md:pr-8 lg:pr-12">
+              {/* 回复排序栏 */}
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                  回复 <span className="text-[var(--primary)]">列表</span>
+                  <span className="display-serif italic text-[var(--muted-foreground)] text-[clamp(14px,2vw,24px)] ml-3 align-baseline">
+                    / Replies
+                  </span>
+                </h2>
+                <ReplySortBar sortMode={replySort} onChange={setReplySort} />
+              </div>
+
               {/* [01] 回复列表 */}
               <TopicReplies
-                replies={replies}
+                replies={sortedReplies}
                 replyPage={replyPage}
                 replyTotalPages={replyTotalPages}
                 currentUser={currentUser}
@@ -521,6 +589,9 @@ export default function TopicDetailPage() {
                 />
               </div>
             </div>
+
+            {/* 右侧栏占位 — 桌面端与正文区右侧栏对齐 */}
+            <div className="hidden md:block w-[240px] lg:w-[280px] flex-shrink-0" aria-hidden />
           </div>
         </div>
       </section>

@@ -204,7 +204,7 @@ export function ForumReplyItem({
             type="button"
             onClick={handleToggleNested}
             disabled={nestedLoading}
-            className="meta-mono text-[var(--primary)] hover:opacity-70 transition-opacity focus-amber disabled:opacity-50"
+            className="meta-mono text-[var(--primary)] hover:opacity-70 transition-opacity focus-amber disabled:opacity-50 py-2 min-h-[44px]"
           >
             {nestedLoading
               ? 'Loading...'
@@ -219,6 +219,13 @@ export function ForumReplyItem({
               {nestedError && (
                 <div className="meta-mono text-[var(--destructive)]">
                   {nestedError}
+                  <button
+                    type="button"
+                    onClick={loadNested}
+                    className="ml-3 underline hover:text-[var(--foreground)] transition-colors"
+                  >
+                    重试
+                  </button>
                 </div>
               )}
               {visibleNested.map((nr) => {
@@ -232,14 +239,14 @@ export function ForumReplyItem({
                     <header className="flex items-center gap-2 mb-3">
                       <Link
                         href={`/users/${nr.authorId}`}
-                        className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                        className="flex items-center gap-2 hover:opacity-80 transition-opacity py-1 min-h-[44px]"
                       >
                         <Avatar
                           email={nr.author?.email ?? 'anonymous'}
                           displayName={nr.author?.displayName}
                           avatarUrl={nr.author?.avatarUrl}
                           avatarType={nr.author?.avatarType}
-                          size={20}
+                          size={24}
                         />
                         <span className="font-mono text-[12px] text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
                           {nr.author?.displayName ?? '匿名'}

@@ -1,25 +1,29 @@
 /**
- * @file 社区聚合首页 /community — 论坛 + 博客 + 成员统一 Feed
+ * @file 社区聚合首页 /community — 三栏布局：版块导航 + Feed 流 + 热榜/活跃用户
  *
  * 设计原则：
  *   - 复用论坛页面的 Hero + StaggerContainer + FloatingCapsuleSidebar 视觉语言
  *   - 用判别联合 FeedItem 统一渲染三种内容（topic / post / member）
  *   - 类型 Tab 切换 + 关键词搜索 + 标签筛选三维度过滤
+ *   - 三栏布局：左侧版块导航 + 中间 Feed 流 + 右侧热榜/活跃用户
  *
  * 视觉层次：
  *   [ 00 ] — Community    →  Hero（汇聚热爱技术的每一份声音）
  *   ─────────────────────────────────────────
- *   [ 01 ] — Feed          →  聚合信息流（默认全部，可按类型 Tab 筛选）
- *   [ 02 ] — Discover      →  搜索 + 标签云 + 统计
+ *   左侧栏  — 版块导航 + 快速入口
+ *   中间栏  — Feed 筛选 + 聚合信息流
+ *   右侧栏  — 仪表盘 + 热榜 + 活跃用户
  *
  * 数据流：
  *   - GET /api/community/feed?kind=&tag=&search=&page=  →  聚合 Feed
  *   - GET /api/community/tags                              →  聚合标签
  *   - GET /api/community/feed?stats=1                      →  总览统计
+ *   - GET /api/forum/categories                            →  版块列表
+ *   - GET /api/forum/topics?sort=hot                       →  热榜
  *
  * 移动端兼容：
+ *   - 左右侧栏在 <md 时隐藏，仅显示中间 Feed
  *   - clamp 字号自适应
- *   - Tab 在小屏单行横滚
  *   - Feed 卡片在小屏堆叠
  */
 
@@ -30,7 +34,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { FeedItemCard } from '@/modules/community/ui/feed-item-card';
+import { CommunitySidebarNav } from '@/modules/community/ui/community-sidebar-nav';
+import { CommunitySidebarTrending } from '@/modules/community/ui/community-sidebar-trending';
+import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip';
 import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
+import { ScrollIndicator } from '@/components/scroll-indicator';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
 import type {
@@ -40,6 +48,9 @@ import type {
   FeedTag,
 } from '@/modules/community/types';
 import type { SafeUser } from '@/modules/admin/ui/types';
+import type { ForumCategory } from '@/shared/forum-types';
+import type { ForumTopic } from '@/shared/forum-types';
+import type { MemberItem } from '@/modules/members/types';
 
 interface FeedStats {
   topicCount: number;
@@ -143,6 +154,12 @@ function CommunityPageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // 三栏布局数据
+  const [categories, setCategories] = useState<ForumCategory[]>([]);
+  const [hotTopics, setHotTopics] = useState<ForumTopic[]>([]);
+  const [activeMembers, setActiveMembers] = useState<MemberItem[]>([]);
+  const [featuredTopics, setFeaturedTopics] = useState<ForumTopic[]>([]);
+
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   /** 同步 URL */
@@ -159,7 +176,7 @@ function CommunityPageContent() {
     [router],
   );
 
-  /** 加载聚合标签 */
+  /** 加载聚合标签与统计 */
   useEffect(() => {
     fetch('/api/community/tags')
       .then(async (res) => {
@@ -180,6 +197,52 @@ function CommunityPageContent() {
       .catch(() => {
         /* 统计加载失败不阻塞 */
       });
+  }, []);
+
+  /** 加载侧边栏数据（版块 + 热榜 + 活跃用户） */
+  useEffect(() => {
+    // 版块列表
+    fetch('/api/forum/categories')
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { items: ForumCategory[] };
+        setCategories(data.items ?? []);
+      })
+      .catch(() => {});
+
+    // 热榜
+    const hotParams = new URLSearchParams();
+    hotParams.set('sort', 'hot');
+    hotParams.set('page_size', '8');
+    fetch(`/api/forum/topics?${hotParams.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { items: ForumTopic[] };
+        setHotTopics((data.items ?? []).slice(0, 6));
+      })
+      .catch(() => {});
+
+    // 活跃用户
+    fetch('/api/members?sort=active&limit=6')
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { members: MemberItem[] };
+        setActiveMembers(data.members ?? []);
+      })
+      .catch(() => {});
+
+    // 精选/置顶
+    const featParams = new URLSearchParams();
+    featParams.set('page_size', '8');
+    featParams.set('sort', 'latest');
+    fetch(`/api/forum/topics?${featParams.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { items: ForumTopic[] };
+        const items = data.items ?? [];
+        setFeaturedTopics(items.filter((t) => t.isPinned || t.isFeatured).slice(0, 6));
+      })
+      .catch(() => {});
   }, []);
 
   /** 加载 Feed */
@@ -331,218 +394,249 @@ function CommunityPageContent() {
         </RevealItem>
       </CollapsingHero>
 
-      {/* ============ Feed + Tab 合并区 ============ */}
+      {/* ============ Feed + 三栏布局 ============ */}
       <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-          {/* 内容区 */}
-          <div>
-            {/* 标题 + 统计 */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-16">
-              <div>
-                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-4">
-                  {hasSearch ? '搜索结果' : '社区动态'}
-                  {hasSearch && searchQuery.trim() && (
-                    <span className="text-[var(--primary)] ml-2">「{searchQuery.trim()}」</span>
-                  )}
-                  {selectedTag && (
-                    <span className="text-[var(--primary)] ml-2">#{selectedTag}</span>
-                  )}
-                </h2>
-                <p className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[13px]">
-                  {hasSearch
-                    ? loading
-                      ? '// 搜索中...'
-                      : error
-                        ? `// ${error}`
-                        : `// 找到 ${total} 条结果`
-                    : stats
-                      ? `// ${stats.topicCount} 主题 · ${stats.postCount} 文章 · ${stats.memberCount} 成员`
-                      : '// 聚合论坛、博客、成员的最新动态'}
-                </p>
-              </div>
+        <div className="max-w-[1600px] mx-auto w-full">
+          <div className="flex gap-0">
+            {/* 左侧栏 — 版块导航（桌面端显示） */}
+            <div className="hidden md:block w-[200px] lg:w-[220px] flex-shrink-0 md:pr-6 md:border-r md:border-[var(--border)]">
+              <CommunitySidebarNav categories={categories} />
             </div>
 
-            {/* 类型 Tab 按钮组（移动端横滚） */}
-            <div className="flex gap-0 mb-8 overflow-x-auto sm:overflow-visible -mx-4 sm:mx-0 px-4 sm:px-0">
-              {TAB_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => handleTabChange(opt.key)}
-                  className={`whitespace-nowrap px-4 py-2 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors focus-amber ${
-                    activeTab === opt.key
-                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                      : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                  }`}
-                >
-                  <span className="opacity-60 mr-2">{opt.num}</span>
-                  {opt.label.split(' / ')[0]}
-                </button>
-              ))}
-            </div>
-
-            {/* 搜索条 — 仅在 Tab=all 或切换 Tab 时显示 */}
-            <form onSubmit={handleSearchSubmit} className="mb-8">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setPage(1);
-                    }}
-                    maxLength={SEARCH_MAX_LEN}
-                    placeholder="搜索主题 / 文章 / 成员..."
-                    aria-label="搜索社区"
-                    className="w-full px-4 py-4 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[16px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors pr-12"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={handleClearSearch}
-                      aria-label="清空搜索"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors focus-amber w-6 h-6 flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  )}
+            {/* 中间 — Feed 流 */}
+            <div className="flex-1 md:px-6 lg:px-10 min-w-0">
+              {/* 标题 + 统计 */}
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-16">
+                <div>
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-4">
+                    {hasSearch ? '搜索结果' : '社区动态'}
+                    {hasSearch && searchQuery.trim() && (
+                      <span className="text-[var(--primary)] ml-2">「{searchQuery.trim()}」</span>
+                    )}
+                    {selectedTag && (
+                      <span className="text-[var(--primary)] ml-2">#{selectedTag}</span>
+                    )}
+                  </h2>
+                  <p className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[13px]">
+                    {hasSearch
+                      ? loading
+                        ? '// 搜索中...'
+                        : error
+                          ? `// ${error}`
+                          : `// 找到 ${total} 条结果`
+                      : stats
+                        ? `// ${stats.topicCount} 主题 · ${stats.postCount} 文章 · ${stats.memberCount} 成员`
+                        : '// 聚合论坛、博客、成员的最新动态'}
+                  </p>
                 </div>
-                <Button
-                  type="submit"
-                  disabled={loading || searchQuery.trim().length < SEARCH_MIN_LEN}
-                  className="disabled:cursor-not-allowed whitespace-nowrap"
-                >
-                  {loading ? 'Searching...' : 'Search →'}
-                </Button>
               </div>
-              {searchQuery.length > 0 && (
-                <div className="mt-2 meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[11px]">
-                  {searchQuery.length} / {SEARCH_MAX_LEN} chars
-                </div>
-              )}
-            </form>
 
-            {/* 标签筛选条 */}
-            {tags.length > 0 && !selectedTag && (
-              <div className="mb-8">
-                <div className="meta-mono text-[11px] mb-3">
-                  {'// 热门标签 — '}
-                  <span className="text-[var(--primary)] tabular-nums">{tags.length}</span>
-                  {' tags'}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {tags.slice(0, 15).map((tag) => (
+              {/* 类型 Tab 按钮组（移动端横滚） */}
+              <ScrollIndicator className="mb-8 sm:[&>*]:overflow-visible" gap="gap-0">
+                <div className="flex gap-0 sm:overflow-visible -mx-4 sm:mx-0 px-4 sm:px-0">
+                  {TAB_OPTIONS.map((opt) => (
                     <button
-                      key={tag.tag}
-                      onClick={() => handleTagClick(tag.tag)}
-                      className="meta-mono text-[11px] px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors focus-amber"
+                      key={opt.key}
+                      onClick={() => handleTabChange(opt.key)}
+                      className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors focus-amber ${
+                        activeTab === opt.key
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                          : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                      }`}
                     >
-                      {tag.tag}
-                      <span className="ml-1 opacity-50">
-                        {tag.topicCount + tag.postCount + tag.memberCount}
-                      </span>
+                      <span className="opacity-60 mr-2">{opt.num}</span>
+                      {opt.label.split(' / ')[0]}
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
+              </ScrollIndicator>
 
-            {selectedTag && (
-              <div className="mb-8 flex items-center gap-3">
-                <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
-                  {'// 已选标签:'}
-                </span>
-                <button
-                  onClick={() => handleTagClick(selectedTag)}
-                  className="meta-mono text-[11px] px-3 py-1.5 border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors focus-amber"
-                >
-                  {selectedTag} ✕
-                </button>
-              </div>
-            )}
-
-            {/* Feed 列表 */}
-            {loading ? (
-              <div className="py-16 text-center meta-mono text-[var(--muted-foreground)]">
-                {hasSearch ? 'Searching...' : 'Loading...'}
-              </div>
-            ) : error ? (
-              <div className="py-16 text-center">
-                <div className="meta-mono text-[var(--destructive)] mb-6">{error}</div>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="meta-mono text-[var(--primary)] underline-grow"
-                >
-                  重试
-                </button>
-              </div>
-            ) : items.length === 0 ? (
-              <div className="py-16 text-center">
-                <div className="meta-mono text-[var(--muted-foreground)] mb-6">
-                  {hasSearch ? '// 没有找到匹配的内容' : '// 社区暂无内容'}
+              {/* 搜索条 */}
+              <form onSubmit={handleSearchSubmit} className="mb-8">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setPage(1);
+                      }}
+                      maxLength={SEARCH_MAX_LEN}
+                      placeholder="搜索主题 / 文章 / 成员..."
+                      aria-label="搜索社区"
+                      className="w-full px-4 py-4 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[16px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors pr-12"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={handleClearSearch}
+                        aria-label="清空搜索"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors focus-amber w-6 h-6 flex items-center justify-center"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={loading || searchQuery.trim().length < SEARCH_MIN_LEN}
+                    className="disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {loading ? 'Searching...' : 'Search →'}
+                  </Button>
                 </div>
-                {hasSearch && (
+                {searchQuery.length > 0 && (
+                  <div className="mt-2 meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[11px]">
+                    {searchQuery.length} / {SEARCH_MAX_LEN} chars
+                  </div>
+                )}
+              </form>
+
+              {/* 精选/置顶横滑区 — 仅在 all 或 topic Tab 且无搜索时显示 */}
+              {!hasSearch && (activeTab === 'all' || activeTab === 'topic') && featuredTopics.length > 0 && (
+                <FeaturedTopicStrip topics={featuredTopics} className="mb-8" />
+              )}
+
+              {/* 标签筛选条 */}
+              {tags.length > 0 && !selectedTag && (
+                <div className="mb-8">
+                  <div className="meta-mono text-[11px] mb-3">
+                    {'// 热门标签 — '}
+                    <span className="text-[var(--primary)] tabular-nums">{tags.length}</span>
+                    {' tags'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.slice(0, 15).map((tag) => (
+                      <button
+                        key={tag.tag}
+                        onClick={() => handleTagClick(tag.tag)}
+                        className="meta-mono text-[11px] px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors focus-amber"
+                      >
+                        {tag.tag}
+                        <span className="ml-1 opacity-50">
+                          {tag.topicCount + tag.postCount + tag.memberCount}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedTag && (
+                <div className="mb-8 flex items-center gap-3">
+                  <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
+                    {'// 已选标签:'}
+                  </span>
                   <button
-                    onClick={handleClearSearch}
+                    onClick={() => handleTagClick(selectedTag)}
+                    className="meta-mono text-[11px] px-3 py-1.5 border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors focus-amber"
+                  >
+                    {selectedTag} ✕
+                  </button>
+                </div>
+              )}
+
+              {/* Feed 列表 */}
+              {loading ? (
+                <div className="py-16 text-center meta-mono text-[var(--muted-foreground)]">
+                  {hasSearch ? 'Searching...' : 'Loading...'}
+                </div>
+              ) : error ? (
+                <div className="py-16 text-center">
+                  <div className="meta-mono text-[var(--destructive)] mb-6">{error}</div>
+                  <button
+                    onClick={() => window.location.reload()}
                     className="meta-mono text-[var(--primary)] underline-grow"
                   >
-                    清空筛选 ←
+                    重试
                   </button>
-                )}
-              </div>
-            ) : (
-              <div className="border-t border-[var(--border)]">
-                {items.map((item, idx) => (
-                  <FeedItemCard
-                    key={`${item.kind}-${item.data.id}`}
-                    item={item}
-                    index={(page - 1) * PAGE_SIZE + idx + 1}
-                  />
-                ))}
-              </div>
-            )}
+                </div>
+              ) : items.length === 0 ? (
+                <div className="py-16 text-center">
+                  <div className="meta-mono text-[var(--muted-foreground)] mb-6">
+                    {hasSearch ? '// 没有找到匹配的内容' : '// 社区暂无内容'}
+                  </div>
+                  {hasSearch && (
+                    <button
+                      onClick={handleClearSearch}
+                      className="meta-mono text-[var(--primary)] underline-grow"
+                    >
+                      清空筛选 ←
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="border-t border-[var(--border)]">
+                  {items.map((item, idx) => (
+                    <FeedItemCard
+                      key={`${item.kind}-${item.data.id}`}
+                      item={item}
+                      index={(page - 1) * PAGE_SIZE + idx + 1}
+                    />
+                  ))}
+                </div>
+              )}
 
-            {/* 分页 */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 py-8 mt-4 border-t border-[var(--border)]">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber"
-                >
-                  ←
-                </button>
-                {pageNums.map((n) => (
+              {/* 分页 */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 py-8 mt-4 border-t border-[var(--border)]">
                   <button
-                    key={n}
-                    onClick={() => setPage(n)}
-                    className={`font-mono text-[12px] px-3 py-1.5 border transition-colors focus-amber ${
-                      page === n
-                        ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
-                        : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)]'
-                    }`}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page <= 1}
+                    className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber"
                   >
-                    {String(n).padStart(2, '0')}
+                    ←
                   </button>
-                ))}
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber"
-                >
-                  →
-                </button>
-              </div>
-            )}
-          </div>
+                  {pageNums.map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => setPage(n)}
+                      className={`font-mono text-[12px] px-3 py-1.5 border transition-colors focus-amber ${
+                        page === n
+                          ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)]'
+                      }`}
+                    >
+                      {String(n).padStart(2, '0')}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page >= totalPages}
+                    className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber"
+                  >
+                    →
+                  </button>
+                </div>
+              )}
 
-          {/* Tab 99 — 论坛管理（仅管理员） */}
-          {activeTab === 'admin' && currentUser && (
-            <div>
-              <AdminForumPanel />
+              {/* Tab 99 — 论坛管理（仅管理员） */}
+              {activeTab === 'admin' && currentUser && (
+                <div>
+                  <AdminForumPanel />
+                </div>
+              )}
             </div>
-          )}
+
+            {/* 右侧栏 — 仪表盘 + 热榜 + 活跃用户（桌面端显示） */}
+            <div className="hidden md:block w-[220px] lg:w-[260px] flex-shrink-0 md:pl-6 md:border-l md:border-[var(--border)]">
+              <CommunitySidebarTrending
+                hotTopics={hotTopics}
+                activeMembers={activeMembers}
+                stats={
+                  stats
+                    ? {
+                        todayTopics: stats.topicCount,
+                        activeUsers: stats.memberCount,
+                        onlineUsers: 0,
+                      }
+                    : null
+                }
+              />
+            </div>
+          </div>
         </div>
       </section>
     </main>

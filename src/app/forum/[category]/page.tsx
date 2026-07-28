@@ -33,6 +33,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { ScrollIndicator } from '@/components/scroll-indicator';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { Button } from '@/shared/ui';
@@ -298,7 +299,8 @@ export default function CategoryPage() {
                       {/* 状态筛选 */}
                       <div className="flex-shrink-0">
                         <div className="meta-mono mb-2">Filter</div>
-                        <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+                        <ScrollIndicator className="md:[&>*]:overflow-visible" gap="gap-0">
+                          <div className="flex gap-0 -mx-4 px-4 md:mx-0 md:px-0">
                           {STATUS_OPTIONS.map((opt) => (
                             <button
                               key={opt.value}
@@ -315,7 +317,8 @@ export default function CategoryPage() {
                               {opt.label}
                             </button>
                           ))}
-                        </div>
+                          </div>
+                        </ScrollIndicator>
                       </div>
                       {/* 排序 */}
                       <div className="flex-shrink-0 md:ml-auto">

@@ -135,8 +135,8 @@ export function ForumActions({
   };
 
   const btnCls = compact
-    ? 'px-2 py-1 text-[10px] gap-1'
-    : 'px-3 py-1.5 text-[11px] gap-1.5';
+    ? 'px-3 py-2 text-[11px] gap-1 min-h-[44px] min-w-[44px]'
+    : 'px-4 py-2.5 text-[12px] gap-1.5 min-h-[44px] min-w-[44px]';
 
   return (
     <div

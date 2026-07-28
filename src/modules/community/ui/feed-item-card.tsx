@@ -21,7 +21,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
-import { formatDateTime, formatDate } from '@/shared/utils';
+import { formatDateTime, formatDate, formatRelativeTime } from '@/shared/utils';
 import type { FeedItem } from '@/modules/community/types';
 
 interface FeedItemCardProps {
@@ -75,29 +75,33 @@ function TopicCard({
           {num && <div className="section-marker">[ {num} ]</div>}
           <div className="flex flex-wrap gap-1.5">
             <span
-              className="meta-mono text-[10px] px-2 py-0.5 border"
+              className="meta-mono text-[11px] px-2 py-0.5 border"
               style={{ color: badge.color, borderColor: badge.color }}
             >
               {badge.label}
             </span>
             {topic.isPinned && (
-              <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+              <span className="meta-mono text-[11px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
                 PIN
               </span>
             )}
             {topic.isFeatured && (
-              <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+              <span className="meta-mono text-[11px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
                 FEAT
               </span>
             )}
           </div>
         </div>
 
-        {/* 中部 — 标题 + 作者/时间/版块 */}
+        {/* 中部 — 标题 + 社交动态文案 + 作者/时间/版块 */}
         <div className="col-span-12 sm:col-span-7 min-w-0">
           <h3 className="display-serif text-[clamp(16px,2vw,20px)] text-[var(--foreground)] leading-[1.3] mb-2 group-hover:text-[var(--primary)] transition-colors line-clamp-2">
             {topic.title}
           </h3>
+          {/* 社交动态文案 */}
+          <p className="text-[12px] text-[var(--muted-foreground)] leading-[1.6] line-clamp-1 mb-2">
+            {topicSocialCopy(topic)}
+          </p>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span
               role="link"
@@ -114,7 +118,7 @@ function TopicCard({
                   if (topic.author?.id) router.push(`/users/${topic.author.id}`);
                 }
               }}
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
+              className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer py-1 min-h-[44px]"
             >
               <Avatar
                 email={topic.author?.email ?? 'anonymous'}
@@ -185,7 +189,7 @@ function PostCard({
         <div className="col-span-12 sm:col-span-2 flex sm:flex-col items-start gap-2 sm:gap-1.5">
           {num && <div className="section-marker">[ {num} ]</div>}
           <span
-            className="meta-mono text-[10px] px-2 py-0.5 border"
+            className="meta-mono text-[11px] px-2 py-0.5 border"
             style={{ color: badge.color, borderColor: badge.color }}
           >
             {badge.label}
@@ -259,7 +263,7 @@ function MemberCard({
         <div className="col-span-12 sm:col-span-2 flex sm:flex-col items-start gap-2 sm:gap-1.5">
           {num && <div className="section-marker">[ {num} ]</div>}
           <span
-            className="meta-mono text-[10px] px-2 py-0.5 border"
+            className="meta-mono text-[11px] px-2 py-0.5 border"
             style={{ color: badge.color, borderColor: badge.color }}
           >
             {badge.label}
@@ -305,12 +309,12 @@ function MemberCard({
           {member.techTags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 sm:justify-end max-w-full">
               {member.techTags.slice(0, 4).map((tag) => (
-                <span key={tag} className="tag-badge text-[10px]">
+                <span key={tag} className="tag-badge text-[11px]">
                   {tag}
                 </span>
               ))}
               {member.techTags.length > 4 && (
-                <span className="meta-mono text-[10px] text-[var(--muted-foreground)]">
+                <span className="meta-mono text-[11px] text-[var(--muted-foreground)]">
                   +{member.techTags.length - 4}
                 </span>
               )}
@@ -327,10 +331,48 @@ function MemberCard({
 function StatItem({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className="meta-mono text-[10px]">{label}</span>
+      <span className="meta-mono text-[11px]">{label}</span>
       <span className="font-mono text-[13px] text-[var(--foreground)] tabular-nums">
         {value}
       </span>
     </div>
   );
+}
+
+// ============= 社交动态文案生成 =============
+
+/** 根据论坛主题数据生成社交动态文案 */
+function topicSocialCopy(topic: {
+  replyCount: number;
+  likeCount: number;
+  viewCount: number;
+  lastReplyAt: string | null;
+}): string {
+  const parts: string[] = [];
+
+  if (topic.replyCount > 0) {
+    if (topic.replyCount >= 20) {
+      parts.push('讨论热烈');
+    } else if (topic.replyCount >= 5) {
+      parts.push(`${topic.replyCount} 人参与讨论`);
+    } else {
+      parts.push(`${topic.replyCount} 条回复`);
+    }
+  } else {
+    parts.push('期待你的参与');
+  }
+
+  if (topic.likeCount >= 10) {
+    parts.push(`${topic.likeCount} 人点赞`);
+  }
+
+  if (topic.viewCount > 100) {
+    parts.push('热门浏览');
+  }
+
+  if (topic.lastReplyAt) {
+    parts.push(`最近回复 ${formatRelativeTime(topic.lastReplyAt)}`);
+  }
+
+  return parts.join(' · ');
 }

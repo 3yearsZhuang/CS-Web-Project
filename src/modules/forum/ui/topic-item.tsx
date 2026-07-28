@@ -63,12 +63,12 @@ export function ForumTopicItem({
           {num && <div className="section-marker">[ {num} ]</div>}
           <div className="flex flex-wrap gap-1.5">
             {topic.isPinned && (
-              <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+              <span className="meta-mono text-[11px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
                 PIN
               </span>
             )}
             {topic.isFeatured && (
-              <span className="meta-mono text-[10px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
+              <span className="meta-mono text-[11px] px-2 py-0.5 border border-[var(--primary)] text-[var(--primary)]">
                 FEAT
               </span>
             )}
@@ -96,7 +96,7 @@ export function ForumTopicItem({
                   router.push(`/users/${topic.author?.id}`);
                 }
               }}
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
+              className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer py-1 min-h-[44px]"
             >
               <Avatar
                 email={topic.author?.email ?? 'anonymous'}
@@ -128,19 +128,19 @@ export function ForumTopicItem({
         <div className="col-span-12 sm:col-span-3 flex sm:flex-col items-start sm:items-end gap-3 sm:gap-1.5 mt-1 sm:mt-0">
           <div className="flex sm:flex-col gap-3 sm:gap-1.5">
             <div className="flex items-baseline gap-1.5">
-              <span className="meta-mono text-[10px]">Reply</span>
+              <span className="meta-mono text-[11px]">Reply</span>
               <span className="font-mono text-[13px] text-[var(--foreground)] tabular-nums">
                 {topic.replyCount}
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="meta-mono text-[10px]">View</span>
+              <span className="meta-mono text-[11px]">View</span>
               <span className="font-mono text-[13px] text-[var(--foreground)] tabular-nums">
                 {topic.viewCount}
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="meta-mono text-[10px]">Like</span>
+              <span className="meta-mono text-[11px]">Like</span>
               <span className="font-mono text-[13px] text-[var(--foreground)] tabular-nums">
                 {topic.likeCount}
               </span>

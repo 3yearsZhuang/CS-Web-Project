@@ -28,6 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:2333',
   ),
+  manifest: '/manifest.json',
   title: {
     default: '计算机协会 | 探索技术的无限可能',
     template: '%s | 计算机协会',
@@ -67,6 +68,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: '计算机协会',
+  },
 };
 
 /**
@@ -86,10 +92,23 @@ const themeInitScript = `
       document.documentElement.classList.remove('dark');
     }
   } catch (e) {
-    // localStorage 不可用时降级为深色（默认主题）
     document.documentElement.classList.add('dark');
   }
 })();
+`;
+
+/**
+ * Service Worker 注册脚本
+ *
+ * 在页面加载后注册 sw.js，启用离线缓存和 PWA 支持。
+ * 仅在支持 serviceWorker 的浏览器中执行，静默失败不影响主流程。
+ */
+const swRegisterScript = `
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js').catch(function() {});
+  });
+}
 `;
 
 /**
@@ -110,6 +129,11 @@ export default function RootLayout({
           id="theme-init"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
+        <Script
+          id="sw-register"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: swRegisterScript }}
         />
         {/* 扫描线纹理叠加 — 极淡水平扫描线，增添工业终端质感 */}
         <div className="ark-scanline" aria-hidden="true" />

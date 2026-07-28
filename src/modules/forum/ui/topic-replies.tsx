@@ -53,13 +53,6 @@ export function TopicReplies({
 }: TopicRepliesProps) {
   return (
     <div>
-      <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-        回复 <span className="text-[var(--primary)]">列表</span>
-        <span className="display-serif italic text-[var(--muted-foreground)] text-[clamp(14px,2vw,24px)] ml-3 align-baseline">
-          / Replies
-        </span>
-      </h2>
-
       {replies.length === 0 ? (
         <div className="py-12 text-center meta-mono text-[var(--muted-foreground)] border-t border-[var(--border)]">
           暂无回复，来发表第一条吧

@@ -46,7 +46,7 @@ import type {
 
 /* ============= 类型定义 ============= */
 
-type SubView = 'categories' | 'topics';
+type SubView = 'categories' | 'topics' | 'users' | 'dashboard' | 'announcements';
 
 type TopicStatus = 'published' | 'hidden';
 
@@ -120,9 +120,42 @@ export function AdminForumPanel() {
         >
           [ 主题审核 / Topics ]
         </button>
+        <button
+          type="button"
+          onClick={() => setSubView('users')}
+          className={`focus-amber meta-mono text-[12px] tracking-wider transition-colors ${
+            subView === 'users'
+              ? 'text-[var(--primary)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`}
+        >
+          [ 用户管理 / Users ]
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubView('announcements')}
+          className={`focus-amber meta-mono text-[12px] tracking-wider transition-colors ${
+            subView === 'announcements'
+              ? 'text-[var(--primary)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`}
+        >
+          [ 公告管理 / Announcements ]
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubView('dashboard')}
+          className={`focus-amber meta-mono text-[12px] tracking-wider transition-colors ${
+            subView === 'dashboard'
+              ? 'text-[var(--primary)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`}
+        >
+          [ 数据看板 / Dashboard ]
+        </button>
       </div>
 
-      {subView === 'categories' ? <CategoriesManager /> : <TopicsManager />}
+      {subView === 'categories' ? <CategoriesManager /> : subView === 'topics' ? <TopicsManager /> : subView === 'users' ? <UsersManager /> : subView === 'announcements' ? <AnnouncementsManager /> : <DashboardManager />}
     </>
   );
 }
@@ -568,6 +601,507 @@ function CategoriesManager() {
               )}
             </div>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============= 公告管理 ============= */
+
+interface AnnouncementItem {
+  id: string;
+  title: string;
+  content: string | null;
+  level: 'info' | 'warning' | 'success' | 'error';
+  isActive: boolean;
+  isDismissible: boolean;
+  priority: number;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+interface AnnouncementsResponse {
+  items: AnnouncementItem[];
+  total: number;
+}
+
+const LEVEL_OPTIONS: { value: AnnouncementItem['level']; label: string }[] = [
+  { value: 'info', label: '信息 / Info' },
+  { value: 'warning', label: '警告 / Warning' },
+  { value: 'success', label: '成功 / Success' },
+  { value: 'error', label: '错误 / Error' },
+];
+
+function AnnouncementsManager() {
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [showCreate, setShowCreate] = useState(false);
+  const [createForm, setCreateForm] = useState({ title: '', content: '', level: 'info' as AnnouncementItem['level'], priority: 0 });
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  const loadAnnouncements = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/announcements');
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(getError(data, '加载失败'));
+      }
+      const data = (await res.json()) as AnnouncementsResponse;
+      setAnnouncements(data.items ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadAnnouncements(); }, [loadAnnouncements]);
+
+  const doAction = async (id: string, action: () => Promise<Response>) => {
+    setActionError(null);
+    setBusyIds((s) => new Set(s).add(id));
+    try {
+      const res = await action();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(getError(data, '操作失败'));
+      await loadAnnouncements();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : '操作失败');
+    } finally {
+      setBusyIds((s) => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const handleToggleActive = (item: AnnouncementItem) => {
+    void doAction(item.id, () =>
+      fetch(`/api/admin/announcements/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !item.isActive }),
+      }),
+    );
+  };
+
+  const handleDelete = (item: AnnouncementItem) => {
+    if (!confirm(`确认删除公告「${item.title}」？`)) return;
+    void doAction(item.id, () =>
+      fetch(`/api/admin/announcements/${item.id}`, { method: 'DELETE' }),
+    );
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createForm.title.trim()) {
+      setCreateError('标题不能为空');
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await fetch('/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(createForm),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(getError(data, '创建失败'));
+      setShowCreate(false);
+      setCreateForm({ title: '', content: '', level: 'info', priority: 0 });
+      await loadAnnouncements();
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : '创建失败');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {actionError && (
+        <div className="px-4 py-3 border border-[var(--destructive)] bg-[var(--destructive)]/5 meta-mono text-[var(--destructive)]">
+          {actionError}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between">
+        <div className="meta-mono text-[var(--muted-foreground)]">
+          {'// 共 '}<span className="text-[var(--foreground)] tabular-nums">{announcements.length}</span>{' 条公告'}
+        </div>
+        <Button size="sm" type="button" onClick={() => setShowCreate(!showCreate)}>
+          {showCreate ? '取消 / Cancel' : '新建公告 / New'}
+        </Button>
+      </div>
+
+      {showCreate && (
+        <form onSubmit={handleCreate} className="border border-[var(--border)] p-4 sm:p-6 space-y-4">
+          <div className="meta-mono text-[var(--foreground)] mb-2">
+            <span className="ark-divider mr-2">{'//'}</span>
+            新建公告
+          </div>
+          <div>
+            <label className="meta-mono text-[10px] mb-1.5 block text-[var(--muted-foreground)]">标题 / Title</label>
+            <input type="text" value={createForm.title} onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))} placeholder="公告标题..." maxLength={200} className={`${INPUT_CLASS} px-3 py-2 text-[13px]`} />
+          </div>
+          <div>
+            <label className="meta-mono text-[10px] mb-1.5 block text-[var(--muted-foreground)]">内容 / Content</label>
+            <textarea value={createForm.content} onChange={(e) => setCreateForm((f) => ({ ...f, content: e.target.value }))} placeholder="公告内容（支持 Markdown）..." maxLength={5000} rows={4} className={`${INPUT_CLASS} px-3 py-2 text-[13px] resize-y`} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="meta-mono text-[10px] mb-1.5 block text-[var(--muted-foreground)]">级别 / Level</label>
+              <select value={createForm.level} onChange={(e) => setCreateForm((f) => ({ ...f, level: e.target.value as AnnouncementItem['level'] }))} className={`${INPUT_CLASS} appearance-none pr-8 cursor-pointer`}>
+                {LEVEL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="meta-mono text-[10px] mb-1.5 block text-[var(--muted-foreground)]">优先级 / Priority</label>
+              <input type="number" value={createForm.priority} onChange={(e) => setCreateForm((f) => ({ ...f, priority: Number(e.target.value) || 0 }))} min={0} max={100} className={`${INPUT_CLASS} px-3 py-2 text-[13px]`} />
+            </div>
+          </div>
+          {createError && <div className="meta-mono text-[var(--destructive)]">{createError}</div>}
+          <Button size="sm" type="submit" disabled={creating}>{creating ? '创建中...' : '创建 / Create'}</Button>
+        </form>
+      )}
+
+      {loading ? (
+        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+      ) : error ? (
+        <div className="py-12 text-center meta-mono text-[var(--destructive)]">{error}</div>
+      ) : announcements.length === 0 ? (
+        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">{'// 暂无公告'}</div>
+      ) : (
+        <div className="border-t border-[var(--border)]">
+          <div className="hidden lg:grid grid-cols-12 gap-3 py-3 border-b border-[var(--border)] meta-mono text-[10px] text-[var(--muted-foreground)]">
+            <div className="col-span-4">标题 / Title</div>
+            <div className="col-span-1">级别 / Level</div>
+            <div className="col-span-1">状态 / Status</div>
+            <div className="col-span-1">优先级 / Priority</div>
+            <div className="col-span-3">创建 / Created</div>
+            <div className="col-span-2 text-right">操作 / Actions</div>
+          </div>
+          {announcements.map((item) => {
+            const busy = busyIds.has(item.id);
+            return (
+              <div key={item.id} className="grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-3 py-4 border-b border-[var(--border)] items-center">
+                <div className="lg:col-span-4">
+                  <span className="font-mono text-[13px] text-[var(--foreground)] line-clamp-1">{item.title}</span>
+                  {item.content && <p className="text-[11px] text-[var(--muted-foreground)] line-clamp-1 mt-0.5">{item.content}</p>}
+                </div>
+                <div className="lg:col-span-1">
+                  <span className={`meta-mono text-[10px] px-2 py-0.5 border ${
+                    item.level === 'error' ? 'border-[var(--destructive)] text-[var(--destructive)]' :
+                    item.level === 'warning' ? 'border-amber-500 text-amber-400' :
+                    item.level === 'success' ? 'border-green-500 text-green-400' :
+                    'border-[var(--border)] text-[var(--muted-foreground)]'
+                  }`}>{item.level.toUpperCase()}</span>
+                </div>
+                <div className="lg:col-span-1">
+                  <span className={`meta-mono text-[10px] px-2 py-0.5 border ${item.isActive ? 'border-green-500 text-green-400' : 'border-[var(--border)] text-[var(--muted-foreground)]'}`}>
+                    {item.isActive ? 'ACTIVE' : 'INACTIVE'}
+                  </span>
+                </div>
+                <div className="lg:col-span-1 font-mono text-[12px] text-[var(--foreground)] tabular-nums">{item.priority}</div>
+                <div className="lg:col-span-3 meta-mono text-[10px] text-[var(--muted-foreground)]">{formatDateTime(item.createdAt)}</div>
+                <div className="lg:col-span-2 flex flex-wrap gap-1.5 lg:justify-end">
+                  <Button variant="outline" size="sm" type="button" onClick={() => handleToggleActive(item)} disabled={busy}>
+                    {item.isActive ? '停用' : '启用'}
+                  </Button>
+                  <button type="button" onClick={() => handleDelete(item)} disabled={busy} className="px-2.5 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] font-mono text-[10px] uppercase tracking-wider hover:text-[var(--destructive)] hover:border-[var(--destructive)] transition-colors focus-amber disabled:opacity-50">
+                    Del
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============= 数据看板 ============= */
+
+interface DashboardStats {
+  totalUsers: number;
+  totalTopics: number;
+  totalReplies: number;
+  totalBlogPosts: number;
+  totalCategories: number;
+  totalAnnouncements: number;
+  onlineUsers: number;
+}
+
+function DashboardManager() {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/admin/users?pageSize=1').then((r) => r.json()),
+      fetch('/api/community/feed?stats=1').then((r) => r.json()),
+      fetch('/api/admin/announcements').then((r) => r.json()),
+      fetch('/api/admin/forum/categories').then((r) => r.json()),
+    ])
+      .then(([usersData, feedStats, announcementsData, categoriesData]) => {
+        setStats({
+          totalUsers: usersData.total ?? 0,
+          totalTopics: feedStats.topicCount ?? 0,
+          totalReplies: (feedStats.topicCount ?? 0) + (feedStats.postCount ?? 0),
+          totalBlogPosts: feedStats.postCount ?? 0,
+          totalCategories: (categoriesData.items ?? []).length,
+          totalAnnouncements: announcementsData.total ?? 0,
+          onlineUsers: 0,
+        });
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : '加载失败');
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const statCards = stats ? [
+    { label: '总用户', value: stats.totalUsers, color: 'var(--primary)' },
+    { label: '论坛主题', value: stats.totalTopics, color: '#5bc9c5' },
+    { label: '回复/评论', value: stats.totalReplies, color: '#d4a574' },
+    { label: '博客文章', value: stats.totalBlogPosts, color: '#a78bfa' },
+    { label: '版块', value: stats.totalCategories, color: '#f59e0b' },
+    { label: '公告', value: stats.totalAnnouncements, color: '#ef4444' },
+  ] : [];
+
+  if (loading) {
+    return <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>;
+  }
+
+  if (error) {
+    return <div className="py-12 text-center meta-mono text-[var(--destructive)]">{error}</div>;
+  }
+
+  if (!stats) return null;
+
+  return (
+    <div className="space-y-8">
+      <div className="meta-mono text-[var(--muted-foreground)]">
+        {'// 社区运营数据概览'}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {statCards.map((card) => (
+          <div key={card.label} className="border border-[var(--border)] p-6 card-minimal">
+            <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-2">{card.label}</div>
+            <div className="font-mono text-[28px] sm:text-[32px] tabular-nums" style={{ color: card.color }}>
+              {card.value.toLocaleString()}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============= 用户管理与禁言 ============= */
+
+interface AdminUserItem {
+  id: string;
+  displayName: string | null;
+  email: string;
+  role: 'user' | 'admin';
+  isActive: boolean;
+  createdAt: string;
+}
+
+interface UsersResponse {
+  users: AdminUserItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+function UsersManager() {
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+      if (search.trim()) params.set('search', search.trim());
+      const res = await fetch(`/api/admin/users?${params}`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(getError(data, '加载失败'));
+      }
+      const data = (await res.json()) as UsersResponse;
+      setUsers(data.users ?? []);
+      setTotal(data.total ?? 0);
+      setTotalPages(data.totalPages ?? 0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [search, page]);
+
+  useEffect(() => { void loadUsers(); }, [loadUsers]);
+
+  const doUserAction = async (userId: string, action: () => Promise<Response>) => {
+    setActionError(null);
+    setBusyIds((s) => new Set(s).add(userId));
+    try {
+      const res = await action();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(getError(data, '操作失败'));
+      await loadUsers();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : '操作失败');
+    } finally {
+      setBusyIds((s) => {
+        const next = new Set(s);
+        next.delete(userId);
+        return next;
+      });
+    }
+  };
+
+  const handleDisable = (user: AdminUserItem) => {
+    if (!confirm(`确认禁言「${user.displayName ?? user.email}」吗？\n禁言后该用户将无法发帖和回复。`)) return;
+    void doUserAction(user.id, () =>
+      fetch(`/api/admin/users/${user.id}/disable`, { method: 'POST' }),
+    );
+  };
+
+  const handleEnable = (user: AdminUserItem) => {
+    void doUserAction(user.id, () =>
+      fetch(`/api/admin/users/${user.id}/enable`, { method: 'POST' }),
+    );
+  };
+
+  const pageNums = (() => {
+    const max = totalPages;
+    const cur = page;
+    const range: number[] = [];
+    const start = Math.max(1, Math.min(cur - 2, max - 4));
+    const end = Math.min(max, start + 4);
+    for (let i = start; i <= end; i++) range.push(i);
+    return range;
+  })();
+
+  return (
+    <div className="space-y-6">
+      {actionError && (
+        <div className="px-4 py-3 border border-[var(--destructive)] bg-[var(--destructive)]/5 meta-mono text-[var(--destructive)]">
+          {actionError}
+        </div>
+      )}
+
+      <div className="border border-[var(--border)] p-4 sm:p-6 space-y-4">
+        <div>
+          <label className="meta-mono text-[10px] mb-1.5 block text-[var(--muted-foreground)]">
+            搜索 / Search
+          </label>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="搜索用户名或邮箱..."
+            maxLength={80}
+            className={`${INPUT_CLASS} px-3 py-2 text-[13px]`}
+          />
+        </div>
+      </div>
+
+      <div className="meta-mono text-[var(--muted-foreground)]">
+        {loading ? '// 加载中...' : error ? <span className="text-[var(--destructive)]">{'// '}{error}</span> : <>{'// 共 '}<span className="text-[var(--foreground)] tabular-nums">{total}</span>{' 位用户'}</>}
+      </div>
+
+      {loading ? (
+        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+      ) : error ? (
+        <div className="py-12 text-center meta-mono text-[var(--destructive)]">{error}</div>
+      ) : users.length === 0 ? (
+        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">{'// 暂无用户'}</div>
+      ) : (
+        <div className="border-t border-[var(--border)]">
+          <div className="hidden lg:grid grid-cols-12 gap-3 py-3 border-b border-[var(--border)] meta-mono text-[10px] text-[var(--muted-foreground)]">
+            <div className="col-span-3">用户 / User</div>
+            <div className="col-span-2">邮箱 / Email</div>
+            <div className="col-span-1">角色 / Role</div>
+            <div className="col-span-1">状态 / Status</div>
+            <div className="col-span-2">注册 / Created</div>
+            <div className="col-span-3 text-right">操作 / Actions</div>
+          </div>
+          {users.map((user) => {
+            const busy = busyIds.has(user.id);
+            return (
+              <div key={user.id} className="grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-3 py-4 border-b border-[var(--border)] items-center">
+                <div className="lg:col-span-3">
+                  <span className="font-mono text-[13px] text-[var(--foreground)]">
+                    {user.displayName ?? '未命名用户'}
+                  </span>
+                </div>
+                <div className="lg:col-span-2">
+                  <span className="font-mono text-[12px] text-[var(--muted-foreground)] truncate block">
+                    {user.email}
+                  </span>
+                </div>
+                <div className="lg:col-span-1">
+                  <span className={`meta-mono text-[10px] px-2 py-0.5 border ${user.role === 'admin' ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--muted-foreground)]'}`}>
+                    {user.role === 'admin' ? 'ADMIN' : 'USER'}
+                  </span>
+                </div>
+                <div className="lg:col-span-1">
+                  <span className={`meta-mono text-[10px] px-2 py-0.5 border ${user.isActive ? 'border-[var(--border)] text-[var(--muted-foreground)]' : 'border-[var(--destructive)] text-[var(--destructive)]'}`}>
+                    {user.isActive ? 'ACTIVE' : 'MUTED'}
+                  </span>
+                </div>
+                <div className="lg:col-span-2 meta-mono text-[10px] text-[var(--muted-foreground)]">
+                  {formatDateTime(user.createdAt)}
+                </div>
+                <div className="lg:col-span-3 flex flex-wrap gap-1.5 lg:justify-end">
+                  {user.isActive ? (
+                    <Button variant="outline" size="sm" type="button" onClick={() => handleDisable(user)} disabled={busy} className="hover:text-[var(--destructive)] hover:border-[var(--destructive)]">
+                      禁言 / Mute
+                    </Button>
+                  ) : (
+                    <Button variant="outline" size="sm" type="button" onClick={() => handleEnable(user)} disabled={busy}>
+                      解禁 / Enable
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 py-6 border-t border-[var(--border)]">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber">←</button>
+          {pageNums.map((n) => (
+            <button key={n} onClick={() => setPage(n)} className={`font-mono text-[12px] px-3 py-1.5 border transition-colors focus-amber ${page === n ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)]'}`}>
+              {String(n).padStart(2, '0')}
+            </button>
+          ))}
+          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="meta-mono px-3 py-1.5 border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:border-[var(--primary)] transition-colors disabled:opacity-30 focus-amber">→</button>
         </div>
       )}
     </div>
