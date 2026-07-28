@@ -57,3 +57,6 @@ Desktop.ini
 
 # 插件会话状态（tailtest 自动生成）
 .tailtest/
+
+# 设计 Demo（本地参考，不提交）
+design-demos/

@@ -16,7 +16,7 @@
 'use client';
 
 import Link from 'next/link';
-import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle } from 'lucide-react';
+import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle, LayoutGrid } from 'lucide-react';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
@@ -71,6 +71,15 @@ const TOOLS: ToolCard[] = [
     title: '任务发布板',
     en: 'Quest Board',
     description: '管理员发布任务，成员领取并完成，获得积分与徽章奖励。',
+    status: 'available',
+    tag: 'P2',
+  },
+  {
+    href: '/tools/component-registry',
+    icon: <LayoutGrid className="w-5 h-5" />,
+    title: '组件注册表',
+    en: 'Component Registry',
+    description: '组件盘点、变体预览矩阵、迁移进度看板与使用规范文档。',
     status: 'available',
     tag: 'P2',
   },

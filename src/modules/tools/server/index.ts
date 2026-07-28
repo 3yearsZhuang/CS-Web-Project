@@ -2,6 +2,7 @@ export * from './exam';
 export * from './resource';
 export * from './agent';
 export * from './task';
+export * from './component-registry';
 
 export {
   getUserPointsBalance,
@@ -48,4 +49,19 @@ export type {
   WeaknessTag,
   RecommendedResource,
   AuxilioAnalysis,
+  MigrationStatus,
+  VariantSize,
+  VariantColor,
+  VariantState,
+  ComponentVariant,
+  ComponentGuide,
+  ComponentItem,
+  ComponentItemInput,
+  ComponentGuideInput,
+  ComponentItemRow,
+  ComponentVariantRow,
+  ComponentGuideRow,
+  ALL_VARIANT_SIZES,
+  ALL_VARIANT_COLORS,
+  ALL_VARIANT_STATES,
 } from '../types';

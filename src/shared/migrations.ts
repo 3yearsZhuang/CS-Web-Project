@@ -15,6 +15,7 @@
 
 import type { Database as DB } from 'better-sqlite3';
 import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/permissions';
+import { COMPONENT_SEEDS } from '@/modules/tools/server/component-registry/seeds';
 
 /** 迁移定义 */
 interface Migration {
@@ -109,6 +110,103 @@ const MIGRATIONS: Migration[] = [
             perm,
           );
         }
+      }
+    },
+  },
+  {
+    version: 3,
+    description: '组件注册表：种子初始组件数据（54 个组件 + 变体 + 使用规范）',
+    up: (db: DB) => {
+      // 仅在表为空时种子（幂等）
+      const count = db.prepare('SELECT COUNT(*) as cnt FROM component_registry_items').get() as { cnt: number };
+      if (count.cnt > 0) return;
+
+      const insertItem = db.prepare(
+        `INSERT INTO component_registry_items (id, name, slug, category, description, migration_status, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      );
+      const insertVariant = db.prepare(
+        `INSERT OR IGNORE INTO component_registry_variants (id, item_id, size, color, state, is_enabled)
+         VALUES (?, ?, ?, ?, ?, 1)`,
+      );
+      const insertGuide = db.prepare(
+        `INSERT INTO component_registry_guides (id, item_id, use_cases, anti_patterns)
+         VALUES (?, ?, ?, ?)`,
+      );
+
+      const SIZES = ['sm', 'md', 'lg'];
+      const COLORS = ['primary', 'muted', 'danger'];
+      const STATES = ['default', 'hover', 'disabled'];
+
+      const seeds = COMPONENT_SEEDS;
+
+      for (const s of seeds) {
+        insertItem.run(s.id, s.name, s.slug, s.category, s.description, s.status, s.sortOrder);
+
+        // 生成全量变体网格（3×3×3=27），全部启用
+        for (const size of SIZES) {
+          for (const color of COLORS) {
+            for (const state of STATES) {
+              const variantId = `${s.id}:${size}:${color}:${state}`;
+              insertVariant.run(variantId, s.id, size, color, state);
+            }
+          }
+        }
+
+        // 插入使用规范
+        insertGuide.run(
+          `guide:${s.id}`,
+          s.id,
+          JSON.stringify(s.useCases),
+          JSON.stringify(s.antiPatterns),
+        );
+      }
+    },
+  },
+  {
+    version: 4,
+    description: '组件注册表：清空旧种子（6 个），用完整盘点数据（54 个）重新种子',
+    up: (db: DB) => {
+      // 清空旧数据
+      db.prepare('DELETE FROM component_registry_guides').run();
+      db.prepare('DELETE FROM component_registry_variants').run();
+      db.prepare('DELETE FROM component_registry_items').run();
+
+      // 重新种子
+      const insertItem = db.prepare(
+        `INSERT INTO component_registry_items (id, name, slug, category, description, migration_status, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      );
+      const insertVariant = db.prepare(
+        `INSERT OR IGNORE INTO component_registry_variants (id, item_id, size, color, state, is_enabled)
+         VALUES (?, ?, ?, ?, ?, 1)`,
+      );
+      const insertGuide = db.prepare(
+        `INSERT INTO component_registry_guides (id, item_id, use_cases, anti_patterns)
+         VALUES (?, ?, ?, ?)`,
+      );
+
+      const SIZES = ['sm', 'md', 'lg'];
+      const COLORS = ['primary', 'muted', 'danger'];
+      const STATES = ['default', 'hover', 'disabled'];
+
+      for (const s of COMPONENT_SEEDS) {
+        insertItem.run(s.id, s.name, s.slug, s.category, s.description, s.status, s.sortOrder);
+
+        for (const size of SIZES) {
+          for (const color of COLORS) {
+            for (const state of STATES) {
+              insertVariant.run(`${s.id}:${size}:${color}:${state}`, s.id, size, color, state);
+            }
+          }
+        }
+
+        insertGuide.run(
+          `guide:${s.id}`,
+          s.id,
+          JSON.stringify(s.useCases),
+          JSON.stringify(s.antiPatterns),
+        );
       }
     },
   },

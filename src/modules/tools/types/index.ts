@@ -311,3 +311,86 @@ export const LEVEL_THRESHOLDS: Array<{ level: number; title: string; minPoints: 
   { level: 6, title: '技术专家', minPoints: 2500 },
   { level: 7, title: '协会元老', minPoints: 5000 },
 ];
+
+// ============= 组件注册表（组件可视化管理平台） =============
+
+export type MigrationStatus = 'legacy' | 'migrating' | 'done';
+export type VariantSize = 'sm' | 'md' | 'lg';
+export type VariantColor = 'primary' | 'muted' | 'danger';
+export type VariantState = 'default' | 'hover' | 'disabled';
+
+export interface ComponentVariant {
+  id: string;
+  itemId: string;
+  size: VariantSize;
+  color: VariantColor;
+  state: VariantState;
+  isEnabled: boolean;
+}
+
+export interface ComponentGuide {
+  useCases: string[];
+  antiPatterns: string[];
+}
+
+export interface ComponentItem {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  migrationStatus: MigrationStatus;
+  sortOrder: number;
+  variants: ComponentVariant[];
+  guide: ComponentGuide;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ComponentItemInput {
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  migrationStatus?: MigrationStatus;
+}
+
+export interface ComponentGuideInput {
+  useCases: string[];
+  antiPatterns: string[];
+}
+
+// DB 行类型
+export interface ComponentItemRow {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string | null;
+  migration_status: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComponentVariantRow {
+  id: string;
+  item_id: string;
+  size: string;
+  color: string;
+  state: string;
+  is_enabled: number;
+}
+
+export interface ComponentGuideRow {
+  id: string;
+  item_id: string;
+  use_cases: string;
+  anti_patterns: string;
+  updated_at: string;
+}
+
+/** 变体全量可选集合（size × color × state 笛卡尔积） */
+export const ALL_VARIANT_SIZES: VariantSize[] = ['sm', 'md', 'lg'];
+export const ALL_VARIANT_COLORS: VariantColor[] = ['primary', 'muted', 'danger'];
+export const ALL_VARIANT_STATES: VariantState[] = ['default', 'hover', 'disabled'];

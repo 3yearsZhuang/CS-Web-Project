@@ -19,7 +19,6 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { ThemeProvider } from '@/components/theme-provider';
 import { PageTransition } from '@/components/page-transition';
-import { SectionNav } from '@/components/section-nav';
 import { AnnouncementBanner } from '@/components/announcement-banner';
 import { ConfirmProvider } from '@/shared/ui/confirm-dialog';
 import './globals.css';
@@ -143,7 +142,6 @@ export default function RootLayout({
             <Navbar />
             <AnnouncementBanner />
             <PageTransition>{children}</PageTransition>
-            <SectionNav />
             <Footer />
           </ConfirmProvider>
         </ThemeProvider>

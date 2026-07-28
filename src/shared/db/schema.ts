@@ -623,6 +623,47 @@ export function initSchema(db: DB): void {
     CREATE INDEX IF NOT EXISTS idx_points_user ON points_transactions(user_id);
     CREATE INDEX IF NOT EXISTS idx_points_created ON points_transactions(created_at);
 
+    -- ============= 组件注册表（组件可视化管理平台） =============
+    -- component_registry_items：组件条目（名称、分类、迁移状态等）
+    -- component_registry_variants：变体记录（size × color × state 组合，可启用/禁用）
+    -- component_registry_guides：使用规范（适用场景与反模式，1:1 与 items）
+    CREATE TABLE IF NOT EXISTS component_registry_items (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT UNIQUE NOT NULL,
+      category TEXT NOT NULL DEFAULT 'general',
+      description TEXT,
+      migration_status TEXT NOT NULL DEFAULT 'legacy',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS component_registry_variants (
+      id TEXT PRIMARY KEY,
+      item_id TEXT NOT NULL,
+      size TEXT NOT NULL,
+      color TEXT NOT NULL,
+      state TEXT NOT NULL,
+      is_enabled INTEGER NOT NULL DEFAULT 1,
+      FOREIGN KEY (item_id) REFERENCES component_registry_items(id) ON DELETE CASCADE,
+      UNIQUE(item_id, size, color, state)
+    );
+
+    CREATE TABLE IF NOT EXISTS component_registry_guides (
+      id TEXT PRIMARY KEY,
+      item_id TEXT NOT NULL UNIQUE,
+      use_cases TEXT NOT NULL DEFAULT '[]',
+      anti_patterns TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (item_id) REFERENCES component_registry_items(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_component_registry_items_category ON component_registry_items(category);
+    CREATE INDEX IF NOT EXISTS idx_component_registry_items_migration_status ON component_registry_items(migration_status);
+    CREATE INDEX IF NOT EXISTS idx_component_registry_variants_item_id ON component_registry_variants(item_id);
+    CREATE INDEX IF NOT EXISTS idx_component_registry_guides_item_id ON component_registry_guides(item_id);
+
     -- ============= 博客系统 =============
     CREATE TABLE IF NOT EXISTS blog_posts (
       id TEXT PRIMARY KEY,
