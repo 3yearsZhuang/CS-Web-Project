@@ -35,7 +35,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -206,7 +206,7 @@ export default function EventDetailPage() {
   if (loading) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }

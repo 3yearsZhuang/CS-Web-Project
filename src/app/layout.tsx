@@ -21,6 +21,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { PageTransition } from '@/components/page-transition';
 import { SectionNav } from '@/components/section-nav';
 import { AnnouncementBanner } from '@/components/announcement-banner';
+import { ConfirmProvider } from '@/shared/ui/confirm-dialog';
 import './globals.css';
 
 /** 全局 SEO 元数据 */
@@ -138,11 +139,13 @@ export default function RootLayout({
         {/* 扫描线纹理叠加 — 极淡水平扫描线，增添工业终端质感 */}
         <div className="ark-scanline" aria-hidden="true" />
         <ThemeProvider>
-          <Navbar />
-          <AnnouncementBanner />
-          <PageTransition>{children}</PageTransition>
-          <SectionNav />
-          <Footer />
+          <ConfirmProvider>
+            <Navbar />
+            <AnnouncementBanner />
+            <PageTransition>{children}</PageTransition>
+            <SectionNav />
+            <Footer />
+          </ConfirmProvider>
         </ThemeProvider>
       </body>
     </html>

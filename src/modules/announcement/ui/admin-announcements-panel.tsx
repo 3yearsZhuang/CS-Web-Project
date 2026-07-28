@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { useConfirm } from '@/shared/ui/confirm-dialog';
 
 type AnnouncementLevel = 'info' | 'warning' | 'success' | 'error';
 
@@ -57,6 +58,8 @@ export function AdminAnnouncementsPanel() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<AnnouncementForm>({ ...emptyForm });
   const [submitting, setSubmitting] = useState(false);
+
+  const { confirm } = useConfirm();
 
   const fetchAnnouncements = useCallback(async () => {
     try {
@@ -173,7 +176,13 @@ export function AdminAnnouncementsPanel() {
   };
 
   const handleDelete = async (a: Announcement) => {
-    if (!confirm(`确定删除公告「${a.title}」？此操作不可撤销。`)) return;
+    const confirmed = await confirm({
+      title: '删除公告',
+      message: `确定删除公告「${a.title}」？此操作不可撤销。`,
+      variant: 'danger',
+      confirmLabel: '确认删除',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch(`/api/admin/announcements/${a.id}`, { method: 'DELETE' });

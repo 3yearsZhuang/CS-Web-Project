@@ -40,7 +40,7 @@ import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip'
 import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import type {
   FeedItem,
   FeedKind,
@@ -83,7 +83,7 @@ export default function CommunityPage() {
     <Suspense
       fallback={
         <main className="relative pt-16 min-h-screen flex items-center justify-center">
-          <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+          <SectionLoading label="Loading..." />
         </main>
       }
     >
@@ -322,7 +322,7 @@ function CommunityPageContent() {
   if (isInitialLoading) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }
@@ -540,9 +540,7 @@ function CommunityPageContent() {
 
               {/* Feed 列表 */}
               {loading ? (
-                <div className="py-16 text-center meta-mono text-[var(--muted-foreground)]">
-                  {hasSearch ? 'Searching...' : 'Loading...'}
-                </div>
+                <SectionLoading label={hasSearch ? 'Searching...' : 'Loading...'} />
               ) : error ? (
                 <div className="py-16 text-center">
                   <div className="meta-mono text-[var(--destructive)] mb-6">{error}</div>

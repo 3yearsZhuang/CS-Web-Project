@@ -18,10 +18,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { type AdminAction } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -313,10 +314,7 @@ export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
         {/* 加载中 */}
         {logsLoading && logs.length === 0 && (
           <div className="py-20 flex items-center justify-center">
-            <div className="flex items-center gap-3">
-              <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-              <span className="meta-mono text-[var(--muted-foreground)]">加载日志中 / Loading...</span>
-            </div>
+            <SectionLoading label="加载日志中 / Loading..." />
           </div>
         )}
 
@@ -422,12 +420,18 @@ export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
       </RevealItem>
 
       {/* ============ 模态框：删除单条日志 ============ */}
-      {modal.type === 'logDelete' && (
-        <ModalShell title="[ 删除日志 / Delete Log ]" onClose={closeModal}>
-          <div className="space-y-6">
-            <p className="text-[14px] text-[var(--foreground)] leading-relaxed">
-              确认删除该条审计日志？此操作不可撤销。
-            </p>
+      <ConfirmDialog
+        open={modal.type === 'logDelete'}
+        title="删除日志"
+        message="确认删除该条审计日志？此操作不可撤销。"
+        variant="danger"
+        confirmLabel={logDeleteSaving ? '删除中...' : '确认删除'}
+        loading={logDeleteSaving}
+        onConfirm={handleLogDelete}
+        onCancel={closeModal}
+      >
+        {modal.type === 'logDelete' && (
+          <>
             <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
               <div className="flex items-center gap-2 mb-1">
                 <span className="meta-mono text-[var(--primary)]">{modal.action.action}</span>
@@ -441,37 +445,14 @@ export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
                 </div>
               )}
             </div>
-            <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[11px] font-mono leading-relaxed text-[var(--destructive)]">
-              删除操作本身也会记录一条审计日志（自我审计）。
-            </div>
-
             {logDeleteError && (
               <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
                 {logDeleteError}
               </div>
             )}
-
-            <div className="flex items-center gap-4 pt-2">
-              <Button
-                variant="danger"
-                type="button"
-                disabled={logDeleteSaving}
-                loading={logDeleteSaving}
-                onClick={handleLogDelete}
-              >
-                {logDeleteSaving ? '删除中 / Deleting...' : '确认删除 / Confirm Delete →'}
-              </Button>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        </ModalShell>
-      )}
+          </>
+        )}
+      </ConfirmDialog>
 
       {/* ============ 模态框：批量删除日志 ============ */}
       {modal.type === 'logDeleteBatch' && (

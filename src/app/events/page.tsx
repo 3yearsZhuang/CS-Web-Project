@@ -38,7 +38,7 @@ import { useDebounce } from '@/shared/client/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import type { SafeUser } from '@/modules/admin/ui/types';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type EventTab = 'timeline' | 'next' | 'admin';
@@ -174,7 +174,7 @@ export default function EventsPage() {
   if (loading && events.length === 0) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }

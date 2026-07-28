@@ -36,6 +36,7 @@ import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/con
 import { EASE } from '@/shared/ui-constants';
 import { Button } from '@/shared/ui';
 import { RevealItem, RevealTitle, StaggerContainer } from '@/components/motion-primitives';
+import type { MemberItem } from '@/modules/members/types';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
  *
@@ -130,17 +131,41 @@ export default function Home() {
   const breakpoint = useBreakpoint();
   const mobius = MOBIUS_CONFIGS[breakpoint];
 
-  // ============ 彩蛋：全页点击触发管理员头像 ============
+  // ============ 彩蛋：全页点击触发头像 ============
+  // 数据源：配置文件中的管理员角色 + 所有已注册用户
   const [showAvatar, setShowAvatar] = useState(false);
   const [isHiding, setIsHiding] = useState(false);
-  const [currentAdmin, setCurrentAdmin] = useState<AdminAvatar | null>(null);
+  const [currentPerson, setCurrentPerson] = useState<AdminAvatar | MemberItem | null>(null);
   const [avatarPos, setAvatarPos] = useState({ x: 0, y: 0 });
   const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [allMembers, setAllMembers] = useState<MemberItem[]>([]);
 
-  const pickRandomAdmin = useCallback(() => {
-    const idx = Math.floor(Math.random() * ADMIN_AVATARS.length);
-    return ADMIN_AVATARS[idx];
+  // 挂载时获取所有注册用户
+  useEffect(() => {
+    fetch('/api/members')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.members) setAllMembers(data.members as MemberItem[]);
+      })
+      .catch(() => {});
   }, []);
+
+  /** 判断是否为 AdminAvatar */
+  const isAdminAvatar = (p: AdminAvatar | MemberItem): p is AdminAvatar =>
+    'qq' in p && 'grade' in p;
+
+  /** 随机选择一个人：30% 概率来自配置文件角色，70% 来自注册用户 */
+  const pickRandomPerson = useCallback(() => {
+    const roll = Math.random();
+    if (roll < 0.3 || allMembers.length === 0) {
+      // 配置文件中的角色
+      const idx = Math.floor(Math.random() * ADMIN_AVATARS.length);
+      return ADMIN_AVATARS[idx];
+    }
+    // 随机注册用户
+    const idx = Math.floor(Math.random() * allMembers.length);
+    return allMembers[idx];
+  }, [allMembers]);
 
   const clearAutoHideTimer = useCallback(() => {
     if (autoHideTimerRef.current) {
@@ -149,16 +174,15 @@ export default function Home() {
     }
   }, []);
 
-  /** 全页点击 — 在点击位置弹出随机管理员头像，3秒后自动淡出 */
+  /** 全页点击 — 在点击位置弹出随机头像，2秒后自动淡出 */
   const handlePageClick = useCallback(
     (e: React.MouseEvent) => {
-      // 忽略链接和按钮上的点击（让 CTA 正常工作）
       const target = e.target as HTMLElement;
       if (target.closest('a, button')) return;
 
       clearAutoHideTimer();
       setIsHiding(false);
-      setCurrentAdmin(pickRandomAdmin());
+      setCurrentPerson(pickRandomPerson());
       setAvatarPos({ x: e.clientX, y: e.clientY });
       setShowAvatar(true);
 
@@ -170,7 +194,7 @@ export default function Home() {
         }, 500);
       }, 2000);
     },
-    [clearAutoHideTimer, pickRandomAdmin],
+    [clearAutoHideTimer, pickRandomPerson],
   );
 
   useEffect(() => {
@@ -325,12 +349,13 @@ export default function Home() {
         </StaggerContainer>
       </section>
 
-      {/* ============ 彩蛋：管理员头像浮层 — 跟随点击位置出现 ============
+      {/* ============ 彩蛋：头像浮层 — 跟随点击位置出现 ============
+       * 数据源混合：配置文件角色 + 随机注册用户
        * fixed 定位在点击坐标，z-50 确保在最上层
        * pointer-events-none 不拦截后续点击，允许反复点击切换
        * transform: translate(-50%, -50%) 让浮层以点击点为中心 */}
       <AnimatePresence>
-        {showAvatar && currentAdmin && (
+        {showAvatar && currentPerson && (
           <motion.div
             key="easter-egg-avatar"
             className="fixed z-50 pointer-events-none flex flex-col items-center gap-3 px-6 py-4 backdrop-blur-xl border border-[var(--border)] shadow-2xl"
@@ -355,20 +380,31 @@ export default function Home() {
           >
             <div className="ark-corner-bracket">
               <Avatar
-                email={currentAdmin.qq}
-                displayName={currentAdmin.name}
-                avatarUrl={getAdminAvatarUrl(currentAdmin, 140)}
+                email={isAdminAvatar(currentPerson) ? currentPerson.qq : currentPerson.id}
+                displayName={isAdminAvatar(currentPerson) ? currentPerson.name : (currentPerson.displayName ?? undefined)}
+                avatarUrl={
+                  isAdminAvatar(currentPerson)
+                    ? getAdminAvatarUrl(currentPerson, 140)
+                    : (currentPerson.avatarUrl ?? undefined)
+                }
+                avatarType={isAdminAvatar(currentPerson) ? undefined : (currentPerson.avatarType as 'identicon' | 'mp' | 'monsterid' | 'wavatar' | 'retro' | 'robohash' | undefined)}
                 size={72}
                 className="border-[var(--primary)]"
               />
             </div>
             <div className="flex flex-col items-center gap-1">
               <span className="display-serif text-[18px] text-[var(--foreground)]">
-                {currentAdmin.name}
+                {isAdminAvatar(currentPerson) ? currentPerson.name : (currentPerson.displayName || '未命名')}
               </span>
-              <span className="meta-mono text-[var(--primary)]">
-                {currentAdmin.grade} {currentAdmin.position}
-              </span>
+              {isAdminAvatar(currentPerson) ? (
+                <span className="meta-mono text-[var(--primary)]">
+                  {currentPerson.grade} {currentPerson.position}
+                </span>
+              ) : (
+                <span className="meta-mono text-[var(--primary)]">
+                  {currentPerson.id}
+                </span>
+              )}
             </div>
           </motion.div>
         )}

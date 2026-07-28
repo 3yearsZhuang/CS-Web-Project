@@ -40,6 +40,7 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
+import { SectionLoading } from '@/shared/ui';
 import { ForumActions } from '@/modules/forum/ui/forum-actions';
 import { TopicEditForm } from '@/modules/forum/ui/topic-edit-form';
 import { TopicReplies } from '@/modules/forum/ui/topic-replies';
@@ -340,7 +341,7 @@ export default function TopicDetailPage() {
   if (loading && !topic) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }

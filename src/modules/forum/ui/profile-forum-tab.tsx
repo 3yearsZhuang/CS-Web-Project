@@ -30,6 +30,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
 import { formatDateTime } from '@/shared/utils';
+import { SectionLoading } from '@/shared/ui';
 import type {
   ForumTopic,
   ForumReplyDetail,
@@ -211,9 +212,7 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
 
         {/* 内容区 */}
         {loading ? (
-          <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-            Loading...
-          </div>
+          <SectionLoading label="Loading..." />
         ) : error ? (
           <div className="py-12 text-center meta-mono text-[var(--destructive)]">
             {error}

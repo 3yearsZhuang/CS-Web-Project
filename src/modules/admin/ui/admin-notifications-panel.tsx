@@ -17,7 +17,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { type NotifHistoryItem, type NotifType } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -251,10 +251,7 @@ export function AdminNotificationsPanel({ onForbidden }: AdminNotificationsPanel
           </div>
 
           {notifHistoryLoading && notifHistory.length === 0 ? (
-            <div className="flex items-center gap-3 py-8">
-              <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-              <span className="meta-mono text-[var(--muted-foreground)]">Loading...</span>
-            </div>
+            <SectionLoading label="Loading..." />
           ) : notifHistory.length === 0 ? (
             <div className="py-8 text-center">
               <p className="meta-mono text-[12px] text-[var(--muted-foreground)]">暂无群发记录</p>

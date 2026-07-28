@@ -18,6 +18,7 @@
 
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/ui-constants';
+import { SectionLoading } from '@/shared/ui';
 import { EventCard } from './event-card';
 import type { EventItem } from '@/modules/events/types';
 
@@ -47,9 +48,7 @@ export function YearAccordionTimeline({
       <div className="absolute left-[19px] md:left-1/2 top-0 bottom-0 w-px bg-[var(--border)] md:-translate-x-px" aria-hidden="true" />
 
       {loading ? (
-        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-          Loading...
-        </div>
+        <SectionLoading label="Loading..." />
       ) : uncategorized.length === 0 && yearGroups.length === 0 ? (
         <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
           暂无活动

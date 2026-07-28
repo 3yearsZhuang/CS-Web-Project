@@ -29,6 +29,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/ui-constants';
 import { Button } from '@/shared/ui';
+import { useConfirm } from '@/shared/ui/confirm-dialog';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 import { Avatar } from './avatar';
 import type { User } from '@/modules/user/types';
@@ -149,21 +150,37 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
     };
   }, [pathname]);
 
-  /** 处理菜单项点击 */
-  const handleAction = async (action: string, href: string) => {
+  const { confirm } = useConfirm();
+
+  /** 处理菜单项点击 — logout 类操作需二次确认 */
+  const handleAction = async (action: string, href: string, key?: string) => {
     setOpen(false);
 
     if (action === 'navigate') {
       router.push(href);
-    } else if (action === 'logout-navigate') {
+      return;
+    }
+
+    // 切换 / 退出 → 二次确认
+    if (action === 'logout-navigate' || action === 'logout-stay') {
+      const isSwitch = key === 'switch';
+      const confirmed = await confirm({
+        title: isSwitch ? '切换账号' : '退出登录',
+        message: isSwitch
+          ? '切换后将登出当前账号并返回登录页。'
+          : '退出后将登出当前账号并返回首页。',
+        variant: isSwitch ? 'warning' : 'info',
+        confirmLabel: isSwitch ? '确认切换' : '确认退出',
+      });
+      if (!confirmed) return;
+
       await logout();
       setUser(null);
-      router.push(href);
-    } else if (action === 'logout-stay') {
-      await logout();
-      setUser(null);
-      // 刷新当前页以更新 UI 状态
-      router.refresh();
+      if (action === 'logout-navigate') {
+        router.push(href);
+      } else {
+        router.refresh();
+      }
     }
   };
 
@@ -255,7 +272,7 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
                 <motion.button
                   key={item.key}
                   variants={itemVariants}
-                  onClick={() => handleAction(item.action, item.href)}
+                  onClick={() => handleAction(item.action, item.href, item.key)}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--primary)]/[0.08] transition-colors group"
                 >
                   <span className="meta-mono text-[10px] text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors">

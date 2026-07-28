@@ -27,7 +27,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import type { ForumCategory, ForumTopic } from '@/shared/forum-types';
 
@@ -77,7 +77,7 @@ export default function ForumPage() {
   if (loading) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }

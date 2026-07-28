@@ -29,11 +29,10 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { ToastProvider } from '@/components/toast';
 import { AdminUsersPanel } from '@/modules/admin/ui/admin-users-panel';
-import { AdminNotificationsPanel } from '@/modules/admin/ui/admin-notifications-panel';
+import { AdminMessagesPanel } from '@/modules/admin/ui/admin-messages-panel';
 import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';
 import { AdminRolesPanel } from '@/modules/admin/ui/admin-roles-panel';
 import { AdminJoinPanel } from '@/modules/admin/ui/admin-join-panel';
-import { AdminAnnouncementsPanel } from '@/modules/announcement/ui/admin-announcements-panel';
 import { type AdminTab, type SafeUser } from '@/modules/admin/ui/types';
 
 /* ============= 工具函数 ============= */
@@ -45,12 +44,10 @@ function tabTitle(tab: AdminTab): string {
       return '角色权限';
     case 'users':
       return '用户管理';
-    case 'notifications':
-      return '通知管理';
+    case 'messages':
+      return '消息管理';
     case 'join':
       return '入社申请';
-    case 'announcements':
-      return '公告管理';
     case 'logs':
       return '日志管理';
   }
@@ -117,10 +114,9 @@ export default function AdminPage() {
   const adminTabs: CapsuleTab[] = [
     ...(isRootAdmin ? [{ key: 'roles', num: '00', label: '角色权限 / Roles' }] : []),
     { key: 'users', num: '01', label: '用户 / Users' },
-    { key: 'notifications', num: '02', label: '通知 / Notifications' },
+    { key: 'messages', num: '02', label: '消息 / Messages' },
     { key: 'join', num: '03', label: '入社申请 / Join' },
-    { key: 'announcements', num: '04', label: '公告 / Announcements' },
-    ...(isRootAdmin ? [{ key: 'logs', num: '05', label: '日志 / Logs' }] : []),
+    ...(isRootAdmin ? [{ key: 'logs', num: '04', label: '日志 / Logs' }] : []),
   ];
 
   /* ============= 渲染：加载中 ============= */
@@ -194,9 +190,9 @@ export default function AdminPage() {
                 <AdminUsersPanel currentUser={currentUser} onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 02 — 通知管理 ============ */}
-              {activeTab === 'notifications' && (
-                <AdminNotificationsPanel onForbidden={handleForbidden} />
+              {/* ============ Tab 02 — 消息管理（通知 + 公告） ============ */}
+              {activeTab === 'messages' && (
+                <AdminMessagesPanel onForbidden={handleForbidden} />
               )}
 
               {/* ============ Tab 03 — 入社申请审核 ============ */}
@@ -204,12 +200,7 @@ export default function AdminPage() {
                 <AdminJoinPanel onForbidden={handleForbidden} />
               )}
 
-              {/* ============ Tab 04 — 公告管理 ============ */}
-              {activeTab === 'announcements' && (
-                <AdminAnnouncementsPanel />
-              )}
-
-              {/* ============ Tab 05 — 日志管理（仅 root） ============ */}
+              {/* ============ Tab 04 — 日志管理（仅 root） ============ */}
               {activeTab === 'logs' && isRootAdmin && (
                 <AdminLogsPanel onForbidden={handleForbidden} />
               )}

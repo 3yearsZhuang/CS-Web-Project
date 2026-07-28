@@ -36,7 +36,7 @@ import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/shared/forum-types';
 
 type CategoryTab = 'topics' | 'rules';
@@ -166,7 +166,7 @@ export default function CategoryPage() {
   if (loading && !category) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }

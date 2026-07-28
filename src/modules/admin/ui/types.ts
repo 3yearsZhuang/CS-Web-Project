@@ -125,7 +125,6 @@ export const PAGE_SIZE = 50;
 export type AdminTab =
   | 'roles'
   | 'users'
-  | 'notifications'
+  | 'messages'
   | 'join'
-  | 'announcements'
   | 'logs';

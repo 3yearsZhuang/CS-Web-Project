@@ -31,6 +31,7 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 
 /* ============= 类型定义 ============= */
@@ -554,47 +555,27 @@ export function AdminRolesPanel({ onForbidden }: AdminRolesPanelProps) {
         )}
 
         {modal.type === 'delete' && (
-          <ModalShell
-            title="确认删除角色"
-            onClose={() => setModal({ type: 'none' })}
+          <ConfirmDialog
+            open={true}
+            title="删除角色"
+            message={`即将删除角色 ${modal.role.displayName} (${modal.role.key})。此操作不可恢复。`}
+            variant="danger"
+            confirmLabel={editSaving ? '删除中...' : '确认删除'}
+            loading={editSaving}
+            onConfirm={handleDelete}
+            onCancel={() => setModal({ type: 'none' })}
           >
-            <div className="space-y-4">
-              <p className="text-[13px] text-[var(--foreground)]">
-                即将删除角色{' '}
-                <span className="meta-mono text-[var(--primary)]">
-                  {modal.role.displayName} ({modal.role.key})
-                </span>
-                。此操作不可恢复。
+            {modal.role.userCount !== undefined && modal.role.userCount > 0 && (
+              <p className="text-[12px] text-[var(--destructive)] meta-mono">
+                警告：该角色仍被 {modal.role.userCount} 个用户使用，无法删除。
               </p>
-              {modal.role.userCount !== undefined && modal.role.userCount > 0 && (
-                <p className="text-[12px] text-[var(--destructive)] meta-mono">
-                  警告：该角色仍被 {modal.role.userCount} 个用户使用，无法删除。
-                </p>
-              )}
-              {editError && (
-                <p className="text-[12px] text-[var(--destructive)] meta-mono">
-                  {editError}
-                </p>
-              )}
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModal({ type: 'none' })}
-                  className="meta-mono text-[12px] px-4 py-2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={editSaving}
-                  className="meta-mono text-[12px] px-4 py-2 border border-[var(--destructive)] text-[var(--destructive)] hover:bg-[var(--destructive)] hover:text-[var(--background)] transition-colors disabled:opacity-50"
-                >
-                  {editSaving ? '删除中...' : '确认删除'}
-                </button>
-              </div>
-            </div>
-          </ModalShell>
+            )}
+            {editError && (
+              <p className="text-[12px] text-[var(--destructive)] meta-mono">
+                {editError}
+              </p>
+            )}
+          </ConfirmDialog>
         )}
       </div>
     </RevealItem>

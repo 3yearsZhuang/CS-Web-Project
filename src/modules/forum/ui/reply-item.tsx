@@ -26,6 +26,7 @@ import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from './markdown-renderer';
 import { ForumActions } from './forum-actions';
 import { formatDateTime } from '@/shared/utils';
+import { SectionLoading } from '@/shared/ui';
 import type { ForumReplyDetail, NestedRepliesResult } from '@/shared/forum-types';
 
 interface ForumReplyItemProps {
@@ -207,7 +208,7 @@ export function ForumReplyItem({
             className="meta-mono text-[var(--primary)] hover:opacity-70 transition-opacity focus-amber disabled:opacity-50 py-2 min-h-[44px]"
           >
             {nestedLoading
-              ? 'Loading...'
+              ? '加载中...'
               : nestedExpanded
                 ? `// 收起楼中楼 (${nestedTotal})`
                 : `// 展开楼中楼 (${nestedTotal})`}

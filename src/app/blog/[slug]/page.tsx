@@ -34,6 +34,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
+import { SectionLoading } from '@/shared/ui';
 
 interface BlogPost {
   id: string;
@@ -222,9 +223,7 @@ export default function BlogPostPage() {
     return (
       <main className="relative pt-16 min-h-screen">
         <section className="px-4 sm:px-6 md:px-8 py-20 sm:py-32 min-h-[50vh] flex items-center justify-center">
-          <div className="meta-mono text-[var(--muted-foreground)] text-sm animate-pulse">
-            // 加载中...
-          </div>
+          <SectionLoading label="// 加载中..." />
         </section>
       </main>
     );

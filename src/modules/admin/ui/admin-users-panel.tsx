@@ -17,8 +17,9 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
 import { useToast } from '@/components/toast';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import {
   LIMITS,
   PAGE_SIZE,
@@ -647,10 +648,7 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
 
             {listLoading && users.length === 0 && (
               <div className="py-20 flex items-center justify-center">
-                <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-                  <span className="meta-mono text-[var(--muted-foreground)]">加载用户中 / Loading...</span>
-                </div>
+                <SectionLoading label="加载用户中 / Loading..." />
               </div>
             )}
 
@@ -1036,10 +1034,7 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
 
             {resetListLoading && resetRequests.length === 0 && (
               <div className="py-20 flex items-center justify-center">
-                <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-                  <span className="meta-mono text-[var(--muted-foreground)]">加载申请中 / Loading...</span>
-                </div>
+                <SectionLoading label="加载申请中 / Loading..." />
               </div>
             )}
 
@@ -1416,98 +1411,69 @@ export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelPro
 
       {/* ============ 模态框：删除确认 ============ */}
       {modal.type === 'delete' && (
-        <ModalShell title="[ 删除用户 / Delete User ]" onClose={closeModal}>
-          <div className="space-y-6">
-            <p className="text-[14px] text-[var(--foreground)] leading-relaxed">
-              确认删除该用户？此操作不可撤销。
-            </p>
-            <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
-              <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
-                {modal.user.displayName || '未命名'}
-              </div>
-              <div className="meta-mono mt-1 break-all">{modal.user.email}</div>
+        <ConfirmDialog
+          open={true}
+          title="删除用户"
+          message="确认删除该用户？此操作不可撤销。"
+          variant="danger"
+          confirmLabel={deleteSaving ? '删除中...' : '确认删除'}
+          loading={deleteSaving}
+          onConfirm={handleDelete}
+          onCancel={closeModal}
+        >
+          <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
+            <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
+              {modal.user.displayName || '未命名'}
             </div>
-            <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[11px] font-mono leading-relaxed text-[var(--destructive)]">
-              将级联清理该用户的登录会话与活动参与记录。
-            </div>
-
-            {deleteError && (
-              <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
-                {deleteError}
-              </div>
-            )}
-
-            <div className="flex items-center gap-4 pt-2">
-              <Button
-                type="button"
-                loading={deleteSaving}
-                variant="danger"
-                onClick={handleDelete}
-              >
-                {deleteSaving ? '删除中 / Deleting...' : '确认删除 / Confirm Delete →'}
-              </Button>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
-              >
-                取消
-              </button>
-            </div>
+            <div className="meta-mono mt-1 break-all">{modal.user.email}</div>
           </div>
-        </ModalShell>
+          {deleteError && (
+            <div className="p-3 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono text-[var(--destructive)]">
+              {deleteError}
+            </div>
+          )}
+        </ConfirmDialog>
       )}
 
       {/* ============ 模态框：禁用确认 ============ */}
       {modal.type === 'disable' && (
-        <ModalShell title={modal.user.isActive ? '[ 禁用用户 / Disable User ]' : '[ 启用用户 / Enable User ]'} onClose={closeModal}>
-          <div className="space-y-6">
-            <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
-              <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
-                {modal.user.displayName || '未命名'}
-              </div>
-              <div className="meta-mono mt-1 break-all">{modal.user.email}</div>
+        <ConfirmDialog
+          open={true}
+          title={modal.user.isActive ? '禁用用户' : '启用用户'}
+          message={modal.user.isActive ? '确认禁用该用户？' : '确认启用该用户？'}
+          variant={modal.user.isActive ? 'danger' : 'info'}
+          confirmLabel={modal.user.isActive ? '确认禁用' : '确认启用'}
+          onConfirm={handleToggleActive}
+          onCancel={closeModal}
+        >
+          <div className="p-3 border border-[var(--border)] bg-[var(--muted)]/[0.3]">
+            <div className="text-[13px] font-mono text-[var(--foreground)] break-all">
+              {modal.user.displayName || '未命名'}
             </div>
-            {modal.user.isActive && (
-              <div className="p-4 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono leading-relaxed text-[var(--destructive)]">
-                <div className="mb-2 font-semibold">禁用后果 / Consequences：</div>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>该用户将无法登录系统</li>
-                  <li>该用户将无法创建新帖或发表回复</li>
-                  <li>该用户已发布的内容仍保留，不会删除</li>
-                  <li>该用户的活动报名将保持有效</li>
-                </ul>
-              </div>
-            )}
-            {!modal.user.isActive && (
-              <div className="p-4 border-l-2 border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[12px] font-mono leading-relaxed text-[var(--primary)]">
-                <div className="mb-2 font-semibold">启用说明 / Notes：</div>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>该用户将恢复登录权限</li>
-                  <li>该用户将恢复发帖和回复权限</li>
-                  <li>已发布的内容不会受影响</li>
-                </ul>
-              </div>
-            )}
-
-            <div className="flex items-center gap-4 pt-2">
-              <Button
-                type="button"
-                onClick={handleToggleActive}
-                variant={modal.user.isActive ? 'danger' : 'primary'}
-              >
-                {modal.user.isActive ? '确认禁用 / Confirm Disable →' : '确认启用 / Confirm Enable →'}
-              </Button>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="focus-amber meta-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline-grow"
-              >
-                取消
-              </button>
-            </div>
+            <div className="meta-mono mt-1 break-all">{modal.user.email}</div>
           </div>
-        </ModalShell>
+          {modal.user.isActive && (
+            <div className="p-4 border-l-2 border-[var(--destructive)] bg-[var(--destructive)]/[0.04] text-[12px] font-mono leading-relaxed text-[var(--destructive)]">
+              <div className="mb-2 font-semibold">禁用后果 / Consequences：</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>该用户将无法登录系统</li>
+                <li>该用户将无法创建新帖或发表回复</li>
+                <li>该用户已发布的内容仍保留，不会删除</li>
+                <li>该用户的活动报名将保持有效</li>
+              </ul>
+            </div>
+          )}
+          {!modal.user.isActive && (
+            <div className="p-4 border-l-2 border-[var(--primary)] bg-[var(--primary)]/[0.04] text-[12px] font-mono leading-relaxed text-[var(--primary)]">
+              <div className="mb-2 font-semibold">启用说明 / Notes：</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>该用户将恢复登录权限</li>
+                <li>该用户将恢复发帖和回复权限</li>
+                <li>已发布的内容不会受影响</li>
+              </ul>
+            </div>
+          )}
+        </ConfirmDialog>
       )}
 
       {/* ============ 模态框：批准确认 ============ */}

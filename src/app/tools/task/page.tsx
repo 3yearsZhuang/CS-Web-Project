@@ -22,7 +22,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 
 type TaskTab = 'board' | 'my-claims' | 'points';
 
@@ -538,7 +538,7 @@ export default function TaskPage() {
 
                 {/* 任务列表 */}
                 {tasksLoading ? (
-                  <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+                  <SectionLoading label="Loading..." />
                 ) : tasksError ? (
                   <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">{tasksError}</div>
                 ) : filteredTasks.length === 0 ? (
@@ -645,7 +645,7 @@ export default function TaskPage() {
                     <p className="text-[14px] text-[var(--muted-foreground)]">请先登录查看认领记录。</p>
                   </div>
                 ) : claimsLoading ? (
-                  <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+                  <SectionLoading label="Loading..." />
                 ) : myClaims.length === 0 ? (
                   <div className="py-12 text-center border-t border-[var(--border)]">
                     <div className="meta-mono text-[var(--muted-foreground)] mb-4">[ No Claim ]</div>
@@ -698,7 +698,7 @@ export default function TaskPage() {
                     <p className="text-[14px] text-[var(--muted-foreground)]">请先登录查看积分。</p>
                   </div>
                 ) : pointsLoading ? (
-                  <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+                  <SectionLoading label="Loading..." />
                 ) : (
                   <div className="border-t border-[var(--border)]">
                     {/* 积分概览 */}

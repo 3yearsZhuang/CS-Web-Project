@@ -21,7 +21,7 @@ import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { Button, SkeletonBlock } from '@/shared/ui';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -141,10 +141,7 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
     return (
       <main className="relative pt-16">
         <div className="max-w-[1600px] mx-auto px-6 py-24">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-[var(--border)] rounded w-1/3" />
-            <div className="h-4 bg-[var(--border)] rounded w-2/3" />
-          </div>
+          <SkeletonBlock rows={2} />
         </div>
       </main>
     );

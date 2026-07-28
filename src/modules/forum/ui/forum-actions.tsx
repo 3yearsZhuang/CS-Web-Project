@@ -23,6 +23,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/shared/ui';
+import { useConfirm } from '@/shared/ui/confirm-dialog';
 
 type TargetType = 'topic' | 'reply';
 
@@ -87,6 +88,8 @@ export function ForumActions({
   const [editBusy, setEditBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
+  const { confirm } = useConfirm();
+
   const canEdit = isAuthor || isCurrentUserAdmin;
 
   /** 点赞 */
@@ -125,7 +128,13 @@ export function ForumActions({
   /** 删除 */
   const handleDelete = async () => {
     if (!canEdit || deleteBusy) return;
-    if (!confirm('确认删除？此操作不可恢复。')) return;
+    const confirmed = await confirm({
+      title: '删除',
+      message: '确认删除？此操作不可恢复。',
+      variant: 'danger',
+      confirmLabel: '确认删除',
+    });
+    if (!confirmed) return;
     setDeleteBusy(true);
     try {
       await onDelete?.();

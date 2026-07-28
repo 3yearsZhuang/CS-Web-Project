@@ -32,6 +32,7 @@ import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDateTime } from '@/shared/utils';
+import { SectionLoading } from '@/shared/ui';
 
 type NotificationType = 'system' | 'admin' | 'activity';
 type FilterType = 'all' | 'unread' | NotificationType;
@@ -292,7 +293,7 @@ function NotificationsContent() {
   if (loading && notifications.length === 0) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }
@@ -423,9 +424,7 @@ function NotificationsContent() {
           <RevealItem>
             <div className="border-t border-[var(--border)]">
               {loading ? (
-                <div className="py-16 text-center meta-mono text-[var(--muted-foreground)]">
-                  Loading...
-                </div>
+                <SectionLoading label="加载更多..." />
               ) : notifications.length === 0 ? (
                 <div className="py-20 text-center">
                   <div className="meta-mono text-[var(--muted-foreground)] text-[14px] mb-2">

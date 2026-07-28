@@ -27,7 +27,7 @@ import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
 import { useAuth } from '@/shared/client/use-auth';
 import { TECH_TAGS, type TechTag } from '@/shared/tech-tags';
 import { EASE } from '@/shared/ui-constants';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { motion, AnimatePresence } from 'motion/react';
 
 type ResourceType = 'all' | 'article' | 'video' | 'course' | 'tool' | 'book' | 'other';
@@ -402,9 +402,7 @@ export default function ResourcePage() {
 
             {/* 资源列表 */}
             {loading ? (
-              <div className="py-16 text-center meta-mono text-[var(--muted-foreground)]">
-                Loading...
-              </div>
+              <SectionLoading label="Loading..." />
             ) : !data || data.resources.length === 0 ? (
               <div className="py-16 text-center">
                 <div className="meta-mono text-[var(--muted-foreground)] mb-6">

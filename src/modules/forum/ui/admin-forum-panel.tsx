@@ -35,9 +35,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils';
 import { INPUT_CLASS } from '@/shared/ui-constants';
+import { useConfirm } from '@/shared/ui/confirm-dialog';
 import type {
   ForumCategory,
   ForumTopic,
@@ -167,6 +168,8 @@ function CategoriesManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const { confirm } = useConfirm();
+
   // 新建表单
   const [createForm, setCreateForm] = useState<CategoryInput>({
     slug: '',
@@ -295,9 +298,12 @@ function CategoriesManager() {
 
   /** 删除版块（带二次确认） */
   const handleDelete = async (cat: ForumCategory) => {
-    const confirmed = window.confirm(
-      `确定要删除版块「${cat.name}」吗？\n该操作将级联删除其下所有主题与回复，且不可恢复。`,
-    );
+    const confirmed = await confirm({
+      title: '删除版块',
+      message: `确定要删除版块「${cat.name}」吗？\n该操作将级联删除其下所有主题与回复，且不可恢复。`,
+      variant: 'danger',
+      confirmLabel: '确认删除',
+    });
     if (!confirmed) return;
 
     try {
@@ -315,11 +321,7 @@ function CategoriesManager() {
   };
 
   if (loading) {
-    return (
-      <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-        Loading...
-      </div>
-    );
+    return <SectionLoading label="Loading..." />;
   }
 
   return (
@@ -644,6 +646,8 @@ function AnnouncementsManager() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  const { confirm } = useConfirm();
+
   const loadAnnouncements = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -694,10 +698,18 @@ function AnnouncementsManager() {
   };
 
   const handleDelete = (item: AnnouncementItem) => {
-    if (!confirm(`确认删除公告「${item.title}」？`)) return;
-    void doAction(item.id, () =>
-      fetch(`/api/admin/announcements/${item.id}`, { method: 'DELETE' }),
-    );
+    void (async () => {
+      const confirmed = await confirm({
+        title: '删除公告',
+        message: `确认删除公告「${item.title}」？`,
+        variant: 'danger',
+        confirmLabel: '确认删除',
+      });
+      if (!confirmed) return;
+      doAction(item.id, () =>
+        fetch(`/api/admin/announcements/${item.id}`, { method: 'DELETE' }),
+      );
+    })();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -776,7 +788,7 @@ function AnnouncementsManager() {
       )}
 
       {loading ? (
-        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       ) : error ? (
         <div className="py-12 text-center meta-mono text-[var(--destructive)]">{error}</div>
       ) : announcements.length === 0 ? (
@@ -882,7 +894,7 @@ function DashboardManager() {
   ] : [];
 
   if (loading) {
-    return <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>;
+    return <SectionLoading label="Loading..." />;
   }
 
   if (error) {
@@ -939,6 +951,8 @@ function UsersManager() {
   const [total, setTotal] = useState(0);
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
 
+  const { confirm } = useConfirm();
+
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -983,10 +997,18 @@ function UsersManager() {
   };
 
   const handleDisable = (user: AdminUserItem) => {
-    if (!confirm(`确认禁言「${user.displayName ?? user.email}」吗？\n禁言后该用户将无法发帖和回复。`)) return;
-    void doUserAction(user.id, () =>
-      fetch(`/api/admin/users/${user.id}/disable`, { method: 'POST' }),
-    );
+    void (async () => {
+      const confirmed = await confirm({
+        title: '禁言用户',
+        message: `确认禁言「${user.displayName ?? user.email}」吗？\n禁言后该用户将无法发帖和回复。`,
+        variant: 'danger',
+        confirmLabel: '确认禁言',
+      });
+      if (!confirmed) return;
+      doUserAction(user.id, () =>
+        fetch(`/api/admin/users/${user.id}/disable`, { method: 'POST' }),
+      );
+    })();
   };
 
   const handleEnable = (user: AdminUserItem) => {
@@ -1034,7 +1056,7 @@ function UsersManager() {
       </div>
 
       {loading ? (
-        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       ) : error ? (
         <div className="py-12 text-center meta-mono text-[var(--destructive)]">{error}</div>
       ) : users.length === 0 ? (
@@ -1130,6 +1152,8 @@ function TopicsManager() {
 
   // 操作中状态（按 topicId 隔离）
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+  const { confirm } = useConfirm();
 
   /** 加载版块（用于筛选下拉） */
   useEffect(() => {
@@ -1255,13 +1279,18 @@ function TopicsManager() {
 
   /** 硬删除主题 */
   const handleHardDelete = (topic: ForumTopic) => {
-    const confirmed = window.confirm(
-      `硬删除主题「${topic.title}」？\n该操作不可恢复，将级联删除所有回复、点赞、收藏。`,
-    );
-    if (!confirmed) return;
-    void doAction(topic.id, () =>
-      fetch(`/api/admin/forum/topics/${topic.id}`, { method: 'DELETE' }),
-    );
+    void (async () => {
+      const confirmed = await confirm({
+        title: '硬删除主题',
+        message: `硬删除主题「${topic.title}」？\n该操作不可恢复，将级联删除所有回复、点赞、收藏。`,
+        variant: 'danger',
+        confirmLabel: '确认删除',
+      });
+      if (!confirmed) return;
+      doAction(topic.id, () =>
+        fetch(`/api/admin/forum/topics/${topic.id}`, { method: 'DELETE' }),
+      );
+    })();
   };
 
   /** 当前页码范围 */
@@ -1390,9 +1419,7 @@ function TopicsManager() {
 
       {/* 主题列表 */}
       {loading ? (
-        <div className="py-12 text-center meta-mono text-[var(--muted-foreground)]">
-          Loading...
-        </div>
+        <SectionLoading label="Loading..." />
       ) : error ? (
         <div className="py-12 text-center meta-mono text-[var(--destructive)]">
           {error}

@@ -33,7 +33,8 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
 import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { Button, SectionLoading } from '@/shared/ui';
+import { useConfirm } from '@/shared/ui/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import type { ForumCategory } from '@/shared/forum-types';
 
@@ -72,6 +73,8 @@ interface ErrorResponse {
 function ComposePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const { confirm } = useConfirm();
 
   // Hero 进入 1s 后自动收缩并悬浮于页首（动画期间锁定滚动）
   const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
@@ -225,7 +228,7 @@ function ComposePageContent() {
   if (!authChecked || loadingCats) {
     return (
       <main className="relative pt-16 min-h-screen flex items-center justify-center">
-        <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+        <SectionLoading label="Loading..." />
       </main>
     );
   }
@@ -446,9 +449,22 @@ function ComposePageContent() {
                 <Button
                   variant="outline"
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const hasContent = title.trim() || content.trim();
-                    if (!hasContent || window.confirm('确定要清空所有内容吗？')) {
+                    if (!hasContent) {
+                      setTitle('');
+                      setContent('');
+                      setFieldErrors({});
+                      setFormError(null);
+                      return;
+                    }
+                    const confirmed = await confirm({
+                      title: '清空内容',
+                      message: '确定要清空所有内容吗？',
+                      variant: 'warning',
+                      confirmLabel: '确认清空',
+                    });
+                    if (confirmed) {
                       setTitle('');
                       setContent('');
                       setFieldErrors({});
@@ -525,7 +541,7 @@ export default function ComposePage() {
     <Suspense
       fallback={
         <main className="relative pt-16 min-h-screen flex items-center justify-center">
-          <div className="meta-mono text-[var(--muted-foreground)]">Loading...</div>
+          <SectionLoading label="Loading..." />
         </main>
       }
     >
