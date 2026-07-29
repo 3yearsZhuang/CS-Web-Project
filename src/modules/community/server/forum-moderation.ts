@@ -8,6 +8,7 @@
  * 审计日志通过 logAdminAction 记录。
  */
 import { getDb } from '@/shared/db';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';
 
 /** 管理员隐藏主题 */
@@ -19,14 +20,10 @@ export function hideTopic(adminId: string, topicId: string, reason?: string): vo
     | { id: string; status: string; category_id: string }
     | undefined;
   if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
   if (existing.status === 'deleted') {
-    const err = new Error('主题已删除，无法隐藏');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('主题已删除，无法隐藏', 'STATUS_CONFLICT');
   }
   if (existing.status === 'hidden') return; // 幂等
 
@@ -56,15 +53,11 @@ export function restoreTopic(adminId: string, topicId: string): void {
     | { id: string; status: string; category_id: string }
     | undefined;
   if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
   if (existing.status === 'published') return;
   if (existing.status === 'deleted') {
-    const err = new Error('主题已删除，无法恢复');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('主题已删除，无法恢复', 'STATUS_CONFLICT');
   }
 
   const tx = db.transaction(() => {
@@ -90,14 +83,10 @@ export function setTopicPinned(adminId: string, topicId: string, pinned: boolean
     .prepare('SELECT id, status FROM forum_topics WHERE id = ?')
     .get(topicId) as { id: string; status: string } | undefined;
   if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
   if (existing.status === 'deleted') {
-    const err = new Error('主题已删除');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('主题已删除', 'STATUS_CONFLICT');
   }
 
   db.prepare(
@@ -114,14 +103,10 @@ export function setTopicFeatured(adminId: string, topicId: string, featured: boo
     .prepare('SELECT id, status FROM forum_topics WHERE id = ?')
     .get(topicId) as { id: string; status: string } | undefined;
   if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
   if (existing.status === 'deleted') {
-    const err = new Error('主题已删除');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('主题已删除', 'STATUS_CONFLICT');
   }
 
   db.prepare(
@@ -145,9 +130,7 @@ export function hardDeleteTopic(adminId: string, topicId: string): void {
     | { id: string; title: string; status: string; category_id: string }
     | undefined;
   if (!existing) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
 
   const tx = db.transaction(() => {
@@ -176,14 +159,10 @@ export function hideReply(adminId: string, replyId: string, reason?: string): vo
     | { id: string; status: string; topic_id: string; parent_reply_id: string | null }
     | undefined;
   if (!existing) {
-    const err = new Error('回复不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('回复不存在', 'NOT_FOUND');
   }
   if (existing.status === 'deleted') {
-    const err = new Error('回复已删除，无法隐藏');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('回复已删除，无法隐藏', 'STATUS_CONFLICT');
   }
   if (existing.status === 'hidden') return;
 
@@ -225,15 +204,11 @@ export function restoreReply(adminId: string, replyId: string): void {
     | { id: string; status: string; topic_id: string; parent_reply_id: string | null }
     | undefined;
   if (!existing) {
-    const err = new Error('回复不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('回复不存在', 'NOT_FOUND');
   }
   if (existing.status === 'published') return;
   if (existing.status === 'deleted') {
-    const err = new Error('回复已删除，无法恢复');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('回复已删除，无法恢复', 'STATUS_CONFLICT');
   }
 
   const tx = db.transaction(() => {
@@ -277,9 +252,7 @@ export function hardDeleteReply(adminId: string, replyId: string): void {
     | { id: string; topic_id: string; parent_reply_id: string | null; status: string }
     | undefined;
   if (!existing) {
-    const err = new Error('回复不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('回复不存在', 'NOT_FOUND');
   }
 
   const tx = db.transaction(() => {

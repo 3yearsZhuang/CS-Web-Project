@@ -13,6 +13,7 @@ import {
   forumLikeLimiter,
   jsonError,
 } from '@/shared/security/security';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -40,11 +41,12 @@ export async function GET(req: Request) {
     ? Number(url.searchParams.get('page_size'))
     : undefined;
 
+  const log = createRequestLogger(req);
   try {
     const result = listUserFavorites(session.user.id, page, pageSize);
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Forum] 获取收藏列表失败:', err);
+    log.error({ err }, '获取收藏列表失败');
     return NextResponse.json({ error: '获取收藏列表失败' }, { status: 500 });
   }
 }

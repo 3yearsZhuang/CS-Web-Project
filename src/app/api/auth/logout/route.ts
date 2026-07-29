@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server';
 import { deleteSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { assertAllowedOrigin, getCookieValue } from '@/shared/security/security';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -26,10 +27,11 @@ export async function POST(req: Request) {
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
 
   if (token) {
+    const log = createRequestLogger(req);
     try {
       deleteSession(token);
     } catch (err) {
-      console.error('[Auth] 登出时删除 session 失败:', err);
+      log.error({ err }, '登出时删除 session 失败');
     }
   }
 

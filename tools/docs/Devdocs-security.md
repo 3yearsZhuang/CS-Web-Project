@@ -489,3 +489,258 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique
 - 现有 `role = 'admin'` 账号自动成为普通管理员，权限收敛
 - 旧审计日志记录保留兼容
 - 数据库无破坏性变更（仅新增 partial index），可安全回滚
+
+---
+
+# Part 3: 事件驱动安全与运行时监测
+
+> 本章节承接 [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) 中 ADR-013 / ADR-014 / R7 / R8 的决策，描述事件总线、2FA 流程加固与运行时安全监测的实施规范。
+>
+> 状态：部分已实施（ADR-013 已落地，2FA 流程加固与运行时监测规划中）
+>
+> 最后更新：2026-07-30
+
+---
+
+## 9. 事件总线安全
+
+### 9.1 监听器注册确定性
+
+**背景**：`notification/server/index.ts` 原通过模块加载副作用 `_initEvents()` 注册监听器，依赖"该模块被任意路径间接 import"的隐式假设。Next.js 按需加载可能导致某些启动路径未触发该 import，通知静默失效（R7）。
+
+**实施要求**（对应 [ADR-013](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md#adr-013-事件监听器显式初始化)，已于 2026-07-29 落地）：
+
+1. **显式初始化入口** ✅：在 `src/instrumentation.ts`（Next.js 启动钩子）中显式调用 `initNotificationEvents()`，确保监听器在应用启动时注册
+2. **幂等保护** ✅：`initNotificationEvents()` 内部维护 `let initialized = false` 标志，重复调用安全
+3. **健康检查断言** 🚧：新增 `/api/health/events` 端点，返回各事件类型的监听器数量，供运维探活（规划中，Q5 基础端点已就绪）
+4. **删除副作用** ✅：已删除 `notification/server/index.ts` 中的 `_initEvents()` 自动调用，避免双重注册
+
+```typescript
+// src/instrumentation.ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { initNotificationEvents } = await import(
+      '@/modules/notification/server/notification-events'
+    );
+    initNotificationEvents();
+    console.log('[instrumentation] notification events initialized');
+  }
+}
+```
+
+### 9.2 事件载荷完整性
+
+事件总线 `appBus` 基于 Node.js EventEmitter，跨模块传递事件载荷时需遵守：
+
+| 约束 | 说明 |
+|------|------|
+| 载荷只含序列化安全类型 | 禁止传递 DB statement、文件句柄、函数引用 |
+| 用户输入需先经 Zod 校验 | 事件 emit 前必须完成输入校验，禁止透传 raw body |
+| 跨模块载荷需定义 TypeScript 接口 | 在 `src/shared/events/event-types.ts` 集中声明 |
+| 禁止在监听器中抛出未捕获异常 | 监听器内部 try-catch，失败记录日志但不中断 emit 链 |
+
+### 9.3 异步化时机与安全影响
+
+**背景**：`appBus.emit` 同步执行所有监听器。`createNotificationForAll` 大用户量广播与 `reply.created` 大量 @提及会同步阻塞请求，延长 P95（R8）。
+
+**决策**（对应 [ADR-014](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md#adr-014-事件总线异步化时机)）：
+
+- **当前阶段（活跃用户 ≤ 500）**：维持同步 emit，保证事务内一致性语义
+- **触发异步化条件**：活跃用户 > 500 或某事件监听器 P95 > 500ms
+- **异步化方案**：重负载事件改用 `setImmediate` 异步队列，或迁移至 BullMQ
+- **安全影响**：异步化后事件处理失败不再阻塞请求，需额外保障：
+  - 异步队列需有死信队列（DLQ）记录失败事件
+  - 关键安全事件（如 `admin.action.logged`）维持同步，确保审计日志不丢
+  - 异步监听器需独立重试逻辑，不依赖请求上下文
+
+---
+
+## 10. 2FA 流程加固
+
+### 10.1 当前缺陷回顾
+
+| 发现 | 等级 | 位置 |
+|------|------|------|
+| 2FA 验证端点缺少 Origin 校验 | 🟠高 | `/api/auth/2fa/verify`（login 模式）|
+| 2FA 验证无速率限制 | 🟠高 | `/api/auth/2fa/verify` |
+| 2FA 登录模式重复传密码 | 🟠高 | `/api/auth/2fa/verify`（login 模式）|
+| 2FA 设置/禁用端点缺少速率限制 | 🟡中 | `/api/auth/2fa/setup`、`/api/auth/2fa/disable` |
+
+### 10.2 加固方案
+
+#### 10.2.1 预认证 Token 方案（消除密码二次传输）
+
+**目标**：登录成功但未完成 2FA 时，发放短期 2FA 预认证 token，2FA 验证接口只需 token + TOTP 码，不再需要密码。
+
+**流程**：
+
+```
+1. POST /api/auth/login { email, password }
+   → 密码校验通过 + 用户启用 2FA
+   → 返回 { preAuthToken, expiresAt }（不设置 session cookie）
+   → preAuthToken：HMAC 签名的短字符串，5 分钟有效期，含 userId
+
+2. POST /api/auth/2fa/verify { preAuthToken, code, mode: 'login' }
+   → 校验 preAuthToken 签名 + 有效期
+   → 校验 TOTP code
+   → 成功则创建 session，设置 cookie
+   → 失败则递增失败计数，达到阈值锁定
+```
+
+**Token 设计**：
+
+```typescript
+interface PreAuthToken {
+  userId: number;
+  issuedAt: number;  // Unix ms
+  expiresAt: number; // issuedAt + 5min
+  signature: string; // HMAC-SHA256(userId|issuedAt, AUTH_SESSION_SECRET)
+}
+```
+
+**安全属性**：
+- Token 不可伪造（HMAC 签名）
+- Token 不可重放（使用后立即标记为 consumed，存内存 Map 5 分钟过期）
+- 密码不再二次传输，缩小泄露面
+
+#### 10.2.2 速率限制加固
+
+| 端点 | 限制 | 说明 |
+|------|------|------|
+| `POST /api/auth/2fa/verify` | 5 次/分钟/IP+userId | 暴力破解防护 |
+| `POST /api/auth/2fa/setup` | 3 次/分钟/userId | 防资源消耗 |
+| `POST /api/auth/2fa/disable` | 3 次/分钟/userId | 防资源消耗 |
+| `POST /api/auth/2fa/backup-codes` | 3 次/分钟/userId | 防资源消耗 |
+
+**递增延迟**：连续失败 3 次后，每次失败延迟翻倍（1s → 2s → 4s → ...，上限 30s）。
+
+#### 10.2.3 Origin 校验全覆盖
+
+所有 2FA 写操作端点（verify/setup/disable/backup-codes）均需在处理前调用 `assertAllowedOrigin(req)`，与 login 端点保持一致。
+
+---
+
+## 11. 运行时安全监测
+
+### 11.1 安全健康检查端点
+
+新增 `/api/health/security` 端点（仅 root 可访问），返回运行时安全状态：
+
+```json
+{
+  "events": {
+    "topic.created": 1,
+    "reply.created": 1,
+    "admin.action.logged": 1
+  },
+  "rateLimiters": {
+    "login": { "activeEntries": 12, "rejectedLastHour": 3 },
+    "forumPost": { "activeEntries": 5, "rejectedLastHour": 0 }
+  },
+  "sessions": {
+    "total": 156,
+    "expiredCleanupLastRun": "2026-07-29T10:00:00Z"
+  },
+  "migrations": {
+    "applied": ["0001", "0002", "0003"],
+    "pending": []
+  }
+}
+```
+
+### 11.2 失败登录记录
+
+**当前缺陷**：`recordLoginHistory` 只在成功登录时调用，不记录失败尝试（发现 26）。
+
+**加固方案**：
+
+```typescript
+// 扩展 recordLoginHistory 签名
+function recordLoginHistory(
+  userId: number | null,  // null 表示用户不存在
+  ip: string,
+  userAgent: string,
+  success: boolean,
+  failureReason?: 'wrong_password' | 'user_not_found' | 'disabled' | '2fa_failed'
+): void;
+```
+
+**监控用途**：
+- 检测暴力破解：同 IP 5 分钟内 > 20 次失败触发告警
+- 检测账户枚举：同 IP 针对多个不存在的邮箱尝试
+- 检测凭证填充：多个不同 IP 针对同一账户失败
+
+### 11.3 结构化日志规范
+
+**当前缺陷**：错误日志仅用 `console.error`，未集成结构化日志系统（发现 27）。
+
+**目标格式**（JSON Lines）：
+
+```json
+{"level":"error","time":"2026-07-29T10:00:00Z","msg":"2fa verify failed","userId":42,"ip":"1.2.3.4","reason":"wrong_code","requestId":"abc123"}
+```
+
+**字段约定**：
+
+| 字段 | 必填 | 说明 |
+|------|:---:|------|
+| `level` | ✅ | error / warn / info / debug |
+| `time` | ✅ | ISO 8601 时间戳 |
+| `msg` | ✅ | 人类可读消息 |
+| `requestId` | ✅ | 请求追踪 ID（从 cookie/header 生成）|
+| `userId` | 视情况 | 已认证用户 ID |
+| `ip` | 视情况 | 客户端 IP |
+| `module` | ✅ | 模块名（auth/notification/forum...）|
+
+**实施路径**：P3 里程碑集成 pino，替换 `console.error`。
+
+### 11.4 依赖漏洞扫描
+
+**当前缺陷**：未集成 `npm audit` 或 Dependabot/Snyk（发现 17）。
+
+**加固方案**：
+
+1. **CI 集成**：在 `.github/workflows/ci.yml` 添加 `pnpm audit --audit-level=high` 步骤，high 及以上漏洞阻断构建
+2. **Dependabot**：启用 GitHub Dependabot，每周检查依赖更新，自动提 PR
+3. **原生依赖检查**：`better-sqlite3` 升级时检查原生二进制安全公告
+4. **SBOM 生成**：CI 生成 SBOM（Software Bill of Materials），便于漏洞响应
+
+---
+
+## 12. 安全加固路线图
+
+| 优先级 | 事项 | 对应发现 | 目标里程碑 |
+|:------:|------|---------|:---------:|
+| P0 | 2FA 验证端点 Origin 校验 + 速率限制 | 发现 1/2/20 | M6 |
+| P0 | 生产环境 ALLOWED_ORIGINS 强制校验 | 发现 16 | M6 |
+| P0 | 预认证 Token 方案消除密码二次传输 | 发现 19 | M6 |
+| P1 | 事件监听器显式初始化 ✅ | ADR-013/R7 | 已完成（M7 前置完成，2026-07-29）|
+| P1 | AUTH_SESSION_SECRET 缺失拒绝启动 | 发现 8 | M6 |
+| P1 | 细粒度角色模块级权限校验 | 发现 4 | M7 |
+| P1 | TOTP 加密密钥派生加固 | 发现 5 | M7 |
+| P2 | 事件总线异步化评估 | ADR-014/R8 | M9 |
+| P2 | 失败登录记录 | 发现 26 | M8 |
+| P2 | CI 集成 pnpm audit | 发现 17 | M8 |
+| P3 | 结构化日志（pino）| 发现 27 | M9 |
+| P3 | CSP nonce 化 | 发现 13 | M10 |
+| P3 | Cookie __Host- 前缀 | 发现 21 | M10 |
+| P3 | 论坛图片访问控制评估 | 发现 24 | M10 |
+
+---
+
+## 13. 安全不变量（可测属性）
+
+> 以下不变量需保持可测，防止安全属性退化。对应 [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) 健壮函数 FF5。
+
+| ID | 不变属性 | 度量 | 阈值 | 检查方式 |
+|----|---------|------|------|---------|
+| SI1 | 所有写端点有 Origin 校验 | 缺 `assertAllowedOrigin` 的 POST/PUT/DELETE 路由数 | 0 | 静态扫描 + E2E |
+| SI2 | 2FA 端点有速率限制 | 2FA 端点缺 `*RateLimiter` 数 | 0 | 静态扫描 |
+| SI3 | 密码不出现在 2FA 验证请求 | 2FA verify 请求 body 含 password 字段 | 0 | E2E 请求断言 |
+| SI4 | 事件监听器已注册 | 健康检查返回监听器数 < 1 的事件类型数 | 0 | 启动后健康检查 |
+| SI5 | 生产环境关键变量已配置 | `AUTH_SESSION_SECRET`/`ALLOWED_ORIGINS`/`TOTP_ENCRYPTION_KEY` 缺失 | 0 | 启动断言 |
+| SI6 | 审计日志覆盖所有管理员写操作 | 管理员写端点缺 `logAdminAction` 数 | 0 | 静态扫描 |
+
+---
+
+*本章节随架构演进持续更新，新增 ADR 或安全发现需同步此处。*

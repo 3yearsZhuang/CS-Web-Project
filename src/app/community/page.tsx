@@ -31,14 +31,14 @@
 
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { FeedItemCard } from '@/modules/community/ui/feed-item-card';
 import { CommunitySidebarNav } from '@/modules/community/ui/community-sidebar-nav';
 import { CommunitySidebarTrending } from '@/modules/community/ui/community-sidebar-trending';
 import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip';
 import { AdminForumPanel } from '@/modules/community/ui/forum-admin-panel';
-import { ScrollIndicator } from '@/components/scroll-indicator';
+import { ScrollIndicator } from '@/components/effects/scroll-indicator';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { Button, SectionLoading } from '@/components';
 import type {

@@ -13,13 +13,13 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { RevealItem } from '@/components/motion-primitives';
+import { RevealItem } from '@/components/effects/motion-primitives';
 import { Button, SectionLoading } from '@/components';
 import { MarkdownEditorBase } from '@/modules/community/ui/forum-markdown-editor-base';
 import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/components/feedback/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ConfirmDialog } from '@/components/primitives/confirm-dialog';
 import {
   type EventItem,
   type EventForm,

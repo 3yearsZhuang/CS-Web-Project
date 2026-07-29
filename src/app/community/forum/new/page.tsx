@@ -29,12 +29,12 @@
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { MarkdownEditor } from '@/modules/community/ui/forum-markdown-editor';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { Button, SectionLoading } from '@/components';
-import { useConfirm } from '@/components/confirm-dialog';
+import { useConfirm } from '@/components/primitives/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 import type { ForumCategory } from '@/modules/community/types';
 

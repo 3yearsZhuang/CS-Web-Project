@@ -23,9 +23,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { ScrollIndicator } from '@/components/scroll-indicator';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
+import { ScrollIndicator } from '@/components/effects/scroll-indicator';
 import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
 import { Button, SectionLoading } from '@/components';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';

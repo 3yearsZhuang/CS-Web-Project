@@ -18,7 +18,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ScrollIndicator } from '@/components/scroll-indicator';
+import { ScrollIndicator } from '@/components/effects/scroll-indicator';
 import { Avatar } from '@/components/avatar';
 import type { ForumTopic } from '@/modules/community/types';
 

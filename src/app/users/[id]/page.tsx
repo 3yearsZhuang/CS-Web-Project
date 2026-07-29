@@ -16,9 +16,9 @@
  */
 'use client';
 
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { Button, SkeletonBlock } from '@/components';

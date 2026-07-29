@@ -36,7 +36,7 @@
 
 import Link from 'next/link';
 import { Button, SectionLoading } from '@/components';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';

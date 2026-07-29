@@ -7,6 +7,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { computePagination, computeTotalPages } from '@/shared/utils/pagination';
 import {
   type ForumStatus,
@@ -57,9 +58,8 @@ const IP_HASH_SECRET =
   })();
 
 if (!process.env.FORUM_IP_HASH_SECRET && process.env.NODE_ENV === 'production') {
-  console.warn(
-    '[Forum] 警告：FORUM_IP_HASH_SECRET 未设置，生产环境将使用进程级随机密钥，' +
-      '重启后匿名浏览去重失效。请通过环境变量设置稳定的随机密钥。',
+  logger.warn(
+    'FORUM_IP_HASH_SECRET 未设置，生产环境将使用进程级随机密钥，重启后匿名浏览去重失效。请通过环境变量设置稳定的随机密钥。',
   );
 }
 

@@ -4,6 +4,7 @@
 
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';
 import { appBus } from '@/shared/events/event-bus';
@@ -155,7 +156,7 @@ export function listEvents(
 
   const archivedCount = autoArchivePastEvents(db);
   if (archivedCount > 0) {
-    console.log(`[Events] 时间校验：${archivedCount} 个活动自动标记为已结束`);
+    logger.info({ archivedCount }, '时间校验：活动自动标记为已结束');
   }
 
   const hasPagination = filters?.page !== undefined || filters?.pageSize !== undefined;
@@ -287,7 +288,7 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
       adminId,
     });
   } catch (err) {
-    console.error('[Events] 新活动通知发送失败:', err);
+    logger.error({ err }, '新活动通知发送失败');
   }
 
   return eventItem;

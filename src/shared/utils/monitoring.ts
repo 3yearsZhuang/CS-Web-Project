@@ -1,11 +1,22 @@
 /**
  * @file 错误监控封装
  *
- * 提供统一的错误捕获接口，默认降级到 console.error / console.log。
- * 如需 Sentry 等外部监控服务，替换 captureError / captureMessage 的实现即可。
+ * 提供统一的错误捕获接口，通过 pino 结构化日志输出（Q4）。
+ * 如需 Sentry 等外部监控服务，在 captureError / captureMessage 中追加上报逻辑即可。
  */
 
+import { logger } from '@/shared/logger';
+
 type Severity = 'fatal' | 'error' | 'warning' | 'info' | 'debug';
+
+/** pino 日志级别名（warning → warn 映射） */
+type PinoLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug';
+
+/** 将 Severity 映射为 pino 日志级别（warning → warn） */
+function toPinoLevel(severity?: Severity): PinoLevel {
+  if (severity === 'warning') return 'warn';
+  return (severity || 'error') as PinoLevel;
+}
 
 interface CaptureContext {
   tags?: Record<string, string>;
@@ -14,18 +25,30 @@ interface CaptureContext {
   level?: Severity;
 }
 
-/** 捕获异常 — 默认写入 console.error */
+/** 将 CaptureContext 映射为 pino 日志附加字段 */
+function contextToFields(context?: CaptureContext): Record<string, unknown> {
+  if (!context) return {};
+  const fields: Record<string, unknown> = {};
+  if (context.tags) fields.tags = context.tags;
+  if (context.extra) fields.extra = context.extra;
+  if (context.user) fields.user = context.user;
+  return fields;
+}
+
+/** 捕获异常 — 写入 pino 结构化日志 */
 export function captureError(error: unknown, context?: CaptureContext): void {
-  console.error('[monitoring]', error, context || '');
+  const level = toPinoLevel(context?.level);
+  logger[level]({ err: error, ...contextToFields(context) }, '[monitoring] 异常捕获');
 }
 
 /**
- * 捕获消息 — 默认写入 console.log
+ * 捕获消息 — 写入 pino 结构化日志
  * @param message - 消息文本
  * @param context - 可选的上下文信息（标签、额外数据、用户信息、级别等）
  */
 export function captureMessage(message: string, context?: CaptureContext): void {
-  console.log('[monitoring]', message, context || '');
+  const level = toPinoLevel(context?.level);
+  logger[level]({ ...contextToFields(context) }, message);
 }
 
 /**
@@ -35,7 +58,7 @@ export function captureMessage(message: string, context?: CaptureContext): void 
  * @param context - 可选的上下文信息
  */
 export function captureErrorSync(error: unknown, context?: CaptureContext): void {
-  console.error('[monitoring]', error, context || '');
+  captureError(error, context);
 }
 
 /**

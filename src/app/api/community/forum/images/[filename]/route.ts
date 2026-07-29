@@ -23,7 +23,6 @@ export async function GET(
     headers: {
       'Content-Type': result.mimeType,
       'Cache-Control': 'public, max-age=86400, immutable',
-      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

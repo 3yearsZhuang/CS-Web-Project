@@ -18,10 +18,12 @@
  */
 import { NextResponse } from 'next/server';
 import { getFeed, getFeedStats } from '@/modules/community/server';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
+  const log = createRequestLogger(req);
   try {
     const url = new URL(req.url);
     const { searchParams } = url;
@@ -48,7 +50,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Community] Feed 查询失败:', err);
+    log.error({ err }, 'Feed 查询失败');
     return NextResponse.json({ error: '获取 Feed 失败' }, { status: 500 });
   }
 }

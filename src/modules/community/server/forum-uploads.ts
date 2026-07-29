@@ -13,8 +13,10 @@
  *   - 存储路径限定在 data/forum-images/ 下
  */
 import crypto from 'node:crypto';
+import { logger } from '@/shared/logger';
 import path from 'node:path';
 import fs from 'node:fs';
+import { AppError } from '@/shared/app-error';
 import { validateImageMagicBytes } from '@/shared/utils/image-utils';
 
 /**
@@ -41,7 +43,7 @@ export const FORUM_IMAGE_LIMITS = {
  *   - 存储路径限定在 data/forum-images/ 下
  *
  * 返回可访问的 URL：/api/forum/images/<filename>
- * 抛 Error('FILE_TOO_LARGE' | 'INVALID_TYPE' | 'SAVE_FAILED')。
+ * 抛 AppError（code: 'FILE_TOO_LARGE' | 'INVALID_TYPE' | 'SAVE_FAILED'）。
  */
 export function saveForumImage(
   userId: string,
@@ -51,9 +53,7 @@ export function saveForumImage(
 ): string {
   // 1. 文件大小校验
   if (fileBuffer.length > FORUM_IMAGE_LIMITS.MAX_SIZE) {
-    const err = new Error(`文件大小不能超过 ${FORUM_IMAGE_LIMITS.MAX_SIZE / 1024 / 1024}MB`);
-    err.name = 'FILE_TOO_LARGE';
-    throw err;
+    throw new AppError(`文件大小不能超过 ${FORUM_IMAGE_LIMITS.MAX_SIZE / 1024 / 1024}MB`, 'FILE_TOO_LARGE');
   }
 
   // 2. MIME 类型校验
@@ -62,9 +62,7 @@ export function saveForumImage(
       mimeType as (typeof FORUM_IMAGE_LIMITS.ALLOWED_MIME)[number],
     )
   ) {
-    const err = new Error('仅支持 JPEG / PNG / WebP / GIF 格式');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('仅支持 JPEG / PNG / WebP / GIF 格式', 'INVALID_TYPE');
   }
 
   // 3. 扩展名校验
@@ -74,16 +72,12 @@ export function saveForumImage(
       ext as (typeof FORUM_IMAGE_LIMITS.ALLOWED_EXT)[number],
     )
   ) {
-    const err = new Error('文件扩展名不被允许');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('文件扩展名不被允许', 'INVALID_TYPE');
   }
 
   // 4. 魔数校验（防止伪造 MIME 类型）
   if (!validateImageMagicBytes(fileBuffer)) {
-    const err = new Error('文件内容与声明类型不匹配');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('文件内容与声明类型不匹配', 'INVALID_TYPE');
   }
 
   // 5. 保存文件 — 文件名使用 userId + timestamp + 随机后缀，不使用原始文件名
@@ -100,10 +94,8 @@ export function saveForumImage(
   try {
     fs.writeFileSync(filePath, fileBuffer);
   } catch (e) {
-    console.error('[Forum] 图片保存失败:', e);
-    const err = new Error('图片保存失败');
-    err.name = 'SAVE_FAILED';
-    throw err;
+    logger.error({ err: e }, '图片保存失败');
+    throw new AppError('图片保存失败', 'SAVE_FAILED');
   }
 
   // 返回可访问的 URL（由 /api/forum/images/[filename] 路由服务）

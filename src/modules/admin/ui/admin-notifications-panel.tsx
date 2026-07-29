@@ -15,8 +15,8 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { RevealItem } from '@/components/motion-primitives';
-import { useToast } from '@/components/toast';
+import { RevealItem } from '@/components/effects/motion-primitives';
+import { useToast } from '@/components/feedback/toast';
 import { Button, SectionLoading } from '@/components';
 import { type NotifHistoryItem, type NotifType } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';

@@ -20,6 +20,7 @@ import {
   forgotPasswordLimiter,
 } from '@/shared/security/security';
 import { forgotPasswordSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -45,10 +46,11 @@ export async function POST(req: Request) {
     });
   }
 
+  const log = createRequestLogger(req);
   try {
     createResetRequest(email);
   } catch (err) {
-    console.error('[Auth] 创建忘记密码申请失败:', err);
+    log.error({ err }, '创建忘记密码申请失败');
   }
 
   return NextResponse.json({

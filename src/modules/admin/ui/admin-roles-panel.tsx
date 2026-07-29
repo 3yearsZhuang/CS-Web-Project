@@ -28,10 +28,10 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { RevealItem } from '@/components/motion-primitives';
-import { useToast } from '@/components/toast';
+import { RevealItem } from '@/components/effects/motion-primitives';
+import { useToast } from '@/components/feedback/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ConfirmDialog } from '@/components/primitives/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 
 /* ============= 类型定义 ============= */

@@ -28,6 +28,7 @@ import {
   errorResponse,
 } from '@/shared/security/security';
 import { registerSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -71,10 +72,11 @@ export async function POST(req: Request) {
 
   const token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
 
+  const log = createRequestLogger(req);
   try {
     appBus.emit('user.registered', { userId: user.id });
   } catch (err) {
-    console.error('[Notifications] 发送欢迎通知失败:', err);
+    log.error({ err }, '发送欢迎通知失败');
   }
 
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });

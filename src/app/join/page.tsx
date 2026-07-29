@@ -22,8 +22,8 @@
 
 import Link from 'next/link';
 import { Button } from '@/components';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useState } from 'react';

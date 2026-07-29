@@ -38,7 +38,7 @@ import { Avatar } from '@/components/avatar';
 import { Button, SectionLoading } from '@/components';
 import { formatDateTime } from '@/shared/utils/utils';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';
-import { useConfirm } from '@/components/confirm-dialog';
+import { useConfirm } from '@/components/primitives/confirm-dialog';
 import type {
   ForumCategory,
   ForumTopic,

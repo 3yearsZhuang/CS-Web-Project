@@ -20,6 +20,7 @@
 
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { hashPassword, verifyPassword } from './identity';
 
 // ============ TOTP 核心算法 ============
@@ -133,7 +134,7 @@ function getKeyBuffer(): Buffer {
     throw new Error('TOTP_ENCRYPTION_KEY 或 AUTH_SESSION_SECRET 必须在生产环境中设置');
   }
   if (!ENCRYPTION_KEY && process.env.NODE_ENV !== 'production') {
-    console.warn('[totp] 开发环境未设置加密密钥，使用不安全的默认值');
+    logger.warn('开发环境未设置加密密钥，使用不安全的默认值');
   }
   return crypto.createHash('sha256').update(key).digest();
 }

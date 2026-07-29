@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { logger } from '@/shared/logger';
 import { ALLOWED_ORIGINS } from '@/shared/config/auth-constants';
 
 import type { ZodSchema, ZodError } from 'zod';
@@ -129,7 +130,7 @@ export function errorResponse(
       { status: ERROR_STATUS_MAP[err.name] },
     );
   }
-  console.error('[API] 未处理的错误:', err);
+  logger.error({ err }, '未处理的错误');
   return NextResponse.json(
     { error: '请求失败，请稍后再试' },
     { status: 500 },

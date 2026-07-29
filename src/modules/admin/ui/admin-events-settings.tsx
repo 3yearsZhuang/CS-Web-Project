@@ -18,7 +18,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { Button } from '@/components';
-import { RevealItem } from '@/components/motion-primitives';
+import { RevealItem } from '@/components/effects/motion-primitives';
 import { INPUT_CLASS, EASE } from '@/shared/utils/ui-constants';
 
 interface EventSettings {

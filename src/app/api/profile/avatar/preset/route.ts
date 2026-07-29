@@ -21,6 +21,7 @@ import {
   avatarPresetLimiter,
 } from '@/shared/security/security';
 import { presetAvatarSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
 
   const presetId = result.data.presetId;
 
+  const log = createRequestLogger(req);
   try {
     const user = setPresetAvatar(userId, presetId);
     return NextResponse.json({ user });
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
     if (err instanceof Error && err.name === 'INVALID_PRESET') {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    console.error('[Profile] 预设头像设置失败:', err);
+    log.error({ err }, '预设头像设置失败');
     return NextResponse.json({ error: '设置失败' }, { status: 500 });
   }
 }

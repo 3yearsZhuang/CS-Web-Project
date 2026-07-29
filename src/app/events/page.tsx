@@ -27,9 +27,9 @@
  */
 'use client';
 
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
 import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
 import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';

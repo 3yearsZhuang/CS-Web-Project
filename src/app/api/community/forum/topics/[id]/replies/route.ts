@@ -16,6 +16,7 @@ import {
   errorResponse,
 } from '@/shared/security/security';
 import { createReplySchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +31,7 @@ export async function GET(
   req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const log = createRequestLogger(req);
   try {
     const { id } = await context.params;
     const url = new URL(req.url);
@@ -47,7 +49,7 @@ export async function GET(
     });
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Forum] 获取回复列表失败:', err);
+    log.error({ err }, '获取回复列表失败');
     return NextResponse.json({ error: '获取回复列表失败' }, { status: 500 });
   }
 }

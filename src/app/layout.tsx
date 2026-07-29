@@ -15,12 +15,12 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Navbar } from '@/components/navbar';
-import { Footer } from '@/components/footer';
+import { Navbar } from '@/components/layout/navbar';
+import { Footer } from '@/components/layout/footer';
 import { ThemeProvider } from '@/components/theme-provider';
-import { PageTransition } from '@/components/page-transition';
-import { AnnouncementBanner } from '@/components/announcement-banner';
-import { ConfirmProvider } from '@/components/confirm-dialog';
+import { PageTransition } from '@/components/effects/page-transition';
+import { AnnouncementBanner } from '@/components/feedback/announcement-banner';
+import { ConfirmProvider } from '@/components/primitives/confirm-dialog';
 import './globals.css';
 
 /** 全局 SEO 元数据 */

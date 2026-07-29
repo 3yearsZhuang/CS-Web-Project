@@ -14,6 +14,7 @@
  */
 
 import type { Database as DB } from 'better-sqlite3';
+import { logger } from '@/shared/logger';
 import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/security/permissions';
 import { COMPONENT_SEEDS } from '@/shared/db/component-seeds';
 
@@ -245,7 +246,7 @@ export function runMigrations(db: DB): void {
     try {
       tx();
     } catch (err) {
-      console.error(`[migration] v${migration.version} 失败: ${migration.description}`, err);
+      logger.error({ err, version: migration.version, description: migration.description }, 'migration 失败');
       throw err;
     }
   }

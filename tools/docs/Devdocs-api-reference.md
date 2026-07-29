@@ -386,3 +386,207 @@
 | 413 | 上传文件过大 |
 | 429 | 速率限制 |
 | 500 | 服务器内部错误 |
+
+---
+
+## 十四、错误响应扩展
+
+### 14.1 标准错误响应格式
+
+所有 API 错误响应统一格式：
+
+```json
+{
+  "error": "string",
+  "code": "string",
+  "details": {}
+}
+```
+
+| 字段 | 必填 | 说明 |
+|------|:---:|------|
+| `error` | ✅ | 人类可读的错误消息（已映射，不泄露内部信息）|
+| `code` | ✅ | 机器可读的错误码（见下表）|
+| `details` | ❌ | 字段级错误详情（仅 Zod 校验失败时返回）|
+
+### 14.2 错误码清单
+
+> 对应 [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 发现 15「错误响应不泄露内部信息」。
+
+| code | HTTP | 触发场景 |
+|------|:----:|---------|
+| `INVALID_ORIGIN` | 403 | Origin/Referer 不在白名单 |
+| `INVALID_CONTENT_TYPE` | 400 | Content-Type 非 application/json |
+| `VALIDATION_FAILED` | 400 | Zod schema 校验失败（含 `details`）|
+| `UNAUTHORIZED` | 401 | 未登录或 Session 过期 |
+| `FORBIDDEN` | 403 | 权限不足（角色不够 / 非作者）|
+| `NOT_FOUND` | 404 | 资源不存在 |
+| `CONFLICT` | 409 | 状态冲突（重复操作）|
+| `RATE_LIMITED` | 429 | 触发速率限制（含 `retryAfter` 字段）|
+| `FILE_TOO_LARGE` | 413 | 上传文件超限 |
+| `INVALID_FILE_TYPE` | 400 | 文件类型不在白名单 |
+| `ACCOUNT_DISABLED` | 403 | 用户已被禁用 |
+| `2FA_REQUIRED` | 403 | 需要完成 2FA 验证 |
+| `2FA_FAILED` | 403 | 2FA 验证码错误 |
+| `PASSWORD_CONFIRMATION_REQUIRED` | 403 | 高危操作需密码二次确认 |
+| `LAST_ADMIN_PROTECTED` | 403 | 试图降级/删除最后一个管理员 |
+| `INTERNAL_ERROR` | 500 | 未知错误（记录日志，返回通用消息）|
+
+### 14.3 Zod 校验错误详情示例
+
+```json
+{
+  "error": "请求参数错误",
+  "code": "VALIDATION_FAILED",
+  "details": {
+    "email": "请输入有效的邮箱地址",
+    "password": "密码至少 8 位"
+  }
+}
+```
+
+---
+
+## 十五、事件总线接口
+
+> 事件总线为进程内通信，非 HTTP 接口。此处记录事件契约，供模块开发参考。
+>
+> 对应 [Devdocs-project-rules.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-project-rules.md) 模块协作规范、[Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) ADR-013/014。
+
+### 15.1 事件总线 API
+
+```typescript
+import { appBus } from '@/shared/events';
+
+// 发布事件
+appBus.emit('event.created', { eventId, title, description, adminId });
+
+// 订阅事件
+appBus.on('reply.created', (data) => { ... });
+
+// 取消订阅
+appBus.off('reply.created', handler);
+```
+
+**运行时特性**：
+- **同步 emit**：Node.js EventEmitter 默认同步执行所有监听器（对应 ADR-014）
+- **类型安全**：通过 `AppEventMap` 约束事件名和 payload
+- **单例**：模块级导出 `appBus`，全进程共享
+
+### 15.2 事件清单
+
+所有事件类型定义于 [src/shared/events/event-types.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/events/event-types.ts)。
+
+| 事件名 | 发布方 | 订阅方 | Payload |
+|--------|--------|--------|---------|
+| `event.created` | events 模块 | notification | `{ eventId, title, description, adminId }` |
+| `event.registered` | events 模块 | notification | `{ userId, eventId, eventTitle }` |
+| `event.cancelled` | events 模块 | notification | `{ userId, eventId, eventTitle }` |
+| `event.checkin.generated` | admin 模块 | notification | `{ eventId, adminId, generated }` |
+| `reply.created` | community 模块 | notification | `{ replyId, topicId, authorId, contentMarkdown, mentionedUserIds }` |
+| `user.registered` | auth 模块 | notification | `{ userId }` |
+| `task.claim.approved` | tools 模块 | notification | `{ userId, taskId, taskTitle, points }` |
+| `exam.passed` | tools 模块 | notification | `{ userId, examId, examTitle, score, points }` |
+
+### 15.3 新增事件流程
+
+1. 在 `src/shared/events/event-types.ts` 的 `AppEventMap` 接口添加事件类型
+2. 发布方调用 `appBus.emit('event.name', payload)`
+3. 订阅方调用 `appBus.on('event.name', handler)`，handler 内部 try-catch
+4. 更新本章节的事件清单表格
+5. 更新 [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md) 依赖矩阵（如新增模块间依赖）
+
+### 15.4 事件监听器初始化
+
+> 对应 [ADR-013](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md#adr-013-事件监听器显式初始化)（已实施 2026-07-29）。
+
+通知模块的事件监听器已迁移至 `src/instrumentation.ts` 显式初始化，不再依赖模块加载副作用：
+
+```typescript
+// src/instrumentation.ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { initNotificationEvents } = await import(
+      '@/modules/notification/server/notification-events'
+    );
+    initNotificationEvents();
+    console.log('[instrumentation] notification events initialized');
+  }
+}
+```
+
+`initNotificationEvents()` 内部有幂等保护（`initialized` 标志），重复调用安全。基础健康检查 `/api/health` 已就绪；事件监听器状态探活端点 `/api/health/events` 规划中。
+
+---
+
+## 十六、版本化与兼容性策略
+
+### 16.1 API 版本策略
+
+当前 API 无版本前缀（如 `/api/v1/...`），采用**向后兼容演进**策略：
+
+| 变更类型 | 策略 |
+|---------|------|
+| 新增端点 | 直接添加，无需版本 |
+| 新增可选请求字段 | 允许，客户端忽略未知字段 |
+| 新增响应字段 | 允许，客户端不应假设响应只有已知字段 |
+| 修改字段语义 | 🚫 禁止，必须新增字段替代 |
+| 移除字段 | 🚫 禁止，先标记废弃，下个大版本移除 |
+| 改变鉴权要求 | 必须在 [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 记录并通告 |
+
+### 16.2 破坏性变更处理
+
+当必须引入破坏性变更时：
+
+1. **评估必要性**：能否通过新增字段避免？对应 [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) FF2（公开契约兼容）
+2. **记录 ADR**：在 roadmap 新增 ADR 说明变更原因和影响
+3. **双写过渡**：新旧字段同时返回，旧字段标记 `@deprecated`
+4. **客户端迁移**：通告所有已知客户端，提供迁移窗口
+5. **移除旧字段**：确认无客户端依赖后移除
+
+### 16.3 响应字段稳定性
+
+以下字段为**稳定契约**，客户端可依赖：
+
+- `success: boolean` — 成功响应固定字段
+- `error: string` — 错误响应固定字段
+- `code: string` — 错误响应机器可读码（见第十四章）
+- 分页响应的 `items` / `total` / `page` / `pageSize` 字段
+
+其他业务字段（如 `displayName`、`bio`）可能随业务演进调整，客户端应做容错处理。
+
+---
+
+## 十七、健康检查端点
+
+### 17.1 公开健康检查
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/health` | 公开 | 基础存活检查，返回 `{ status, timestamp, version, runtime, checks: { database, disk } }`；DB 异常时返回 503 |
+
+**响应示例（200）**：
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2026-07-29T10:00:00.000Z",
+  "version": "0.1.0",
+  "runtime": "nodejs",
+  "checks": {
+    "database": "ok",
+    "disk": { "available": 5368709120, "free": 10737418240 }
+  }
+}
+```
+
+> 对应 roadmap Q5（已完成 2026-07-29）。不返回敏感信息（DB 路径、环境变量、用户数）。
+
+### 17.2 安全健康检查（规划中）
+
+> 对应 [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 第十一章。
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/health/events` | 超级管理员 | 事件监听器注册状态 |
+| GET | `/api/health/security` | 超级管理员 | 速率限制器状态、会话统计、迁移状态 |

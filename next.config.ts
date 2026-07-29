@@ -3,7 +3,12 @@
  *
  * 安全配置：
  *   - poweredByHeader: false  禁用 X-Powered-By 头，避免指纹识别
- *   - headers()          全站安全响应头（CSP / HSTS / X-Frame-Options 等）
+ *   - headers()          静态资源安全响应头（_next/static / _next/image）
+ *
+ * 安全头职责划分（F3 迁移后）：
+ *   - proxy.ts          覆盖页面与 API 路由的安全头（支持未来 F2 nonce CSP）
+ *   - next.config headers()  仅覆盖 _next/static / _next/image 静态资源
+ *     （proxy matcher 排除静态资源，此处兜底）
  *
  * 安全头清单：
  *   - Content-Security-Policy   限制资源加载源，防 XSS 注入
@@ -90,46 +95,52 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [
+    const securityHeaders = [
       {
-        // 全站安全响应头
-        source: '/:path*',
-        headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
-              "connect-src 'self'",
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
-          },
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff',
-          },
-          {
-            key: 'X-Frame-Options',
-            value: 'DENY',
-          },
-          {
-            key: 'Referrer-Policy',
-            value: 'strict-origin-when-cross-origin',
-          },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
-          },
-          {
-            key: 'Strict-Transport-Security',
-            value: 'max-age=63072000; includeSubDomains; preload',
-          },
-        ],
+        key: 'Content-Security-Policy',
+        value: [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com",
+          "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
+          "connect-src 'self'",
+          "frame-ancestors 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; '),
+      },
+      {
+        key: 'X-Content-Type-Options',
+        value: 'nosniff',
+      },
+      {
+        key: 'X-Frame-Options',
+        value: 'DENY',
+      },
+      {
+        key: 'Referrer-Policy',
+        value: 'strict-origin-when-cross-origin',
+      },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
+      },
+      {
+        key: 'Strict-Transport-Security',
+        value: 'max-age=63072000; includeSubDomains; preload',
+      },
+    ];
+
+    return [
+      // 静态资源安全头 — proxy.ts matcher 排除 _next/static，此处兜底
+      {
+        source: '/_next/static/:path*',
+        headers: securityHeaders,
+      },
+      {
+        source: '/_next/image/:path*',
+        headers: securityHeaders,
       },
     ];
   },

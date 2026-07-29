@@ -21,6 +21,7 @@ import {
   errorResponse,
 } from '@/shared/security/security';
 import { updateTopicSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -36,6 +37,7 @@ export async function GET(
   req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const log = createRequestLogger(req);
   try {
     const { id } = await context.params;
     const currentUser = optionalUser(req);
@@ -44,7 +46,7 @@ export async function GET(
     try {
       recordTopicView(id, currentUser?.id, ipHash);
     } catch (err) {
-      console.error('[Forum] 记录浏览失败:', err);
+      log.error({ err }, '记录浏览失败');
     }
 
     const topic = getTopicById(id, currentUser?.id);
@@ -60,7 +62,7 @@ export async function GET(
     }
     return NextResponse.json({ topic });
   } catch (err) {
-    console.error('[Forum] 获取主题详情失败:', err);
+    log.error({ err }, '获取主题详情失败');
     return NextResponse.json({ error: '获取主题详情失败' }, { status: 500 });
   }
 }

@@ -28,7 +28,7 @@
  *   <AnimatePresence>{capsuleVisible && <FloatingCapsuleSidebar ... />}</AnimatePresence>
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HERO_TIMING } from '@/components/motion-primitives';
+import { HERO_TIMING } from '@/components/effects/motion-primitives';
 
 /** 触发折叠的滚动阈值（px）— 过滤微小误触 */
 const SCROLL_THRESHOLD = 4;

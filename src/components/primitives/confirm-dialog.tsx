@@ -51,7 +51,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
-import { Button } from '@/components/button';
+import { Button } from '@/components/primitives/button';
 
 /* ============= 类型定义 ============= */
 

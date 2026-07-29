@@ -1,1 +1,3 @@
-export { ErrorFallback as default } from '@/components/fallback';
+'use client';
+
+export { ErrorFallback as default } from '@/components/feedback/fallback';

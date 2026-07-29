@@ -1,1 +1,1 @@
-export { LoadingFallback as default } from '@/components/fallback';
+export { LoadingFallback as default } from '@/components/feedback/fallback';

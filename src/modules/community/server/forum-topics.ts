@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { AppError, assertOwnership } from '@/shared/app-error';
 import {
   FORUM_LIMITS,
@@ -183,29 +184,19 @@ export interface TopicInput {
 /** 校验主题输入 */
 function validateTopicInput(input: TopicInput): void {
   if (!input.categoryId) {
-    const err = new Error('请选择版块');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('请选择版块', 'VALIDATION_ERROR');
   }
   if (!input.title || !input.title.trim()) {
-    const err = new Error('标题不能为空');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('标题不能为空', 'VALIDATION_ERROR');
   }
   if (input.title.length > FORUM_LIMITS.TITLE_MAX) {
-    const err = new Error(`标题不能超过 ${FORUM_LIMITS.TITLE_MAX} 字符`);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError(`标题不能超过 ${FORUM_LIMITS.TITLE_MAX} 字符`, 'VALIDATION_ERROR');
   }
   if (!input.contentMarkdown || !input.contentMarkdown.trim()) {
-    const err = new Error('内容不能为空');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('内容不能为空', 'VALIDATION_ERROR');
   }
   if (input.contentMarkdown.length > FORUM_LIMITS.TOPIC_CONTENT_MAX) {
-    const err = new Error(`内容不能超过 ${FORUM_LIMITS.TOPIC_CONTENT_MAX} 字符`);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError(`内容不能超过 ${FORUM_LIMITS.TOPIC_CONTENT_MAX} 字符`, 'VALIDATION_ERROR');
   }
 }
 
@@ -218,9 +209,7 @@ export function createTopic(authorId: string, input: TopicInput): ForumTopic {
     .prepare('SELECT id FROM forum_categories WHERE id = ?')
     .get(input.categoryId);
   if (!category) {
-    const err = new Error('版块不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('版块不存在', 'NOT_FOUND');
   }
 
   const id = crypto.randomUUID();
@@ -246,7 +235,7 @@ export function createTopic(authorId: string, input: TopicInput): ForumTopic {
       input.title.trim(),
     );
   } catch (err) {
-    console.error('[Forum] 主题 @ 提及通知失败:', err);
+    logger.error({ err }, '主题 @ 提及通知失败');
   }
 
   const row = db.prepare('SELECT * FROM forum_topics WHERE id = ?').get(id) as ForumTopicRow;
@@ -295,7 +284,7 @@ export function updateTopic(
       merged.title.trim(),
     );
   } catch (err) {
-    console.error('[Forum] 主题编辑 @ 提及通知失败:', err);
+    logger.error({ err }, '主题编辑 @ 提及通知失败');
   }
 
   const row = db.prepare('SELECT * FROM forum_topics WHERE id = ?').get(topicId) as ForumTopicRow;

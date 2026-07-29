@@ -7,6 +7,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getExamById, listQuestionsByExam, type ExamQuestion } from '@/modules/tools/server';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +17,7 @@ export async function GET(
 ) {
   const { id } = await params;
 
+  const log = createRequestLogger(req);
   try {
     const exam = getExamById(id);
     if (!exam) {
@@ -43,7 +45,7 @@ export async function GET(
 
     return NextResponse.json({ exam, questions: sanitizedQuestions });
   } catch (err) {
-    console.error('[Exam] 获取考试详情失败:', err);
+    log.error({ err }, '获取考试详情失败');
     return NextResponse.json({ error: '获取考试详情失败' }, { status: 500 });
   }
 }

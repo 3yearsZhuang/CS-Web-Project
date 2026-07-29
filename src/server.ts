@@ -16,12 +16,21 @@
  *     防止攻击者伪造 IP 绕过速率限制。
  *   - TRUST_PROXY=true：信任反向代理链，保留 X-Forwarded-For。
  *     仅当部署在 Cloudflare / Nginx 等可信反向代理后时启用。
+ *
+ * 可观测性 — 请求 ID 注入（Q6）+ 结构化日志（Q4）：
+ *   - 在 HTTP 入口层为每个请求注入 x-request-id 请求头
+ *   - 优先复用客户端传入的 X-Request-Id（跨服务追踪），否则生成 UUID v4
+ *   - proxy.ts 读取此头并写入响应头，下游 API 路由可读取用于日志关联
+ *   - 所有日志通过 pino 输出 JSON 结构化格式，错误日志包含 requestId
  */
-import { createServer, type IncomingMessage } from 'http';
+import { createServer } from 'http';
+import { randomUUID } from 'node:crypto';
 import { parse } from 'url';
 import fs from 'node:fs';
 import path from 'node:path';
 import next from 'next';
+import { sanitizeProxyHeaders } from '@/shared/security/proxy-headers';
+import { logger } from '@/shared/logger';
 
 // 手动加载 .env 文件（自定义 server 不支持自动加载）
 // 仅设置尚未存在的环境变量，不覆盖已有的 shell 环境变量
@@ -52,37 +61,14 @@ const trustProxy = process.env.TRUST_PROXY === 'true';
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
-/**
- * 清理客户端伪造的代理头，注入真实 socket IP
- *
- * 仅在不信任代理（trustProxy=false）时调用：
- *   - 删除 X-Forwarded-For / X-Real-IP（防止攻击者伪造）
- *   - 注入 X-Real-IP 为 socket 对端地址（ getClientIp 读取此头）
- */
-function sanitizeProxyHeaders(req: IncomingMessage): void {
-  const rawHeaders = req.rawHeaders;
-  // 删除所有代理相关头（大小写不敏感）
-  const headersToRemove = ['x-forwarded-for', 'x-real-ip'];
-  for (let i = rawHeaders.length - 1; i >= 0; i -= 2) {
-    const name = (rawHeaders[i - 1] || '').toLowerCase();
-    if (headersToRemove.includes(name)) {
-      rawHeaders.splice(i - 1, 2);
-    }
-  }
-  // 重新构建 headers 对象（Next.js 同时读取 rawHeaders 和 headers）
-  if (req.headers) {
-    delete req.headers['x-forwarded-for'];
-    delete req.headers['x-real-ip'];
-  }
-  // 注入真实 socket IP（ getClientIp 在非信任模式下优先读取此头）
-  const socketIp = req.socket?.remoteAddress || 'unknown';
-  // ::ffff: 是 IPv4-mapped IPv6 前缀，去除以规范化
-  const normalizedIp = socketIp.replace(/^::ffff:/, '');
-  req.headers['x-real-ip'] = normalizedIp;
-}
-
 app.prepare().then(() => {
   const server = createServer(async (req, res) => {
+    // Q6：在 HTTP 入口层注入 requestId，贯穿 proxy → API 路由 → 服务层日志
+    // 优先复用客户端传入的 X-Request-Id（跨服务追踪），否则生成 UUID v4
+    const incomingRequestId = req.headers['x-request-id'] as string | undefined;
+    const requestId = incomingRequestId || randomUUID();
+    req.headers['x-request-id'] = requestId;
+
     try {
       // 安全：不信任代理时，清理伪造的代理头并注入真实 socket IP
       if (!trustProxy) {
@@ -91,20 +77,19 @@ app.prepare().then(() => {
       const parsedUrl = parse(req.url!, true);
       await handle(req, res, parsedUrl);
     } catch (err) {
-      console.error('[Server] 请求处理失败:', req.url, err);
+      logger.error({ err, requestId, url: req.url }, '请求处理失败');
       res.statusCode = 500;
       res.end('Internal server error');
     }
   });
   server.once('error', err => {
-    console.error('[Server] 监听失败:', err);
+    logger.fatal({ err }, '监听失败');
     process.exit(1);
   });
   server.listen(port, () => {
-    console.log(
-      `[Server] 监听: http://${hostname}:${port} (${
-        dev ? 'development' : process.env.NODE_ENV
-      }, trustProxy: ${trustProxy})`,
+    logger.info(
+      { hostname, port, env: dev ? 'development' : process.env.NODE_ENV, trustProxy },
+      `Server 监听: http://${hostname}:${port}`,
     );
   });
 });

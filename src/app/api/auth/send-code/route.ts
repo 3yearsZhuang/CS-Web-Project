@@ -21,6 +21,7 @@ import {
   sendCodeLimiter,
 } from '@/shared/security/security';
 import { sendCodeSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -57,10 +58,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const log = createRequestLogger(req);
   try {
     await generateCode(email);
   } catch (err) {
-    console.error('[Auth] 验证码发送失败:', err);
+    log.error({ err }, '验证码发送失败');
     return NextResponse.json(
       { error: '验证码发送失败，请稍后再试' },
       { status: 500 },

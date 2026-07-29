@@ -5,8 +5,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { useConfirm } from '@/components/confirm-dialog';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { useConfirm } from '@/components/primitives/confirm-dialog';
 
 type AnnouncementLevel = 'info' | 'warning' | 'success' | 'error';
 

@@ -16,10 +16,12 @@ import {
   errorResponse,
 } from '@/shared/security/security';
 import { createTopicSchema } from '@/shared/security/schemas';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
+  const log = createRequestLogger(req);
   try {
     const url = new URL(req.url);
     const categorySlug = url.searchParams.get('category') ?? undefined;
@@ -45,7 +47,7 @@ export async function GET(req: Request) {
     const result = listTopics(filters);
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Forum] 获取主题列表失败:', err);
+    log.error({ err }, '获取主题列表失败');
     return NextResponse.json({ error: '获取主题列表失败' }, { status: 500 });
   }
 }

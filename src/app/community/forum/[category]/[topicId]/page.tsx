@@ -36,8 +36,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
 import { SectionLoading } from '@/components';

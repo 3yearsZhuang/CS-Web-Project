@@ -13,6 +13,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { toSafeUser, type SafeUser, type UserRow } from '@/modules/auth/server';
 import { isValidPresetId, getPresetById } from '@/shared/config/avatar-presets';
 import { validateProfileFields, type ProfileFields } from '../types';
@@ -208,7 +209,7 @@ export function saveUploadedAvatar(
   try {
     fs.writeFileSync(filePath, fileBuffer);
   } catch (e) {
-    console.error('[Profile] 头像保存失败:', e);
+    logger.error({ err: e }, '头像保存失败');
     const err = new Error('头像保存失败');
     err.name = 'SAVE_FAILED';
     throw err;

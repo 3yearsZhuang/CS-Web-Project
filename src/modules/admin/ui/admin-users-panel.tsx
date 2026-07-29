@@ -14,12 +14,12 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { RevealItem } from '@/components/motion-primitives';
+import { RevealItem } from '@/components/effects/motion-primitives';
 import { Avatar } from '@/components/avatar';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/components/feedback/toast';
 import { Button, SectionLoading } from '@/components';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ConfirmDialog } from '@/components/primitives/confirm-dialog';
 import {
   LIMITS,
   PAGE_SIZE,

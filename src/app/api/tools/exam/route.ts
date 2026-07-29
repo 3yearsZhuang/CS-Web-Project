@@ -7,6 +7,7 @@
  */
 import { NextResponse } from 'next/server';
 import { listExams } from '@/modules/tools/server';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
   const page = parseInt(url.searchParams.get('page') || '1', 10);
   const pageSize = parseInt(url.searchParams.get('pageSize') || '20', 10);
 
+  const log = createRequestLogger(req);
   try {
     const result = listExams({
       status: 'published',
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Exam] 获取考试列表失败:', err);
+    log.error({ err }, '获取考试列表失败');
     return NextResponse.json({ error: '获取考试列表失败' }, { status: 500 });
   }
 }

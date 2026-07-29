@@ -11,6 +11,7 @@ import {
   jsonError,
   adminActionsLimiter,
 } from '@/shared/security/security';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -43,11 +44,12 @@ export async function GET(req: Request) {
     includeHidden: !status,
   };
 
+  const log = createRequestLogger(req);
   try {
     const result = listTopics(filters);
     return NextResponse.json(result);
   } catch (err) {
-    console.error('[Admin] 获取主题列表失败:', err);
+    log.error({ err }, '获取主题列表失败');
     return NextResponse.json({ error: '获取主题列表失败' }, { status: 500 });
   }
 }

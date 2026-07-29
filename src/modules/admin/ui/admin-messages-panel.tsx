@@ -19,10 +19,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
-import { RevealItem } from '@/components/motion-primitives';
-import { useToast } from '@/components/toast';
+import { RevealItem } from '@/components/effects/motion-primitives';
+import { useToast } from '@/components/feedback/toast';
 import { Button, SectionLoading } from '@/components';
-import { useConfirm } from '@/components/confirm-dialog';
+import { useConfirm } from '@/components/primitives/confirm-dialog';
 import { type NotifHistoryItem } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 import { formatDate } from '@/shared/utils/utils';

@@ -30,12 +30,12 @@
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MobiusRing } from '@/components/mobius-ring';
+import { MobiusRing } from '@/components/effects/mobius-ring';
 import { Avatar } from '@/components/avatar';
 import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/config/admin-avatars';
 import { EASE } from '@/shared/utils/ui-constants';
 import { Button } from '@/components';
-import { RevealItem, RevealTitle, StaggerContainer } from '@/components/motion-primitives';
+import { RevealItem, RevealTitle, StaggerContainer } from '@/components/effects/motion-primitives';
 import { useAuth } from '@/shared/hooks/use-auth';
 import type { MemberItem } from '@/modules/community/types';
 

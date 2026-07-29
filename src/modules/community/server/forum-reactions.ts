@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/shared/app-error';
 import {
   FORUM_LIMITS,
   computePagination,
@@ -31,9 +32,7 @@ export function toggleLike(
   targetId: string,
 ): { liked: boolean; likeCount: number } {
   if (targetType !== 'topic' && targetType !== 'reply') {
-    const err = new Error('targetType 必须为 topic 或 reply');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('targetType 必须为 topic 或 reply', 'VALIDATION_ERROR');
   }
 
   const db = getDb();
@@ -44,18 +43,14 @@ export function toggleLike(
       .prepare("SELECT id FROM forum_topics WHERE id = ? AND status = 'published'")
       .get(targetId);
     if (!row) {
-      const err = new Error('主题不存在或已删除');
-      err.name = 'NOT_FOUND';
-      throw err;
+      throw new AppError('主题不存在或已删除', 'NOT_FOUND');
     }
   } else {
     const row = db
       .prepare("SELECT id FROM forum_replies WHERE id = ? AND status = 'published'")
       .get(targetId);
     if (!row) {
-      const err = new Error('回复不存在或已删除');
-      err.name = 'NOT_FOUND';
-      throw err;
+      throw new AppError('回复不存在或已删除', 'NOT_FOUND');
     }
   }
 
@@ -105,9 +100,7 @@ export function toggleFavorite(
     .prepare("SELECT id FROM forum_topics WHERE id = ? AND status = 'published'")
     .get(topicId);
   if (!topic) {
-    const err = new Error('主题不存在或已删除');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在或已删除', 'NOT_FOUND');
   }
 
   const existing = db

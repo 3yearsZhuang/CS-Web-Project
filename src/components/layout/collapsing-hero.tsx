@@ -32,9 +32,9 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import { StaggerContainer } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
+import { StaggerContainer } from '@/components/effects/motion-primitives';
+import { PageHeaderBackground } from '@/components/layout/page-header-background';
+import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
 
 /** Hero 折叠状态 */
 export interface HeroState {

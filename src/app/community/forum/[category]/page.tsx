@@ -30,10 +30,10 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { ScrollIndicator } from '@/components/scroll-indicator';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
+import { ScrollIndicator } from '@/components/effects/scroll-indicator';
 import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { Button, SectionLoading } from '@/components';

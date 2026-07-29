@@ -11,6 +11,7 @@ import { getUserAttempts } from '@/modules/tools/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/shared/security/security';
+import { createRequestLogger } from '@/shared/logger';
 
 export const runtime = 'nodejs';
 
@@ -29,11 +30,12 @@ export async function GET(
 
   const { id } = await params;
 
+  const log = createRequestLogger(req);
   try {
     const attempts = getUserAttempts(session.user.id, id);
     return NextResponse.json({ attempts });
   } catch (err) {
-    console.error('[Exam] 获取成绩失败:', err);
+    log.error({ err }, '获取成绩失败');
     return NextResponse.json({ error: '获取成绩失败' }, { status: 500 });
   }
 }

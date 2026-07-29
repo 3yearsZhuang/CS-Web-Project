@@ -25,9 +25,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { ToastProvider } from '@/components/toast';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { ToastProvider } from '@/components/feedback/toast';
 import { AdminUsersPanel } from '@/modules/admin/ui/admin-users-panel';
 import { AdminMessagesPanel } from '@/modules/admin/ui/admin-messages-panel';
 import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';

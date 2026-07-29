@@ -26,9 +26,9 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { PageHeaderBackground } from '@/components/page-header-background';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { PageHeaderBackground } from '@/components/layout/page-header-background';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDateTime } from '@/shared/utils/utils';

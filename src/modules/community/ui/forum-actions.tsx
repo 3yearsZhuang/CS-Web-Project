@@ -23,7 +23,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components';
-import { useConfirm } from '@/components/confirm-dialog';
+import { useConfirm } from '@/components/primitives/confirm-dialog';
 
 type TargetType = 'topic' | 'reply';
 

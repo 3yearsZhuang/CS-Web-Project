@@ -10,6 +10,7 @@
  *   - 通知发送失败不影响事件源的业务操作
  */
 import { appBus } from '@/shared/events/event-bus';
+import { logger } from '@/shared/logger';
 import {
   createNotification,
   createNotificationForAll,
@@ -36,7 +37,7 @@ export function initNotificationEvents(): void {
         : '点击通知或前往「活动」页面查看详情。';
       createNotificationForAll('activity', `新活动发布：${data.title}`, content, data.adminId);
     } catch (err) {
-      console.error('[Notification] event.created 通知发送失败:', err);
+      logger.error({ err }, 'event.created 通知发送失败');
     }
   });
 
@@ -49,7 +50,7 @@ export function initNotificationEvents(): void {
         `你已成功报名「${data.eventTitle}」，我们期待你的参与！`,
       );
     } catch (err) {
-      console.error('[Notification] event.registered 通知发送失败:', err);
+      logger.error({ err }, 'event.registered 通知发送失败');
     }
   });
 
@@ -62,7 +63,7 @@ export function initNotificationEvents(): void {
         `你已取消「${data.eventTitle}」的报名。如有疑问请联系管理员。`,
       );
     } catch (err) {
-      console.error('[Notification] event.cancelled 通知发送失败:', err);
+      logger.error({ err }, 'event.cancelled 通知发送失败');
     }
   });
 
@@ -77,7 +78,7 @@ export function initNotificationEvents(): void {
         '欢迎加入我们的社区！在这里你可以参与各类活动，结识志同道合的伙伴。',
       );
     } catch (err) {
-      console.error('[Notification] user.registered 通知发送失败:', err);
+      logger.error({ err }, 'user.registered 通知发送失败');
     }
   });
 
@@ -96,7 +97,7 @@ export function initNotificationEvents(): void {
         );
       }
     } catch (err) {
-      console.error('[Notification] reply.created 通知发送失败:', err);
+      logger.error({ err }, 'reply.created 通知发送失败');
     }
   });
 }

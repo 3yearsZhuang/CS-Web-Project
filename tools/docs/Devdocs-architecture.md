@@ -69,31 +69,37 @@ fztbucs-projects/
 
 #### components/ — 全局 React 组件
 
-| 文件 | 说明 |
-|------|------|
-| `navbar.tsx` | 顶部导航 |
-| `footer.tsx` | 页脚 |
-| `mobius-ring.tsx` | 粒子莫比乌斯环 |
-| `avatar.tsx` | 头像组件 |
-| `user-menu.tsx` | 用户下拉菜单 |
-| `notification-bell.tsx` | 通知铃铛 |
-| `theme-toggle.tsx` | 主题切换按钮 |
-| `theme-provider.tsx` | next-themes Provider |
-| `page-transition.tsx` | 路由切换动画 |
-| `page-header-background.tsx` | 页首背景图层 |
-| `collapsing-hero.tsx` | 可折叠 Hero 区域 |
-| `motion-primitives.tsx` | 动画原语 |
-| `toast.tsx` | Toast 通知 |
-| `floating-capsule-sidebar.tsx` | 悬浮折叠胶囊侧边栏 |
-| `announcement-banner.tsx` | 全站公告横幅 |
-| `scroll-indicator.tsx` | 滚动进度指示器 |
-| `tech-tag-selector.tsx` | 技术方向标签选择器 |
-| `button.tsx` | 通用按钮 |
-| `input.tsx` | 通用输入框 |
-| `loading.tsx` | 加载态组件 |
-| `spinner.tsx` | 旋转加载指示器 |
-| `confirm-dialog.tsx` | 确认对话框 |
-| `fallback.tsx` | 共享 Loading/Error fallback 组件 |
+```
+src/components/
+├── index.ts                  # barrel：通用 UI 原子统一导出
+├── primitives/               # 通用 UI 原子（无业务语义）
+│   ├── button.tsx            # 通用按钮
+│   ├── input.tsx             # 通用输入框
+│   ├── loading.tsx           # 加载态组件（Loading/Overlay/Skeleton）
+│   ├── spinner.tsx           # 旋转加载指示器
+│   └── confirm-dialog.tsx    # 确认对话框
+├── layout/                   # 全局布局结构
+│   ├── navbar.tsx            # 顶部导航
+│   ├── footer.tsx            # 页脚
+│   ├── floating-capsule-sidebar.tsx # 悬浮折叠胶囊侧边栏
+│   ├── page-header-background.tsx   # 页首背景图层
+│   └── collapsing-hero.tsx   # 可折叠 Hero 区域
+├── effects/                  # 视觉特效与动画
+│   ├── mobius-ring.tsx       # 粒子莫比乌斯环
+│   ├── page-transition.tsx   # 路由切换动画
+│   ├── motion-primitives.tsx # 动画原语（Reveal/Stagger）
+│   └── scroll-indicator.tsx  # 滚动进度指示器
+├── feedback/                 # 反馈类组件
+│   ├── toast.tsx             # Toast 通知
+│   ├── fallback.tsx          # 共享 Loading/Error fallback
+│   └── announcement-banner.tsx # 全站公告横幅
+├── avatar.tsx                # 头像组件
+├── user-menu.tsx             # 用户下拉菜单
+├── notification-bell.tsx     # 通知铃铛
+├── tech-tag-selector.tsx     # 技术方向标签选择器
+├── theme-provider.tsx        # next-themes Provider
+└── theme-toggle.tsx          # 主题切换按钮
+```
 
 #### shared/ — 全局共享基础设施
 
@@ -129,7 +135,9 @@ src/shared/
 │   ├── security.ts          # HTTP 入口安全（速率限制 / Origin 校验 / Cookie 解析）
 │   ├── schemas.ts           # zod 输入校验 schema
 │   ├── permissions.ts       # 权限点定义与角色元数据
-│   └── audit.ts             # 管理员操作审计日志
+│   ├── audit.ts             # 管理员操作审计日志
+│   ├── proxy-headers.ts     # 反向代理头清理（sanitizeProxyHeaders，server.ts 调用）
+│   └── index.ts             # barrel 统一导出
 └── utils/                   # 工具函数与服务
     ├── utils.ts             # 日期格式化等通用工具
     ├── pagination.ts        # 分页计算工具

@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { AppError, assertOwnership } from '@/shared/app-error';
 import type { PaginatedReplies } from '../types';
 import {
@@ -159,14 +160,10 @@ export interface ReplyInput {
 /** 校验回复输入 */
 function validateReplyInput(input: ReplyInput): void {
   if (!input.contentMarkdown || !input.contentMarkdown.trim()) {
-    const err = new Error('回复内容不能为空');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('回复内容不能为空', 'VALIDATION_ERROR');
   }
   if (input.contentMarkdown.length > FORUM_LIMITS.REPLY_CONTENT_MAX) {
-    const err = new Error(`回复内容不能超过 ${FORUM_LIMITS.REPLY_CONTENT_MAX} 字符`);
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError(`回复内容不能超过 ${FORUM_LIMITS.REPLY_CONTENT_MAX} 字符`, 'VALIDATION_ERROR');
   }
 }
 
@@ -191,14 +188,10 @@ export function createReply(
     .prepare('SELECT id, status, category_id FROM forum_topics WHERE id = ?')
     .get(topicId) as { id: string; status: string; category_id: string } | undefined;
   if (!topic) {
-    const err = new Error('主题不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('主题不存在', 'NOT_FOUND');
   }
   if (topic.status === 'deleted') {
-    const err = new Error('主题已删除，无法回复');
-    err.name = 'STATUS_CONFLICT';
-    throw err;
+    throw new AppError('主题已删除，无法回复', 'STATUS_CONFLICT');
   }
 
   // 楼中楼约束校验
@@ -208,20 +201,14 @@ export function createReply(
       .prepare('SELECT * FROM forum_replies WHERE id = ?')
       .get(input.parentReplyId) as ForumReplyRow | undefined;
     if (!found) {
-      const err = new Error('父回复不存在');
-      err.name = 'NOT_FOUND';
-      throw err;
+      throw new AppError('父回复不存在', 'NOT_FOUND');
     }
     parentReply = found;
     if (parentReply.topic_id !== topicId) {
-      const err = new Error('父回复不属于当前主题');
-      err.name = 'INVALID_PARENT';
-      throw err;
+      throw new AppError('父回复不属于当前主题', 'INVALID_PARENT');
     }
     if (parentReply.parent_reply_id !== null) {
-      const err = new Error('楼中楼不能嵌套，只能回复主回复');
-      err.name = 'INVALID_PARENT';
-      throw err;
+      throw new AppError('楼中楼不能嵌套，只能回复主回复', 'INVALID_PARENT');
     }
   }
 
@@ -265,7 +252,7 @@ export function createReply(
       undefined,
     );
   } catch (err) {
-    console.error('[Forum] 回复 @ 提及通知失败:', err);
+    logger.error({ err }, '回复 @ 提及通知失败');
   }
 
   const row = db.prepare('SELECT * FROM forum_replies WHERE id = ?').get(id) as ForumReplyRow;

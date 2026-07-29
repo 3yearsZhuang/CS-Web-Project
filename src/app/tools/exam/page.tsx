@@ -20,9 +20,9 @@
 
 import Link from 'next/link';
 import { GraduationCap, Clock } from 'lucide-react';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TECH_TAGS } from '@/shared/utils/tech-tags';

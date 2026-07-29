@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';
 import {
   FORUM_LIMITS,
@@ -55,28 +56,20 @@ export interface CategoryInput {
 function validateCategoryInput(input: CategoryInput, isUpdate = false): void {
   if (!isUpdate || input.slug !== undefined) {
     if (!input.slug || !SLUG_PATTERN.test(input.slug)) {
-      const err = new Error('slug 只能包含小写字母、数字和短横线，长度 1-32');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('slug 只能包含小写字母、数字和短横线，长度 1-32', 'VALIDATION_ERROR');
     }
   }
   if (!isUpdate || input.name !== undefined) {
     if (!input.name || !input.name.trim()) {
-      const err = new Error('版块名称不能为空');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('版块名称不能为空', 'VALIDATION_ERROR');
     }
     if (input.name.length > FORUM_LIMITS.CATEGORY_NAME_MAX) {
-      const err = new Error(`版块名称不能超过 ${FORUM_LIMITS.CATEGORY_NAME_MAX} 字符`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`版块名称不能超过 ${FORUM_LIMITS.CATEGORY_NAME_MAX} 字符`, 'VALIDATION_ERROR');
     }
   }
   if (input.description !== undefined && input.description !== null) {
     if (input.description.length > FORUM_LIMITS.CATEGORY_DESC_MAX) {
-      const err = new Error(`版块描述不能超过 ${FORUM_LIMITS.CATEGORY_DESC_MAX} 字符`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`版块描述不能超过 ${FORUM_LIMITS.CATEGORY_DESC_MAX} 字符`, 'VALIDATION_ERROR');
     }
   }
 }
@@ -90,9 +83,7 @@ export function createCategory(adminId: string, input: CategoryInput): ForumCate
     .prepare('SELECT id FROM forum_categories WHERE slug = ?')
     .get(input.slug);
   if (existing) {
-    const err = new Error('slug 已存在');
-    err.name = 'SLUG_EXISTS';
-    throw err;
+    throw new AppError('slug 已存在', 'SLUG_EXISTS');
   }
 
   const id = crypto.randomUUID();
@@ -130,9 +121,7 @@ export function updateCategory(
     .prepare('SELECT * FROM forum_categories WHERE id = ?')
     .get(categoryId) as ForumCategoryRow | undefined;
   if (!existing) {
-    const err = new Error('版块不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('版块不存在', 'NOT_FOUND');
   }
 
   const merged: CategoryInput = {
@@ -150,9 +139,7 @@ export function updateCategory(
       .prepare('SELECT id FROM forum_categories WHERE slug = ? AND id != ?')
       .get(input.slug, categoryId);
     if (conflict) {
-      const err = new Error('slug 已存在');
-      err.name = 'SLUG_EXISTS';
-      throw err;
+      throw new AppError('slug 已存在', 'SLUG_EXISTS');
     }
   }
 
@@ -199,9 +186,7 @@ export function deleteCategory(adminId: string, categoryId: string): void {
     .prepare('SELECT id, slug, name FROM forum_categories WHERE id = ?')
     .get(categoryId) as { id: string; slug: string; name: string } | undefined;
   if (!existing) {
-    const err = new Error('版块不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('版块不存在', 'NOT_FOUND');
   }
 
   db.prepare('DELETE FROM forum_categories WHERE id = ?').run(categoryId);

@@ -17,9 +17,9 @@
 
 import Link from 'next/link';
 import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle, LayoutGrid } from 'lucide-react';
-import { RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
-import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { AdminToolsPanel } from '@/modules/tools/ui/admin-tools-panel';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import type { SafeUser } from '@/modules/admin/ui/types';

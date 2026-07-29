@@ -15,6 +15,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { logger } from '@/shared/logger';
 import { type SafeUser, type UserRow, type UserRole, type LoginHistoryEntry, isAdminRole } from '../types';
 
 export { type SafeUser, type UserRow, type LoginHistoryEntry, isAdminRole };
@@ -49,9 +50,8 @@ const SESSION_SECRET = process.env.AUTH_SESSION_SECRET || (() => {
 })();
 
 if (!process.env.AUTH_SESSION_SECRET && process.env.NODE_ENV === 'production') {
-  console.warn(
-    '[Auth] 警告：AUTH_SESSION_SECRET 未设置，生产环境将使用进程级随机密钥，' +
-      '重启后所有 session 失效。请通过环境变量设置稳定的随机密钥。',
+  logger.warn(
+    'AUTH_SESSION_SECRET 未设置，生产环境将使用进程级随机密钥，重启后所有 session 失效。请通过环境变量设置稳定的随机密钥。',
   );
 }
 

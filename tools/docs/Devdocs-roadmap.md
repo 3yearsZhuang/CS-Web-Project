@@ -1,6 +1,6 @@
 # 迭代路线图
 
-> 最后更新：2026-07-29
+> 最后更新：2026-07-30
 
 ---
 
@@ -31,10 +31,11 @@
 - [x] 会话管理增强（设备列表、远程登出）
 - [x] 高危操作二次确认
 - [x] 安全审计日志增强
-- [x] 依赖漏洞扫描（pnpm audit）
+- [x] 依赖漏洞扫描命令可用（`pnpm audit` 可执行，CI 集成见 Q4 里程碑）
 - [x] 细粒度 RBAC 权限模型（content_moderator / exam_admin / task_publisher）
 - [x] 速率限制精细化（考试提交 / 资源上传 / 论坛操作）
 - [x] TOTP 双因素认证（管理员强制）
+- [x] 全站安全响应头（CSP / HSTS / X-Frame-Options / Referrer-Policy / Permissions-Policy）
 
 ### 架构与工程质量
 
@@ -42,92 +43,413 @@
 - [x] 数据库迁移工具（自定义 migration 系统）
 - [x] 模块化架构（9 个模块，server/types/ui 三层自洽）
 - [x] 社区模块扁平合并（forum + blog + members → community）
-- [x] E2E 测试覆盖（Playwright 核心流程）
-- [x] API 集成测试
+- [x] E2E 测试覆盖（Playwright 页面加载级）
+- [x] API 集成测试（安全/权限/积分核心链路）
 - [x] Git hooks + CI 流水线
-- [x] 错误监控（Sentry 精简版）
 - [x] 用户等级/积分系统（联动任务 + 考试 + 活动）
 - [x] 共享审核工作流提取
 - [x] 组件扁平化（`components/ui/` → `components/`）
+- [x] 组件子目录拆分（primitives/layout/effects/feedback）
+- [x] shared 子目录 barrel 统一导出（types/security/events/config/hooks/utils/db）
 
 ---
 
 ## 二、近期迭代（P0）
 
+> P0 = 阻塞可靠发布或运维盲区，3 个月内必须收敛。
+
 ### 代码质量
 
-| # | 方向 | 说明 |
-|---|------|------|
-| Q1 | 拆分 TopicDetail 页面组件 | `app/community/forum/[category]/[topicId]/page.tsx` 过长 |
-| Q2 | 统一错误处理模式 | `blog-posts.ts`、`forum-topics.ts`、`forum-replies.ts` 中错误处理不一致 |
-| Q3 | 提取 `EASE` 常量 | `motion-primitives.tsx`、`page-transition.tsx` 等多处重复定义 |
+| # | 方向 | 说明 | 验收标准 |
+|---|------|------|---------|
+| Q1 | 拆分 TopicDetail 页面组件 | `app/community/forum/[category]/[topicId]/page.tsx` 过长 | 主组件 < 200 行，子组件可独立 Storybook 预览 |
+| Q2 | 统一错误处理模式 | community 模块 ✅ 已统一（`blog-posts.ts`、`forum-topics.ts`、`forum-replies.ts`、`forum-moderation.ts`、`forum-categories.ts`、`forum-reactions.ts`、`forum-uploads.ts` 均已改用 `AppError`）；剩余：`events`/`user`/`admin`/`auth`/`join`/`tools` 模块仍有 ~100 处 `const err = new Error(msg); err.name = 'CODE'; throw err;` 旧模式 | 服务层统一抛 `AppError`，路由层统一 `errorResponse` 出口 |
+| Q3 | 提取 `EASE` 常量 | JS 层 ✅ 已统一（`motion-primitives.tsx`/`page-transition.tsx` 均 import `@/shared/utils/ui-constants`）；剩余：20+ 页面 className 硬编码 `ease-[cubic-bezier(0.16,1,0.3,1)]`，应替换为 `.hero-reveal` 工具类 | 全站无硬编码 cubic-bezier，统一用 `.hero-reveal` 或 CSS 变量 `--ease-ark` |
 
-### 功能增强
+### 可观测性（运维盲区，最高优先）
 
-| # | 方向 | 说明 |
-|---|------|------|
-| F1 | 统一使用 CollapsingHero | 17 个页面逐步替换为 CollapsingHero 组件 |
-| F2 | 生产 CSP 收紧 | nonce-based，移除 unsafe-inline |
+| # | 方向 | 说明 | 验收标准 |
+|---|------|------|---------|
+| Q4 | 结构化日志 ✅ | pino 统一日志，每条附 `requestId`；`monitoring.ts` 已接入；`server.ts` / 19 API 路由 / 服务层 `console.*` 全部替换为 `logger` | ✅ 已完成（`shared/logger.ts` 封装，dev 用 pino-pretty，生产输出 NDJSON；API 路由通过 `createRequestLogger(req)` 绑定 requestId） |
+| Q5 | 健康检查端点 ✅ | 无 `/api/health`，容器编排无法探活 | `/api/health` 返回 DB/磁盘/版本号；Caddy 健康检查接入 |
+| Q6 | 请求 ID 注入 ✅ | `server.ts` HTTP 入口层生成/复用 `X-Request-Id`，`proxy.ts` 写入响应头并贯穿到下游请求头 | ✅ 已完成（`server.ts` + `proxy.ts` 协同注入，客户端传入 ID 可复用于跨服务追踪） |
+
+### 安全收紧
+
+| # | 方向 | 说明 | 验收标准 |
+|---|------|------|---------|
+| F1 | 统一使用 CollapsingHero | 17 个页面逐步替换 | 全站 Hero 一致，无内联样式散落 |
+| F2 | 生产 CSP 收紧 | `script-src` 含 `unsafe-inline`/`unsafe-eval` | nonce-based CSP，`theme-init` 脚本注入 nonce |
+| F3 | proxy.ts 统一入口 ✅ | 安全头/限流/请求 ID 缺统一入口 | ✅ 已完成（`proxy.ts` 统一安全头，`next.config` 仅兜底 `_next/static`；图片路由移除冗余 `X-Content-Type-Options`） |
 
 ---
 
 ## 三、中期规划（P1）
 
-| # | 方向 | 说明 |
-|---|------|------|
-| M1 | 关注/好友系统 | 互相关注、动态流、私信（关注后才可私信） |
-| M2 | Wiki/知识库 | 规章制度/FAQ/新人指南，多人协同编辑 |
-| M3 | 活动日历视图 | 月历/周日历展示活动 |
-| M4 | 活动评价与反馈 | 活动结束后评分 + 文字评价 |
-| M5 | 结构化日志 | pino 统一日志格式（JSON），附带请求 ID |
-| M6 | 密码策略升级 | 密码强度检测 + 历史密码复用检测 |
-| M7 | 敏感数据脱敏 | 管理员列表中手机号/邮箱部分脱敏 |
+> P1 = 6-12 个月，提升用户体验与系统可维护性。
+
+### 用户体验
+
+| # | 方向 | 说明 | 风险/约束 |
+|---|------|------|----------|
+| M1 | 关注/好友系统 | 互相关注、动态流、私信（关注后才可私信） | 动态流需评估 SQLite 读负载 |
+| M2 | Wiki/知识库 | 规章制度/FAQ/新人指南，多人协同编辑 | 复用社区 Markdown 编辑器 |
+| M3 | 活动日历视图 | 月历/周日历展示活动 | 纯前端，无后端风险 |
+| M4 | 活动评价与反馈 | 活动结束后评分 + 文字评价 | 防刷分：限参与者一次评价 |
+| M5 | 相册/活动回顾 | 活动照片上传、瀑布流展示 | 图片存储需评估磁盘容量 |
+
+### 安全与合规
+
+| # | 方向 | 说明 | 风险/约束 |
+|---|------|------|----------|
+| M6 | 密码策略升级 | 密码强度检测 + 历史密码复用检测 | 历史密码需新增 `password_history` 表 |
+| M7 | 敏感数据脱敏 | 管理员列表中手机号/邮箱部分脱敏 | 脱敏函数下沉 shared/utils |
+
+### 工程质量
+
+| # | 方向 | 说明 | 风险/约束 |
+|---|------|------|----------|
+| M8 | 业务模块单元测试 | events/exam/resource/task/join/announcement 无单测 | 优先覆盖状态机与权限校验 |
+| M9 | E2E 业务流程断言 | 现仅"页面能加载"，补登录发帖/考试提交/活动报名 | Playwright 已就绪，补断言即可 |
+| M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
+| M11 | 客户端/服务端边界澄清 | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
 
 ---
 
 ## 四、远期探索（P2）
 
-| # | 方向 | 说明 |
-|---|------|------|
-| L1 | 内网聊天工具 | 站内实时消息（需评估用户量 + SQLite 瓶颈） |
-| L2 | RSS/邮件订阅 | 活动更新、文章发布支持 RSS + 邮件通知 |
-| L3 | 相册/活动回顾 | 活动照片上传、瀑布流展示 |
-| L4 | Repository 抽象层 | 数据访问接口抽象，业务层不直接依赖 better-sqlite3 |
-| L5 | 健康检查端点 | `/api/health` 返回 DB 状态 + 版本号 |
+> P2 = 12+ 个月，需先解决前置依赖。
+
+| # | 方向 | 说明 | 前置依赖 |
+|---|------|------|---------|
+| L1 | 内网聊天工具 | 站内实时消息 | 需评估用户量 + SQLite 写瓶颈，详见 ADR-005 |
+| L2 | RSS/邮件订阅 | 活动更新、文章发布 RSS + 邮件通知 | 复用 `shared/utils/mail`，需队列防突发 |
+| L3 | 多区域灾备 | 单节点 Docker，无区域容灾 | 需先完成 L4 Repository 抽象 |
+| L4 | 外部监控接入 | Sentry/GlitchTip 接入 `monitoring.ts` | `isMonitoringEnabled` 已预留开关 |
+| L5 | 性能埋点 | Web Vitals + API P95 上报 | 需先完成 Q4 结构化日志 |
+| L6 | PWA 离线增强 | Service Worker 已注册，补离线缓存策略 | `sw.js` 已就绪，补缓存清单 |
+| L7 | 数据归档冷存储 | 历史活动/论坛帖归档到只读表 | 需评估数据量增长曲线 |
+| L8 | 未读通知 SSE 推送 | 替代客户端轮询，降低无效请求 | 需评估长连接成本，先完成 Q4 日志 |
+| L9 | 定时任务系统 | 数据清理/归档从入口触发改为 cron | 评估 node-cron 或系统 crontab |
 
 ---
 
-## 五、架构决策记录（ADR 摘要）
+## 五、架构决策记录（ADR）
+
+> ADR 遵循格式：状态 / 上下文（驱动力）/ 决策 / 替代方案 / 后果（正负面）/ 可逆性。
 
 ### ADR-001: /tools 作为独立模块目录
 
 - **状态**: 已实施
-- **决策**: 工具集独立模块，每个工具独立子目录（exam/resource/task/agent/points），共享用户系统与通知基础设施。
+- **上下文**: 工具集功能独立，但需复用用户/通知基础设施
+- **决策**: 工具集独立模块，每个工具独立子目录（exam/resource/task/agent/points），共享用户系统与通知基础设施
+- **替代方案**: ① 各工具独立顶层模块（拒绝：重复基础设施）② 工具集合并到 community（拒绝：职责膨胀）
+- **后果**: ✅ 工具复用统一身份与通知；⚠️ tools 模块体积偏大，内部需按子目录隔离
+- **可逆性**: 两向门，迁移成本低
 
 ### ADR-002: 资源站复用论坛审核模式
 
 - **状态**: 已实施
-- **决策**: 资源站建独立 `resources` 表，审核状态机参考论坛 `status: 'draft'/'published'/'hidden'` 模式，审计日志共用 `admin_actions`。
+- **上下文**: 资源站需审核状态机，论坛已有成熟实现
+- **决策**: 独立 `resources` 表，审核状态机参考论坛 `status: 'draft'/'published'/'hidden'`，审计日志共用 `admin_actions`
+- **替代方案**: ① 复用 forum 表（拒绝：语义混乱）② 独立审核表（拒绝：重复造轮）
+- **后果**: ✅ 审核流程统一；⚠️ `admin_actions` 表跨模块共享，schema 变更需协调
+- **可逆性**: 两向门
 
 ### ADR-003: 考试系统的存储与判题策略
 
 - **状态**: 已实施
-- **决策**: SQLite 存储题库/试卷/答卷，选择题自动判分；编程题暂不做在线编译执行。
+- **上下文**: 内网考试，选择题为主，无在线判题需求
+- **决策**: SQLite 存储题库/试卷/答卷，选择题自动判分；编程题暂不做在线编译
+- **替代方案**: ① 接入在线判题（拒绝：运维成本高）② 外部考试系统（拒绝：数据隔离需求）
+- **后果**: ✅ 零外部依赖；⚠️ 编程题需人工评阅
+- **可逆性**: 两向门，未来可按需接入判题沙箱
 
 ### ADR-004: Auxilio Agent 的实现策略
 
 - **状态**: 阶段 1 已实施（规则引擎）
-- **决策**: 规则引擎版本（考试结果 → 薄弱标签 → 资源推荐），零外部 API 依赖。
+- **上下文**: 学习推荐需个性化，但无 LLM 预算与外部 API
+- **决策**: 规则引擎版本（考试结果 → 薄弱标签 → 资源推荐），零外部 API 依赖
+- **替代方案**: ① 直接接 LLM（拒绝：成本+隐私）② 协同过滤（拒绝：冷启动数据不足）
+- **后果**: ✅ 零成本可解释；⚠️ 推荐精度受规则覆盖度限制
+- **可逆性**: 两向门，规则层可逐步替换为模型层
 
 ### ADR-005: 聊天系统的降级策略
 
 - **状态**: 待决策（延迟评估）
-- **决策**: 日活 > 50 且用户明确反馈需要时才启动。初期以留言板或论坛私信替代。
+- **上下文**: 实时聊天需长连接，SQLite 单写者瓶颈
+- **决策**: 日活 > 50 且用户明确反馈需要时才启动。初期以留言板或论坛私信替代
+- **替代方案**: ① 立即上 WebSocket（拒绝：单节点 SQLite 无法支撑）② 接入第三方 IM（拒绝：数据隔离）
+- **后果**: ✅ 避免 SQLite 写瓶颈；⚠️ 用户实时性预期需管理
+- **可逆性**: 单向门，启动后回退成本高
 
 ### ADR-006: 社区模块扁平合并
 
 - **状态**: 已实施
-- **决策**: forum + blog + members 三个原独立模块合并为 community 统一模块，文件前缀标记来源（`forum-`/`blog-`/`members-`），类型统一定义在 `community/types/index.ts`。API 路由统一在 `/api/community/` 下。
+- **上下文**: forum/blog/members 三模块高度耦合，跨模块引用频繁
+- **决策**: 合并为 community 统一模块，文件前缀标记来源，类型统一在 `community/types/index.ts`
+- **替代方案**: ① 维持三模块（拒绝：循环依赖频发）② 彻底打乱重命名（拒绝：迁移成本）
+- **后果**: ✅ 消除跨模块循环依赖；⚠️ 模块体积大，需前缀纪律
+- **可逆性**: 两向门
+
+### ADR-007: shared/ 子目录 barrel 统一导出
+
+- **状态**: 已实施
+- **上下文**: shared 下 7 个子目录，消费方需写完整路径 `@/shared/security/permissions`，导入路径冗长且无统一入口
+- **决策**: 每个子目录新增 `index.ts`，纯 re-export 聚合，保持原路径向后兼容
+- **替代方案**: ① 顶层 `shared/index.ts` 聚合全部（拒绝：server-only 与同构混杂，客户端误引风险）② `export *`（拒绝：security/schemas 有特殊 `export type { z }`，传播会污染）③ 不做 barrel（拒绝：导入路径持续膨胀）
+- **后果**: ✅ 导入路径缩短为 `@/shared/security`；✅ 纯聚合不改 API 边界；⚠️ barrel 需随源文件同步维护
+- **可逆性**: 两向门，删 barrel 不影响现有路径
+- **责任**: 文档所有者 — 本文件；新鲜度检查 — 每次 shared 子目录新增导出时同步 barrel
+
+### ADR-008: 可观测性分层策略
+
+- **状态**: 提案（P0 阻塞）
+- **上下文**: 当前 `monitoring.ts` 降级为 `console.error`，`isMonitoringEnabled` 恒 `false`，无请求 ID，无健康端点，运维盲区
+- **决策**: 三层渐进——① pino 结构化日志 + 请求 ID（middleware 注入）② `/api/health` 探活 ③ `monitoring.ts` 接外部服务（Sentry/GlitchTip）
+- **替代方案**: ① 直接上 Sentry（拒绝：无结构化日志基座，事件难串联）② 仅 console（拒绝：无法探活与告警）
+- **后果**: ✅ 链路可串联；✅ 容器编排可探活；⚠️ pino 引入运行时依赖，需测 Next.js 自定义服务器兼容
+- **可逆性**: 两向门，日志层可独立替换
+- **反转触发**: 若 pino 与 Next.js 16 自定义服务器冲突，退回 `pino-http` 轻量方案
+
+### ADR-009: Repository 抽象层的引入时机
+
+- **状态**: 待决策（P1）
+- **上下文**: 服务层直接持 `better-sqlite3`，单测需 mock `getDb`，换库成本高
+- **决策**: P1 引入薄 Repository 接口，服务层依赖接口而非实例，单测注入内存实现
+- **替代方案**: ① 不抽象（拒绝：单测 mock 成本持续上升）② 完整 ORM（拒绝：过度工程）
+- **后果**: ✅ 单测可注入内存实现；⚠️ 增加一层间接，初期样板代码增多
+- **可逆性**: 两向门，接口可逐步引入
+- **反转触发**: 若抽象后性能下降 > 10% 或样板代码超过服务层 20%，停止推广
+
+### ADR-010: 客户端/服务端边界澄清
+
+- **状态**: 待决策（P1）
+- **上下文**: `shared/` 混 server-only（mail/image-utils/audit/security）与同构模块；`shared/hooks` 客户端专用，与 shared"前后端同构"定位有张力
+- **决策**: 拆分 `shared/hooks` → `src/hooks`；server-only 模块加 `server-only` 包标记，防客户端误引
+- **替代方案**: ① 维持现状（拒绝：客户端误引 server-only 导致构建失败风险持续）② 全部下沉到各模块（拒绝：hooks 被多模块复用）
+- **后果**: ✅ 边界语义清晰；✅ tree-shaking 更准确；⚠️ 需批量更新导入路径
+- **可逆性**: 两向门
+- **责任**: 迁移前需 `pnpm run ts-check` 全量验证
+
+### ADR-011: CSP nonce 化策略
+
+- **状态**: 提案（P0）
+- **上下文**: `next.config.ts` CSP `script-src` 含 `'unsafe-inline' 'unsafe-eval'`，`layout.tsx` 用 `dangerouslySetInnerHTML` 注入脚本，XSS 防护弱化
+- **决策**: middleware 生成 per-request nonce，`theme-init`/`sw-register` 脚本注入 nonce，CSP `script-src` 改为 `'self' 'nonce-<random>'`
+- **替代方案**: ① 维持 unsafe-inline（拒绝：XSS 风险）② hash-based（拒绝：内联脚本内容动态）
+- **后果**: ✅ XSS 防护收紧；⚠️ middleware 每请求生成 nonce，需测性能
+- **可逆性**: 两向门，可回退 unsafe-inline
+- **反转触发**: 若 nonce 生成导致 RPS 下降 > 5%，评估哈希替代
+
+### ADR-012: 部署拓扑单节点策略
+
+- **状态**: 已实施，远期需演进
+- **上下文**: 当前 Docker + Caddy + Litestream 单节点，无水平扩展
+- **决策**: 单节点维持至日活 > 100 或出现 SLA 要求；远期引入只读副本 + CDN 静态资源
+- **替代方案**: ① 立即多节点（拒绝：SQLite 多写者不兼容，需先迁移 PG）② 无状态化（拒绝：成本不匹配当前规模）
+- **后果**: ✅ 运维简单；⚠️ 单节点故障即全站不可用
+- **可逆性**: 单向门，多节点迁移需先完成 Repository 抽象（ADR-009）
+- **反转触发**: 日活 > 100 或出现 4 小时 SLA 要求
+
+### ADR-013: 事件监听器显式初始化
+
+- **状态**: 已实施（2026-07-29）
+- **上下文**: `notification/server/index.ts` 通过模块加载副作用（`_initEvents()`）注册事件监听器，依赖"该模块被任意路径间接 import"的隐式假设。Next.js 按需加载可能导致某些启动路径未触发该 import，通知静默失效
+- **决策**: 在应用启动入口（`server.ts` 或 `instrumentation.ts`）显式调用 `initNotificationEvents()`，并增加健康检查断言验证监听器已注册
+- **替代方案**: ① 维持副作用初始化（拒绝：隐式依赖不可靠，R7）② 路由层各自 import notification（拒绝：重复注册需幂等控制）
+- **后果**: ✅ 启动确定性；✅ 健康检查可探活监听器；⚠️ 需维护 instrumentation 入口
+- **可逆性**: 两向门
+- **责任**: 迁移后需删除 `index.ts` 中的副作用 `_initEvents()` 调用，避免双重注册
+- **实施记录**: 2026-07-29 创建 `src/instrumentation.ts` 显式调用 `initNotificationEvents()`，删除 `notification/server/index.ts` 中的副作用 `_initEvents()` 调用
+
+### ADR-014: 事件总线异步化时机
+
+- **状态**: 待决策（P2）
+- **上下文**: `appBus` 基于 Node.js EventEmitter，`emit` 同步执行所有监听器。`createNotificationForAll` 大用户量广播与 `reply.created` 大量 @提及会同步阻塞请求，延长 P95
+- **决策**: 维持同步至活跃用户 > 500 或 P95 > 500ms；届时将重负载事件改为 `setImmediate` 异步队列或 BullMQ
+- **替代方案**: ① 立即异步化（拒绝：破坏事务内一致性语义）② 改 Kafka/Redis Stream（拒绝：单节点无需）
+- **后果**: ✅ 短期事务一致性；⚠️ R8 触发前 P95 有抖动风险
+- **可逆性**: 两向门，按事件粒度渐进迁移
+- **反转触发**: 活跃用户 > 500 或某事件监听器 P95 > 500ms
+
+---
+
+## 六、健壮函数（架构不变量）
+
+> 以下不变量需保持可测，防止架构腐化。
+
+| ID | 不变属性 | 度量 | 阈值 | 检查路径 |
+|----|---------|------|------|---------|
+| FF1 | 依赖方向单向 | `shared → modules` 反向 import 数 | 0 | `pnpm run ts-check` + 人工 grep |
+| FF2 | 公开契约兼容 | API 路由响应 schema 变更破坏性 | 0 | E2E + 集成测试 |
+| FF3 | 客户端不引 server-only | 客户端 bundle 含 `better-sqlite3`/`nodemailer` | 0 | 构建产物分析 |
+| FF4 | DB 迁移幂等 | 同一迁移重复执行结果一致 | 幂等 | `migrations.test.ts`（待补） |
+| FF5 | 安全头全站覆盖 | 响应缺 CSP/HSTS 的路由数 | 0 | E2E 响应头断言 |
+| FF6 | barrel 与源同步 | barrel 导出名在源文件存在 | 100% | `pnpm run ts-check` |
+
+---
+
+## 七、风险登记
+
+| ID | 风险 | 可能性 | 影响 | 缓解 | 记录 |
+|----|------|--------|------|------|------|
+| R1 | 单节点 SQLite 写者瓶颈 | 中 | 高（站点不可用） | 监控写 QPS，日活 > 50 评估迁移 | ADR-005/012 |
+| R2 | 客户端误引 server-only 模块 | 中 | 中（构建失败） | server-only 标记 + barrel 分层 | ADR-010 |
+| R3 | 安全审计日志与业务表共享 schema | 低 | 中（迁移协调） | schema 变更走 migration + 通告 | ADR-002 |
+| R4 | 测试覆盖失衡致回归逃逸 | 高 | 中（线上 bug） | P1 补业务模块单测 | M8/M9 |
+| R5 | CSP unsafe-inline 被 XSS 利用 | 中 | 高（数据泄露） | P0 nonce 化 | F2/ADR-011 |
+| R6 | 迁移在 getDb 同步执行阻塞启动 | 低 | 中（启动慢） | 监控启动耗时，大表迁移分批 | ADR-009 |
+| R7 | 事件监听器隐式初始化致通知静默失效 | 中 | 中（用户收不到通知） | ✅ 已缓解（ADR-013 已实施，instrumentation.ts 显式注册） | ADR-013 |
+| R8 | 事件总线同步 emit 延长请求延迟 | 中 | 中（P95 抖动） | 重负载事件改异步队列 | ADR-014 |
+| R9 | server.ts 代理头清理无测试覆盖 | 中 | 高（IP 伪造绕限流） | ✅ 已缓解（提取 sanitizeProxyHeaders 至 shared/security/proxy-headers.ts，13 个单测覆盖） | — |
+
+---
+
+## 八、边界上下文图
+
+> 每个上下文标注：职责所有者 / 模型语言 / 上游 / 下游 / 邻接关系（DDD 关系模式）。
+
+| 上下文 | 职责所有者 | 模型语言 | 上游 | 下游 | 邻接关系 |
+|--------|-----------|---------|------|------|---------|
+| auth | `modules/auth` | User / Session / Role | — | user, notification | 共享内核（User 类型下沉 shared/types） |
+| user | `modules/user` | UserProfile / TechTag | auth | community, events | 遵奉者（消费 auth 的 User 模型） |
+| community | `modules/community` | Topic / Reply / BlogPost / Member | user, auth | notification | 共享内核（forum/blog/members 合并） |
+| events | `modules/events` | Event / Registration / Checkin | user, auth | notification | 客户/供应商（依赖 user 提供身份） |
+| tools | `modules/tools` | Exam / Resource / Task / Agent / Points | user, auth, community | notification | 遵奉者（消费 user/community 模型） |
+| notification | `modules/notification` | Notification / Broadcast | 事件总线 | — | 防腐层（事件 payload 转为通知模型） |
+| admin | `modules/admin` | AdminAction / Role / AuditLog | auth, 所有业务模块 | — | 共享内核（审计日志共用 admin_actions 表） |
+| shared | `shared/*` | 基础设施类型与工具 | — | 所有模块 | 共享内核（单一事实来源） |
+
+**翻译面**：
+- `notification` 是唯一防腐层——将各业务事件 payload 翻译为统一的 `Notification` 模型
+- `admin` 审计日志跨模块共享 `admin_actions` 表，schema 变更需跨上下文协调（R3）
+- `shared/types` 是 User 类型的单一事实来源，auth/user 模块均 re-export 而非重定义
+
+---
+
+## 九、运行时依赖责任
+
+> 关键运行时依赖的采用标准：可支持性 / 可变更性 / 回退路径 / 退出降级。
+
+| 依赖 | 可支持性 | 可变更性 | 回退路径 | 退出/降级 |
+|------|---------|---------|---------|----------|
+| better-sqlite3 | 单写者，WAL 模式 | 通过 Repository 抽象（ADR-009）可换 PG | Litestream 流式备份恢复 | 只读副本降级，写降级为排队 |
+| nodemailer | SMTP 环境变量驱动 | transporter 工厂可替换 | SMTP_HOST 空时 console.log 回退 | 验证码降级为终端日志 |
+| next-themes | localStorage 持久化 | 主题策略可配置 | .dark 类 CSS 变量直接生效 | 防闪烁脚本兜底 |
+| EventEmitter（事件总线） | 进程内同步 | 可替换为异步队列 | try-catch 隔离失败 | 通知失败不影响业务 |
+| scrypt（密码哈希） | Node 内置 crypto | 可换 argon2 | salt:hex 格式兼容 | dummy scrypt 抗时序枚举 |
+| Caddy | 反向代理 + 自动 HTTPS | Caddyfile 声明式 | 手动 nginx 配置 | 直接暴露 2333 端口（仅 dev） |
+| Litestream | 流式备份到本地/S3 | litestream.yml 配置 | 手动 sqlite3 .backup | 停止备份，依赖周期快照 |
+
+---
+
+## 十、交互风格决策
+
+> 同步 vs 事件 vs 批量 vs 流式 vs 推送 vs 本地投影的选择依据。
+
+| 交互路径 | 当前风格 | 驱动力 | 替代方案 | 决策 |
+|---------|---------|--------|---------|------|
+| API 路由 → 服务层 | 同步调用 | 低延迟，事务一致性 | 事件驱动 | 维持同步（请求/响应） |
+| 业务模块 → 通知 | 同步事件 emit | 事务内一致性 | 异步队列 | 短期维持；R8 触发后改异步 |
+| 通知 → DB 写入 | 同步事务 | 广播原子性 | 逐条写入 | 维持事务（createNotificationForAll） |
+| 客户端 → 认证状态 | 轮询 `/api/auth/me` | 简单性 | WebSocket 推送 | 维持轮询（路径变化触发） |
+| 未读通知数 | 客户端轮询 | 实现成本低 | SSE 推送 | L8 评估 SSE |
+| 活动签到核销 | 同步请求 | 强一致 | — | 维持同步 |
+| 考试判分 | 同步计算 | 即时反馈 | 异步批处理 | 维持同步（选择题即时） |
+| 数据清理 | 同步调用（入口触发） | 简单性 | 定时任务 | 评估 cron（L9） |
+
+**过载/配额敏感路径**：
+- 广播通知 `createNotificationForAll` 在大用户量下同步遍历所有用户写入，可能阻塞请求——超过 500 活跃用户时应改批量异步
+- 论坛 @提及通知 `reply.created` 同步遍历 mentionedUserIds 逐条写入——大量 @时延长请求
+
+---
+
+## 十一、数据流图
+
+```
+[浏览器]
+  │  HTTPS
+  ▼
+[Caddy 反向代理] ── 自动 TLS / 安全头转发
+  │  HTTP (trustProxy=true)
+  ▼
+[server.ts 自定义服务器] ── 代理头清理 / X-Real-IP 注入
+  │
+  ▼
+[Next.js App Router]
+  ├── 页面（RSC + Client Components）
+  │     └─ shared/hooks（客户端）
+  │     └─ components/*（客户端 + 服务端混合）
+  │
+  └── API 路由（/api/**）
+        │  zod 校验 + assertAllowedOrigin + RateLimiter
+        ▼
+      [modules/*/server 服务层]
+        │  assertOwnership（IDOR 防护）
+        ▼
+      [shared/db → getDb() 单例]
+        │  WAL 模式 + 外键约束
+        ▼
+      [SQLite 文件 (data/app.db)]
+        │
+        ├── 写入 → [Litestream] ── 流式备份到本地/S3
+        │
+        └── 事件触发 ── appBus.emit（同步）
+              │
+              ▼
+            [notification 防腐层]
+              │  payload → Notification 模型
+              ▼
+            [notifications 表]
+
+[审计日志] admin_actions 表 ← 所有模块写（跨上下文共享）
+```
+
+**信任边界**：
+1. 浏览器 → Caddy：不可信，TLS 终止
+2. Caddy → server.ts：半可信（trustProxy 控制是否信任 XFF）
+3. server.ts → Next.js：可信（代理头已清理）
+4. API 路由 → 服务层：可信（同进程）
+5. 服务层 → DB：可信（prepared statement 防 SQL 注入）
+
+---
+
+## 十二、里程碑
+
+> P0 按季度收敛，P1 按半年规划。
+
+### 2026 Q3（P0 收敛）
+
+- [x] Q4 结构化日志（2026-07-30 完成，`shared/logger.ts` pino 封装，dev 用 pino-pretty / 生产 NDJSON，API 路由通过 `createRequestLogger(req)` 绑定 requestId，`monitoring.ts` 已接入）
+- [x] Q5 健康检查端点（2026-07-29 完成，`/api/health` 返回 DB/磁盘/版本号）
+- [x] Q6 请求 ID 注入（2026-07-30 完成，`server.ts` 生成 UUID + `proxy.ts` 写入响应头，客户端传入 ID 可复用）
+- [ ] F2 CSP nonce 化
+- [x] F3 安全头迁移至 proxy（2026-07-30 完成，`proxy.ts` 统一安全头，`next.config` 仅兜底静态资源，图片路由移除冗余头）
+- [ ] Q1/Q2/Q3 代码质量收敛
+- [x] R9 server.ts 代理头清理单测（2026-07-30 完成，提取至 shared/security/proxy-headers.ts，13 测试覆盖）
+
+### 2026 Q4（P1 启动）
+
+- [ ] M8 业务模块单测（events/exam 优先）
+- [ ] M9 E2E 业务流程断言
+- [ ] M3 活动日历视图
+- [ ] M6 密码策略升级
+- [x] ADR-013 事件监听显式初始化（2026-07-29 完成，`src/instrumentation.ts`）
+
+### 2027 H1（P1 推进）
+
+- [ ] M10 Repository 抽象层
+- [ ] ADR-010 客户端/服务端边界澄清
+- [ ] M1 关注/好友系统
+- [ ] M2 Wiki/知识库
+
+### 2027 H2（P2 探索）
+
+- [ ] L4 外部监控接入
+- [ ] L5 性能埋点
+- [ ] ADR-014 事件总线异步化评估
+- [ ] L7 数据归档冷存储
 
 ---
 
