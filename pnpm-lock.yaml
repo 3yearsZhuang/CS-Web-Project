@@ -8,15 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@types/qrcode':
-        specifier: ^1.5.6
-        version: 1.5.6
       better-sqlite3:
         specifier: ^12.11.1
         version: 12.11.1
-      highlight.js:
-        specifier: ^11.11.1
-        version: 11.11.1
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.2.8)
@@ -75,6 +69,9 @@ importers:
       '@types/nodemailer':
         specifier: ^8.0.1
         version: 8.0.1
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       '@types/react':
         specifier: ^19
         version: 19.2.10

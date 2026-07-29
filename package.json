@@ -11,7 +11,7 @@
     "start": "node ./tools/scripts/start-server.mjs",
     "tunnel": "node ./tools/scripts/cloudflare-tunnel.mjs",
     "create-user": "tsx ./tools/scripts/create-user.mjs",
-    "prepare": "node ./tools/scripts/install-deps.mjs",
+    "prepare": "bash ./tools/scripts/install-deps.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "ts-check": "tsc -p tsconfig.json",

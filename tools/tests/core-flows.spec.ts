@@ -1,3 +1,11 @@
+/**
+ * @file E2E 核心用户流程测试
+ *
+ * 覆盖主要页面的加载与基本交互：
+ *   - 首页 / 登录 / 注册 / 活动 / 论坛 / 工具 / 成员 / 入社 / 关于
+ *   - 导航栏可见性
+ *   - 主题切换不破坏页面
+ */
 import { test, expect } from '@playwright/test';
 
 test.describe('Core User Flows', () => {
