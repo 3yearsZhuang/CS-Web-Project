@@ -11,6 +11,7 @@
  *
  * 拆分自 src/server/admin.ts。
  */
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { logAdminAction, type AuditContext } from '@/shared/security/audit';
 import type { AdminAction } from '../types';
@@ -85,9 +86,7 @@ export function deleteAdminAction(adminId: string, actionId: string, auditCtx?: 
     | { id: string; action: string; target_user_id: string | null; details: string | null }
     | undefined;
   if (!target) {
-    const err = new Error('日志不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('日志不存在', 'NOT_FOUND');
   }
 
   db.prepare('DELETE FROM admin_actions WHERE id = ?').run(actionId);

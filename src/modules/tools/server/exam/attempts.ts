@@ -3,6 +3,7 @@
  */
 
 import crypto from 'node:crypto';
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import {
   type ExamAttempt,
@@ -18,26 +19,18 @@ export function submitAnswer(userId: string, examId: string, questionId: string,
     | { id: string; status: string; start_time: string | null; end_time: string | null; duration_minutes: number }
     | undefined;
   if (!exam) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
   if (exam.status !== 'published') {
-    const err = new Error('考试未开放');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('考试未开放', 'STATE_INVALID');
   }
 
   const now = new Date();
   if (exam.start_time && new Date(exam.start_time) > now) {
-    const err = new Error('考试尚未开始');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('考试尚未开始', 'STATE_INVALID');
   }
   if (exam.end_time && new Date(exam.end_time) < now) {
-    const err = new Error('考试已结束');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('考试已结束', 'STATE_INVALID');
   }
 
   if (exam.duration_minutes > 0) {
@@ -47,9 +40,7 @@ export function submitAnswer(userId: string, examId: string, questionId: string,
     if (firstAttempt?.first_at) {
       const elapsed = now.getTime() - new Date(firstAttempt.first_at).getTime();
       if (elapsed > exam.duration_minutes * 60 * 1000) {
-        const err = new Error('答题时间已超时');
-        err.name = 'STATE_INVALID';
-        throw err;
+        throw new AppError('答题时间已超时', 'STATE_INVALID');
       }
     }
   }
@@ -58,9 +49,7 @@ export function submitAnswer(userId: string, examId: string, questionId: string,
     | { type: string; score: number }
     | undefined;
   if (!question) {
-    const err = new Error('题目不属于该考试');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('题目不属于该考试', 'NOT_FOUND');
   }
 
   let isCorrect: boolean | null = null;

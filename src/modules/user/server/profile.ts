@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
 import { toSafeUser, type SafeUser, type UserRow } from '@/modules/auth/server';
+import { AppError } from '@/shared/app-error';
 import { isValidPresetId, getPresetById } from '@/shared/config/avatar-presets';
 import { validateProfileFields, type ProfileFields } from '../types';
 import { validateTechTags } from '@/shared/utils/tech-tags';
@@ -85,9 +86,7 @@ export function getProfile(userId: string): {
 export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
   const validation = validateProfileFields(update);
   if (!validation.ok) {
-    const err = new Error(validation.error || '输入校验失败');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError(validation.error || '输入校验失败', 'VALIDATION_ERROR');
   }
 
   const db = getDb();
@@ -113,9 +112,7 @@ export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
   if (update.techTags !== undefined) {
     const tagsValidation = validateTechTags(update.techTags);
     if (!tagsValidation.ok) {
-      const err = new Error(tagsValidation.error);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(tagsValidation.error, 'VALIDATION_ERROR');
     }
     sets.push('tech_tags = ?');
     values.push(JSON.stringify(tagsValidation.tags));
@@ -138,9 +135,7 @@ export function updateProfile(userId: string, update: ProfileUpdate): SafeUser {
 /** 设置预设头像 — 预设 ID 无效时抛 Error('INVALID_PRESET') */
 export function setPresetAvatar(userId: string, presetId: number): SafeUser {
   if (!isValidPresetId(presetId)) {
-    const err = new Error('无效的预设头像 ID');
-    err.name = 'INVALID_PRESET';
-    throw err;
+    throw new AppError('无效的预设头像 ID', 'INVALID_PRESET');
   }
 
   const preset = getPresetById(presetId)!;
@@ -173,28 +168,20 @@ export function saveUploadedAvatar(
   originalName: string,
 ): SafeUser {
   if (fileBuffer.length > AVATAR_LIMITS.MAX_SIZE) {
-    const err = new Error(`文件大小不能超过 ${AVATAR_LIMITS.MAX_SIZE / 1024 / 1024}MB`);
-    err.name = 'FILE_TOO_LARGE';
-    throw err;
+    throw new AppError(`文件大小不能超过 ${AVATAR_LIMITS.MAX_SIZE / 1024 / 1024}MB`, 'FILE_TOO_LARGE');
   }
 
   if (!AVATAR_LIMITS.ALLOWED_MIME.includes(mimeType as (typeof AVATAR_LIMITS.ALLOWED_MIME)[number])) {
-    const err = new Error('仅支持 JPEG / PNG / WebP / GIF 格式');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('仅支持 JPEG / PNG / WebP / GIF 格式', 'INVALID_TYPE');
   }
 
   const ext = path.extname(originalName).toLowerCase();
   if (!AVATAR_LIMITS.ALLOWED_EXT.includes(ext as (typeof AVATAR_LIMITS.ALLOWED_EXT)[number])) {
-    const err = new Error('文件扩展名不被允许');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('文件扩展名不被允许', 'INVALID_TYPE');
   }
 
   if (!validateImageMagicBytes(fileBuffer)) {
-    const err = new Error('文件内容与声明类型不匹配');
-    err.name = 'INVALID_TYPE';
-    throw err;
+    throw new AppError('文件内容与声明类型不匹配', 'INVALID_TYPE');
   }
 
   const avatarsDir = path.join(process.cwd(), 'data', 'avatars');
@@ -210,9 +197,7 @@ export function saveUploadedAvatar(
     fs.writeFileSync(filePath, fileBuffer);
   } catch (e) {
     logger.error({ err: e }, '头像保存失败');
-    const err = new Error('头像保存失败');
-    err.name = 'SAVE_FAILED';
-    throw err;
+    throw new AppError('头像保存失败', 'SAVE_FAILED');
   }
 
   const db = getDb();

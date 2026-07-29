@@ -19,6 +19,7 @@
  *
  * 拆分自 src/server/admin.ts。
  */
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import {
   toSafeUser,
@@ -152,15 +153,11 @@ export function updateUserByAdmin(
     | UserRow
     | undefined;
   if (!target) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (target.role === 'root') {
-    const err = new Error('超级管理员账号不可被修改');
-    err.name = 'ROOT_PROTECTED';
-    throw err;
+    throw new AppError('超级管理员账号不可被修改', 'ROOT_PROTECTED');
   }
 
   const sets: string[] = [];
@@ -169,9 +166,7 @@ export function updateUserByAdmin(
 
   const fieldsValidation = validateProfileFields(update);
   if (!fieldsValidation.ok) {
-    const err = new Error(fieldsValidation.error || '输入校验失败');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError(fieldsValidation.error || '输入校验失败', 'VALIDATION_ERROR');
   }
   const clean = fieldsValidation.clean;
   if (clean.displayName !== undefined) {
@@ -198,9 +193,7 @@ export function updateUserByAdmin(
   if (update.techTags !== undefined) {
     const tagsValidation = validateTechTags(update.techTags);
     if (!tagsValidation.ok) {
-      const err = new Error(tagsValidation.error);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(tagsValidation.error, 'VALIDATION_ERROR');
     }
     sets.push('tech_tags = ?');
     const tagsJson = JSON.stringify(tagsValidation.tags);
@@ -211,14 +204,10 @@ export function updateUserByAdmin(
   if (update.role !== undefined) {
     const validRoles = ['user', 'admin', 'content_moderator', 'exam_admin', 'task_publisher'];
     if (!validRoles.includes(update.role)) {
-      const err = new Error(`角色必须为 ${validRoles.join(' / ')}`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`角色必须为 ${validRoles.join(' / ')}`, 'VALIDATION_ERROR');
     }
     if (adminId === targetUserId && update.role !== target.role) {
-      const err = new Error('不能修改自己的角色');
-      err.name = 'SELF_DEMOTE';
-      throw err;
+      throw new AppError('不能修改自己的角色', 'SELF_DEMOTE');
     }
     if (
       update.role === 'user' &&
@@ -226,9 +215,7 @@ export function updateUserByAdmin(
       target.is_active === 1 &&
       countActiveAdmins() <= 1
     ) {
-      const err = new Error('不能降级最后一个管理员，请先提升其他用户为管理员');
-      err.name = 'LAST_ADMIN';
-      throw err;
+      throw new AppError('不能降级最后一个管理员，请先提升其他用户为管理员', 'LAST_ADMIN');
     }
     if (target.role !== update.role) {
       sets.push('role = ?');
@@ -240,9 +227,7 @@ export function updateUserByAdmin(
   if (update.isActive !== undefined) {
     const newActive = update.isActive ? 1 : 0;
     if (adminId === targetUserId && newActive === 0 && target.is_active === 1) {
-      const err = new Error('不能禁用自己的账号');
-      err.name = 'SELF_DISABLE';
-      throw err;
+      throw new AppError('不能禁用自己的账号', 'SELF_DISABLE');
     }
     if (
       newActive === 0 &&
@@ -250,9 +235,7 @@ export function updateUserByAdmin(
       isAdminRole(target.role) &&
       countActiveAdmins() <= 1
     ) {
-      const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
-      err.name = 'LAST_ADMIN';
-      throw err;
+      throw new AppError('不能禁用最后一个管理员，请先提升其他用户为管理员', 'LAST_ADMIN');
     }
     if (target.is_active !== newActive) {
       sets.push('is_active = ?');
@@ -305,9 +288,7 @@ export function setUserActiveByAdmin(
     | { role: string }
     | undefined;
   if (!admin) {
-    const err = new Error('操作者不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('操作者不存在', 'NOT_FOUND');
   }
   const isAdminOperator = admin.role !== 'root';
 
@@ -315,27 +296,19 @@ export function setUserActiveByAdmin(
     | { id: string; role: string; is_active: number }
     | undefined;
   if (!target) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (target.role === 'root' && !active) {
-    const err = new Error('超级管理员账号不可被禁用');
-    err.name = 'ROOT_PROTECTED';
-    throw err;
+    throw new AppError('超级管理员账号不可被禁用', 'ROOT_PROTECTED');
   }
 
   if (isAdminOperator && isAdminRole(target.role)) {
-    const err = new Error('普通管理员不可操作其他管理员账号');
-    err.name = 'FORBIDDEN';
-    throw err;
+    throw new AppError('普通管理员不可操作其他管理员账号', 'FORBIDDEN');
   }
 
   if (adminId === targetUserId && !active && target.is_active === 1) {
-    const err = new Error('不能禁用自己的账号');
-    err.name = 'SELF_DISABLE';
-    throw err;
+    throw new AppError('不能禁用自己的账号', 'SELF_DISABLE');
   }
 
   if (
@@ -344,16 +317,12 @@ export function setUserActiveByAdmin(
     isAdminRole(target.role) &&
     countActiveAdmins() <= 1
   ) {
-    const err = new Error('不能禁用最后一个管理员，请先提升其他用户为管理员');
-    err.name = 'LAST_ADMIN';
-    throw err;
+    throw new AppError('不能禁用最后一个管理员，请先提升其他用户为管理员', 'LAST_ADMIN');
   }
 
   const newActive = active ? 1 : 0;
   if (target.is_active === newActive) {
-    const err = new Error('状态无变化');
-    err.name = 'NO_CHANGE';
-    throw err;
+    throw new AppError('状态无变化', 'NO_CHANGE');
   }
 
   db.prepare("UPDATE users SET is_active = ?, updated_at = datetime('now') WHERE id = ?").run(
@@ -388,9 +357,7 @@ export function setUserActiveByAdmin(
  */
 export function deleteUserByAdmin(adminId: string, targetUserId: string, auditCtx?: AuditContext): void {
   if (adminId === targetUserId) {
-    const err = new Error('不能删除自己的账号');
-    err.name = 'SELF_DELETE';
-    throw err;
+    throw new AppError('不能删除自己的账号', 'SELF_DELETE');
   }
 
   const db = getDb();
@@ -398,21 +365,15 @@ export function deleteUserByAdmin(adminId: string, targetUserId: string, auditCt
     | { id: string; email: string; role: string; is_active: number }
     | undefined;
   if (!target) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (target.role === 'root') {
-    const err = new Error('超级管理员账号不可被删除');
-    err.name = 'ROOT_PROTECTED';
-    throw err;
+    throw new AppError('超级管理员账号不可被删除', 'ROOT_PROTECTED');
   }
 
   if (isAdminRole(target.role) && target.is_active === 1 && countActiveAdmins() <= 1) {
-    const err = new Error('不能删除最后一个管理员，请先提升其他用户为管理员');
-    err.name = 'LAST_ADMIN';
-    throw err;
+    throw new AppError('不能删除最后一个管理员，请先提升其他用户为管理员', 'LAST_ADMIN');
   }
 
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);

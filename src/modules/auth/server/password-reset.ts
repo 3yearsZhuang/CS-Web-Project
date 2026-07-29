@@ -16,6 +16,7 @@
  *   - 默认密码从环境变量 PASSWORD_RESET_DEFAULT 读取
  */
 import crypto from 'node:crypto';
+import { AppError } from '@/shared/app-error';
 import { getDb, cleanupExpiredData } from '@/shared/db';
 import { hashPassword, toSafeUser } from './identity';
 import { type SafeUser, type UserRow } from '../types';
@@ -149,30 +150,22 @@ export function approveResetRequest(
     .prepare('SELECT * FROM password_reset_requests WHERE id = ?')
     .get(requestId) as ResetRequestRow | undefined;
   if (!req) {
-    const err = new Error('申请不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('申请不存在', 'NOT_FOUND');
   }
 
   if (req.status !== 'pending') {
-    const err = new Error('该申请已被处理');
-    err.name = 'ALREADY_PROCESSED';
-    throw err;
+    throw new AppError('该申请已被处理', 'ALREADY_PROCESSED');
   }
 
   const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(req.email) as
     | UserRow
     | undefined;
   if (!userRow) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (userRow.id === adminId) {
-    const err = new Error('不能批准自己的密码重置申请');
-    err.name = 'SELF_APPROVE';
-    throw err;
+    throw new AppError('不能批准自己的密码重置申请', 'SELF_APPROVE');
   }
 
   const passwordHash = hashPassword(DEFAULT_RESET_PASSWORD);
@@ -210,15 +203,11 @@ export function rejectResetRequest(
     .prepare('SELECT * FROM password_reset_requests WHERE id = ?')
     .get(requestId) as ResetRequestRow | undefined;
   if (!req) {
-    const err = new Error('申请不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('申请不存在', 'NOT_FOUND');
   }
 
   if (req.status !== 'pending') {
-    const err = new Error('该申请已被处理');
-    err.name = 'ALREADY_PROCESSED';
-    throw err;
+    throw new AppError('该申请已被处理', 'ALREADY_PROCESSED');
   }
 
   db.prepare(

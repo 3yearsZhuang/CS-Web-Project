@@ -3,6 +3,7 @@
  */
 
 import crypto from 'node:crypto';
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { validateTechTags } from '@/shared/utils/tech-tags';
 import { computePagination, computeTotalPages } from '@/shared/utils/pagination';
@@ -39,18 +40,14 @@ export function createExam(createdBy: string, input: ExamInput): Exam {
   const db = getDb();
 
   if (!input.title || typeof input.title !== 'string' || input.title.trim().length === 0) {
-    const err = new Error('考试标题不能为空');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('考试标题不能为空', 'VALIDATION_ERROR');
   }
 
   let tagsJson: string | null = null;
   if (input.techTags) {
     const validation = validateTechTags(input.techTags);
     if (!validation.ok) {
-      const err = new Error(validation.error);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(validation.error, 'VALIDATION_ERROR');
     }
     tagsJson = JSON.stringify(validation.tags);
   }
@@ -72,14 +69,10 @@ export function updateExam(examId: string, input: Partial<ExamInput>): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
   if (!existing) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
   if (existing.status !== 'draft') {
-    const err = new Error('仅草稿状态的考试可编辑');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('仅草稿状态的考试可编辑', 'STATE_INVALID');
   }
 
   const sets: string[] = [];
@@ -87,9 +80,7 @@ export function updateExam(examId: string, input: Partial<ExamInput>): Exam {
 
   if (input.title !== undefined) {
     if (!input.title || typeof input.title !== 'string' || input.title.trim().length === 0) {
-      const err = new Error('考试标题不能为空');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('考试标题不能为空', 'VALIDATION_ERROR');
     }
     sets.push('title = ?');
     values.push(input.title.trim());
@@ -113,9 +104,7 @@ export function updateExam(examId: string, input: Partial<ExamInput>): Exam {
   if (input.techTags !== undefined) {
     const validation = validateTechTags(input.techTags);
     if (!validation.ok) {
-      const err = new Error(validation.error);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(validation.error, 'VALIDATION_ERROR');
     }
     sets.push('tech_tags = ?');
     values.push(JSON.stringify(validation.tags));
@@ -136,14 +125,10 @@ export function publishExam(examId: string): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
   if (!existing) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
   if (existing.status !== 'draft') {
-    const err = new Error('仅草稿状态的考试可发布');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('仅草稿状态的考试可发布', 'STATE_INVALID');
   }
 
   db.prepare("UPDATE exams SET status = 'published', updated_at = datetime('now') WHERE id = ?").run(examId);
@@ -156,14 +141,10 @@ export function endExam(examId: string): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
   if (!existing) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
   if (existing.status !== 'published') {
-    const err = new Error('仅已发布的考试可结束');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('仅已发布的考试可结束', 'STATE_INVALID');
   }
 
   db.prepare("UPDATE exams SET status = 'ended', updated_at = datetime('now') WHERE id = ?").run(examId);
@@ -176,9 +157,7 @@ export function deleteExam(examId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exams WHERE id = ?').get(examId) as { id: string } | undefined;
   if (!existing) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
   db.prepare('DELETE FROM exams WHERE id = ?').run(examId);
 }

@@ -138,14 +138,10 @@ export function reviewJoinApplication(
     | JoinApplicationRow
     | undefined;
   if (!existing) {
-    const err = new Error('申请不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('申请不存在', 'NOT_FOUND');
   }
   if (existing.status !== 'pending') {
-    const err = new Error('该申请已处理');
-    err.name = 'ALREADY_REVIEWED';
-    throw err;
+    throw new AppError('该申请已处理', 'ALREADY_REVIEWED');
   }
 
   db.prepare(

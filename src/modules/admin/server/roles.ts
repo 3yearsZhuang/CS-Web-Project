@@ -13,6 +13,7 @@
  * 调用方：API 路由 /api/admin/roles/* （仅 root 可访问）
  */
 
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { logAdminAction, type AuditContext } from './audit';
 import {
@@ -262,9 +263,7 @@ export function getRole(roleKey: string): RoleRecord {
     | undefined;
 
   if (!row) {
-    const err = new Error('角色不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('角色不存在', 'NOT_FOUND');
   }
 
   const permRows = db
@@ -310,44 +309,32 @@ export function createRole(
   // 校验 key
   const key = input.key.trim().toLowerCase();
   if (!/^[a-z][a-z0-9_]{1,31}$/.test(key)) {
-    const err = new Error('角色 key 必须以字母开头，仅含小写字母/数字/下划线，长度 2-32');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('角色 key 必须以字母开头，仅含小写字母/数字/下划线，长度 2-32', 'VALIDATION_ERROR');
   }
   if (isBuiltinRole(key)) {
-    const err = new Error('角色 key 与内置角色冲突');
-    err.name = 'ROLE_EXISTS';
-    throw err;
+    throw new AppError('角色 key 与内置角色冲突', 'ROLE_EXISTS');
   }
 
   // 校验 displayName
   const displayName = input.displayName.trim();
   if (!displayName || displayName.length > 32) {
-    const err = new Error('角色名称不能为空且不超过 32 字符');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('角色名称不能为空且不超过 32 字符', 'VALIDATION_ERROR');
   }
 
   // 校验 description
   const description = input.description?.trim() ?? '';
   if (description.length > 200) {
-    const err = new Error('角色描述不超过 200 字符');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('角色描述不超过 200 字符', 'VALIDATION_ERROR');
   }
 
   // 校验 permissions
   const permissions = Array.from(new Set(input.permissions));
   for (const perm of permissions) {
     if (!isValidPermissionKey(perm)) {
-      const err = new Error(`权限点不合法: ${perm}`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`权限点不合法: ${perm}`, 'VALIDATION_ERROR');
     }
     if (isRootOnlyPermission(perm)) {
-      const err = new Error(`权限点仅 root 可用，不能授予其他角色: ${perm}`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`权限点仅 root 可用，不能授予其他角色: ${perm}`, 'VALIDATION_ERROR');
     }
   }
 
@@ -356,9 +343,7 @@ export function createRole(
   // 检查 key 是否已存在
   const existing = db.prepare('SELECT key FROM roles WHERE key = ?').get(key);
   if (existing) {
-    const err = new Error('角色 key 已存在');
-    err.name = 'ROLE_EXISTS';
-    throw err;
+    throw new AppError('角色 key 已存在', 'ROLE_EXISTS');
   }
 
   // 计算 sortOrder：放到非内置角色的最后
@@ -415,9 +400,7 @@ export function updateRole(
   const existing = getRole(roleKey); // 抛 NOT_FOUND
 
   if (existing.isProtected) {
-    const err = new Error('受保护角色不可修改');
-    err.name = 'FORBIDDEN';
-    throw err;
+    throw new AppError('受保护角色不可修改', 'FORBIDDEN');
   }
 
   const sets: string[] = [];
@@ -427,9 +410,7 @@ export function updateRole(
   if (input.displayName !== undefined) {
     const displayName = input.displayName.trim();
     if (!displayName || displayName.length > 32) {
-      const err = new Error('角色名称不能为空且不超过 32 字符');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('角色名称不能为空且不超过 32 字符', 'VALIDATION_ERROR');
     }
     if (displayName !== existing.displayName) {
       sets.push('display_name = ?');
@@ -441,9 +422,7 @@ export function updateRole(
   if (input.description !== undefined) {
     const description = input.description.trim();
     if (description.length > 200) {
-      const err = new Error('角色描述不超过 200 字符');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('角色描述不超过 200 字符', 'VALIDATION_ERROR');
     }
     if (description !== existing.description) {
       sets.push('description = ?');
@@ -493,9 +472,7 @@ export function updateRolePermissions(
   const existing = getRole(roleKey);
 
   if (existing.isProtected) {
-    const err = new Error('受保护角色权限不可修改');
-    err.name = 'FORBIDDEN';
-    throw err;
+    throw new AppError('受保护角色权限不可修改', 'FORBIDDEN');
   }
 
   // 校验权限点
@@ -503,9 +480,7 @@ export function updateRolePermissions(
   const skippedRootOnly: string[] = [];
   for (const perm of permissions) {
     if (!isValidPermissionKey(perm)) {
-      const err = new Error(`权限点不合法: ${perm}`);
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError(`权限点不合法: ${perm}`, 'VALIDATION_ERROR');
     }
     if (isRootOnlyPermission(perm)) {
       // root_only 权限不允许授予非 root 角色，自动跳过
@@ -558,15 +533,11 @@ export function deleteRole(
   const existing = getRole(roleKey);
 
   if (existing.isSystem) {
-    const err = new Error('内置角色不可删除');
-    err.name = 'FORBIDDEN';
-    throw err;
+    throw new AppError('内置角色不可删除', 'FORBIDDEN');
   }
 
   if ((existing.userCount ?? 0) > 0) {
-    const err = new Error(`该角色仍被 ${existing.userCount} 个用户使用，无法删除`);
-    err.name = 'ROLE_IN_USE';
-    throw err;
+    throw new AppError(`该角色仍被 ${existing.userCount} 个用户使用，无法删除`, 'ROLE_IN_USE');
   }
 
   const tx = db.transaction(() => {

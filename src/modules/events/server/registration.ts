@@ -4,6 +4,7 @@
 
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';
 import { autoArchivePastEvents } from './archive';
 import {
@@ -56,9 +57,7 @@ export function registerEvent(
     | { capacity: number }
     | undefined;
   if (!eventRow) {
-    const err = new Error('活动不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('活动不存在', 'NOT_FOUND');
   }
 
   const formDataStr = formData && Object.keys(formData).length > 0 ? JSON.stringify(formData) : null;
@@ -71,17 +70,13 @@ export function registerEvent(
 
   if (existing) {
     if (existing.status === 'registered') {
-      const err = new Error('已报名该活动');
-      err.name = 'ALREADY_REGISTERED';
-      throw err;
+      throw new AppError('已报名该活动', 'ALREADY_REGISTERED');
     }
     if (existing.status === 'cancelled') {
       if (eventRow.capacity > 0) {
         const registered = getRegisteredCount(eventId);
         if (registered >= eventRow.capacity) {
-          const err = new Error('活动名额已满');
-          err.name = 'FULL';
-          throw err;
+          throw new AppError('活动名额已满', 'FULL');
         }
       }
       db.prepare(
@@ -97,9 +92,7 @@ export function registerEvent(
   if (eventRow.capacity > 0) {
     const registered = getRegisteredCount(eventId);
     if (registered >= eventRow.capacity) {
-      const err = new Error('活动名额已满');
-      err.name = 'FULL';
-      throw err;
+      throw new AppError('活动名额已满', 'FULL');
     }
   }
 
@@ -125,14 +118,10 @@ export function cancelEventRegistration(userId: string, eventId: string): void {
     .get(userId, eventId) as EventRegistrationRow | undefined;
 
   if (!existing) {
-    const err = new Error('报名记录不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('报名记录不存在', 'NOT_FOUND');
   }
   if (existing.status === 'cancelled') {
-    const err = new Error('报名已取消');
-    err.name = 'ALREADY_CANCELLED';
-    throw err;
+    throw new AppError('报名已取消', 'ALREADY_CANCELLED');
   }
 
   db.prepare(
@@ -170,9 +159,7 @@ export function adminAddRegistration(
     | { capacity: number; title: string }
     | undefined;
   if (!eventRow) {
-    const err = new Error('活动不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('活动不存在', 'NOT_FOUND');
   }
 
   const existing = db
@@ -180,17 +167,13 @@ export function adminAddRegistration(
     .get(userId, eventId) as EventRegistrationRow | undefined;
 
   if (existing?.status === 'registered') {
-    const err = new Error('该用户已报名此活动');
-    err.name = 'ALREADY_REGISTERED';
-    throw err;
+    throw new AppError('该用户已报名此活动', 'ALREADY_REGISTERED');
   }
 
   if (eventRow.capacity > 0) {
     const registered = getRegisteredCount(eventId);
     if (registered >= eventRow.capacity) {
-      const err = new Error('活动名额已满');
-      err.name = 'FULL';
-      throw err;
+      throw new AppError('活动名额已满', 'FULL');
     }
   }
 
@@ -234,9 +217,7 @@ export function adminUpdateRegistrationStatus(
     .get(registrationId) as EventRegistrationRow | undefined;
 
   if (!existing) {
-    const err = new Error('报名记录不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('报名记录不存在', 'NOT_FOUND');
   }
 
   db.prepare(

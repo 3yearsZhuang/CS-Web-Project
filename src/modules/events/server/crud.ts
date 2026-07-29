@@ -305,9 +305,7 @@ export function updateEvent(
     | EventRow
     | undefined;
   if (!existing) {
-    const err = new Error('活动不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('活动不存在', 'NOT_FOUND');
   }
 
   const merged: EventInput = {
@@ -398,9 +396,7 @@ export function deleteEvent(adminId: string, eventId: string): void {
     | { id: string; title: string }
     | undefined;
   if (!existing) {
-    const err = new Error('活动不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('活动不存在', 'NOT_FOUND');
   }
 
   db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

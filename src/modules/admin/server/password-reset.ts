@@ -14,6 +14,7 @@
  *
  * 拆分自 src/server/admin.ts。
  */
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { hashPassword, isAdminRole } from '@/modules/auth/server';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
@@ -36,9 +37,7 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string, 
     | { role: string }
     | undefined;
   if (!admin) {
-    const err = new Error('操作者不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('操作者不存在', 'NOT_FOUND');
   }
   const isAdminOperator = admin.role !== 'root';
 
@@ -46,15 +45,11 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string, 
     | { id: string; email: string; role: string }
     | undefined;
   if (!target) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (isAdminOperator && isAdminRole(target.role)) {
-    const err = new Error('普通管理员不可重置其他管理员的密码');
-    err.name = 'FORBIDDEN';
-    throw err;
+    throw new AppError('普通管理员不可重置其他管理员的密码', 'FORBIDDEN');
   }
 
   const defaultPassword = process.env.DEFAULT_RESET_PASSWORD || 'FZTBU_CS';
@@ -89,11 +84,10 @@ export function resetUserPasswordCustom(
     newPassword.length < PASSWORD_MIN_LENGTH ||
     newPassword.length > PASSWORD_MAX_LENGTH
   ) {
-    const err = new Error(
+    throw new AppError(
       `密码长度必须在 ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} 之间`,
+      'VALIDATION_ERROR',
     );
-    err.name = 'VALIDATION_ERROR';
-    throw err;
   }
 
   const db = getDb();
@@ -101,15 +95,11 @@ export function resetUserPasswordCustom(
     | { id: string; email: string; role: string }
     | undefined;
   if (!target) {
-    const err = new Error('用户不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('用户不存在', 'NOT_FOUND');
   }
 
   if (target.role === 'root') {
-    const err = new Error('超级管理员账号不可被重置密码');
-    err.name = 'ROOT_PROTECTED';
-    throw err;
+    throw new AppError('超级管理员账号不可被重置密码', 'ROOT_PROTECTED');
   }
 
   const passwordHash = hashPassword(newPassword);

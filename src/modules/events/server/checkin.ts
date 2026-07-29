@@ -4,6 +4,7 @@
 
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
+import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';
 import {
   type EventCheckin,
@@ -35,9 +36,7 @@ export function generateCheckinCodes(adminId: string, eventId: string): { genera
     | { id: string; title: string }
     | undefined;
   if (!event) {
-    const err = new Error('活动不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('活动不存在', 'NOT_FOUND');
   }
 
   const registrations = db

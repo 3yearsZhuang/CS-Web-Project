@@ -24,6 +24,7 @@
 
 import crypto from 'node:crypto';
 import https from 'node:https';
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { hashPassword, toSafeUser } from './identity';
 import { type UserRow } from '../types';
@@ -222,17 +223,13 @@ interface GitHubEmail {
 function verifyState(state: string): void {
   const expiresAt = stateStore.get(state);
   if (!expiresAt) {
-    const err = new Error('STATE_INVALID');
-    err.name = 'STATE_INVALID';
-    throw err;
+    throw new AppError('STATE_INVALID', 'STATE_INVALID');
   }
 
   stateStore.delete(state);
 
   if (expiresAt < Date.now()) {
-    const err = new Error('STATE_EXPIRED');
-    err.name = 'STATE_EXPIRED';
-    throw err;
+    throw new AppError('STATE_EXPIRED', 'STATE_EXPIRED');
   }
 }
 
@@ -249,9 +246,7 @@ async function exchangeCodeForToken(code: string): Promise<string> {
   const callbackUrl = process.env.GITHUB_CALLBACK_URL || DEFAULT_CALLBACK_URL;
 
   if (!clientId || !clientSecret) {
-    const err = new Error('OAUTH_ERROR');
-    err.name = 'OAUTH_ERROR';
-    throw err;
+    throw new AppError('OAUTH_ERROR', 'OAUTH_ERROR');
   }
 
   const response = await httpsPost<{ access_token?: string; error?: string }>(
@@ -266,9 +261,7 @@ async function exchangeCodeForToken(code: string): Promise<string> {
   );
 
   if (!response.access_token || response.error) {
-    const err = new Error('OAUTH_ERROR');
-    err.name = 'OAUTH_ERROR';
-    throw err;
+    throw new AppError('OAUTH_ERROR', 'OAUTH_ERROR');
   }
 
   return response.access_token;
@@ -295,9 +288,7 @@ async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> {
     );
     return user;
   } catch {
-    const err = new Error('OAUTH_ERROR');
-    err.name = 'OAUTH_ERROR';
-    throw err;
+    throw new AppError('OAUTH_ERROR', 'OAUTH_ERROR');
   }
 }
 
@@ -328,13 +319,9 @@ async function fetchPrimaryEmail(accessToken: string): Promise<string> {
     const anyVerified = emails.find((e) => e.verified);
     if (anyVerified) return anyVerified.email;
 
-    const err = new Error('OAUTH_ERROR');
-    err.name = 'OAUTH_ERROR';
-    throw err;
+    throw new AppError('OAUTH_ERROR', 'OAUTH_ERROR');
   } catch {
-    const err = new Error('OAUTH_ERROR');
-    err.name = 'OAUTH_ERROR';
-    throw err;
+    throw new AppError('OAUTH_ERROR', 'OAUTH_ERROR');
   }
 }
 
@@ -449,9 +436,7 @@ export function unlinkGitHub(userId: string): void {
     | undefined;
 
   if (!existing) {
-    const err = new Error('NOT_FOUND');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('NOT_FOUND', 'NOT_FOUND');
   }
 
   db.prepare('UPDATE users SET github_id = NULL, updated_at = datetime(\'now\') WHERE id = ?').run(

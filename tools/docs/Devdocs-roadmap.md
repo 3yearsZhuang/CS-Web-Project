@@ -63,7 +63,7 @@
 | # | 方向 | 说明 | 验收标准 |
 |---|------|------|---------|
 | Q1 | 拆分 TopicDetail 页面组件 | `app/community/forum/[category]/[topicId]/page.tsx` 过长 | 主组件 < 200 行，子组件可独立 Storybook 预览 |
-| Q2 | 统一错误处理模式 | community 模块 ✅ 已统一（`blog-posts.ts`、`forum-topics.ts`、`forum-replies.ts`、`forum-moderation.ts`、`forum-categories.ts`、`forum-reactions.ts`、`forum-uploads.ts` 均已改用 `AppError`）；剩余：`events`/`user`/`admin`/`auth`/`join`/`tools` 模块仍有 ~100 处 `const err = new Error(msg); err.name = 'CODE'; throw err;` 旧模式 | 服务层统一抛 `AppError`，路由层统一 `errorResponse` 出口 |
+| Q2 | 统一错误处理模式 ✅ | community 模块 ✅ 已统一；`events`/`user`/`admin`/`auth`/`join`/`tools` 模块 ✅ 已统一（共 ~89 处 `const err = new Error(msg); err.name = 'CODE'; throw err;` 已替换为 `throw new AppError(msg, 'CODE');`） | ✅ 已完成（全站服务层统一抛 `AppError`，路由层 `errorResponse` 按 `ERROR_STATUS_MAP` 映射状态码；补充 `ALREADY_REVIEWED`/`ROOT_PROTECTED`/`NO_CHANGE` 三个缺失错误码） |
 | Q3 | 提取 `EASE` 常量 | JS 层 ✅ 已统一（`motion-primitives.tsx`/`page-transition.tsx` 均 import `@/shared/utils/ui-constants`）；剩余：20+ 页面 className 硬编码 `ease-[cubic-bezier(0.16,1,0.3,1)]`，应替换为 `.hero-reveal` 工具类 | 全站无硬编码 cubic-bezier，统一用 `.hero-reveal` 或 CSS 变量 `--ease-ark` |
 
 ### 可观测性（运维盲区，最高优先）
@@ -427,7 +427,9 @@
 - [x] Q6 请求 ID 注入（2026-07-30 完成，`server.ts` 生成 UUID + `proxy.ts` 写入响应头，客户端传入 ID 可复用）
 - [x] F2 CSP nonce 化（2026-07-30 完成，`proxy.ts` 生成 base64 nonce 注入 CSP，`layout.tsx` 经 `next/headers` 读取注入内联脚本，`script-src` 移除 `'unsafe-inline'`）
 - [x] F3 安全头迁移至 proxy（2026-07-30 完成，`proxy.ts` 统一安全头，`next.config` 仅兜底静态资源，图片路由移除冗余头）
-- [ ] Q1/Q2/Q3 代码质量收敛
+- [ ] Q1 拆分 TopicDetail 页面组件（主组件 < 200 行）
+- [x] Q2 统一错误处理模式（2026-07-30 完成，events/user/admin/auth/join/tools 共 ~89 处旧模式替换为 `AppError`，补充 3 个缺失错误码映射）
+- [ ] Q3 提取 EASE 常量（20+ 页面硬编码 cubic-bezier 替换为 `.hero-reveal`）
 - [x] R9 server.ts 代理头清理单测（2026-07-30 完成，提取至 shared/security/proxy-headers.ts，13 测试覆盖）
 
 ### 2026 Q4（P1 启动）

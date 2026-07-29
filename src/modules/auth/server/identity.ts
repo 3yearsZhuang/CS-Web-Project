@@ -14,6 +14,7 @@
  * 均衡"用户不存在"与"密码错误"两条路径的响应时序，防止邮箱枚举。
  */
 import crypto from 'node:crypto';
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
 import { type SafeUser, type UserRow, type UserRole, type LoginHistoryEntry, isAdminRole } from '../types';
@@ -141,9 +142,7 @@ export function createUser(email: string, password: string): SafeUser {
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email.toLowerCase());
   if (existing) {
-    const err = new Error('EMAIL_EXISTS');
-    err.name = 'EMAIL_EXISTS';
-    throw err;
+    throw new AppError('EMAIL_EXISTS', 'EMAIL_EXISTS');
   }
 
   const id = crypto.randomUUID();

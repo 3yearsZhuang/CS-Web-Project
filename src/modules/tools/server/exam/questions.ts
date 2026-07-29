@@ -3,6 +3,7 @@
  */
 
 import crypto from 'node:crypto';
+import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import {
   type QuestionInput,
@@ -54,20 +55,14 @@ export function createQuestion(examId: string, input: QuestionInput): ExamQuesti
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exams WHERE id = ?').get(examId) as { id: string } | undefined;
   if (!existing) {
-    const err = new Error('考试不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('考试不存在', 'NOT_FOUND');
   }
 
   if (!input.title || typeof input.title !== 'string' || input.title.trim().length === 0) {
-    const err = new Error('题目标题不能为空');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('题目标题不能为空', 'VALIDATION_ERROR');
   }
   if (input.type !== 'single_choice' && input.type !== 'coding') {
-    const err = new Error('题目类型必须为 single_choice 或 coding');
-    err.name = 'VALIDATION_ERROR';
-    throw err;
+    throw new AppError('题目类型必须为 single_choice 或 coding', 'VALIDATION_ERROR');
   }
   const score = typeof input.score === 'number' && input.score > 0 ? input.score : 5;
   const sortOrder = typeof input.sortOrder === 'number' ? input.sortOrder : 0;
@@ -106,9 +101,7 @@ export function updateQuestion(questionId: string, input: Partial<QuestionInput>
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exam_questions WHERE id = ?').get(questionId) as QuestionRow | undefined;
   if (!existing) {
-    const err = new Error('题目不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('题目不存在', 'NOT_FOUND');
   }
 
   const sets: string[] = [];
@@ -116,9 +109,7 @@ export function updateQuestion(questionId: string, input: Partial<QuestionInput>
 
   if (input.title !== undefined) {
     if (!input.title || typeof input.title !== 'string' || input.title.trim().length === 0) {
-      const err = new Error('题目标题不能为空');
-      err.name = 'VALIDATION_ERROR';
-      throw err;
+      throw new AppError('题目标题不能为空', 'VALIDATION_ERROR');
     }
     sets.push('title = ?');
     values.push(input.title.trim());
@@ -172,9 +163,7 @@ export function deleteQuestion(questionId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exam_questions WHERE id = ?').get(questionId) as { id: string } | undefined;
   if (!existing) {
-    const err = new Error('题目不存在');
-    err.name = 'NOT_FOUND';
-    throw err;
+    throw new AppError('题目不存在', 'NOT_FOUND');
   }
   db.prepare('DELETE FROM exam_questions WHERE id = ?').run(questionId);
 }
