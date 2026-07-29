@@ -35,10 +35,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { Button, SectionLoading } from '@/components/ui';
-import { formatDateTime } from '@/shared/utils';
-import { INPUT_CLASS } from '@/shared/ui-constants';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Button, SectionLoading } from '@/components';
+import { formatDateTime } from '@/shared/utils/utils';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
+import { useConfirm } from '@/components/confirm-dialog';
 import type {
   ForumCategory,
   ForumTopic,

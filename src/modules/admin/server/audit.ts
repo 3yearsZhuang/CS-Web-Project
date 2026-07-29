@@ -12,7 +12,7 @@
  * 拆分自 src/server/admin.ts。
  */
 import { getDb } from '@/shared/db';
-import { logAdminAction, type AuditContext } from '@/shared/audit';
+import { logAdminAction, type AuditContext } from '@/shared/security/audit';
 import type { AdminAction } from '../types';
 
 export { logAdminAction, type AuditContext };

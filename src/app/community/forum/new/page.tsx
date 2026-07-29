@@ -33,9 +33,9 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { MarkdownEditor } from '@/modules/community/ui/forum-markdown-editor';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button, SectionLoading } from '@/components/ui';
-import { useConfirm } from '@/components/ui/confirm-dialog';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { Button, SectionLoading } from '@/components';
+import { useConfirm } from '@/components/confirm-dialog';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 import type { ForumCategory } from '@/modules/community/types';
 
 /** 后端长度限制（与 server/forum.ts LIMITS 保持一致） */

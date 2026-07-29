@@ -47,7 +47,7 @@ export interface AdminAction {
 }
 
 /** 审计上下文 — 从 shared/audit re-export，保持向后兼容 */
-export type { AuditContext } from '@/shared/audit';
+export type { AuditContext } from '@/shared/security/audit';
 
 /** 用户列表查询结果 — 包含分页信息与用户列表 */
 export interface UserListResult {

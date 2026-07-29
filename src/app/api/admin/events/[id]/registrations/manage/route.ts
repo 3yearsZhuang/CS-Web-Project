@@ -12,8 +12,8 @@ import {
   errorResponse,
   adminActionsLimiter,
   getClientIp,
-} from '@/shared/security';
-import { manageRegistrationSchema, updateRegistrationSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { manageRegistrationSchema, updateRegistrationSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

@@ -4,7 +4,7 @@
 
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/shared/audit';
+import { logAdminAction } from '@/shared/security/audit';
 import {
   type EventCheckin,
   type EventCheckinRow,

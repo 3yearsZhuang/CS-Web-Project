@@ -9,8 +9,8 @@ import {
   getClientIp,
   jsonError,
   adminActionsLimiter,
-} from '@/shared/security';
-import { PERMISSION_MODULES } from '@/shared/permissions';
+} from '@/shared/security/security';
+import { PERMISSION_MODULES } from '@/shared/security/permissions';
 
 export const runtime = 'nodejs';
 

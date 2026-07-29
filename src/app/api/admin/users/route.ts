@@ -9,7 +9,7 @@ import {
   getClientIp,
   jsonError,
   adminActionsLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import type { UserRole } from '@/modules/auth/server';
 
 export const runtime = 'nodejs';

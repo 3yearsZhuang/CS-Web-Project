@@ -29,8 +29,8 @@ vi.mock('@/shared/db', async (importOriginal) => {
   } as typeof actual;
 });
 
-// mock @/shared/mail：验证码发送改为空操作，避免依赖 SMTP
-vi.mock('@/shared/mail', () => ({
+// mock @/shared/utils/mail：验证码发送改为空操作，避免依赖 SMTP
+vi.mock('@/shared/utils/mail', () => ({
   sendVerificationCode: vi.fn().mockResolvedValue(undefined),
 }));
 

@@ -17,9 +17,9 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
 import { useToast } from '@/components/toast';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   LIMITS,
   PAGE_SIZE,
@@ -29,8 +29,8 @@ import {
   type UserRole,
 } from '@/modules/admin/ui/types';
 import { isValidHttpUrl as isValidUrl } from '@/modules/user/types';
-import { INPUT_CLASS } from '@/shared/ui-constants';
-import { formatDate } from '@/shared/utils';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
+import { formatDate } from '@/shared/utils/utils';
 
 /* ============= 类型定义 ============= */
 

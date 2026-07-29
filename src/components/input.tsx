@@ -22,7 +22,7 @@
  */
 
 import { forwardRef, type ReactNode } from 'react';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 
 /** Input 组件 Props */
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {

@@ -21,8 +21,8 @@ import {
   jsonError,
   errorResponse,
   profileUpdateLimiter,
-} from '@/shared/security';
-import { updateProfileSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { updateProfileSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

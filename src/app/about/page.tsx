@@ -9,7 +9,7 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 import Link from 'next/link';
 
 type AboutTab = 'belief' | 'directions' | 'process';

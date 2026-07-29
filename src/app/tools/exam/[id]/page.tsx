@@ -18,7 +18,7 @@ import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 
 interface ExamDetail {
   id: string;

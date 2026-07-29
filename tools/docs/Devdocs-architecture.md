@@ -21,7 +21,6 @@ fztbucs-projects/
 ├── src/                     # 源代码
 │   ├── app/                 # Next.js App Router（页面 + API 路由）
 │   ├── components/          # 全局 React 组件
-│   │   └── ui/              # 通用 UI 组件（Button/Input/Loading/Spinner/ConfirmDialog）
 │   ├── modules/             # 业务模块（server/types/ui 三层自洽）
 │   ├── shared/              # 全局共享基础设施
 │   └── server.ts            # 自定义 Node.js 服务器入口
@@ -89,22 +88,25 @@ fztbucs-projects/
 | `announcement-banner.tsx` | 全站公告横幅 |
 | `scroll-indicator.tsx` | 滚动进度指示器 |
 | `tech-tag-selector.tsx` | 技术方向标签选择器 |
-| `ui/button.tsx` | 通用按钮 |
-| `ui/input.tsx` | 通用输入框 |
-| `ui/loading.tsx` | 加载态组件 |
-| `ui/spinner.tsx` | 旋转加载指示器 |
-| `ui/confirm-dialog.tsx` | 确认对话框 |
+| `button.tsx` | 通用按钮 |
+| `input.tsx` | 通用输入框 |
+| `loading.tsx` | 加载态组件 |
+| `spinner.tsx` | 旋转加载指示器 |
+| `confirm-dialog.tsx` | 确认对话框 |
+| `fallback.tsx` | 共享 Loading/Error fallback 组件 |
 
 #### shared/ — 全局共享基础设施
 
 ```
 src/shared/
-├── db.ts                    # SQLite 单例 + schema 初始化 + seed 数据
+├── db.ts                    # SQLite 单例 + schema 初始化入口（保留根级）
+├── app-error.ts             # 应用错误基类 + assertOwnership（保留根级）
 ├── db/                      # 数据库子模块
 │   ├── schema.ts            # 表结构定义
 │   ├── seeds.ts             # 种子数据
 │   ├── seed-events-data.ts  # 活动种子数据
 │   ├── component-seeds.ts   # 组件种子数据
+│   ├── migrations.ts        # 版本化迁移系统
 │   └── cleanup.ts           # 过期数据清理
 ├── events/                  # 事件总线
 │   ├── event-bus.ts         # 进程内事件总线
@@ -120,38 +122,39 @@ src/shared/
 │   ├── use-debounce.ts      # 防抖 hook
 │   ├── use-focus-trap.ts    # 焦点陷阱 hook
 │   └── use-topic-detail.ts  # 主题详情 hook
-├── mail.ts                  # 邮件发送
-├── migrations.ts            # 数据库迁移
-├── security.ts              # 速率限制 / Origin 校验 / 输入校验
-├── image-utils.ts           # 图片魔数校验
-├── monitoring.ts            # 错误监控封装
-├── app-error.ts             # 应用错误类
-├── audit.ts                 # 审计日志
-├── schemas.ts               # zod 校验 schema
-├── permissions.ts           # 权限定义
-├── role-types.ts            # 角色类型定义
-├── user-types.ts            # 用户类型定义
-├── tech-tags.ts             # 技术方向标签常量
-├── pagination.ts            # 分页工具
-├── ui-constants.ts          # UI 常量
-└── utils.ts                 # 日期格式化等工具函数
+├── types/                   # 共享类型定义
+│   ├── role-types.ts        # 角色类型（UserRole / AdminRole）
+│   └── user-types.ts        # 用户公开类型（User）
+├── security/                # 安全相关
+│   ├── security.ts          # HTTP 入口安全（速率限制 / Origin 校验 / Cookie 解析）
+│   ├── schemas.ts           # zod 输入校验 schema
+│   ├── permissions.ts       # 权限点定义与角色元数据
+│   └── audit.ts             # 管理员操作审计日志
+└── utils/                   # 工具函数与服务
+    ├── utils.ts             # 日期格式化等通用工具
+    ├── pagination.ts        # 分页计算工具
+    ├── image-utils.ts       # 图片魔数校验
+    ├── tech-tags.ts         # 技术方向标签常量
+    ├── ui-constants.ts      # UI 常量（z-index / EASE / INPUT_CLASS）
+    ├── mail.ts              # 邮件发送服务
+    └── monitoring.ts        # 错误监控封装
 ```
 
 #### modules/ — 业务模块（9 个）
 
-每个模块统一结构：`server/`（业务逻辑）+ `types/`（类型定义）+ `ui/`（模块专属组件）+ `README.md`。
+每个模块统一结构：`server/`（业务逻辑）+ `types/`（类型定义）+ `ui/`（模块专属组件）。
 
-| 模块 | 说明 | server 文件数 |
-|------|------|:---:|
-| `admin/` | 管理后台（用户/角色/审计/权限/密码重置） | 6 |
-| `auth/` | 认证（登录/注册/2FA/OAuth/密码重置） | 6 |
-| `community/` | **社区模块**（论坛 + 博客 + 成员名录 + Feed 聚合） | 15 |
-| `events/` | 活动（CRUD/报名/签到/归档） | 5 |
-| `join/` | 入社申请 | 1 |
-| `notification/` | 通知（含事件总线 notification-events.ts） | 2 |
-| `announcement/` | 公告 | 1 |
-| `tools/` | 工具集（考试/资源/任务/组件注册表/Auxilio） | 11 |
-| `user/` | 用户资料 | 2 |
+| 模块 | 说明 | server 文件数 | 数据表 |
+|------|------|:---:|------|
+| `admin/` | 管理后台（用户/角色/审计/权限/密码重置） | 6 | users, sessions, admin_actions |
+| `auth/` | 认证（登录/注册/2FA/OAuth/密码重置） | 6 | users, sessions, login_history, verification_codes, password_reset_requests |
+| `community/` | **社区模块**（论坛 + 博客 + 成员名录 + Feed 聚合） | 15 | forum_categories, forum_topics, forum_replies, forum_likes, forum_favorites, forum_topic_views, forum_mentions, forum_images, blog_posts, blog_series, blog_likes |
+| `events/` | 活动（CRUD/报名/签到/归档） | 5 | events, event_registrations, event_checkins |
+| `join/` | 入社申请 | 1 | join_applications |
+| `notification/` | 通知（含事件总线 notification-events.ts） | 2 | notifications |
+| `announcement/` | 公告 | 1 | announcements |
+| `tools/` | 工具集（考试/资源/任务/组件注册表/Auxilio） | 11 | exams, exam_questions, exam_question_options, exam_attempts, tasks, task_claims, resources, points_transactions |
+| `user/` | 用户资料 | 2 | users, activity_participations |
 
 **社区模块（community）** 是 forum、blog、members 三个原独立模块的扁平合并产物，内部结构：
 
@@ -196,10 +199,10 @@ Node.js 自定义服务器入口，通过 `tsx watch src/server.ts`（开发）�
 | 路径 | 框架 | 说明 |
 |------|------|------|
 | `tools/tests/blog-points.test.ts` | Vitest | 博客积分逻辑 |
-| `tools/tests/permissions.hunt.test.ts` | Vitest | 角色权限漏洞修复验证 |
+| `tools/tests/permissions-hunt.test.ts` | Vitest | 角色权限漏洞修复验证 |
 | `tools/tests/totp.test.ts` | Vitest | TOTP 双因素认证 |
 | `tools/tests/security.test.ts` | Vitest | 安全工具单元测试 |
-| `tools/tests/e2e/core-flows.spec.ts` | Playwright | 核心流程 E2E |
+| `tools/tests/core-flows.spec.ts` | Playwright | 核心流程 E2E |
 
 ### 脚本（`tools/scripts/`）
 
@@ -208,7 +211,7 @@ Node.js 自定义服务器入口，通过 `tsx watch src/server.ts`（开发）�
 | `build-app.mjs` | 构建脚本 |
 | `dev-server.mjs` | 开发服务器启动（端口 2333） |
 | `start-server.mjs` | 生产服务器启动 |
-| `install-deps.mjs` | 依赖安装 |
+| `install-deps.sh` | 依赖安装 |
 | `create-user.mjs` | CLI 创建/提升特权账号 |
 | `seed-exam-data.mjs` | 填充工具集种子数据 |
 | `cloudflare-tunnel.mjs` | Cloudflare Tunnel 内网穿透 |
@@ -266,18 +269,17 @@ community/
 
 ### 2.3 直接导入依赖矩阵
 
-| 模块 \ 被依赖 | db | admin | notify | points | community | auth | events | pagination | shared |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **auth/** | ✓ | - | - | - | - | - | - | - | ✓ |
-| **user/** | ✓ | - | - | - | - | - | - | - | ✓ |
-| **community/** | ✓ | ✓ | ✓ | - | - | - | - | ✓ | ✓ |
-| **events/** | ✓ | ✓ | ✓ | - | - | - | - | ✓ | - |
-| **tools/** | ✓ | ✓ | - | ✓ | - | - | - | - | - |
-| **notification/** | ✓ | - | - | - | - | - | - | ✓ | - |
-| **members** (已合并到社区) | - | - | - | - | - | - | - | - | - |
-| **join/** | ✓ | ✓ | - | - | - | - | - | - | - |
-| **announcement/** | ✓ | - | - | - | - | - | - | - | - |
-| **admin/** | ✓ | ✓ | - | - | - | - | - | ✓ | ✓ |
+| 模块 \ 被依赖 | db | admin | notification | community | auth | events | pagination | shared |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **auth/** | ✓ | - | - | - | - | - | - | ✓ |
+| **user/** | ✓ | - | - | - | - | - | - | ✓ |
+| **community/** | ✓ | ✓ | ✓ | - | - | - | ✓ | ✓ |
+| **events/** | ✓ | ✓ | ✓ | - | - | - | ✓ | - |
+| **tools/** | ✓ | ✓ | - | - | - | - | - | - |
+| **notification/** | ✓ | - | - | - | - | - | ✓ | - |
+| **join/** | ✓ | ✓ | - | - | - | - | - | - |
+| **announcement/** | ✓ | - | - | - | - | - | - | - |
+| **admin/** | ✓ | ✓ | - | - | - | - | ✓ | ✓ |
 
 ---
 

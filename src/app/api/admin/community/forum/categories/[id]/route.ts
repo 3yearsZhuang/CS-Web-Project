@@ -12,8 +12,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/shared/security';
-import { updateCategorySchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { updateCategorySchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

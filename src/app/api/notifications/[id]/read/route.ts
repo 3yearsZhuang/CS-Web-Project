@@ -13,7 +13,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { markAsRead } from '@/modules/notification/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/shared/security';
+import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

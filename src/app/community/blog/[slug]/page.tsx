@@ -34,7 +34,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
-import { SectionLoading } from '@/components/ui';
+import { SectionLoading } from '@/components';
 
 interface BlogPost {
   id: string;

@@ -40,7 +40,7 @@ import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip'
 import { AdminForumPanel } from '@/modules/community/ui/forum-admin-panel';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import type {
   FeedItem,
   FeedKind,

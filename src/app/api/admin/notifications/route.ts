@@ -17,15 +17,15 @@ import {
   listRecentBroadcasts,
 } from '@/modules/notification/server';
 import { requireAdmin } from '@/modules/admin/server';
-import { logAdminAction } from '@/shared/audit';
+import { logAdminAction } from '@/shared/security/audit';
 import {
   parseJsonBody,
   assertAllowedOrigin,
   getClientIp,
   jsonError,
   adminActionsLimiter,
-} from '@/shared/security';
-import { broadcastNotificationSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { broadcastNotificationSchema } from '@/shared/security/schemas';
 
 // better-sqlite3 是原生模块，必须使用 Node.js runtime（非 Edge）
 export const runtime = 'nodejs';

@@ -14,7 +14,7 @@
  * 层级体系与 globals.css 的 --z-* CSS 变量一一对应。
  *
  * 使用示例：
- *   import { Z } from '@/shared/ui-constants';
+ *   import { Z } from '@/shared/utils/ui-constants';
  *   <nav style={{ zIndex: Z.header }}>...</nav>
  *   <div className="z-[var(--z-sticky)]">...</div>
  */

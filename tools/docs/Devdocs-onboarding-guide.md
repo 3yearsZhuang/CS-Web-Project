@@ -61,11 +61,9 @@ pnpm seed -- --clear                  # 先清空再生成
 ```
 src/
 ├── app/           ← Next.js App Router：页面(Server Component) + API Routes
-├── modules/       ← 业务模块（按领域拆分）：每个模块含 server/、api/、types/
-├── shared/        ← 全局共享基础设施：db、mail、事件总线、安全工具
-├── lib/shared/    ← 前后端共享类型/常量：两者都能 import
-├── lib/client/    ← 纯客户端 hooks（use-auth 等）
-├── components/    ← React 组件（按功能分子目录）
+├── modules/       ← 业务模块（9 个，按领域拆分）：每个模块含 server/、types/、ui/
+├── shared/        ← 全局共享基础设施：db、types、security、utils、events、hooks、config（详见架构文档）
+├── components/    ← React 组件（扁平目录）
 └── server.ts      ← 自定义 HTTP 服务器入口
 ```
 
@@ -87,7 +85,6 @@ src/
 
 - **Server Component** 渲染时可以 await 任何 async 函数，所以直接调用 `modules/.../server/` 导出
 - **API Route**（`app/api/*/route.ts`）同样直接调用 `modules/.../server/` 导出，不经过 `fetch()`
-- `lib/shared/` 中的类型/常量对两端都可见，没有"前后端类型不同步"的问题
 
 ### 3.3 自定义服务器
 
@@ -107,7 +104,6 @@ src/
 | `app/**/*.tsx` (页面/组件) | HMR 自动热更新，浏览器即时刷新 |
 | `app/api/**/route.ts` (API) | HMR 自动热更新 |
 | `modules/**/*.ts`、`shared/**/*.ts` (业务逻辑/基础设施) | `tsx watch` 自动重启服务器（~1s） |
-| `lib/shared/**/*.ts` (共享) | 两端都自动生效 |
 | `globals.css` | HMR 即时生效 |
 
 **不需要手动重启，改了就能看到效果。**
@@ -146,7 +142,7 @@ pnpm e2e              # Playwright E2E 测试
 | 想改什么 | 页面文件 | 业务逻辑 | API Route |
 |---------|---------|---------|-----------|
 | 首页 Hero | `app/page.tsx` | — | — |
-| 全局布局/导航 | `app/layout.tsx`、`components/Navbar.tsx` | — | — |
+| 全局布局/导航 | `app/layout.tsx`、`components/navbar.tsx` | — | — |
 | 主题/暗色模式 | `components/theme-provider.tsx`、`app/globals.css` | — | — |
 | 登录/注册 | `app/login/page.tsx` | `modules/auth/server/index.ts` | `app/api/auth/login/route.ts`、`register/route.ts` |
 | Session 管理 | — | `modules/auth/server/identity.ts` | `app/api/auth/me/route.ts`、`sessions/route.ts` |
@@ -156,30 +152,29 @@ pnpm e2e              # Playwright E2E 测试
 | 活动列表/详情 | `app/events/page.tsx`、`[id]/page.tsx` | `modules/events/server/crud.ts` | `app/api/events/route.ts` |
 | 活动报名 | — | `modules/events/server/registration.ts` | `app/api/events/[id]/register/route.ts` |
 | 活动签到 | — | `modules/events/server/checkin.ts` | `app/api/events/[id]/checkin/route.ts` |
-| 论坛首页/版块/主题 | `app/community/community/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/community/community/forum/server/topics.ts`、`categories.ts`、`replies.ts` | `app/api/community/community/forum/*/route.ts` |
-| 论坛点赞/收藏 | — | `modules/community/community/forum/server/reactions.ts` | `app/api/community/community/forum/like/route.ts`、`favorite/route.ts` |
-| 论坛 Markdown 编辑器 | `components/community/community/forum/markdown-editor.tsx` | — | `app/api/community/community/forum/upload/route.ts` |
-| 博客列表/详情 | `app/community/community/blog/page.tsx`、`[slug]/page.tsx` | `modules/community/community/blog/server/` | `app/api/community/community/blog/route.ts` |
-| 考试列表/答题 | `app/tools/exam/page.tsx`、`[id]/page.tsx` | `modules/tools/server/exam/crud.ts`、`attempts.ts` | `app/api/tools/exam/*/route.ts` |
-| 资源库 | `app/tools/resource/page.tsx` | `modules/tools/server/resource/index.ts` | `app/api/tools/resource/route.ts` |
-| 任务板 | `app/tools/task/page.tsx` | `modules/tools/server/task/index.ts` | `app/api/tools/task/*/route.ts` |
-| Auxilio 学习助手 | `app/tools/auxilio/page.tsx` | `modules/tools/server/agent/index.ts` | `app/api/tools/auxilio/route.ts` |
+| 论坛首页/版块/主题 | `app/community/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/community/server/forum-topics.ts`、`forum-categories.ts`、`forum-replies.ts` | `app/api/community/forum/*/route.ts` |
+| 论坛点赞/收藏 | — | `modules/community/server/forum-reactions.ts` | `app/api/community/forum/like/route.ts`、`favorite/route.ts` |
+| 论坛 Markdown 编辑器 | `modules/community/ui/` 下的编辑器组件 | — | `app/api/community/forum/upload/route.ts` |
+| 博客列表/详情 | `app/community/blog/page.tsx`、`[slug]/page.tsx` | `modules/community/server/blog-posts.ts` 等 | `app/api/community/blog/route.ts` |
+| 考试列表/答题 | `app/tools/exam/page.tsx`、`[id]/page.tsx` | `modules/tools/server/exam/` | `app/api/tools/exam/*/route.ts` |
+| 资源库 | `app/tools/resource/page.tsx` | `modules/tools/server/resource/` | `app/api/tools/resource/route.ts` |
+| 任务板 | `app/tools/task/page.tsx` | `modules/tools/server/task/` | `app/api/tools/task/*/route.ts` |
+| Auxilio 学习助手 | `app/tools/auxilio/page.tsx` | `modules/tools/server/agent/` | `app/api/tools/auxilio/route.ts` |
 | 积分系统 | — | `modules/tools/server/points.ts` | `app/api/tools/points/*/route.ts` |
 | 个人资料 | `app/profile/page.tsx` | `modules/user/server/profile.ts` | `app/api/profile/route.ts` |
 | 头像上传/预设 | `components/avatar.tsx` | — | `app/api/profile/avatar/*/route.ts` |
-| 成员名录 | `app/community/community/members/page.tsx` | `modules/community/community/members/server/index.ts` | `app/api/community/community/members/route.ts` |
+| 成员名录 | `app/community/members/page.tsx` | `modules/community/server/members.ts` | `app/api/community/members/route.ts` |
 | 入社申请 | `app/join/page.tsx` | `modules/join/server/index.ts` | `app/api/join/route.ts` |
 | 通知系统 | `app/notifications/page.tsx`、`components/notification-bell.tsx` | `modules/notification/server/index.ts` | `app/api/notifications/*/route.ts` |
-| 管理后台-用户管理 | `app/admin/page.tsx`、`components/admin/admin-users-panel.tsx` | `modules/admin/server/users.ts` | `app/api/admin/users/*/route.ts` |
-| 管理后台-角色权限 | `components/admin/admin-roles-panel.tsx` | `modules/admin/server/roles.ts` | `app/api/admin/roles/*/route.ts` |
-| 管理后台-公告 | `components/admin-announcements-panel.tsx` | `modules/announcement/server/index.ts` | `app/api/admin/announcements/*/route.ts` |
-| 管理后台-审计日志 | `components/admin/admin-logs-panel.tsx` | `modules/admin/server/audit.ts` | `app/api/admin/actions/route.ts` |
-| 管理后台-密码重置审批 | `components/admin/admin-users-panel.tsx` | `modules/admin/server/password-reset.ts` | `app/api/admin/password-resets/*/route.ts` |
+| 管理后台-用户管理 | `app/admin/page.tsx` | `modules/admin/server/users.ts` | `app/api/admin/users/*/route.ts` |
+| 管理后台-公告 | — | `modules/announcement/server/index.ts` | `app/api/admin/announcements/*/route.ts` |
+| 管理后台-审计日志 | — | `modules/admin/server/audit.ts` | `app/api/admin/actions/route.ts` |
+| 管理后台-密码重置审批 | — | `modules/admin/server/password-reset.ts` | `app/api/admin/password-resets/*/route.ts` |
 | 数据库 Schema | — | `shared/db/schema.ts`（所有 CREATE TABLE + 迁移） | — |
 | 种子数据 | — | `shared/db/seeds.ts`、`seed-events-data.ts` | — |
-| 邮件发送 | — | `shared/mail.ts` | — |
-| 安全头/CSRF | — | `lib/security.ts` | — |
-| 共享类型/权限枚举 | — | `lib/shared/permissions.ts`、`schemas.ts`、`tech-tags.ts` | — |
+| 邮件发送 | — | `shared/utils/mail.ts` | — |
+| 安全头/CSRF | — | `shared/security/security.ts` | — |
+| 共享类型/权限 | — | `shared/security/permissions.ts`、`schemas.ts`、`utils/tech-tags.ts` | — |
 
 ---
 
@@ -206,11 +201,11 @@ pnpm e2e              # Playwright E2E 测试
 
 | 文档 | 说明 |
 |------|------|
-| [architecture](./Devdocs-architecture.md) | 完整目录结构 + 页面路由表 + 组件清单 + 模块化分析 + 代码简化 |
+| [architecture](./Devdocs-architecture.md) | 完整目录结构 + 页面路由表 + 组件清单 + 模块化分析 |
 | [api-reference](./Devdocs-api-reference.md) | 所有 API 端点、鉴权约定、请求/响应格式 |
 | [deployment-guide](./Devdocs-deployment-guide.md) | Docker 部署、Caddy 配置、Litestream 备份 |
 | [design-spec](./Devdocs-design-spec.md) | 设计规范：颜色、字体、动画、组件风格 |
-| [security](./Devdocs-security.md) | 安全审计 + 角色体系（root/admin/user）与权限矩阵 |
-| [roadmap](./Devdocs-roadmap.md) | 迭代计划与已完成功能清单 + 论坛模块设计 |
+| [security](./Devdocs-security.md) | 安全审计 + 角色体系与权限矩阵 |
+| [roadmap](./Devdocs-roadmap.md) | 迭代计划与已完成功能清单 |
 | [markdown-editor](./Devdocs-markdown-editor.md) | Markdown 编辑器组件说明 |
 | [project-rules](./Devdocs-project-rules.md) | 项目编码规范 |

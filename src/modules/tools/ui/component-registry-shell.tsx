@@ -26,7 +26,7 @@ import type { MigrationStatus } from '../types';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { SectionLoading } from '@/components/ui';
+import { SectionLoading } from '@/components';
 import { ComponentRegistryStoreProvider, useComponentRegistryStore } from './component-registry-store';
 import { ComponentRegistryDrawer } from './component-registry-drawer';
 import { ComponentDetailPanel } from './component-registry-detail';

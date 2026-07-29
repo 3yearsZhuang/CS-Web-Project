@@ -18,14 +18,14 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type AdminAction } from '@/modules/admin/ui/types';
-import { INPUT_CLASS } from '@/shared/ui-constants';
-import { formatDate } from '@/shared/utils';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
+import { formatDate } from '@/shared/utils/utils';
 
 /* ============= 类型定义 ============= */
 

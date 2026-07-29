@@ -11,7 +11,7 @@ import {
   errorResponse,
   parseJsonBody,
   adminActionsLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import { getRole, updateRole, deleteRole } from '@/modules/admin/server';
 import { z } from 'zod';
 

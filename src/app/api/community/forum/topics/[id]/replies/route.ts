@@ -14,8 +14,8 @@ import {
   forumReplyLimiter,
   jsonError,
   errorResponse,
-} from '@/shared/security';
-import { createReplySchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { createReplySchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

@@ -18,8 +18,8 @@ import {
   jsonError,
   getClientIp,
   forgotPasswordLimiter,
-} from '@/shared/security';
-import { forgotPasswordSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { forgotPasswordSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

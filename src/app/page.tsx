@@ -33,9 +33,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MobiusRing } from '@/components/mobius-ring';
 import { Avatar } from '@/components/avatar';
 import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/config/admin-avatars';
-import { EASE } from '@/shared/ui-constants';
-import { Button } from '@/components/ui';
+import { EASE } from '@/shared/utils/ui-constants';
+import { Button } from '@/components';
 import { RevealItem, RevealTitle, StaggerContainer } from '@/components/motion-primitives';
+import { useAuth } from '@/shared/hooks/use-auth';
 import type { MemberItem } from '@/modules/community/types';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
@@ -130,6 +131,7 @@ function useBreakpoint(): Breakpoint {
 export default function Home() {
   const breakpoint = useBreakpoint();
   const mobius = MOBIUS_CONFIGS[breakpoint];
+  const { isLoggedIn } = useAuth();
 
   // ============ 彩蛋：全页点击触发头像 ============
   // 数据源：配置文件中的管理员角色 + 所有已注册用户
@@ -315,7 +317,7 @@ export default function Home() {
 
                 <RevealItem className="col-span-12 md:col-span-6 flex flex-row md:flex-col gap-3" duration={0.9}>
                   <Link
-                    href="/login"
+                    href={isLoggedIn ? '/profile' : '/login'}
                     className="pointer-events-auto flex-1 md:flex-none md:max-w-[260px]"
                   >
                     <Button className="w-full">

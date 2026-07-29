@@ -9,7 +9,7 @@
  *   shared/user-types ← modules/auth/types（SafeUser = User 别名）
  */
 
-import type { UserRole } from '@/shared/role-types';
+import type { UserRole } from '@/shared/types/role-types';
 
 /** 用户信息（与后端 SafeUser 一致） */
 export interface User {

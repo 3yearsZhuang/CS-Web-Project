@@ -29,8 +29,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { ForumTopicItem } from './forum-topic-item';
-import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/components/ui';
+import { formatDateTime } from '@/shared/utils/utils';
+import { SectionLoading } from '@/components';
 import type {
   ForumTopic,
   ForumReplyDetail,

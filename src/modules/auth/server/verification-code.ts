@@ -17,7 +17,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb, cleanupExpiredData } from '@/shared/db';
-import { sendVerificationCode } from '@/shared/mail';
+import { sendVerificationCode } from '@/shared/utils/mail';
 
 /**
  * HMAC 签名密钥

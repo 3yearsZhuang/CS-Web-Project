@@ -21,11 +21,11 @@ import { useRouter } from 'next/navigation';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { Button, SectionLoading } from '@/components/ui';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Button, SectionLoading } from '@/components';
+import { useConfirm } from '@/components/confirm-dialog';
 import { type NotifHistoryItem } from '@/modules/admin/ui/types';
-import { INPUT_CLASS } from '@/shared/ui-constants';
-import { formatDate } from '@/shared/utils';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
+import { formatDate } from '@/shared/utils/utils';
 
 /* ============= 子 Tab 类型 ============= */
 

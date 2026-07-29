@@ -4,7 +4,7 @@
 
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
-import { logAdminAction } from '@/shared/audit';
+import { logAdminAction } from '@/shared/security/audit';
 import { getUserPointsBalance, addPoints } from '../points';
 import {
   type TaskStatus,

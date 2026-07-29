@@ -20,9 +20,9 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { SectionLoading } from '@/components/ui';
-import { INPUT_CLASS } from '@/shared/ui-constants';
-import { formatDate } from '@/shared/utils';
+import { SectionLoading } from '@/components';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
+import { formatDate } from '@/shared/utils/utils';
 
 /* ============= 类型定义 ============= */
 

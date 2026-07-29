@@ -11,7 +11,7 @@ import {
   parseJsonBody,
   getCookieValue,
   errorResponse,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import { z } from 'zod';
 
 const updateReplyContentSchema = z.object({

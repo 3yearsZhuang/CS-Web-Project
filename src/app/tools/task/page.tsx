@@ -22,7 +22,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 
 type TaskTab = 'board' | 'my-claims' | 'points';
 

@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { getPostBySlug, toggleBlogLike } from '@/modules/community/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue, assertAllowedOrigin } from '@/shared/security';
+import { getCookieValue, assertAllowedOrigin } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

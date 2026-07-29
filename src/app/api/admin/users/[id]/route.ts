@@ -18,8 +18,8 @@ import {
   errorResponse,
   parseJsonBody,
   adminActionsLimiter,
-} from '@/shared/security';
-import { adminUpdateUserSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { adminUpdateUserSchema } from '@/shared/security/schemas';
 import { z } from 'zod';
 
 const adminUpdateWithConfirmSchema = adminUpdateUserSchema.extend({

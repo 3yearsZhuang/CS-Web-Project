@@ -5,9 +5,9 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
-import { logAdminAction } from '@/shared/audit';
+import { logAdminAction } from '@/shared/security/audit';
 import { appBus } from '@/shared/events/event-bus';
-import { computePagination, computeTotalPages } from '@/shared/pagination';
+import { computePagination, computeTotalPages } from '@/shared/utils/pagination';
 import { autoArchivePastEvents } from './archive';
 import {
   type EventStatus,

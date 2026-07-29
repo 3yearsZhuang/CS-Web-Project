@@ -14,8 +14,8 @@ import {
   forumLikeLimiter,
   jsonError,
   errorResponse,
-} from '@/shared/security';
-import { favoriteSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { favoriteSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

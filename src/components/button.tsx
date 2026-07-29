@@ -20,7 +20,7 @@
  */
 
 import { forwardRef } from 'react';
-import { Spinner } from '@/components/ui/spinner';
+import { Spinner } from '@/components/spinner';
 
 type ButtonVariant = 'primary' | 'outline' | 'danger';
 type ButtonSize = 'md' | 'sm';

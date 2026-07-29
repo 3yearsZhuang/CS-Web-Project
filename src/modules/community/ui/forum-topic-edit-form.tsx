@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import { RevealItem } from '@/components/motion-primitives';
 import { MarkdownEditor } from './forum-markdown-editor';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 import type { ForumTopicDetail } from '@/modules/community/types';
 
 interface TopicEditFormProps {

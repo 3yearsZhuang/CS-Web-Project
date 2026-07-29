@@ -26,8 +26,8 @@ import {
   getClientIp,
   registerRateLimiter,
   errorResponse,
-} from '@/shared/security';
-import { registerSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { registerSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

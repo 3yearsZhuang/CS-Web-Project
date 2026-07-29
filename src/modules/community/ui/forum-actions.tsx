@@ -22,8 +22,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/ui';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Button } from '@/components';
+import { useConfirm } from '@/components/confirm-dialog';
 
 type TargetType = 'topic' | 'reply';
 

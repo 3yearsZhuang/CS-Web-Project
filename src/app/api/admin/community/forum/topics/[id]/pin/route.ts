@@ -12,8 +12,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/shared/security';
-import { pinTopicSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { pinTopicSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

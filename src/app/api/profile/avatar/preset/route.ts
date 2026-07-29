@@ -19,8 +19,8 @@ import {
   getClientIp,
   jsonError,
   avatarPresetLimiter,
-} from '@/shared/security';
-import { presetAvatarSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { presetAvatarSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

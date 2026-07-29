@@ -16,7 +16,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import fs from 'node:fs';
-import { runMigrations } from './migrations';
+import { runMigrations } from './db/migrations';
 import { initSchema } from './db/schema';
 
 // re-export 子模块的公开 API，保持 `import { ... } from '@/shared/db'` 不变

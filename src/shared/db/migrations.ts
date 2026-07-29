@@ -14,7 +14,7 @@
  */
 
 import type { Database as DB } from 'better-sqlite3';
-import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/permissions';
+import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/security/permissions';
 import { COMPONENT_SEEDS } from '@/shared/db/component-seeds';
 
 /** 迁移定义 */

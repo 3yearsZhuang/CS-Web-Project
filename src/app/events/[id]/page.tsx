@@ -35,7 +35,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';

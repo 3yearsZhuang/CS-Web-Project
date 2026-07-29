@@ -40,7 +40,7 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
-import { SectionLoading } from '@/components/ui';
+import { SectionLoading } from '@/components';
 import { ForumActions } from '@/modules/community/ui/forum-actions';
 import { TopicEditForm } from '@/modules/community/ui/forum-topic-edit-form';
 import { TopicReplies } from '@/modules/community/ui/forum-topic-replies';
@@ -49,7 +49,7 @@ import { TopicSidebar } from '@/modules/community/ui/forum-topic-sidebar';
 import { ReplySortBar, type ReplySortMode } from '@/modules/community/ui/forum-reply-sort-bar';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useTopicDetail } from '@/shared/hooks/use-topic-detail';
-import { formatDateTime } from '@/shared/utils';
+import { formatDateTime } from '@/shared/utils/utils';
 import type { ForumTopicDetail, ForumTopic } from '@/modules/community/types';
 
 export default function TopicDetailPage() {

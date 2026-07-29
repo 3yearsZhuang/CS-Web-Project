@@ -21,7 +21,7 @@ import {
   isBuiltinRole,
   isRootOnlyPermission,
   isValidPermissionKey,
-} from '@/shared/permissions';
+} from '@/shared/security/permissions';
 
 /* ============= 类型定义 ============= */
 

@@ -25,8 +25,8 @@ import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
 import { MarkdownRenderer } from './forum-markdown-renderer';
 import { ForumActions } from './forum-actions';
-import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/components/ui';
+import { formatDateTime } from '@/shared/utils/utils';
+import { SectionLoading } from '@/components';
 import type { ForumReplyDetail, NestedRepliesResult } from '@/modules/community/types';
 
 interface ForumReplyItemProps {

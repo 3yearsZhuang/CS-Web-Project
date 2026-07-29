@@ -24,8 +24,8 @@ import {
   getClientIp,
   jsonError,
   profileUpdateLimiter,
-} from '@/shared/security';
-import { changePasswordSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { changePasswordSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

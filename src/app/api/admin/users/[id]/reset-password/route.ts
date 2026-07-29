@@ -11,8 +11,8 @@ import {
   errorResponse,
   parseJsonBody,
   adminActionsLimiter,
-} from '@/shared/security';
-import { resetPasswordSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { resetPasswordSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

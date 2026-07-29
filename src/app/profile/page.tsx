@@ -36,11 +36,11 @@ import { ProfileForumTab } from '@/modules/community/ui/forum-profile-tab';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/shared/config/avatar-presets';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import type { User, ActivityParticipation } from '@/modules/user/types';
 import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/user/types';
-import { formatDate } from '@/shared/utils';
-import { INPUT_CLASS, EASE } from '@/shared/ui-constants';
+import { formatDate } from '@/shared/utils/utils';
+import { INPUT_CLASS, EASE } from '@/shared/utils/ui-constants';
 
 /** 资料编辑表单状态 */
 interface ProfileForm {

@@ -5,7 +5,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/modules/events/server';
 import { requireAdmin } from '@/modules/admin/server';
-import { assertAllowedOrigin, getClientIp, jsonError, errorResponse, adminActionsLimiter } from '@/shared/security';
+import { assertAllowedOrigin, getClientIp, jsonError, errorResponse, adminActionsLimiter } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { analyzeLearningProfile } from '@/modules/tools/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue } from '@/shared/security';
+import { getCookieValue } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

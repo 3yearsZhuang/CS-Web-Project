@@ -15,9 +15,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Check, X, ExternalLink, BookOpen, GraduationCap } from 'lucide-react';
-import { TECH_TAGS } from '@/shared/tech-tags';
+import { TECH_TAGS } from '@/shared/utils/tech-tags';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 import { useToast } from '@/components/toast';
 
 type ToolSubView = 'resources' | 'exams';

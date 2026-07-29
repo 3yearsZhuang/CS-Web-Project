@@ -14,8 +14,8 @@ import {
   forumPostLimiter,
   jsonError,
   errorResponse,
-} from '@/shared/security';
-import { createTopicSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { createTopicSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

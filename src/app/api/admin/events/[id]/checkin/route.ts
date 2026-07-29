@@ -19,7 +19,7 @@ import {
   jsonError,
   errorResponse,
   eventCheckinLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';

@@ -38,7 +38,7 @@ import { useDebounce } from '@/shared/hooks/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import type { SafeUser } from '@/modules/admin/ui/types';
 import { useRouter } from 'next/navigation';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type EventTab = 'timeline' | 'next' | 'admin';

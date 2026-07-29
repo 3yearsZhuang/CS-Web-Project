@@ -20,7 +20,7 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import {
   getEventSettings,
   updateEventSetting,

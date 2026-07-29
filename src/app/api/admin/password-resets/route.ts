@@ -13,7 +13,7 @@ import {
   getClientIp,
   jsonError,
   adminActionsLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

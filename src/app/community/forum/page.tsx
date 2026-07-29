@@ -27,7 +27,7 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import type { ForumCategory, ForumTopic } from '@/modules/community/types';
 

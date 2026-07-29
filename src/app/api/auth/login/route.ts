@@ -24,8 +24,8 @@ import {
   jsonError,
   getClientIp,
   loginRateLimiter,
-} from '@/shared/security';
-import { loginSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { loginSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

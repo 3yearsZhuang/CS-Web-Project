@@ -21,13 +21,13 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useState } from 'react';
-import { INPUT_CLASS } from '@/shared/ui-constants';
+import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 
 const TECH_TAG_OPTIONS = [
   '前端', '后端', 'AI', '安全', '设计', '移动端', '运维', '数据科学', '嵌入式', '游戏开发',

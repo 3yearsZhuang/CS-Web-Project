@@ -1,7 +1,7 @@
 /**
  * @file 安全工具单元测试
  *
- * 覆盖 src/shared/security.ts 的入口点加固：
+ * 覆盖 src/shared/security/security.ts 的入口点加固：
  *   - parseJsonBody       Content-Type + JSON 解析
  *   - assertAllowedOrigin Origin/Referer 白名单（含子域名绕过安全负例）
  *   - RateLimiter         IP+key 速率限制
@@ -22,7 +22,7 @@ import {
   RateLimiter,
   getCookieValue,
   getClientIp,
-} from '../../src/shared/security';
+} from '../../src/shared/security/security';
 
 /** 构造 Request，便于测试 */
 function makeRequest(

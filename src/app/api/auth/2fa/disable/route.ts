@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { disable2FA } from '@/modules/auth/server/totp';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue, getClientIp, twoFactorLimiter, jsonError } from '@/shared/security';
+import { getCookieValue, getClientIp, twoFactorLimiter, jsonError } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

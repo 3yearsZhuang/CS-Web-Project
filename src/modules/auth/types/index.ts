@@ -1,13 +1,13 @@
 /**
  * @file 认证模块 — 共享类型
  *
- * UserRole / AdminRole 已统一至 @/shared/role-types，此处 re-export 保持向后兼容。
+ * UserRole / AdminRole 已统一至 @/shared/types/role-types，此处 re-export 保持向后兼容。
  */
 
-import type { UserRole, AdminRole } from '@/shared/role-types';
+import type { UserRole, AdminRole } from '@/shared/types/role-types';
 export type { UserRole, AdminRole };
 
-import type { User } from '@/shared/user-types';
+import type { User } from '@/shared/types/user-types';
 
 /**
  * 公开用户对象（不含 password_hash）

@@ -7,7 +7,7 @@
  */
 import { NextResponse } from 'next/server';
 import { listEvents, type EventStatus } from '@/modules/events/server';
-import { errorResponse } from '@/shared/security';
+import { errorResponse } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

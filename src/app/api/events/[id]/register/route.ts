@@ -28,8 +28,8 @@ import {
   authRateLimiter,
   errorResponse,
   parseJsonBody,
-} from '@/shared/security';
-import { eventRegistrationSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { eventRegistrationSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

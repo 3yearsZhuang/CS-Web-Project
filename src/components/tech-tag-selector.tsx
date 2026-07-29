@@ -5,8 +5,8 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { EASE } from '@/shared/ui-constants';
-import { TECH_TAGS, TECH_TAGS_MAX } from '@/shared/tech-tags';
+import { EASE } from '@/shared/utils/ui-constants';
+import { TECH_TAGS, TECH_TAGS_MAX } from '@/shared/utils/tech-tags';
 
 /** TechTagSelector 组件 Props */
 interface TechTagSelectorProps {

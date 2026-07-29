@@ -16,8 +16,8 @@ import {
   errorResponse,
   forumPostLimiter,
   getCookieValue,
-} from '@/shared/security';
-import { createResourceSchema, resourceQuerySchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { createResourceSchema, resourceQuerySchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

@@ -23,7 +23,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { formatDateTime } from '@/shared/utils';
+import { formatDateTime } from '@/shared/utils/utils';
 import type { ForumTopic } from '@/modules/community/types';
 
 interface ForumTopicItemProps {

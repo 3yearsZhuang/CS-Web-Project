@@ -12,8 +12,8 @@ import {
   errorResponse,
   parseJsonBody,
   adminActionsLimiter,
-} from '@/shared/security';
-import { approveRejectResetSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { approveRejectResetSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

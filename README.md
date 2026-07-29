@@ -38,12 +38,11 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 
 基于 Next.js 16 App Router 的全栈应用，采用**模块化单体架构**：
 
-- **业务模块**：12 个独立模块位于 `src/modules/`（admin/auth/blog/events/forum/join/members/notification/announcement/tools/user/profile）
-- **API 路由**：`src/app/api/` 仅作 re-export 层，实际实现位于各模块 `api/` 目录
-- **共享基础设施**：`src/shared/`（数据库/邮件/迁移/角色类型）
+- **业务模块**：9 个独立模块位于 `src/modules/`（admin / auth / community / events / join / notification / announcement / tools / user）
+- **共享基础设施**：`src/shared/`（数据库/邮件/安全/事件总线/配置/hooks）
 - **测试**：`tools/tests/`（Vitest 单元 + Playwright E2E）
 
-详细结构见 [项目结构文档](tools/docs/Devdocs-project-structure.md)。
+详细结构见 [架构文档](tools/docs/Devdocs-architecture.md)。
 
 ---
 
@@ -53,27 +52,27 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 |------|------|
 | `/` | 首页 — 极简单屏 Hero + 粒子莫比乌斯环 |
 | `/about` | 关于 — 社团故事 · 信念 · 六大方向 · 流程 · 报名 |
-| `/events` | 活动 — 年度计划 · 往期回顾（数据库驱动） |
-| `/events/[id]` | 活动详情 — Markdown 详情区 + 报名 |
-| `/login` | 登录/注册 — 邮箱验证码注册 |
-| `/profile` | 个人资料 — 头像 · 简介 · 改密（需登录） |
-| `/admin` | 管理后台 — 9 个 Tab：角色/用户/活动/通知/论坛/工具/入社/公告/审计（需 admin/root） |
+| `/events` | 活动 — 年度计划 · 往期回顾 |
+| `/events/[id]` | 活动详情 |
+| `/login` | 登录/注册 |
+| `/profile` | 个人资料（需登录） |
+| `/admin` | 管理后台（需 admin/root） |
 | `/notifications` | 消息通知（需登录） |
-| `/forum` | 论坛首页 — 版块列表 · 最近主题 |
-| `/forum/[category]` | 版块详情 — 主题列表 · 发帖入口 |
-| `/forum/[category]/[topicId]` | 主题详情 — 主帖 · 回复 · 楼中楼 |
-| `/forum/new` | 发新帖 — 版块选择 · Markdown 编辑器 |
-| `/blog` | 技术博客 — 文章列表 · 分类筛选 · 搜索 |
-| `/blog/[slug]` | 博客详情 — Markdown 渲染 · 目录导航 · 点赞 |
-| `/tools` | 工具集首页 — 考试 · 资源 · 任务 · Auxilio |
-| `/tools/exam` | 题库 — 按标签筛选 · 在线答题 |
-| `/tools/exam/[id]` | 考试详情 — 答题 · 结果 · 排名 |
-| `/tools/resource` | 资源库 — 上传 · 下载 · 审核 |
-| `/tools/task` | 任务发布板 — 认领 · 审核 · 积分 |
-| `/tools/auxilio` | Auxilio 学习助手 — 薄弱点分析 · 资源推荐 |
-| `/members` | 成员名录 — 技术方向 · 活跃度 |
-| `/join` | 入社申请 — 技术方向 · 联系方式 |
-| `/users/[id]` | 用户主页 — 个人信息 · 发帖 · 回复 |
+| `/community` | 社区聚合页 — Feed 流 |
+| `/community/forum` | 论坛首页 — 版块列表 · 最近主题 |
+| `/community/forum/[category]` | 版块详情 — 主题列表 |
+| `/community/forum/[category]/[topicId]` | 主题详情 — 主帖 · 回复 · 楼中楼 |
+| `/community/forum/new` | 发新帖 |
+| `/community/blog/[slug]` | 博客详情 — Markdown 渲染 |
+| `/community/members` | 成员名录 |
+| `/tools` | 工具集首页 |
+| `/tools/exam` | 题库 |
+| `/tools/exam/[id]` | 考试详情 |
+| `/tools/resource` | 资源库 |
+| `/tools/task` | 任务发布板 |
+| `/tools/auxilio` | Auxilio 学习助手 |
+| `/join` | 入社申请 |
+| `/users/[id]` | 用户主页 |
 
 ---
 
@@ -84,11 +83,10 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | 框架 | Next.js 16 · App Router · React 19 |
 | 样式 | Tailwind CSS v4 · CSS 变量双主题 |
 | 动画 | Motion (Framer Motion 下一代) |
-| 数据库 | better-sqlite3（同步，无外部依赖） |
+| 数据库 | better-sqlite3（同步，WAL 模式，无外部依赖） |
 | 认证 | scrypt 密码哈希 · 服务端 session · HMAC 验证码 |
 | 邮件 | nodemailer |
-| 双因素认证 | TOTP (RFC 6238) · 自实现 · AES-256-GCM 加密 |
-| 二维码 | qrcode |
+| 双因素认证 | TOTP (RFC 6238) · AES-256-GCM 加密 |
 | 测试 | Vitest（单元）· Playwright（E2E） |
 | 代码检查 | ESLint 9 · TypeScript 5 |
 | 错误监控 | Sentry（可选，降级 console.error） |
@@ -121,7 +119,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | 管理论坛（审核/置精/删除） | ❌ | ✅ | ✅ | ✅(content_moderator) |
 | 管理考试（创建/发布/结束） | ❌ | ✅ | ✅ | ✅(exam_admin) |
 | 管理任务（创建/发布/关闭） | ❌ | ✅ | ✅ | ✅(task_publisher) |
-| 角色权限管理 [00] | ❌ | ❌ | ✅ | ❌ |
+| 角色权限管理 | ❌ | ❌ | ✅ | ❌ |
 | 博客发文 | ✅ | ✅ | ✅ | ✅ |
 | 任务认领 | ✅ | ✅ | ✅ | ✅ |
 | 群发通知 | ❌ | ✅ | ✅ | ❌ |
@@ -174,7 +172,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | `pnpm seed` | 填充工具集种子数据 |
 | `pnpm e2e` | 运行 E2E 测试（Playwright） |
 | `pnpm validate` | TS 类型检查 + ESLint（并行） |
-| `pnpm test` | 运行单元测试（Vitest，71 用例） |
+| `pnpm test` | 运行单元测试（Vitest） |
 | `pnpm lint` | ESLint 检查 |
 | `pnpm ts-check` | TypeScript 类型检查 |
 
@@ -184,41 +182,30 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 
 ```
 tools/tests/
-├── e2e/
-│   └── core-flows.spec.ts      # Playwright E2E
-├── blog-points.test.ts         # 博客积分逻辑
-├── permissions.hunt.test.ts   # 角色权限漏洞修复验证（V1-V8）
-└── totp.test.ts                # TOTP 双因素认证
+├── core-flows.spec.ts           # Playwright E2E 核心流程
+├── blog-points.test.ts          # 博客积分逻辑
+├── permissions-hunt.test.ts     # 角色权限漏洞修复验证
+├── security.test.ts             # 安全工具单元测试
+└── totp.test.ts                 # TOTP 双因素认证
 ```
-
-- 单元测试：`pnpm test`（Vitest，71 用例）
-- E2E 测试：`pnpm e2e`（Playwright）
-- 配置：`vitest.config.ts` include `{src,tools/tests}/**/*.{test,spec}`；`playwright.config.ts` testDir `./tools/tests/e2e`
 
 ---
 
 ## 文档
 
-所有开发文档位于 `tools/docs/`，统一 `Devdocs-xxx-xxx.md` 命名规范。
+所有开发文档位于 `tools/docs/`。
 
 | 文档 | 说明 |
 |------|------|
-| [项目结构](tools/docs/Devdocs-project-structure.md) | 完整目录结构与模块说明 |
+| [架构文档](tools/docs/Devdocs-architecture.md) | 完整目录结构、页面路由、组件清单、模块分析 |
 | [API 接口参考](tools/docs/Devdocs-api-reference.md) | 完整 API 端点与契约 |
-| [部署指南](tools/docs/Devdocs-deployment-guide.md) | 部署到生产环境 |
-| [迭代路线图](tools/docs/Devdocs-iteration-roadmap.md) | 功能、安全、架构三大维度的迭代方向 |
-| [角色权限设计](tools/docs/Devdocs-role-permissions.md) | 角色权限矩阵与保护机制 |
+| [部署指南](tools/docs/Devdocs-deployment-guide.md) | Docker + Caddy + Litestream 部署 |
+| [迭代路线图](tools/docs/Devdocs-roadmap.md) | 已完成功能 + 未来迭代规划 |
 | [设计规范](tools/docs/Devdocs-design-spec.md) | 设计哲学、视觉规范、组件系统 |
-| [论坛功能规划](tools/docs/Devdocs-forum-plan.md) | 论坛功能设计文档 |
-| [Markdown 编辑器](tools/docs/Devdocs-markdown-editor.md) | 编辑器使用指南与场景说明 |
-| [项目规则](tools/docs/Devdocs-project-rules.md) | 项目开发约定与工程规范 |
-| [模块化分析](tools/docs/Devdocs-modular-analysis.md) | 12 个业务模块边界与迁移方案 |
-| [代码简化分析](tools/docs/Devdocs-code-simplification.md) | 5 大维度 16 项行动清单 |
-| [安全审计](tools/docs/Devdocs-security-audit.md) | OWASP Top 10 安全审计报告 |
-| [入职指南](tools/docs/Devdocs-onboarding-guide.md) | 新开发者第一天快速上手 |
-| [重构总结](tools/docs/Devdocs-restructuring-summary.md) | 重构规划总结报告 |
-
-各业务模块也包含独立的 `README.md`（位于 `src/modules/*/README.md`）。
+| [安全文档](tools/docs/Devdocs-security.md) | 安全审计 + 角色体系与权限矩阵 |
+| [Markdown 编辑器](tools/docs/Devdocs-markdown-editor.md) | 编辑器使用指南 |
+| [项目规则](tools/docs/Devdocs-project-rules.md) | 开发约定与工程规范 |
+| [入职指南](tools/docs/Devdocs-onboarding-guide.md) | 新开发者快速上手 |
 
 ---
 

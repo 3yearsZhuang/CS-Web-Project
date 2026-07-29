@@ -9,7 +9,7 @@ import {
   getClientIp,
   jsonError,
   forumLikeLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

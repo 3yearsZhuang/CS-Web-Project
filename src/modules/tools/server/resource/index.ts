@@ -6,8 +6,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/shared/audit';
-import { computePagination } from '@/shared/pagination';
+import { logAdminAction } from '@/shared/security/audit';
+import { computePagination } from '@/shared/utils/pagination';
 import {
   type ResourceType,
   type ResourceStatus,

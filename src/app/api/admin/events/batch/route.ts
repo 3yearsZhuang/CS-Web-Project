@@ -11,8 +11,8 @@ import {
   jsonError,
   adminActionsLimiter,
   getClientIp,
-} from '@/shared/security';
-import { batchEventSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { batchEventSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

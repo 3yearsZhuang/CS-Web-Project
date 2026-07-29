@@ -25,9 +25,9 @@ import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useAuth } from '@/shared/hooks/use-auth';
-import { TECH_TAGS, type TechTag } from '@/shared/tech-tags';
-import { EASE } from '@/shared/ui-constants';
-import { Button, SectionLoading } from '@/components/ui';
+import { TECH_TAGS, type TechTag } from '@/shared/utils/tech-tags';
+import { EASE } from '@/shared/utils/ui-constants';
+import { Button, SectionLoading } from '@/components';
 import { motion, AnimatePresence } from 'motion/react';
 
 type ResourceType = 'all' | 'article' | 'video' | 'course' | 'tool' | 'book' | 'other';

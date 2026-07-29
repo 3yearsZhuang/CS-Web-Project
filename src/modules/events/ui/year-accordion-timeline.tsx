@@ -17,8 +17,8 @@
 'use client';
 
 import { motion, AnimatePresence } from 'motion/react';
-import { EASE } from '@/shared/ui-constants';
-import { SectionLoading } from '@/components/ui';
+import { EASE } from '@/shared/utils/ui-constants';
+import { SectionLoading } from '@/components';
 import { EventCard } from './event-card';
 import type { EventItem } from '@/modules/events/types';
 

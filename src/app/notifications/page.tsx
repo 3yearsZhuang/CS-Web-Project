@@ -31,8 +31,8 @@ import { PageHeaderBackground } from '@/components/page-header-background';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/components/ui';
+import { formatDateTime } from '@/shared/utils/utils';
+import { SectionLoading } from '@/components';
 
 type NotificationType = 'system' | 'admin' | 'activity';
 type FilterType = 'all' | 'unread' | NotificationType;

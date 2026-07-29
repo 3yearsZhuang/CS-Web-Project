@@ -12,15 +12,15 @@ import {
 } from '@/modules/community/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import type { UserRole } from '@/shared/role-types';
+import type { UserRole } from '@/shared/types/role-types';
 import {
   assertAllowedOrigin,
   parseJsonBody,
   getCookieValue,
   getClientIp,
   errorResponse,
-} from '@/shared/security';
-import { updateTopicSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { updateTopicSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

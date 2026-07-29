@@ -5,7 +5,7 @@
  */
 import { NextResponse } from 'next/server';
 import { submitJoinApplication } from '@/modules/join/server';
-import { parseJsonBody, getClientIp, jsonError } from '@/shared/security';
+import { parseJsonBody, getClientIp, jsonError } from '@/shared/security/security';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';

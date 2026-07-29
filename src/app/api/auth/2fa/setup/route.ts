@@ -8,7 +8,7 @@ import { getSession } from '@/modules/auth/server';
 import { setup2FA, is2FAEnabled } from '@/modules/auth/server/totp';
 import QRCode from 'qrcode';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue } from '@/shared/security';
+import { getCookieValue } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 

@@ -21,8 +21,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/shared/security';
-import { updateEventSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { updateEventSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

@@ -19,8 +19,8 @@ import {
   jsonError,
   getClientIp,
   sendCodeLimiter,
-} from '@/shared/security';
-import { sendCodeSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { sendCodeSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

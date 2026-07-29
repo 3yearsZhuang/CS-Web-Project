@@ -36,7 +36,7 @@ import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
-import { Button, SectionLoading } from '@/components/ui';
+import { Button, SectionLoading } from '@/components';
 import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/modules/community/types';
 
 type CategoryTab = 'topics' | 'rules';

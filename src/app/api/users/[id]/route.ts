@@ -9,7 +9,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/shared/db';
 import { getSession } from '@/modules/auth/server';
-import { getCookieValue } from '@/shared/security';
+import { getCookieValue } from '@/shared/security/security';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 
 export const runtime = 'nodejs';

@@ -10,15 +10,15 @@ import {
   createAnnouncement,
 } from '@/modules/announcement/server';
 import { requireAdmin } from '@/modules/admin/server';
-import { logAdminAction } from '@/shared/audit';
+import { logAdminAction } from '@/shared/security/audit';
 import {
   parseJsonBody,
   assertAllowedOrigin,
   getClientIp,
   jsonError,
   adminActionsLimiter,
-} from '@/shared/security';
-import { createAnnouncementSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { createAnnouncementSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

@@ -29,7 +29,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 
 /** 2FA 状态 */
 interface TwoFAStatus {

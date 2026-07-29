@@ -13,7 +13,7 @@ import {
   errorResponse,
   validateBody,
   adminActionsLimiter,
-} from '@/shared/security';
+} from '@/shared/security/security';
 import { z } from 'zod';
 
 const updateSchema = z.object({

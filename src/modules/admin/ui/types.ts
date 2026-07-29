@@ -17,7 +17,7 @@ export type RegistrationFieldDef = RegistrationField;
 /* ============= 角色与用户 ============= */
 
 // UserRole / SafeUser 已统一至全局共享定义，此处 re-export 保持向后兼容
-import type { UserRole } from '@/shared/role-types';
+import type { UserRole } from '@/shared/types/role-types';
 import type { SafeUser } from '@/modules/auth/types';
 export type { UserRole, SafeUser };
 

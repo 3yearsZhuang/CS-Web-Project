@@ -1,14 +1,14 @@
 /**
  * @file 用户模块 — 共享类型
  *
- * UserRole 已统一至 @/shared/role-types，此处 re-export 保持向后兼容。
+ * UserRole 已统一至 @/shared/types/role-types，此处 re-export 保持向后兼容。
  */
 
-import type { UserRole } from '@/shared/role-types';
+import type { UserRole } from '@/shared/types/role-types';
 export type { UserRole };
 
-/** User 接口已统一至 @/shared/user-types，此处 re-export 保持向后兼容 */
-export type { User } from '@/shared/user-types';
+/** User 接口已统一至 @/shared/types/user-types，此处 re-export 保持向后兼容 */
+export type { User } from '@/shared/types/user-types';
 
 /** 活动参与记录 */
 export interface ActivityParticipation {

@@ -37,7 +37,7 @@
 
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import Link from 'next/link';
-import { Button } from '@/components/ui';
+import { Button } from '@/components';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { EMAIL_REGEX } from '@/modules/auth/types/constants';

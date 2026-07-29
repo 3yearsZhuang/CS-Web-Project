@@ -12,8 +12,8 @@ import {
   jsonError,
   errorResponse,
   adminActionsLimiter,
-} from '@/shared/security';
-import { hideTopicSchema } from '@/shared/schemas';
+} from '@/shared/security/security';
+import { hideTopicSchema } from '@/shared/security/schemas';
 
 export const runtime = 'nodejs';
 

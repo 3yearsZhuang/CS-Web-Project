@@ -25,7 +25,7 @@ import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TECH_TAGS } from '@/shared/tech-tags';
+import { TECH_TAGS } from '@/shared/utils/tech-tags';
 
 type ExamTab = 'ongoing' | 'upcoming' | 'ended';
 

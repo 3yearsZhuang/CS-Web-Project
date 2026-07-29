@@ -35,7 +35,7 @@
  */
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
-import { EASE } from '@/shared/ui-constants';
+import { EASE } from '@/shared/utils/ui-constants';
 
 /** 胶囊 Tab 项 */
 export interface CapsuleTab {
