@@ -16,7 +16,8 @@ import {
   createNotificationForAll,
   listRecentBroadcasts,
 } from '@/modules/notification/server';
-import { requireAdmin, logAdminAction } from '@/modules/admin/server';
+import { requireAdmin } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import {
   parseJsonBody,
   assertAllowedOrigin,

@@ -1,5 +1,9 @@
+/**
+ * @file 论坛分类 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listCategories } from '@/modules/forum/server';
+import { listCategories } from '@/modules/community/server';
 
 export const runtime = 'nodejs';
 

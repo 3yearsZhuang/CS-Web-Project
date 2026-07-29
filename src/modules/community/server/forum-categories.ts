@@ -6,14 +6,14 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import {
   FORUM_LIMITS,
   SLUG_PATTERN,
   toCategory,
   type ForumCategory,
   type ForumCategoryRow,
-} from './shared';
+} from './forum-shared';
 
 /** 列出所有版块（按 sort_order 升序），含统计数 */
 export function listCategories(): ForumCategory[] {

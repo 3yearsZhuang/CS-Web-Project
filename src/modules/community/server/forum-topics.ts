@@ -21,8 +21,8 @@ import {
   type ForumTopicDetail,
   type ForumTopicRow,
   type UserSummaryRow,
-} from './shared';
-import { notifyMentionsForContent } from './mentions';
+} from './forum-shared';
+import { notifyMentionsForContent } from './forum-mentions';
 
 /** 主题列表筛选 */
 export interface ListTopicsFilters {

@@ -1,9 +1,12 @@
-'use client';
+'use client'
+/**
+ * @file 管理员公告面板组件
+ */
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 type AnnouncementLevel = 'info' | 'warning' | 'success' | 'error';
 
@@ -49,6 +52,7 @@ const levelOptions: { value: AnnouncementLevel; label: string }[] = [
   { value: 'error', label: '重要' },
 ];
 
+/** 管理员公告面板 — 创建/编辑/删除/启停公告 */
 export function AdminAnnouncementsPanel() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);

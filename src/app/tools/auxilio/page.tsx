@@ -25,8 +25,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 
 interface WeaknessTag {

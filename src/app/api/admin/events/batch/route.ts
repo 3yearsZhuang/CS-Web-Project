@@ -1,3 +1,7 @@
+/**
+ * @file 管理员活动批量操作 API
+ */
+
 import { NextResponse } from 'next/server';
 import { batchUpdateEvents } from '@/modules/events/server';
 import { requireAdmin } from '@/modules/admin/server';

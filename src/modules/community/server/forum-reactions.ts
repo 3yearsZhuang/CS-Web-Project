@@ -16,8 +16,8 @@ import {
   type ForumTopic,
   type ForumTopicRow,
   type LikeTargetType,
-} from './shared';
-import type { PaginatedTopics } from './topics';
+} from './forum-shared';
+import type { PaginatedTopics } from './forum-topics';
 
 /**
  * 切换点赞（登录用户）

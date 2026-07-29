@@ -31,6 +31,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeHighlight from 'rehype-highlight';
 
+/** Markdown 渲染器属性 */
 interface MarkdownRendererProps {
   /** Markdown 原文 */
   content: string;
@@ -70,6 +71,15 @@ const sanitizeSchema = {
   },
 };
 
+/**
+ * Markdown 渲染器组件
+ *
+ * 用于论坛主题/回复内容的 Markdown 渲染。基于 react-markdown，
+ * 集成 GFM 语法、代码高亮、安全 sanitize，并提供克制的排版样式。
+ *
+ * @param props.content - Markdown 原文
+ * @param props.className - 额外 CSS 类名
+ */
 export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
   const remarkPlugins = useMemo(() => [remarkGfm], []);
   const rehypePlugins = useMemo(

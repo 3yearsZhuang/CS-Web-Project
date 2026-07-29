@@ -168,6 +168,7 @@ interface PageTransitionProps {
  *   2. SPA 路由变化：遮罩淡入，百分比 0→100 用时 0.2s
  *   3. 百分比到 100 后短暂停留，遮罩淡出
  */
+/** 页面过渡动画 — 路由切换时淡入淡出效果 */
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname();
   const progress = useMotionValue(0);

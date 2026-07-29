@@ -25,7 +25,7 @@
 'use client';
 
 import { useRef, useState, useCallback } from 'react';
-import { MarkdownEditorBase, type MarkdownEditorBaseProps } from './markdown-editor-base';
+import { MarkdownEditorBase, type MarkdownEditorBaseProps } from './forum-markdown-editor-base';
 
 /** 工具栏按钮配置 */
 interface ToolbarButton {

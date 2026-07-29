@@ -11,35 +11,12 @@
  *
  * 拆分自 src/server/admin.ts。
  */
-import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import type { AdminAction, AuditContext } from '../types';
+import { logAdminAction, type AuditContext } from '@/shared/audit';
+import type { AdminAction } from '../types';
 
-export type { AdminAction, AuditContext };
-
-/**
- * 记录管理员操作审计日志
- *
- * 导出供其他服务（如 password-reset）复用，确保审计格式统一。
- *
- * @param ip - 操作者客户端 IP（从请求头提取）
- * @param userAgent - 操作者客户端 User-Agent
- */
-export function logAdminAction(
-  adminId: string,
-  action: string,
-  targetUserId: string | null,
-  details?: Record<string, unknown> | null,
-  ip?: string | null,
-  userAgent?: string | null,
-): void {
-  const db = getDb();
-  const id = crypto.randomUUID();
-  const detailsStr = details ? JSON.stringify(details) : null;
-  db.prepare(
-    'INSERT INTO admin_actions (id, admin_id, action, target_user_id, details, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  ).run(id, adminId, action, targetUserId, detailsStr, ip ?? null, userAgent ?? null);
-}
+export { logAdminAction, type AuditContext };
+export type { AdminAction };
 
 /**
  * 查询管理员操作审计日志

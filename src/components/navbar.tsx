@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationBell } from '@/components/notification-bell';
 import { UserMenu } from '@/components/user-menu';
-import { useAuth } from '@/shared/client/use-auth';
+import { useAuth } from '@/shared/hooks/use-auth';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 
 const NAV_LINKS = [
@@ -34,6 +34,7 @@ const NAV_LINKS = [
   { href: '/tools', label: '工具', en: 'Tools', requireAuth: true },
 ];
 
+/** 全站导航栏 — 含公告横幅、用户菜单、通知铃、主题切换 */
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);

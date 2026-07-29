@@ -15,15 +15,15 @@
 
 ## 设计规范
 
-所有前端开发必须严格遵守 `Dev-docs/Devdocs-design-spec.md`（编辑式技术极简 & 悬浮胶囊导航设计规范）。新增页面、组件、视觉交互等均需对照设计规范 Checklist 逐项检查。
+所有前端开发必须严格遵守 `tools/docs/Devdocs-design-spec.md`（编辑式技术极简 & 悬浮胶囊导航设计规范）。新增页面、组件、视觉交互等均需对照设计规范 Checklist 逐项检查。
 
 ## 文档维护
 
 完成代码修改后，必须同步更新以下文档：
 
-- `Dev-docs/Devdocs-iteration-roadmap.md` — 将已完成的功能/安全/架构项标注为 `✅`，记录完成日期
-- `Dev-docs/Devdocs-design-spec.md` — 如新增页面/组件，更新对应 Tab 配置表和参考文件清单
-- `Dev-docs/Devdocs-project-rules.md` — 如发现新的应禁止事项或工程约定，及时补充
+- `tools/docs/Devdocs-roadmap.md` — 将已完成的功能/安全/架构项标注为 `✅`，记录完成日期
+- `tools/docs/Devdocs-design-spec.md` — 如新增页面/组件，更新对应 Tab 配置表和参考文件清单
+- `tools/docs/Devdocs-project-rules.md` — 如发现新的应禁止事项或工程约定，及时补充
 
 ## 编译检查
 
@@ -48,7 +48,7 @@ pnpm run dev
 
 # 模块化开发规范
 
-> 基于 `Dev-docs/Devdocs-modular-analysis.md` 设计。所有新增功能必须在对应业务模块内实现，禁止跨模块直接 import server 代码。
+> 基于 `tools/docs/Devdocs-architecture.md` 设计。所有新增功能必须在对应业务模块内实现，禁止跨模块直接 import server 代码。
 
 ## 一、目录结构
 
@@ -141,7 +141,7 @@ src/
 │   │   │   └── index.ts
 │   │   ├── api/
 │   │   │   ├── blog/
-│   │   │   └── admin/blog/
+│   │   │   └── admin/community/community/blog/
 │   │   ├── types/
 │   │   │   └── index.ts              # BlogPost、BlogSeries
 │   │   └── README.md
@@ -479,7 +479,7 @@ appBus.on('event.created', (data) => {
 2. 删除兼容层 re-export
 3. 统一 import 风格，使用 `@/modules/xxx` 路径别名
 4. 运行全量测试，确保无回归
-5. 更新 Dev-docs 项目结构文档
+5. 更新 tools/docs 项目结构文档
 
 ### 每步操作
 

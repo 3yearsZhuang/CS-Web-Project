@@ -23,11 +23,11 @@
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { MarkdownRenderer } from './markdown-renderer';
+import { MarkdownRenderer } from './forum-markdown-renderer';
 import { ForumActions } from './forum-actions';
 import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/shared/ui';
-import type { ForumReplyDetail, NestedRepliesResult } from '@/shared/forum-types';
+import { SectionLoading } from '@/components/ui';
+import type { ForumReplyDetail, NestedRepliesResult } from '@/modules/community/types';
 
 interface ForumReplyItemProps {
   /** 主回复数据 */

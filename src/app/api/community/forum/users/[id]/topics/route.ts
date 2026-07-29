@@ -1,5 +1,9 @@
+/**
+ * @file 论坛用户主题列表 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listUserTopics } from '@/modules/forum/server';
+import { listUserTopics } from '@/modules/community/server';
 import {
   assertAllowedOrigin,
   getClientIp,

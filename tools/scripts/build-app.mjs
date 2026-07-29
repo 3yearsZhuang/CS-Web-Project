@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * @file scripts/build.mjs — 跨平台构建脚本
+ * @file tools/scripts/build-app.mjs — 跨平台应用构建脚本
  *
  * 功能：
  *   1. 安装依赖（pnpm install --frozen-lockfile --prefer-offline）
  *   2. 构建 Next.js 生产版本（pnpm next build）
- *   3. 打包自定义服务器到 dist/server.js（pnpm tsup）
+ *   3. 打包自定义服务器到 .build/server.js（pnpm tsup）
  *
  * 环境变量：
  *   无
@@ -40,7 +40,7 @@ function main() {
 
   console.log('▶ Bundling custom server with tsup...');
   run(
-    'pnpm tsup src/server.ts --format cjs --platform node --target node20 --outDir dist --no-splitting --no-minify',
+    'pnpm tsup src/server.ts --format cjs --platform node --target node20 --outDir .build --no-splitting --no-minify',
   );
 
   console.log('✓ Build completed successfully!');

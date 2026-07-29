@@ -31,7 +31,7 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 
 /* ============= 类型定义 ============= */
@@ -90,6 +90,7 @@ interface AdminRolesPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员角色权限管理面板（仅 root）— 左侧角色列表 / 右侧权限矩阵 */
 export function AdminRolesPanel({ onForbidden }: AdminRolesPanelProps) {
   const router = useRouter();
   const { pushToast } = useToast();

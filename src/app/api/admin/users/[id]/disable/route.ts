@@ -1,3 +1,7 @@
+/**
+ * @file 管理员用户禁用 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireAdmin, setUserActiveByAdmin } from '@/modules/admin/server';
 import {

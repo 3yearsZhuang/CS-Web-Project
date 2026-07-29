@@ -1,3 +1,7 @@
+/**
+ * @file 积分服务
+ */
+
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
 import {
@@ -33,6 +37,7 @@ function toTransaction(row: PointsTransactionRow): PointsTransaction {
 
 export { LEVEL_THRESHOLDS };
 
+/** 获取用户积分余额 */
 export function getUserPointsBalance(userId: string): number {
   const db = getDb();
   const lastTx = db.prepare(
@@ -42,6 +47,7 @@ export function getUserPointsBalance(userId: string): number {
   return lastTx?.balance_after ?? 0;
 }
 
+/** 增加积分 */
 export function addPoints(
   userId: string,
   amount: number,
@@ -65,6 +71,7 @@ export function addPoints(
   return toTransaction(row);
 }
 
+/** 扣除积分 */
 export function deductPoints(
   userId: string,
   amount: number,
@@ -93,6 +100,7 @@ export function deductPoints(
   return toTransaction(row);
 }
 
+/** 获取用户积分档案 */
 export function getUserPointsProfile(userId: string): {
   balance: number;
   level: number;
@@ -145,6 +153,7 @@ export function getLeaderboard(topN = 20): Array<{
   });
 }
 
+/** 根据积分计算等级 */
 export function calculateLevel(points: number): { level: number; title: string } {
   let result = LEVEL_THRESHOLDS[0];
   for (const threshold of LEVEL_THRESHOLDS) {

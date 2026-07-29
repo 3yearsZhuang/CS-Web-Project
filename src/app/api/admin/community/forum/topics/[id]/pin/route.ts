@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题置顶 API
+ */
+
 import { NextResponse } from 'next/server';
-import { setTopicPinned } from '@/modules/forum/server';
+import { setTopicPinned } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

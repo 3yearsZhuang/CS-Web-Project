@@ -58,8 +58,8 @@ COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/tsconfig.json ./
 
 # 复制 Litestream 配置与 entrypoint
-COPY deploy/litestream.yml /etc/litestream.yml
-COPY deploy/docker-entrypoint.sh /app/docker-entrypoint.sh
+COPY tools/deploy/litestream.yml /etc/litestream.yml
+COPY tools/deploy/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 
 # 创建数据与备份目录

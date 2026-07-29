@@ -18,10 +18,11 @@
 
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/ui-constants';
-import { SectionLoading } from '@/shared/ui';
+import { SectionLoading } from '@/components/ui';
 import { EventCard } from './event-card';
 import type { EventItem } from '@/modules/events/types';
 
+/** 年份分组，包含年份标签和对应活动列表 */
 export interface YearGroup {
   year: string;
   events: EventItem[];
@@ -35,6 +36,18 @@ interface YearAccordionTimelineProps {
   onToggleYear: (year: string) => void;
 }
 
+/**
+ * 年份手风琴时间轴组件
+ *
+ * 按年份分组展示活动，支持手风琴展开/折叠
+ *
+ * @param props.uncategorized - 未分类活动列表
+ * @param props.yearGroups - 按年份分组的活动
+ * @param props.expandedYears - 当前展开的年份集合
+ * @param props.loading - 是否加载中
+ * @param props.onToggleYear - 切换年份展开/折叠回调
+ * @returns 手风琴时间轴 UI
+ */
 export function YearAccordionTimeline({
   uncategorized,
   yearGroups,

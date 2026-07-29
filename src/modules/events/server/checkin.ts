@@ -1,6 +1,10 @@
+/**
+ * @file 活动签到服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import {
   type EventCheckin,
   type EventCheckinRow,
@@ -23,6 +27,7 @@ function generateCheckinCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+/** 为活动生成签到码 */
 export function generateCheckinCodes(adminId: string, eventId: string): { generated: number; skipped: number } {
   const db = getDb();
 
@@ -68,6 +73,7 @@ export function generateCheckinCodes(adminId: string, eventId: string): { genera
   return { generated, skipped };
 }
 
+/** 获取活动的所有签到记录 */
 export function getEventCheckins(eventId: string): EventCheckin[] {
   const db = getDb();
   const rows = db
@@ -76,6 +82,7 @@ export function getEventCheckins(eventId: string): EventCheckin[] {
   return rows.map(toCheckin);
 }
 
+/** 通过签到码进行签到 */
 export function checkinByCode(
   adminId: string,
   eventId: string,
@@ -120,6 +127,7 @@ export function checkinByCode(
   };
 }
 
+/** 获取签到统计数据 */
 export function getCheckinStats(eventId: string): {
   total: number;
   checkedIn: number;

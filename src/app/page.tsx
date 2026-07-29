@@ -34,9 +34,9 @@ import { MobiusRing } from '@/components/mobius-ring';
 import { Avatar } from '@/components/avatar';
 import { ADMIN_AVATARS, getAdminAvatarUrl, type AdminAvatar } from '@/shared/config/admin-avatars';
 import { EASE } from '@/shared/ui-constants';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 import { RevealItem, RevealTitle, StaggerContainer } from '@/components/motion-primitives';
-import type { MemberItem } from '@/modules/members/types';
+import type { MemberItem } from '@/modules/community/types';
 
 /** 莫比乌斯环响应式配置 — 按断点分级
  *
@@ -142,7 +142,7 @@ export default function Home() {
 
   // 挂载时获取所有注册用户
   useEffect(() => {
-    fetch('/api/members')
+    fetch('/api/community/members')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.members) setAllMembers(data.members as MemberItem[]);

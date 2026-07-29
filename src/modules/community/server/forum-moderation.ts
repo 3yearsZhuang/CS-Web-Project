@@ -8,7 +8,7 @@
  * 审计日志通过 logAdminAction 记录。
  */
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 
 /** 管理员隐藏主题 */
 export function hideTopic(adminId: string, topicId: string, reason?: string): void {

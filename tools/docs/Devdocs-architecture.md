@@ -1,0 +1,322 @@
+# 项目架构文档
+
+> 最后更新：2026-07-29
+
+---
+
+## 一、项目结构
+
+### 顶层目录
+
+```
+fztbucs-projects/
+├── tools/                   # 工具集（测试 + 脚本 + 部署配置 + 文档）
+│   ├── docs/                # 设计与开发文档
+│   ├── tests/               # 所有测试
+│   │   ├── e2e/             # Playwright E2E 测试
+│   │   └── *.test.ts        # Vitest 单元测试
+│   ├── scripts/             # Node.js 工具脚本（dev/start/build/create-user 等）
+│   └── deploy/              # 部署配置（Docker + Caddy + Litestream）
+├── public/                  # 静态资源（头像预设、logo）
+├── src/                     # 源代码
+│   ├── app/                 # Next.js App Router（页面 + API 路由）
+│   ├── components/          # 全局 React 组件
+│   │   └── ui/              # 通用 UI 组件（Button/Input/Loading/Spinner/ConfirmDialog）
+│   ├── modules/             # 业务模块（server/types/ui 三层自洽）
+│   ├── shared/              # 全局共享基础设施
+│   └── server.ts            # 自定义 Node.js 服务器入口
+├── .env.example             # 环境变量模板
+├── next.config.ts           # Next.js 配置
+├── tsconfig.json            # TypeScript 配置
+├── eslint.config.mjs        # ESLint 配置
+├── vitest.config.ts         # Vitest 配置
+├── playwright.config.ts     # Playwright 配置
+├── postcss.config.mjs       # PostCSS 配置
+└── package.json
+```
+
+### 源代码结构（`src/`）
+
+#### app/ — Next.js App Router
+
+**页面路由**：
+
+| 路由 | 说明 |
+|------|------|
+| `/` | 首页 — 极简单屏 Hero + 粒子莫比乌斯环 |
+| `/about` | 关于页 |
+| `/events` | 活动 — 年度计划 + 往期回顾 |
+| `/events/[id]` | 活动详情 |
+| `/login` | 登录/注册 |
+| `/profile` | 个人资料 |
+| `/admin` | 管理后台 |
+| `/notifications` | 消息通知 |
+| `/community` | 社区聚合页 — Feed 流 |
+| `/community/forum` | 论坛首页 — 版块列表 + 最近主题 |
+| `/community/forum/[category]` | 版块详情 — 主题列表 |
+| `/community/forum/[category]/[topicId]` | 主题详情 — 主帖 + 回复 |
+| `/community/forum/new` | 发新帖 |
+| `/community/blog/[slug]` | 博客详情 — Markdown 渲染 |
+| `/tools` | 工具集首页 |
+| `/tools/exam` | 题库 |
+| `/tools/exam/[id]` | 考试详情 |
+| `/tools/resource` | 资源库 |
+| `/tools/task` | 任务发布板 |
+| `/tools/auxilio` | Auxilio 学习助手 |
+| `/users/[id]` | 用户主页 |
+| `/community/members` | 成员名录 |
+
+全局文件：`layout.tsx`、`globals.css`、`robots.ts`、`error.tsx`、`loading.tsx`
+
+#### components/ — 全局 React 组件
+
+| 文件 | 说明 |
+|------|------|
+| `navbar.tsx` | 顶部导航 |
+| `footer.tsx` | 页脚 |
+| `mobius-ring.tsx` | 粒子莫比乌斯环 |
+| `avatar.tsx` | 头像组件 |
+| `user-menu.tsx` | 用户下拉菜单 |
+| `notification-bell.tsx` | 通知铃铛 |
+| `theme-toggle.tsx` | 主题切换按钮 |
+| `theme-provider.tsx` | next-themes Provider |
+| `page-transition.tsx` | 路由切换动画 |
+| `page-header-background.tsx` | 页首背景图层 |
+| `collapsing-hero.tsx` | 可折叠 Hero 区域 |
+| `motion-primitives.tsx` | 动画原语 |
+| `toast.tsx` | Toast 通知 |
+| `floating-capsule-sidebar.tsx` | 悬浮折叠胶囊侧边栏 |
+| `announcement-banner.tsx` | 全站公告横幅 |
+| `scroll-indicator.tsx` | 滚动进度指示器 |
+| `tech-tag-selector.tsx` | 技术方向标签选择器 |
+| `ui/button.tsx` | 通用按钮 |
+| `ui/input.tsx` | 通用输入框 |
+| `ui/loading.tsx` | 加载态组件 |
+| `ui/spinner.tsx` | 旋转加载指示器 |
+| `ui/confirm-dialog.tsx` | 确认对话框 |
+
+#### shared/ — 全局共享基础设施
+
+```
+src/shared/
+├── db.ts                    # SQLite 单例 + schema 初始化 + seed 数据
+├── db/                      # 数据库子模块
+│   ├── schema.ts            # 表结构定义
+│   ├── seeds.ts             # 种子数据
+│   ├── seed-events-data.ts  # 活动种子数据
+│   ├── component-seeds.ts   # 组件种子数据
+│   └── cleanup.ts           # 过期数据清理
+├── events/                  # 事件总线
+│   ├── event-bus.ts         # 进程内事件总线
+│   └── event-types.ts       # 事件类型定义
+├── config/                  # 配置
+│   ├── avatar-presets.ts    # 预设头像列表
+│   ├── admin-avatars.ts     # 管理员头像彩蛋
+│   ├── header-images.ts     # 页首背景图配置
+│   └── auth-constants.ts    # 认证常量
+├── hooks/                   # 客户端 hooks
+│   ├── use-auth.ts          # 认证状态 hook
+│   ├── use-collapsing-hero.ts # Hero 收缩动画 hook
+│   ├── use-debounce.ts      # 防抖 hook
+│   ├── use-focus-trap.ts    # 焦点陷阱 hook
+│   └── use-topic-detail.ts  # 主题详情 hook
+├── mail.ts                  # 邮件发送
+├── migrations.ts            # 数据库迁移
+├── security.ts              # 速率限制 / Origin 校验 / 输入校验
+├── image-utils.ts           # 图片魔数校验
+├── monitoring.ts            # 错误监控封装
+├── app-error.ts             # 应用错误类
+├── audit.ts                 # 审计日志
+├── schemas.ts               # zod 校验 schema
+├── permissions.ts           # 权限定义
+├── role-types.ts            # 角色类型定义
+├── user-types.ts            # 用户类型定义
+├── tech-tags.ts             # 技术方向标签常量
+├── pagination.ts            # 分页工具
+├── ui-constants.ts          # UI 常量
+└── utils.ts                 # 日期格式化等工具函数
+```
+
+#### modules/ — 业务模块（9 个）
+
+每个模块统一结构：`server/`（业务逻辑）+ `types/`（类型定义）+ `ui/`（模块专属组件）+ `README.md`。
+
+| 模块 | 说明 | server 文件数 |
+|------|------|:---:|
+| `admin/` | 管理后台（用户/角色/审计/权限/密码重置） | 6 |
+| `auth/` | 认证（登录/注册/2FA/OAuth/密码重置） | 6 |
+| `community/` | **社区模块**（论坛 + 博客 + 成员名录 + Feed 聚合） | 15 |
+| `events/` | 活动（CRUD/报名/签到/归档） | 5 |
+| `join/` | 入社申请 | 1 |
+| `notification/` | 通知（含事件总线 notification-events.ts） | 2 |
+| `announcement/` | 公告 | 1 |
+| `tools/` | 工具集（考试/资源/任务/组件注册表/Auxilio） | 11 |
+| `user/` | 用户资料 | 2 |
+
+**社区模块（community）** 是 forum、blog、members 三个原独立模块的扁平合并产物，内部结构：
+
+```
+community/
+├── server/
+│   ├── index.ts                  # 统一 barrel + Feed 聚合查询
+│   ├── forum-categories.ts       # 版块 CRUD
+│   ├── forum-topics.ts           # 主题 CRUD
+│   ├── forum-replies.ts          # 回复 CRUD
+│   ├── forum-reactions.ts        # 点赞 + 收藏
+│   ├── forum-moderation.ts       # 管理员审核
+│   ├── forum-mentions.ts         # @ 提及
+│   ├── forum-user-data.ts        # 用户主页论坛数据
+│   ├── forum-uploads.ts          # 图片上传
+│   ├── forum-shared.ts           # 内部共享类型与工具
+│   ├── blog-posts.ts             # 文章 CRUD
+│   ├── blog-series.ts            # 系列管理
+│   ├── blog-likes.ts             # 点赞 + 浏览计数
+│   ├── blog-utils.ts             # slug / tags / TOC
+│   └── members.ts                # 成员名录查询
+├── types/
+│   └── index.ts                  # 统一类型（Forum/Blog/Members/Feed）
+└── ui/                           # 17 个社区 UI 组件
+```
+
+API 路由路径对应关系：
+- `/api/community/forum/*` — 论坛 API
+- `/api/community/blog/*` — 博客 API
+- `/api/community/members` — 成员 API
+- `/api/community/feed` — Feed 聚合 API
+- `/api/community/tags` — 聚合标签 API
+- `/api/admin/community/forum/*` — 管理员论坛操作
+- `/api/admin/community/blog/*` — 管理员博客操作
+
+#### server.ts — 自定义服务器入口
+
+Node.js 自定义服务器入口，通过 `tsx watch src/server.ts`（开发）或 tsup 打包后启动（生产）。
+
+### 测试（`tools/tests/`）
+
+| 路径 | 框架 | 说明 |
+|------|------|------|
+| `tools/tests/blog-points.test.ts` | Vitest | 博客积分逻辑 |
+| `tools/tests/permissions.hunt.test.ts` | Vitest | 角色权限漏洞修复验证 |
+| `tools/tests/totp.test.ts` | Vitest | TOTP 双因素认证 |
+| `tools/tests/security.test.ts` | Vitest | 安全工具单元测试 |
+| `tools/tests/e2e/core-flows.spec.ts` | Playwright | 核心流程 E2E |
+
+### 脚本（`tools/scripts/`）
+
+| 文件 | 说明 |
+|------|------|
+| `build-app.mjs` | 构建脚本 |
+| `dev-server.mjs` | 开发服务器启动（端口 2333） |
+| `start-server.mjs` | 生产服务器启动 |
+| `install-deps.mjs` | 依赖安装 |
+| `create-user.mjs` | CLI 创建/提升特权账号 |
+| `seed-exam-data.mjs` | 填充工具集种子数据 |
+| `cloudflare-tunnel.mjs` | Cloudflare Tunnel 内网穿透 |
+| `setup-litestream.sh` | Litestream 配置脚本 |
+
+### 部署配置（`tools/deploy/`）
+
+Docker + Caddy + Litestream 方案，详见 [Devdocs-deployment-guide.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-deployment-guide.md)。
+
+### 数据库
+
+数据库文件位于 `data/app.db`（gitignored），首次启动自动创建并初始化 schema 和 seed 数据。用户上传的头像和论坛图片也存储在 `data/`（avatars/、forum-images/）。
+
+---
+
+## 二、模块化分析
+
+### 2.1 模块层级关系
+
+```
+基础设施层（shared/）— 被所有模块依赖
+    ├── db.ts / db/        — 数据库单例 + schema + seeds
+    ├── security.ts        — 安全工具
+    ├── events/event-bus.ts — 事件总线
+    └── 其他 shared 工具
+          ↓
+    核心业务模块
+    ├── auth               — 注册 / 登录 / OAuth / 2FA / Session
+    ├── user               — 个人资料 / 用户主页
+    ├── community          — 论坛 + 博客 + 成员名录 + Feed
+    ├── events             — 活动 CRUD / 报名 / 签到
+    ├── tools              — 考试 / 任务 / 资源 / Auxilio
+    ├── notification       — 站内通知
+    ├── announcement       — 全站公告
+    └── join               — 入社申请
+          ↓
+    跨模块聚合层
+    └── admin              — 管理后台（聚合所有模块的管理操作 + 审计日志）
+```
+
+### 2.2 community 模块内部结构
+
+```
+community/
+├── server/
+│   ├── forum-*.ts         # 论坛逻辑（categories/topics/replies/reactions/moderation/mentions/user-data/uploads/shared）
+│   ├── blog-*.ts          # 博客逻辑（posts/series/likes/utils）
+│   ├── members.ts         # 成员名录
+│   └── index.ts           # barrel + Feed 聚合查询
+└── types/
+    └── index.ts           # ForumTopic/BlogPost/MemberItem/FeedItem 等统一类型
+```
+
+文件命名规范：原模块前缀（`forum-`/`blog-`/`members-`）标记来源，扁平放在同一目录下。
+
+### 2.3 直接导入依赖矩阵
+
+| 模块 \ 被依赖 | db | admin | notify | points | community | auth | events | pagination | shared |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **auth/** | ✓ | - | - | - | - | - | - | - | ✓ |
+| **user/** | ✓ | - | - | - | - | - | - | - | ✓ |
+| **community/** | ✓ | ✓ | ✓ | - | - | - | - | ✓ | ✓ |
+| **events/** | ✓ | ✓ | ✓ | - | - | - | - | ✓ | - |
+| **tools/** | ✓ | ✓ | - | ✓ | - | - | - | - | - |
+| **notification/** | ✓ | - | - | - | - | - | - | ✓ | - |
+| **members** (已合并到社区) | - | - | - | - | - | - | - | - | - |
+| **join/** | ✓ | ✓ | - | - | - | - | - | - | - |
+| **announcement/** | ✓ | - | - | - | - | - | - | - | - |
+| **admin/** | ✓ | ✓ | - | - | - | - | - | ✓ | ✓ |
+
+---
+
+## 三、代码质量
+
+### 3.1 Top 问题一览
+
+| # | 严重度 | 类别 | 问题 | 涉及文件 |
+|---|--------|------|------|----------|
+| 1 | 🔴 高 | 复杂度 | TopicDetail 页面组件过长 | `app/community/forum/[category]/[topicId]/page.tsx` |
+| 2 | 🟡 中 | 冗余代码 | `EASE` 缓动常量在多个文件中重复定义 | `motion-primitives.tsx`、`page-transition.tsx`、`floating-capsule-sidebar.tsx`、`app/page.tsx` |
+| 3 | 🟡 中 | 不一致 | 错误处理模式不统一 | `community/server/blog-posts.ts`、`community/server/forum-topics.ts`、`community/server/forum-replies.ts` |
+
+### 3.2 已完成优化
+
+| 优化项 | 说明 |
+|------|------|
+| 论坛/博客/成员模块合并 | forum + blog + members → community，统一 flat 结构 |
+| App 路由重组 | `/forum/*` → `/community/forum/*`、`/blog/*` → `/community/blog/*`、`/members` → `/community/members` |
+| API 路由重组 | `/api/forum/*` → `/api/community/forum/*` 等 |
+| 类型统一定义 | 所有 ForumTopic/BlogPost/MemberItem/FeedItem 统一定义在 `community/types/index.ts` |
+| 文件结构精简 | tests/scripts/deploy/dev-docs → tools/；`shared/ui/` → `components/ui/` |
+| Sentry 依赖移除 | `@sentry/nextjs` 未安装，monitoring.ts 已精简为 console 降级 |
+| template.tsx 删除 | 无实际逻辑的直通透传 |
+| security.test.ts 迁移 | `shared/` → `tools/tests/` |
+| 未使用 import 清理 | resource/index.ts 中 TECH_TAGS 已移除 |
+
+### 3.3 待处理优化
+
+**高优先级**：
+1. 拆分 TopicDetail 页面组件
+2. 统一使用 `CollapsingHero` 组件
+3. 统一错误处理模式
+
+**中优先级**：
+4. 提取 `EASE` 常量到单一位置
+5. 创建 `assertOwnership` 工具函数
+6. 统一 `LIMITS` 常量命名
+
+---
+
+*文档结束*

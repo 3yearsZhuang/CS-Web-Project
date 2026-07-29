@@ -1,3 +1,7 @@
+/**
+ * @file 管理员操作日志详情 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireRoot, deleteAdminAction } from '@/modules/admin/server';
 import {

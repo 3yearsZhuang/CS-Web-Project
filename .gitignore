@@ -1,13 +1,8 @@
 # 依赖
 node_modules/
-.pnp*
-.npm
 
-# 构建产物
-.next/
-dist/
-build/
-out/
+# 构建产物（统一输出到 .build/）
+.build/
 .rsbuild/
 coverage/
 

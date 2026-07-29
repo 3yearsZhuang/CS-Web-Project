@@ -15,7 +15,7 @@
 
 import type { Database as DB } from 'better-sqlite3';
 import { BUILTIN_ROLES, isRootOnlyPermission } from '@/shared/permissions';
-import { COMPONENT_SEEDS } from '@/modules/tools/server/component-registry/seeds';
+import { COMPONENT_SEEDS } from '@/shared/db/component-seeds';
 
 /** 迁移定义 */
 interface Migration {
@@ -251,7 +251,12 @@ export function runMigrations(db: DB): void {
   }
 }
 
-/** 获取已应用的迁移列表（供管理后台展示） */
+/**
+ * 获取已应用的迁移列表（供管理后台展示）
+ *
+ * @param db - SQLite 数据库实例
+ * @returns 已应用的迁移列表，按版本号升序排列
+ */
 export function getAppliedMigrations(db: DB): Array<{
   version: number;
   description: string;

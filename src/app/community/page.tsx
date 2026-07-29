@@ -18,8 +18,8 @@
  *   - GET /api/community/feed?kind=&tag=&search=&page=  →  聚合 Feed
  *   - GET /api/community/tags                              →  聚合标签
  *   - GET /api/community/feed?stats=1                      →  总览统计
- *   - GET /api/forum/categories                            →  版块列表
- *   - GET /api/forum/topics?sort=hot                       →  热榜
+ *   - GET /api/community/community/forum/categories                            →  版块列表
+ *   - GET /api/community/community/forum/topics?sort=hot                       →  热榜
  *
  * 移动端兼容：
  *   - 左右侧栏在 <md 时隐藏，仅显示中间 Feed
@@ -37,10 +37,10 @@ import { FeedItemCard } from '@/modules/community/ui/feed-item-card';
 import { CommunitySidebarNav } from '@/modules/community/ui/community-sidebar-nav';
 import { CommunitySidebarTrending } from '@/modules/community/ui/community-sidebar-trending';
 import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip';
-import { AdminForumPanel } from '@/modules/forum/ui/admin-forum-panel';
+import { AdminForumPanel } from '@/modules/community/ui/forum-admin-panel';
 import { ScrollIndicator } from '@/components/scroll-indicator';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
 import type {
   FeedItem,
   FeedKind,
@@ -48,9 +48,9 @@ import type {
   FeedTag,
 } from '@/modules/community/types';
 import type { SafeUser } from '@/modules/admin/ui/types';
-import type { ForumCategory } from '@/shared/forum-types';
-import type { ForumTopic } from '@/shared/forum-types';
-import type { MemberItem } from '@/modules/members/types';
+import type { ForumCategory } from '@/modules/community/types';
+import type { ForumTopic } from '@/modules/community/types';
+import type { MemberItem } from '@/modules/community/types';
 
 interface FeedStats {
   topicCount: number;
@@ -202,7 +202,7 @@ function CommunityPageContent() {
   /** 加载侧边栏数据（版块 + 热榜 + 活跃用户） */
   useEffect(() => {
     // 版块列表
-    fetch('/api/forum/categories')
+    fetch('/api/community/community/forum/categories')
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumCategory[] };
@@ -214,7 +214,7 @@ function CommunityPageContent() {
     const hotParams = new URLSearchParams();
     hotParams.set('sort', 'hot');
     hotParams.set('page_size', '8');
-    fetch(`/api/forum/topics?${hotParams.toString()}`)
+    fetch(`/api/community/community/forum/topics?${hotParams.toString()}`)
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumTopic[] };
@@ -235,7 +235,7 @@ function CommunityPageContent() {
     const featParams = new URLSearchParams();
     featParams.set('page_size', '8');
     featParams.set('sort', 'latest');
-    fetch(`/api/forum/topics?${featParams.toString()}`)
+    fetch(`/api/community/community/forum/topics?${featParams.toString()}`)
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumTopic[] };

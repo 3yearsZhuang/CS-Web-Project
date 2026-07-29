@@ -1,3 +1,7 @@
+/**
+ * @file 活动模块服务层统一导出
+ */
+
 export {
   toEventItem,
   toEventRegistration,

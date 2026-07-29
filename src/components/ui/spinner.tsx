@@ -10,6 +10,7 @@
  *   <Spinner variant="inverted" />  // 反色 spinner（btn-primary 按钮内用）
  */
 
+/** Spinner Props */
 export interface SpinnerProps {
   /** 颜色变体：primary = 主题色，inverted = 反色（用于深色背景按钮内） */
   variant?: 'primary' | 'inverted';
@@ -17,6 +18,7 @@ export interface SpinnerProps {
   className?: string;
 }
 
+/** 旋转加载指示器 */
 export function Spinner({ variant = 'primary', className = '' }: SpinnerProps) {
   const borderColor =
     variant === 'inverted'

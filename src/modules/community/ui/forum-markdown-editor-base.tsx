@@ -24,7 +24,7 @@
 'use client';
 
 import { useRef, useState, useCallback } from 'react';
-import { MarkdownRenderer } from './markdown-renderer';
+import { MarkdownRenderer } from './forum-markdown-renderer';
 
 export interface MarkdownEditorBaseProps {
   /** 当前 Markdown 内容 */

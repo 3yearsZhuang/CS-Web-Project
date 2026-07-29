@@ -25,14 +25,15 @@ import { LayoutGrid } from 'lucide-react';
 import type { MigrationStatus } from '../types';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { SectionLoading } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { SectionLoading } from '@/components/ui';
 import { ComponentRegistryStoreProvider, useComponentRegistryStore } from './component-registry-store';
 import { ComponentRegistryDrawer } from './component-registry-drawer';
 import { ComponentDetailPanel } from './component-registry-detail';
 
 /* ============= 类型 ============= */
 
+/** 筛选状态 */
 export interface FilterState {
   category: string | null;
   migrationStatus: MigrationStatus | null;
@@ -358,6 +359,7 @@ function ShellContent() {
 
 /* ============= 对外导出 ============= */
 
+/** 组件注册表应用外壳（左侧列表 + 右侧详情） */
 export function ComponentRegistryShell() {
   return (
     <ComponentRegistryStoreProvider>

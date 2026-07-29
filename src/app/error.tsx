@@ -2,14 +2,14 @@
  * @file 全局错误边界 — 捕获未处理的运行时错误
  *
  * 捕获到错误时：
- *   1. 通过 monitoring 模块上报到 Sentry（或降级 console.error）
+ *   1. 通过 monitoring 模块上报错误
  *   2. 展示友好的错误页面，提供重试按钮
  */
 
 'use client';
 
 import { useEffect } from 'react';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 import { captureErrorSync } from '@/shared/monitoring';
 
 export default function GlobalError({

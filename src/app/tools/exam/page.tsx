@@ -23,7 +23,7 @@ import { GraduationCap, Clock } from 'lucide-react';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TECH_TAGS } from '@/shared/tech-tags';
 

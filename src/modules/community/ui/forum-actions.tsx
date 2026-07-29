@@ -22,11 +22,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/shared/ui';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { Button } from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 type TargetType = 'topic' | 'reply';
 
+/** 论坛操作栏属性 */
 interface ForumActionsProps {
   /** 操作目标类型 */
   targetType: TargetType;
@@ -64,6 +65,30 @@ interface ForumActionsProps {
   className?: string;
 }
 
+/**
+ * 论坛操作栏组件
+ *
+ * 渲染主题/回复的交互按钮组：点赞、收藏、回复、编辑、删除。
+ * 支持紧凑模式（楼中楼用），乐观更新由父级控制 active 状态。
+ *
+ * @param props.targetType - 操作目标类型（topic/reply）
+ * @param props.targetId - 操作目标 ID
+ * @param props.likeCount - 点赞数
+ * @param props.isLikedByMe - 当前用户是否已点赞
+ * @param props.isAuthor - 是否为作者
+ * @param props.isLoggedIn - 是否已登录
+ * @param props.isCurrentUserAdmin - 是否为管理员
+ * @param props.showFavorite - 是否显示收藏按钮
+ * @param props.favoriteCount - 收藏数
+ * @param props.isFavoritedByMe - 当前用户是否已收藏
+ * @param props.compact - 紧凑模式
+ * @param props.onLike - 点赞回调
+ * @param props.onFavorite - 收藏回调
+ * @param props.onReply - 回复回调
+ * @param props.onEdit - 编辑回调
+ * @param props.onDelete - 删除回调
+ * @param props.className - 额外 CSS 类名
+ */
 export function ForumActions({
   targetType,
   targetId,

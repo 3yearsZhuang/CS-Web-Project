@@ -35,11 +35,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
+import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
 
 interface RegistrationField {
   key: string;

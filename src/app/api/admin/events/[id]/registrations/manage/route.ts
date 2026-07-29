@@ -1,3 +1,7 @@
+/**
+ * @file 管理员活动报名管理 API
+ */
+
 import { NextResponse } from 'next/server';
 import { adminAddRegistration, adminUpdateRegistrationStatus } from '@/modules/events/server';
 import { requireAdmin } from '@/modules/admin/server';

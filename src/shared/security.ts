@@ -11,11 +11,18 @@
  */
 
 import { NextResponse } from 'next/server';
-import { ALLOWED_ORIGINS } from '@/modules/auth/types/constants';
+import { ALLOWED_ORIGINS } from '@/shared/config/auth-constants';
 
 import type { ZodSchema, ZodError } from 'zod';
 
-/** 通用 JSON 错误响应 */
+/**
+ * 构建通用 JSON 错误响应
+ *
+ * @param message - 错误消息文本
+ * @param status - HTTP 状态码
+ * @param extraHeaders - 可选的额外响应头
+ * @returns NextResponse JSON 错误响应
+ */
 export function jsonError(message: string, status: number, extraHeaders?: Record<string, string>) {
   const res = NextResponse.json({ error: message }, { status });
   if (extraHeaders) {

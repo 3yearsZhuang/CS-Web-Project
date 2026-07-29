@@ -1,4 +1,8 @@
-# 迭代路线图
+# 迭代路线图与模块规划
+
+---
+
+## 第一部分：迭代路线图
 
 > 功能、安全、架构三大维度的迭代规划，基于项目当前状态与用户愿景重新编排。
 > 核心方向：新建 /tools 工具集，深化社交互动，巩固安全与工程底线。
@@ -7,7 +11,7 @@
 
 ---
 
-## 目录
+### 目录
 
 - [一、功能迭代方向](#一功能迭代方向)
   - [/tools 工具集](#tools-工具集)
@@ -21,9 +25,9 @@
 
 ---
 
-## 一、功能迭代方向
+### 一、功能迭代方向
 
-### /tools 工具集
+#### /tools 工具集
 
 > 新建 `/tools` 页面作为功能入口。每个工具独立路由，共享用户系统与通知基础设施。
 
@@ -35,7 +39,7 @@
 | T4 | 协会任务发布页 | 类似冒险者工会的任务板：管理员发布任务（贡献文档/分享讲座/维护项目/帮助新人等），设定奖励。成员领取任务并完成后获得积分或徽章奖励。积分联动用户等级体系 | 中 | 高 | P2 |
 | T5 | 内网聊天交流工具 | 站内实时/近实时消息，支持群组和一对一。**注意：SQLite 单写瓶颈 + 无 WebSocket 原生支持，需评估实际用户量后再决定实现方式**（轻量方案：SSE + 轮询；规模方案：后续引入 Redis Pub/Sub）。低优先级，初期可仅做留言板替代 | 低 | 高 | P3 |
 
-### 社交与用户体系
+#### 社交与用户体系
 
 > 从论坛 "内容为中心" 扩展为 "人为中心" 的社区。部分功能与 /tools 联动（积分、档案）。
 
@@ -50,7 +54,7 @@
 | S7 | 入社申请线上化 | 在线提交入社申请表单（姓名/学号/专业/技术方向/申请理由） → 管理员审批 → 自动开通 restricted 权限账号 | 高 | 中 | P0 |
 | S8 | 全站公告/置顶 | 管理员发布全站公告，顶部横幅展示，支持有效期与关闭 | 中 | 低 | P1 |
 
-### 活动与运营增强
+#### 活动与运营增强
 
 > 完善现有活动系统的运营闭环，降低管理员手工操作成本。
 
@@ -63,11 +67,11 @@
 | E5 | 活动草稿与预览 | 管理员保存草稿、预览发布效果、定时发布 | 中 | 低 | P2 |
 | E6 | 活动评价与反馈 | 活动结束后用户评分+文字评价，管理员查看统计 | 中 | 中 | P2 |
 
-### 内容与知识沉淀
+#### 内容与知识沉淀
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
-| C1 | 论坛搜索 | `/forum/search` 实现全文搜索（SQLite FTS5 或 LIKE 索引），搜索主题标题+内容 | 高 | 低 | P0 |
+| C1 | 论坛搜索 | `/community/community/forum/search` 实现全文搜索（SQLite FTS5 或 LIKE 索引），搜索主题标题+内容 | 高 | 低 | P0 |
 | C2 | 博客/技术文章系统 | 独立博客模块或增强版论坛主题：长文 Markdown 发布、分类、系列文章、目录导航 | 中 | 中 | P1 |
 | C3 | Wiki/知识库 | 社团规章制度/FAQ/新人入门指南，支持多人协同编辑与历史版本 | 中 | 中 | P2 |
 | C4 | RSS/邮件订阅 | 活动更新、文章发布支持 RSS 订阅+可选邮件通知 | 低 | 低 | P3 |
@@ -75,11 +79,11 @@
 
 ---
 
-## 二、安全迭代方向
+### 二、安全迭代方向
 
 > 每引入一个新功能模块，同步评估安全影响。以下安全项应尽早完成，降低后续功能的风险面。
 
-### 认证与会话安全
+#### 认证与会话安全
 
 | # | 方向 | 描述 | 风险 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -89,7 +93,7 @@
 | S-S4 | 密码策略升级 | 密码强度检测+历史密码复用检测（最近 N 次密码不可重复） | 中 | 低 | P1 |
 | S-S5 | TOTP 双因素认证 | Google Authenticator/Authy 等 TOTP 2FA，管理员强制启用 | 高 | 中 | P1 |
 
-### 输入与注入防护
+#### 输入与注入防护
 
 | # | 方向 | 描述 | 风险 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -98,7 +102,7 @@
 | S-I3 | Markdown 渲染白名单净化 | 确认 rehype-sanitize 配置覆盖所有危险标签与属性 | 高 | 低 | P0 |
 | S-I4 | 文件上传安全加固 | 增加文件类型白名单、大小限制、SVG XSS 过滤 | 高 | 中 | P1 |
 
-### 权限与访问控制
+#### 权限与访问控制
 
 | # | 方向 | 描述 | 风险 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -106,7 +110,7 @@
 | S-A2 | 细粒度 RBAC 权限模型 | 新增角色：内容审核员(可管理资源站审核)、考试管理员(可组卷阅卷)、任务发布者。渐进式扩展，不一次性重构 | 高 | 高 | P1 |
 | S-A3 | 敏感数据脱敏 | 管理员列表与用户详情中手机号/邮箱部分脱敏展示 | 中 | 低 | P1 |
 
-### 运维与监控
+#### 运维与监控
 
 | # | 方向 | 描述 | 风险 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -116,9 +120,9 @@
 
 ---
 
-## 三、架构与工程化迭代
+### 三、架构与工程化迭代
 
-### 数据层与可靠性
+#### 数据层与可靠性
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -126,14 +130,14 @@
 | A2 | 数据库迁移工具 | 引入 drizzle-kit 或自定义 migration 系统，管理各模块 schema 版本差异，替代当前手动 PRAGMA 检查 | 中 | 中 | P1 |
 | A3 | Repository 抽象层 | 抽象数据访问接口（UserRepository/ExamRepository 等），业务层不直接依赖 better-sqlite3 实例 | 中 | 中 | P2 |
 
-### 模块化与代码组织
+#### 模块化与代码组织
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
 | A4 | /tools 模块独立目录 | 新建 `src/modules/tools/server/`（exam/resource/task/）与 `src/components/tools/`，遵循 forum 模块的 barrel 模式 | 高 | 低 | P0 |
 | A5 | 共享审核工作流提取 | 论坛帖子审核 + 资源站审核 + 入社申请审批，三处复用的审核状态机抽成通用模块 `src/shared/approval.ts` | 中 | 中 | P1 |
 
-### 可观测性
+#### 可观测性
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -141,7 +145,7 @@
 | A7 | 结构化日志 | pino 统一日志格式（JSON），附带请求 ID 便于排查 | 中 | 低 | P2 |
 | A8 | 健康检查端点 | /api/health 返回数据库连接状态、应用版本号 | 低 | 低 | P2 |
 
-### 工程质量
+#### 工程质量
 
 | # | 方向 | 描述 | 价值 | 成本 | 优先级 |
 |---|------|------|------|------|--------|
@@ -151,9 +155,9 @@
 
 ---
 
-## 四、分期路线图
+### 四、分期路线图
 
-### 第一期：地基（安全 + 社交入口 + 考试 MVP）
+#### 第一期：地基（安全 + 社交入口 + 考试 MVP）
 
 > 目标：安全底线就绪 + 用户主页雏形 + 考试系统可运行
 > 最后更新：2026-07-26
@@ -186,7 +190,7 @@
 - [x] A4 `/tools` 模块独立目录 ✅ 2026-07-26
 - [x] S3 技术方向标签（被 S1 用户主页和 T2 资源站同时依赖，尽早做） ✅ 2026-07-26
 
-### 第二期：工具集 + 深化互动
+#### 第二期：工具集 + 深化互动
 
 > 目标：资源站上线 + 用户社交关系建立 + Agent 初版
 > 最后更新：2026-07-26
@@ -210,7 +214,7 @@
 - [x] A9 E2E 测试覆盖 ✅ 2026-07-26
 - [x] A11 Git hooks + CI 流水线 ✅ 2026-07-26
 
-### 第三期：进阶系统 + 运营闭环
+#### 第三期：进阶系统 + 运营闭环
 
 > 目标：任务系统 + 积分体系 + 活动运营闭环
 > 最后更新：2026-07-26
@@ -230,7 +234,7 @@
 - [x] A6 错误监控（Sentry） ✅ 2026-07-27
 - [x] A10 API 集成测试 ✅ 2026-07-27
 
-### 第四期：探索型功能 + 体验打磨
+#### 第四期：探索型功能 + 体验打磨
 
 > 目标：根据前 3 期运营数据验证需求，选择性投入
 
@@ -255,9 +259,9 @@
 
 ---
 
-## 五、架构决策记录（ADR 摘要）
+### 五、架构决策记录（ADR 摘要）
 
-### ADR-001: /tools 作为独立模块目录
+#### ADR-001: /tools 作为独立模块目录
 
 - **状态**: 已决定
 - **决策**: 新建 `src/modules/tools/server/` 与 `src/components/tools/`，遵循 forum 模块的 barrel 导出模式。每个工具独立子目录，共享 `src/lib/` 工具库。
@@ -265,16 +269,16 @@
 - **后果**: 正面 — 模块边界清晰，每个工具可独立迭代；负面 — exams 表和 resources 表需另建，不与 forum 表混用。
 - **可逆性**: 高。模块内部重构不影响外部 API。
 
-### ADR-002: 资源站复用论坛审核模式
+#### ADR-002: 资源站复用论坛审核模式
 
 - **状态**: 已决定
 - **决策**: 资源站的上传→审核→公开流程，复用论坛的 `status: 'draft'/'published'/'hidden'` 状态机和 `admin_actions` 审计日志。不做独立的资源表，而是扩展 forum_topics 或新建 resources 表但共用审核逻辑。
 - **替代方案**: 完全复用论坛表（resource 作为一种特殊 topic）→ 可行但查询混淆；独立全新建表+独立审核逻辑 → 重复造轮子。
 - **后果**: 正面 — 审核、通知、审计等全套基础设施免费复用；负面 — 共享状态机后，修改审核流程需同时兼容论坛。
 - **可逆性**: 中。初期可以共用逻辑，后续如差异过大可拆分为独立状态机。
-- **实施建议**: 建独立 `resources` 表，但 `src/modules/tools/server/resource/` 直接引用 `@/modules/forum/server/moderation` 的 `toStatus` 转换与状态常量。
+- **实施建议**: 建独立 `resources` 表，但 `src/modules/tools/server/resource/` 直接引用 `@/modules/community/community/forum/server/moderation` 的 `toStatus` 转换与状态常量。
 
-### ADR-003: 考试系统的存储与判题策略
+#### ADR-003: 考试系统的存储与判题策略
 
 - **状态**: 已决定
 - **决策**: 
@@ -287,7 +291,7 @@
 - **可逆性**: 中。后续可添加编程题模块，数据库 schema 预留扩展字段。
 - **fitness_function**: 100 人同时提交答卷，API 响应 P95 < 2s（SQLite 单机完全可以满足）。
 
-### ADR-004: Auxilio Agent 的实现策略
+#### ADR-004: Auxilio Agent 的实现策略
 
 - **状态**: 已决定（阶段 1）
 - **决策**: 
@@ -298,7 +302,7 @@
 - **可逆性**: 高。阶段 1 规则引擎可随时替换为 LLM 方案。
 - **数据流**: `exam_submissions` → 标签正确率计算 → 薄弱标签列表 → `resources` 标签匹配 → 推荐资源排序 → 展示
 
-### ADR-005: 聊天系统的降级策略
+#### ADR-005: 聊天系统的降级策略
 
 - **状态**: 待决策（延迟到第三期后评估）
 - **前提条件**: 社区日活用户 > 50 且用户明确反馈需要实时沟通工具时才启动。
@@ -308,7 +312,7 @@
 
 ---
 
-## 后续优化（未排期）
+### 后续优化（未排期）
 
 - [ ] C5 展示型页面改为服务端组件（改善首屏性能和 SEO）
 - [ ] 测试覆盖扩展（论坛/活动/通知服务层 + API 路由层）
@@ -319,3 +323,184 @@
 ---
 
 > 本文档为活的路线图，应随项目进展持续更新。具体实施前，对高成本项（T1 考试系统、T4 任务系统、S5 关注系统）需编写独立 ADR，明确表结构、API 契约与测试策略。
+
+---
+
+## 第二部分：论坛功能规划（附录）
+
+> 本文档描述论坛模块的架构设计、数据模型、API 契约与实现状态。
+>
+> 状态：已实现（全部 67 个源码文件）
+>
+> 最后更新：2026-07-26
+
+---
+
+### 一、决策摘要
+
+| 决策项 | 选择 |
+|--------|------|
+| 内容形态 | 多版块论坛（版块 → 主题 → 回复） |
+| 访问权限 | 公开浏览 + 登录发帖 |
+| 内容审核 | 事后审核（发帖即发布，管理员可隐藏/删除） |
+| 回复层级 | 两层（主回复 + 楼中楼） |
+| 内容格式 | Markdown |
+| 互动能力 | 点赞 + 收藏 + 浏览数 + @提及 |
+| 首期范围 | 完整功能，一次到位 |
+
+---
+
+### 二、页面与路由
+
+| 路由 | 说明 |
+|------|------|
+| `/community/forum` | 论坛首页 — 搜索 + 版块导航 + 最近主题流 |
+| `/community/community/forum/[category]` | 版块详情 — 主题列表 + 排序筛选 + 版规 |
+| `/community/community/forum/[category]/[topicId]` | 主题详情 — 正文 + 回复列表 + 回复编辑器 |
+| `/community/community/forum/new` | 发新帖 — 版块选择 + 标题 + Markdown 编辑器 |
+
+论坛首页集成了搜索功能（原 `/community/community/forum/search` 已移除，功能合并到 `[ 01 ]` Latest 区域），版块导航使用紧凑行内列表。
+
+---
+
+### 三、数据模型
+
+#### 3.1 表结构
+
+新增 8 张表，位于 `src/shared/db.ts` 的 `initSchema()` 中，使用 `CREATE TABLE IF NOT EXISTS` 幂等初始化。
+
+| 表名 | 说明 | 关键特性 |
+|------|------|---------|
+| `forum_categories` | 版块 | slug 唯一，sort_order 排序，topic_count/post_count 反范式计数 |
+| `forum_topics` | 主题 | status 状态机，is_pinned/is_featured，反范式计数，last_reply_at 排序 |
+| `forum_replies` | 回复 | parent_reply_id 自引用实现两层结构，反范式计数 |
+| `forum_likes` | 点赞 | target_type + target_id 通用设计，UNIQUE(user_id, target_type, target_id) |
+| `forum_favorites` | 收藏 | UNIQUE(user_id, topic_id) |
+| `forum_topic_views` | 浏览记录 | 登录用户按 user_id 去重，匿名按 IP HMAC 去重，24h 窗口 |
+| `forum_mentions` | @提及 | source_type + source_id 通用设计，is_notified 标记 |
+| `forum_images` | 图片文件 | 上传文件名 + MIME 类型 + 大小记录 |
+
+#### 3.2 种子数据
+
+4 个默认版块在首次启动时自动创建：通用讨论、技术分享、开源项目、学习笔记。
+
+#### 3.3 状态机
+
+```
+[published] --admin_hide--> [hidden] --admin_restore--> [published]
+[published] --author_delete--> [deleted] (终态)
+[published] --admin_delete--> [deleted] (终态)
+[hidden]    --admin_delete--> [deleted]
+```
+
+---
+
+### 四、API 契约概要
+
+#### 4.1 公开 API（`/api/community/community/forum/`）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/community/community/forum/categories` | 公开 | 版块列表 |
+| GET | `/api/community/community/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
+| GET | `/api/community/community/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
+| POST | `/api/community/community/forum/topics` | 登录 | 创建主题，速率限制 5/min/IP |
+| PUT | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
+| DELETE | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 软删除 |
+| GET | `/api/community/community/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
+| POST | `/api/community/community/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
+| GET | `/api/community/community/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
+| PUT | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
+| DELETE | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 软删除 |
+| POST | `/api/community/community/forum/like` | 登录 | 切换点赞 |
+| POST | `/api/community/community/forum/favorite` | 登录 | 切换收藏 |
+| GET | `/api/community/community/forum/favorites` | 登录 | 收藏列表 |
+| POST | `/api/community/community/forum/upload` | 登录 | 图片上传（5MB/JPEG/PNG/WebP/GIF） |
+| GET | `/api/community/community/forum/images/[filename]` | 公开 | 图片静态服务 |
+| GET | `/api/community/community/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
+| GET | `/api/community/community/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
+
+#### 4.2 管理员 API（`/api/admin/community/community/forum/`）
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET/POST | `/api/admin/community/community/forum/categories` | 版块列表 / 创建版块 |
+| PUT/DELETE | `/api/admin/community/community/forum/categories/[id]` | 编辑 / 删除版块 |
+| GET | `/api/admin/community/community/forum/topics` | 主题列表（含 hidden） |
+| DELETE | `/api/admin/community/community/forum/topics/[id]` | 硬删除主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/hide` | 隐藏主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/restore` | 恢复主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/pin` | 置顶/取消置顶 |
+| POST | `/api/admin/community/community/forum/topics/[id]/feature` | 加精/取消加精 |
+| DELETE | `/api/admin/community/community/forum/replies/[id]` | 硬删除回复 |
+| POST | `/api/admin/community/community/forum/replies/[id]/hide` | 隐藏回复 |
+| POST | `/api/admin/community/community/forum/replies/[id]/restore` | 恢复回复 |
+
+所有管理员操作记录审计日志到 `admin_actions` 表。
+
+---
+
+### 五、实现文件清单
+
+#### 前端页面（4 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/app/community/community/forum/page.tsx` | 论坛首页 |
+| `src/app/community/community/forum/[category]/page.tsx` | 版块详情页 |
+| `src/app/community/community/forum/[category]/[topicId]/page.tsx` | 主题详情页 |
+| `src/app/community/community/forum/new/page.tsx` | 发新帖页 |
+
+#### 前端组件（9 个）
+
+| 文件 | 说明 |
+|------|------|
+| `src/components/community/community/forum/category-card.tsx` | 版块卡片 |
+| `src/components/community/community/forum/topic-item.tsx` | 主题列表项 |
+| `src/components/community/community/forum/reply-item.tsx` | 回复项（含楼中楼折叠） |
+| `src/components/community/community/forum/markdown-editor-base.tsx` | Markdown 编辑器基础版 |
+| `src/components/community/community/forum/markdown-editor.tsx` | Markdown 编辑器完整版（工具栏 + 图片上传） |
+| `src/components/community/community/forum/markdown-renderer.tsx` | Markdown 渲染器（react-markdown + sanitize + 代码高亮） |
+| `src/components/community/community/forum/community/forum-actions.tsx` | 操作栏（点赞/收藏/编辑/删除） |
+| `src/components/community/community/forum/profile-forum-tab.tsx` | 个人主页论坛 Tab |
+| `src/components/community/community/forum/admin-forum-panel.tsx` | 管理员论坛面板 |
+
+#### 服务端模块（10 个）
+
+| 文件 | 职责 |
+|------|------|
+| `src/modules/community/community/forum/server/shared.ts` | 类型定义 · 常量 · IP HMAC · 批量加载 |
+| `src/modules/community/community/forum/server/categories.ts` | 版块 CRUD |
+| `src/modules/community/community/forum/server/topics.ts` | 主题 CRUD · 浏览计数去重 |
+| `src/modules/community/community/forum/server/replies.ts` | 回复 CRUD · 楼中楼 |
+| `src/modules/community/community/forum/server/reactions.ts` | 点赞 · 收藏 |
+| `src/modules/community/community/forum/server/moderation.ts` | 管理员审核 |
+| `src/modules/community/community/forum/server/mentions.ts` | @ 提及扫描与通知 |
+| `src/modules/community/community/forum/server/user-data.ts` | 用户主页论坛数据 |
+| `src/modules/community/community/forum/server/uploads.ts` | 论坛图片上传/读取 |
+| `src/modules/community/community/forum/server/index.ts` | Barrel re-export |
+
+#### 安全控制
+
+| 控制项 | 实现 |
+|--------|------|
+| Origin 白名单 | `assertAllowedOrigin`（所有 POST/PUT/DELETE） |
+| Content-Type 校验 | `parseJsonBody`（JSON 端点）/ 手动校验（multipart） |
+| 速率限制 | 发帖 5/min/IP · 回复 10/min/IP · 点赞 30/min/IP · 上传 10/min/IP |
+| 登录校验 | `getSession` + `requireAdmin`（管理员操作） |
+| 审计日志 | 管理员操作写 `admin_actions` 表 |
+| XSS 防护 | `rehype-sanitize` 白名单标签 |
+| 文件上传安全 | MIME 白名单 + 魔数校验 + 5MB 限制 |
+
+---
+
+### 六、未尽事项
+
+以下为规划书中提及但尚未实现或可增强的功能：
+
+- 搜索高亮与排序权重优化
+- 孤儿图片定期清理脚本
+- 版块图标上传（当前仅支持预设图标）
+- 移动端编辑器体验优化
+
+> 本规划书 v2.0，基于 2026-07-24 的 v1.0 设计文档更新，反映实际实现状态。

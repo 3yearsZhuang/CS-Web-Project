@@ -26,10 +26,10 @@ import { useRouter } from 'next/navigation';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
-import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
-import { Button, SectionLoading } from '@/shared/ui';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import type { ForumCategory, ForumTopic } from '@/shared/forum-types';
+import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
+import { Button, SectionLoading } from '@/components/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import type { ForumCategory, ForumTopic } from '@/modules/community/types';
 
 interface CategoryWithPreview extends ForumCategory {
   latestTopics: ForumTopic[];
@@ -53,7 +53,7 @@ export default function ForumPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/forum/overview', { cache: 'no-store' });
+        const res = await fetch('/api/community/community/forum/overview', { cache: 'no-store' });
         if (!res.ok) throw new Error('加载失败');
         const json = (await res.json()) as ForumOverview;
         if (!cancelled) {
@@ -144,7 +144,7 @@ export default function ForumPage() {
                       className="w-full px-4 py-3 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors"
                     />
                   </div>
-                  <Link href="/forum/new" className="shrink-0">
+                  <Link href="/community/forum/new" className="shrink-0">
                     <Button>发布新帖 →</Button>
                   </Link>
                 </div>
@@ -162,7 +162,7 @@ export default function ForumPage() {
                       {data.hotTopics.map((topic, i) => (
                         <Link
                           key={topic.id}
-                          href={`/forum/${topic.category?.slug ?? 'general'}/${topic.id}`}
+                          href={`/community/forum/${topic.category?.slug ?? 'general'}/${topic.id}`}
                           className="shrink-0 w-[300px] sm:w-[360px] group focus-amber"
                         >
                           <article className="border border-[var(--border)] p-5 h-full card-minimal hover:border-[var(--primary)] transition-colors">
@@ -204,7 +204,7 @@ export default function ForumPage() {
                     {data.categories.map((cat) => (
                       <Link
                         key={cat.id}
-                        href={`/forum/${cat.slug}`}
+                        href={`/community/forum/${cat.slug}`}
                         className="group focus-amber"
                       >
                         <article className="border border-[var(--border)] p-6 sm:p-8 card-minimal hover:border-[var(--primary)] transition-colors h-full flex flex-col">

@@ -41,9 +41,9 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 - **业务模块**：12 个独立模块位于 `src/modules/`（admin/auth/blog/events/forum/join/members/notification/announcement/tools/user/profile）
 - **API 路由**：`src/app/api/` 仅作 re-export 层，实际实现位于各模块 `api/` 目录
 - **共享基础设施**：`src/shared/`（数据库/邮件/迁移/角色类型）
-- **测试**：`tests/`（Vitest 单元 + Playwright E2E）
+- **测试**：`tools/tests/`（Vitest 单元 + Playwright E2E）
 
-详细结构见 [项目结构文档](Dev-docs/Devdocs-project-structure.md)。
+详细结构见 [项目结构文档](tools/docs/Devdocs-project-structure.md)。
 
 ---
 
@@ -183,7 +183,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 ## 测试
 
 ```
-tests/
+tools/tests/
 ├── e2e/
 │   └── core-flows.spec.ts      # Playwright E2E
 ├── blog-points.test.ts         # 博客积分逻辑
@@ -193,30 +193,30 @@ tests/
 
 - 单元测试：`pnpm test`（Vitest，71 用例）
 - E2E 测试：`pnpm e2e`（Playwright）
-- 配置：`vitest.config.ts` include `{src,tests}/**/*.{test,spec}`；`playwright.config.ts` testDir `./tests/e2e`
+- 配置：`vitest.config.ts` include `{src,tools/tests}/**/*.{test,spec}`；`playwright.config.ts` testDir `./tools/tests/e2e`
 
 ---
 
 ## 文档
 
-所有开发文档位于 `Dev-docs/`，统一 `Devdocs-xxx-xxx.md` 命名规范。
+所有开发文档位于 `tools/docs/`，统一 `Devdocs-xxx-xxx.md` 命名规范。
 
 | 文档 | 说明 |
 |------|------|
-| [项目结构](Dev-docs/Devdocs-project-structure.md) | 完整目录结构与模块说明 |
-| [API 接口参考](Dev-docs/Devdocs-api-reference.md) | 完整 API 端点与契约 |
-| [部署指南](Dev-docs/Devdocs-deployment-guide.md) | 部署到生产环境 |
-| [迭代路线图](Dev-docs/Devdocs-iteration-roadmap.md) | 功能、安全、架构三大维度的迭代方向 |
-| [角色权限设计](Dev-docs/Devdocs-role-permissions.md) | 角色权限矩阵与保护机制 |
-| [设计规范](Dev-docs/Devdocs-design-spec.md) | 设计哲学、视觉规范、组件系统 |
-| [论坛功能规划](Dev-docs/Devdocs-forum-plan.md) | 论坛功能设计文档 |
-| [Markdown 编辑器](Dev-docs/Devdocs-markdown-editor.md) | 编辑器使用指南与场景说明 |
-| [项目规则](Dev-docs/Devdocs-project-rules.md) | 项目开发约定与工程规范 |
-| [模块化分析](Dev-docs/Devdocs-modular-analysis.md) | 12 个业务模块边界与迁移方案 |
-| [代码简化分析](Dev-docs/Devdocs-code-simplification.md) | 5 大维度 16 项行动清单 |
-| [安全审计](Dev-docs/Devdocs-security-audit.md) | OWASP Top 10 安全审计报告 |
-| [入职指南](Dev-docs/Devdocs-onboarding-guide.md) | 新开发者第一天快速上手 |
-| [重构总结](Dev-docs/Devdocs-restructuring-summary.md) | 重构规划总结报告 |
+| [项目结构](tools/docs/Devdocs-project-structure.md) | 完整目录结构与模块说明 |
+| [API 接口参考](tools/docs/Devdocs-api-reference.md) | 完整 API 端点与契约 |
+| [部署指南](tools/docs/Devdocs-deployment-guide.md) | 部署到生产环境 |
+| [迭代路线图](tools/docs/Devdocs-iteration-roadmap.md) | 功能、安全、架构三大维度的迭代方向 |
+| [角色权限设计](tools/docs/Devdocs-role-permissions.md) | 角色权限矩阵与保护机制 |
+| [设计规范](tools/docs/Devdocs-design-spec.md) | 设计哲学、视觉规范、组件系统 |
+| [论坛功能规划](tools/docs/Devdocs-forum-plan.md) | 论坛功能设计文档 |
+| [Markdown 编辑器](tools/docs/Devdocs-markdown-editor.md) | 编辑器使用指南与场景说明 |
+| [项目规则](tools/docs/Devdocs-project-rules.md) | 项目开发约定与工程规范 |
+| [模块化分析](tools/docs/Devdocs-modular-analysis.md) | 12 个业务模块边界与迁移方案 |
+| [代码简化分析](tools/docs/Devdocs-code-simplification.md) | 5 大维度 16 项行动清单 |
+| [安全审计](tools/docs/Devdocs-security-audit.md) | OWASP Top 10 安全审计报告 |
+| [入职指南](tools/docs/Devdocs-onboarding-guide.md) | 新开发者第一天快速上手 |
+| [重构总结](tools/docs/Devdocs-restructuring-summary.md) | 重构规划总结报告 |
 
 各业务模块也包含独立的 `README.md`（位于 `src/modules/*/README.md`）。
 

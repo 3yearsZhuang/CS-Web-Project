@@ -38,6 +38,7 @@ export function getAdminAvatarUrl(admin: AdminAvatar, size: 40 | 100 | 140 | 640
   return admin.avatarUrl || getQqAvatarUrl(admin.qq, size);
 }
 
+/** 管理员头像数据列表 */
 export const ADMIN_AVATARS: AdminAvatar[] = [
   {
     id: 'zwy',

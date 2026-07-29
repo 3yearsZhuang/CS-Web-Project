@@ -17,7 +17,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ForumCategory } from '@/shared/forum-types';
+import type { ForumCategory } from '@/modules/community/types';
 
 interface CommunitySidebarNavProps {
   categories: ForumCategory[];
@@ -39,7 +39,7 @@ export function CommunitySidebarNav({
         </h3>
         <nav className="space-y-0">
           <Link
-            href="/forum"
+            href="/community/forum"
             className={`block py-2.5 font-mono text-[12px] transition-colors focus-amber ${
               activeSection === 'all'
                 ? 'text-[var(--primary)] border-l-2 border-[var(--primary)] pl-3'
@@ -51,7 +51,7 @@ export function CommunitySidebarNav({
           {categories.map((cat) => (
             <Link
               key={cat.id}
-              href={`/forum/${cat.slug}`}
+              href={`/community/forum/${cat.slug}`}
               className={`block py-2.5 font-mono text-[12px] transition-colors focus-amber ${
                 activeSection === cat.slug
                   ? 'text-[var(--primary)] border-l-2 border-[var(--primary)] pl-3'
@@ -74,13 +74,13 @@ export function CommunitySidebarNav({
         </h3>
         <nav className="space-y-0">
           <Link
-            href="/forum"
+            href="/community/forum"
             className="block py-2.5 font-mono text-[12px] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors focus-amber"
           >
             → 论坛首页
           </Link>
           <Link
-            href="/blog"
+            href="/community/blog"
             className="block py-2.5 font-mono text-[12px] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors focus-amber"
           >
             → 博客

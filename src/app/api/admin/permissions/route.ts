@@ -1,3 +1,7 @@
+/**
+ * @file 管理员权限列表 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireRoot } from '@/modules/admin/server';
 import {

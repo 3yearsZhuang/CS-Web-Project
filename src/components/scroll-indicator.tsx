@@ -1,13 +1,18 @@
-'use client';
+'use client'
+/**
+ * @file 滚动指示器组件
+ */
 
 import { useRef, useEffect, useState, useCallback } from 'react';
 
+/** ScrollIndicator 组件 Props */
 interface ScrollIndicatorProps {
   children: React.ReactNode;
   className?: string;
   gap?: string;
 }
 
+/** 横向滚动指示器 — 用于标签/Tab 溢出时可横向滚动的容器 */
 export function ScrollIndicator({ children, className = '', gap = 'gap-2' }: ScrollIndicatorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);

@@ -12,8 +12,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Button } from '@/shared/ui';
-import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
+import { Button } from '@/components/ui';
+import { MarkdownEditor } from './forum-markdown-editor';
 
 interface TopicReplyEditorProps {
   replyContent: string;

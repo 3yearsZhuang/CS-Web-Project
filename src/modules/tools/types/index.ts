@@ -4,9 +4,12 @@
 
 // ============= 考试系统 =============
 
+/** 考试状态 */
 export type ExamStatus = 'draft' | 'published' | 'ended';
+/** 题目类型 */
 export type QuestionType = 'single_choice' | 'coding';
 
+/** 考试对象 */
 export interface Exam {
   id: string;
   title: string;
@@ -21,6 +24,7 @@ export interface Exam {
   updatedAt: string;
 }
 
+/** 考试题目 */
 export interface ExamQuestion {
   id: string;
   examId: string;
@@ -33,6 +37,7 @@ export interface ExamQuestion {
   options?: ExamOption[];
 }
 
+/** 题目选项 */
 export interface ExamOption {
   id: string;
   questionId: string;
@@ -42,6 +47,7 @@ export interface ExamOption {
   sortOrder: number;
 }
 
+/** 作答记录 */
 export interface ExamAttempt {
   id: string;
   userId: string;
@@ -53,6 +59,7 @@ export interface ExamAttempt {
   submittedAt: string;
 }
 
+/** 考试排行榜条目 */
 export interface ExamRanking {
   userId: string;
   displayName: string | null;
@@ -63,6 +70,7 @@ export interface ExamRanking {
   submittedAt: string | null;
 }
 
+/** 创建考试的输入参数 */
 export interface ExamInput {
   title: string;
   description?: string | null;
@@ -72,6 +80,7 @@ export interface ExamInput {
   techTags?: string[];
 }
 
+/** 创建题目的输入参数 */
 export interface QuestionInput {
   type: QuestionType;
   title: string;
@@ -81,6 +90,7 @@ export interface QuestionInput {
   options?: OptionInput[];
 }
 
+/** 题目选项输入参数 */
 export interface OptionInput {
   label: string;
   content: string;
@@ -88,11 +98,13 @@ export interface OptionInput {
   sortOrder?: number;
 }
 
+/** 作答提交输入 */
 export interface AnswerInput {
   questionId: string;
   answer: string;
 }
 
+/** 考试数据库行类型 */
 export interface ExamRow {
   id: string;
   title: string;
@@ -107,6 +119,7 @@ export interface ExamRow {
   updated_at: string;
 }
 
+/** 题目数据库行类型 */
 export interface QuestionRow {
   id: string;
   exam_id: string;
@@ -118,6 +131,7 @@ export interface QuestionRow {
   created_at: string;
 }
 
+/** 选项数据库行类型 */
 export interface OptionRow {
   id: string;
   question_id: string;
@@ -127,6 +141,7 @@ export interface OptionRow {
   sort_order: number;
 }
 
+/** 作答数据库行类型 */
 export interface AttemptRow {
   id: string;
   user_id: string;
@@ -140,10 +155,14 @@ export interface AttemptRow {
 
 // ============= 协会任务系统 =============
 
+/** 任务状态 */
 export type TaskStatus = 'draft' | 'published' | 'closed';
+/** 任务分类 */
 export type TaskCategory = 'general' | 'documentation' | 'event' | 'maintenance' | 'mentoring' | 'other';
+/** 认领状态 */
 export type ClaimStatus = 'claimed' | 'completed' | 'cancelled';
 
+/** 创建/更新任务的输入参数 */
 export interface TaskInput {
   title: string;
   description: string;
@@ -154,6 +173,7 @@ export interface TaskInput {
   maxClaimants?: number;
 }
 
+/** 任务对象 */
 export interface Task {
   id: string;
   title: string;
@@ -172,6 +192,7 @@ export interface Task {
   claimCount: number;
 }
 
+/** 任务认领记录 */
 export interface TaskClaim {
   id: string;
   taskId: string;
@@ -185,6 +206,7 @@ export interface TaskClaim {
   displayName?: string;
 }
 
+/** 任务列表筛选选项 */
 export interface TaskListOptions {
   status?: TaskStatus;
   category?: TaskCategory;
@@ -194,9 +216,12 @@ export interface TaskListOptions {
 
 // ============= 学习资源站 =============
 
+/** 资源类型 */
 export type ResourceType = 'article' | 'video' | 'course' | 'tool' | 'book' | 'other';
+/** 资源状态 */
 export type ResourceStatus = 'draft' | 'published' | 'hidden';
 
+/** 资源数据库行类型 */
 export interface Resource {
   id: string;
   title: string;
@@ -215,6 +240,7 @@ export interface Resource {
   updated_at: string;
 }
 
+/** 资源详情（含作者信息） */
 export interface ResourceWithAuthor extends Resource {
   author_display_name: string | null;
   author_avatar_url: string | null;
@@ -222,6 +248,7 @@ export interface ResourceWithAuthor extends Resource {
   reviewer_display_name: string | null;
 }
 
+/** 创建资源的输入参数 */
 export interface CreateResourceInput {
   title: string;
   url: string;
@@ -231,6 +258,7 @@ export interface CreateResourceInput {
   fileUrl?: string;
 }
 
+/** 更新资源的输入参数 */
 export interface UpdateResourceInput {
   title?: string;
   url?: string;
@@ -239,11 +267,13 @@ export interface UpdateResourceInput {
   techTags?: string[];
 }
 
+/** 审核资源的输入参数 */
 export interface ReviewResourceInput {
   status: 'published' | 'hidden';
   note?: string;
 }
 
+/** 资源列表查询参数 */
 export interface ResourceQueryInput {
   resourceType?: string;
   techTag?: string;
@@ -253,6 +283,7 @@ export interface ResourceQueryInput {
   pageSize: number;
 }
 
+/** 资源列表返回结果 */
 export interface ResourceListResult {
   resources: ResourceWithAuthor[];
   total: number;
@@ -263,6 +294,7 @@ export interface ResourceListResult {
 
 // ============= Auxilio Agent =============
 
+/** 薄弱标签分析结果 */
 export interface WeaknessTag {
   tag: string;
   total: number;
@@ -270,6 +302,7 @@ export interface WeaknessTag {
   accuracy: number;
 }
 
+/** 推荐资源 */
 export interface RecommendedResource {
   id: string;
   title: string;
@@ -280,6 +313,7 @@ export interface RecommendedResource {
   matchedTag: string;
 }
 
+/** 学习画像分析结果 */
 export interface AuxilioAnalysis {
   summary: string;
   totalQuestions: number;
@@ -291,6 +325,7 @@ export interface AuxilioAnalysis {
 
 // ============= 积分系统 =============
 
+/** 积分交易记录 */
 export interface PointsTransaction {
   id: string;
   userId: string;
@@ -302,6 +337,7 @@ export interface PointsTransaction {
   createdAt: string;
 }
 
+/** 积分等级阈值配置 */
 export const LEVEL_THRESHOLDS: Array<{ level: number; title: string; minPoints: number }> = [
   { level: 1, title: '新人学徒', minPoints: 0 },
   { level: 2, title: '初级成员', minPoints: 50 },
@@ -314,11 +350,16 @@ export const LEVEL_THRESHOLDS: Array<{ level: number; title: string; minPoints: 
 
 // ============= 组件注册表（组件可视化管理平台） =============
 
+/** 迁移状态 */
 export type MigrationStatus = 'legacy' | 'migrating' | 'done';
+/** 变体尺寸 */
 export type VariantSize = 'sm' | 'md' | 'lg';
+/** 变体颜色 */
 export type VariantColor = 'primary' | 'muted' | 'danger';
+/** 变体状态 */
 export type VariantState = 'default' | 'hover' | 'disabled';
 
+/** 组件变体配置 */
 export interface ComponentVariant {
   id: string;
   itemId: string;
@@ -328,11 +369,13 @@ export interface ComponentVariant {
   isEnabled: boolean;
 }
 
+/** 组件使用规范（适用场景 + 反模式） */
 export interface ComponentGuide {
   useCases: string[];
   antiPatterns: string[];
 }
 
+/** 组件条目（含变体与使用规范） */
 export interface ComponentItem {
   id: string;
   name: string;
@@ -347,6 +390,7 @@ export interface ComponentItem {
   updatedAt: string;
 }
 
+/** 创建组件的输入参数 */
 export interface ComponentItemInput {
   name: string;
   slug: string;
@@ -355,12 +399,13 @@ export interface ComponentItemInput {
   migrationStatus?: MigrationStatus;
 }
 
+/** 更新使用规范的输入参数 */
 export interface ComponentGuideInput {
   useCases: string[];
   antiPatterns: string[];
 }
 
-// DB 行类型
+/** 组件注册表条目数据库行类型 */
 export interface ComponentItemRow {
   id: string;
   name: string;
@@ -373,6 +418,7 @@ export interface ComponentItemRow {
   updated_at: string;
 }
 
+/** 组件变体数据库行类型 */
 export interface ComponentVariantRow {
   id: string;
   item_id: string;
@@ -382,6 +428,7 @@ export interface ComponentVariantRow {
   is_enabled: number;
 }
 
+/** 使用规范数据库行类型 */
 export interface ComponentGuideRow {
   id: string;
   item_id: string;
@@ -392,5 +439,7 @@ export interface ComponentGuideRow {
 
 /** 变体全量可选集合（size × color × state 笛卡尔积） */
 export const ALL_VARIANT_SIZES: VariantSize[] = ['sm', 'md', 'lg'];
+/** 变体全量颜色集合 */
 export const ALL_VARIANT_COLORS: VariantColor[] = ['primary', 'muted', 'danger'];
+/** 变体全量状态集合 */
 export const ALL_VARIANT_STATES: VariantState[] = ['default', 'hover', 'disabled'];

@@ -29,7 +29,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 
 /** 2FA 状态 */
 interface TwoFAStatus {
@@ -56,6 +56,7 @@ const CODE_INPUT_CLASS =
 const OUTLINE_BTN_CLASS =
   'px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors focus-amber';
 
+/** 双因素认证 (2FA) 设置组件 — 支持启用/禁用/重新生成备用码 */
 export function TwoFactorSettings() {
   // ===== 状态 =====
   const [status, setStatus] = useState<TwoFAStatus | null>(null);

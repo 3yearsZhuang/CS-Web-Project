@@ -1,5 +1,9 @@
+/**
+ * @file 论坛点赞 API
+ */
+
 import { NextResponse } from 'next/server';
-import { toggleLike, type LikeTargetType } from '@/modules/forum/server';
+import { toggleLike, type LikeTargetType } from '@/modules/community/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {

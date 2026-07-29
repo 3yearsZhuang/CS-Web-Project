@@ -49,7 +49,7 @@ node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ### 方式一：Docker + Caddy（推荐）
 
 ```bash
-cd deploy
+cd tools/deploy
 cp .env.example .env          # 编辑 .env 填写生产环境变量
 docker compose up -d
 ```
@@ -62,8 +62,8 @@ docker compose up -d
 **首次部署后创建管理员**：
 
 ```bash
-docker compose exec app node scripts/create-user.mjs --role root
-docker compose exec app node scripts/create-user.mjs --role admin
+docker compose exec app node tools/scripts/create-user.mjs --role root
+docker compose exec app node tools/scripts/create-user.mjs --role admin
 ```
 
 ### 方式二：直接运行
@@ -179,7 +179,7 @@ backups/
 #### 裸机部署（手动安装）
 
 ```bash
-sudo ./scripts/setup-litestream.sh
+sudo ./tools/scripts/setup-litestream.sh
 ```
 
 安装后通过 systemd 管理：
@@ -201,7 +201,7 @@ cp data/app-restored.db data/app.db
 
 #### S3 远程备份（可选）
 
-编辑 `deploy/litestream.yml`，取消注释 S3 配置块并填写凭证。Docker 部署时将 AWS 凭证通过环境变量传入：
+编辑 `tools/deploy/litestream.yml`，取消注释 S3 配置块并填写凭证。Docker 部署时将 AWS 凭证通过环境变量传入：
 
 ```bash
 LITESTREAM_ACCESS_KEY_ID=AKIA... docker compose up -d

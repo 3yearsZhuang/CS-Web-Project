@@ -19,7 +19,7 @@
 
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import type { ForumTopicDetail, ForumTopic } from '@/shared/forum-types';
+import type { ForumTopicDetail, ForumTopic } from '@/modules/community/types';
 
 interface TopicSidebarProps {
   topic: ForumTopicDetail;
@@ -84,7 +84,7 @@ export function TopicSidebar({ topic, relatedTopics, className = '' }: TopicSide
             {relatedTopics.slice(0, 5).map((t) => (
               <Link
                 key={t.id}
-                href={`/forum/${t.category?.slug ?? ''}/${t.id}`}
+                href={`/community/forum/${t.category?.slug ?? ''}/${t.id}`}
                 className="block border-t border-[var(--border)]/50 py-3 group focus-amber"
               >
                 <p className="font-mono text-[12px] text-[var(--foreground)] leading-snug line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
@@ -111,13 +111,13 @@ export function TopicSidebar({ topic, relatedTopics, className = '' }: TopicSide
             Section
           </h3>
           <Link
-            href={`/forum/${category.slug}`}
+            href={`/community/forum/${category.slug}`}
             className="block font-mono text-[12px] text-[var(--foreground)] hover:text-[var(--primary)] transition-colors mb-2 focus-amber"
           >
             {category.name}
           </Link>
           <Link
-            href="/forum"
+            href="/community/forum"
             className="block font-mono text-[12px] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors focus-amber"
           >
             ← 所有版块

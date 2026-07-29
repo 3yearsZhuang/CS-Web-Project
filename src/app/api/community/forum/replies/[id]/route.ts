@@ -1,5 +1,9 @@
+/**
+ * @file 论坛回复详情 API
+ */
+
 import { NextResponse } from 'next/server';
-import { updateReply, deleteReply } from '@/modules/forum/server';
+import { updateReply, deleteReply } from '@/modules/community/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {

@@ -1,8 +1,12 @@
-'use client';
+'use client'
+/**
+ * @file use-auth Hook
+ */
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
+/** 认证用户信息（useAuth hook 的返回值类型） */
 interface AuthUser {
   id: string;
   email: string;

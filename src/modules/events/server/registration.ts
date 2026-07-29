@@ -1,6 +1,10 @@
+/**
+ * @file 活动报名服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import { autoArchivePastEvents } from './archive';
 import {
   toEventItem,
@@ -14,6 +18,7 @@ import {
   type EventRow,
 } from '../types';
 
+/** 获取用户的单个活动报名记录 */
 export function getUserRegistration(
   userId: string,
   eventId: string,
@@ -28,6 +33,7 @@ export function getUserRegistration(
   return toEventRegistration(row);
 }
 
+/** 获取活动的所有报名记录 */
 export function getEventRegistrations(eventId: string): EventRegistration[] {
   const db = getDb();
   const rows = db
@@ -38,6 +44,7 @@ export function getEventRegistrations(eventId: string): EventRegistration[] {
   return rows.map(toEventRegistration);
 }
 
+/** 用户报名活动 */
 export function registerEvent(
   userId: string,
   eventId: string,
@@ -108,6 +115,7 @@ export function registerEvent(
   return { ok: true, registration: toEventRegistration(row) };
 }
 
+/** 用户取消活动报名 */
 export function cancelEventRegistration(userId: string, eventId: string): void {
   const db = getDb();
   const existing = db
@@ -132,6 +140,7 @@ export function cancelEventRegistration(userId: string, eventId: string): void {
   ).run(existing.id);
 }
 
+/** 获取用户已报名的所有活动 */
 export function getUserRegisteredEvents(userId: string): EventItem[] {
   const db = getDb();
 
@@ -148,6 +157,7 @@ export function getUserRegisteredEvents(userId: string): EventItem[] {
   return rows.map(toEventItem);
 }
 
+/** 管理员手动为用户报名 */
 export function adminAddRegistration(
   adminId: string,
   userId: string,
@@ -212,6 +222,7 @@ export function adminAddRegistration(
   return { ok: true, registration: toEventRegistration(row) };
 }
 
+/** 管理员更新报名状态 */
 export function adminUpdateRegistrationStatus(
   adminId: string,
   registrationId: string,
@@ -239,6 +250,7 @@ export function adminUpdateRegistrationStatus(
   });
 }
 
+/** 获取活动报名统计数据 */
 export function getEventRegistrationStats(eventId: string): {
   total: number;
   registered: number;

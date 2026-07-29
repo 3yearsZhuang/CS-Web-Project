@@ -2,8 +2,8 @@ services:
   # ============ 应用容器 ============
   cs-website:
     build:
-      context: ..
-      dockerfile: deploy/Dockerfile
+      context: ../..
+      dockerfile: tools/deploy/Dockerfile
     container_name: cs-website
     restart: unless-stopped
     environment:

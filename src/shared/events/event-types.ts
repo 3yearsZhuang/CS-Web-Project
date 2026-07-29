@@ -5,6 +5,7 @@
  * 新增事件时在此处添加类型定义。
  */
 
+/** 应用事件映射表 */
 export interface AppEventMap {
   'event.created': { eventId: string; title: string; description: string | null; adminId: string };
   'event.registered': { userId: string; eventId: string; eventTitle: string };

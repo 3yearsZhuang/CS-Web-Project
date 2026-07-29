@@ -1,3 +1,7 @@
+/**
+ * @file UI 组件统一导出
+ */
+
 export { Button } from './button';
 export type { ButtonProps } from './button';
 export { Input } from './input';

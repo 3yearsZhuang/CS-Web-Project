@@ -7,7 +7,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError, assertOwnership } from '@/shared/app-error';
-import type { PaginatedReplies } from '@/shared/forum-types';
+import type { PaginatedReplies } from '../types';
 import {
   FORUM_LIMITS,
   computePagination,
@@ -19,8 +19,8 @@ import {
   type ForumReplyDetail,
   type ForumReplyRow,
   type UserSummaryRow,
-} from './shared';
-import { notifyMentionsForContent } from './mentions';
+} from './forum-shared';
+import { notifyMentionsForContent } from './forum-mentions';
 
 /** 回复列表筛选 */
 export interface ListRepliesFilters {

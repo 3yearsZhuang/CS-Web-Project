@@ -1,5 +1,5 @@
 /**
- * @file 博客详情页 /blog/[slug]
+ * @file 博客详情页 /community/blog/[slug]
  *
  * 设计原则：
  *   - 严格遵循 /tools 的 Hero 折叠机制 — sticky + hero-acrylic + 800ms 缓动
@@ -7,7 +7,7 @@
  *   - display-serif 大标题 + meta-mono 元数据
  *   - Markdown 渲染：react-markdown + remark-gfm + rehype-highlight + rehype-sanitize
  *   - 右侧浮动目录（sticky）— 从 Markdown 提取 H2/H3，锚点跳转
- *   - 底部点赞按钮（登录态校验 + POST /api/blog/[slug]/like）
+ *   - 底部点赞按钮（登录态校验 + POST /api/community/community/blog/[slug]/like）
  *
  * 视觉层次：
  *   [ 00 ] — 文章标题          →  Hero（标题 + 元信息）
@@ -15,8 +15,8 @@
  *   [ 01 ] — 正文              →  Markdown + 目录 + 点赞
  *
  * 数据流：
- *   - GET  /api/blog/[slug]        →  文章详情（含浏览计数自增）
- *   - POST /api/blog/[slug]/like   →  切换点赞（需登录）
+ *   - GET  /api/community/community/blog/[slug]        →  文章详情（含浏览计数自增）
+ *   - POST /api/community/community/blog/[slug]/like   →  切换点赞（需登录）
  *   - GET  /api/auth/me            →  登录态校验
  */
 
@@ -28,13 +28,13 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Heart, Eye, Calendar, ArrowLeft, Clock } from 'lucide-react';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { useAuth } from '@/shared/client/use-auth';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { useAuth } from '@/shared/hooks/use-auth';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
-import { SectionLoading } from '@/shared/ui';
+import { SectionLoading } from '@/components/ui';
 
 interface BlogPost {
   id: string;
@@ -154,7 +154,7 @@ export default function BlogPostPage() {
     setError(null);
     setNotFound(false);
 
-    fetch(`/api/blog/${encodeURIComponent(slug)}`)
+    fetch(`/api/community/community/blog/${encodeURIComponent(slug)}`)
       .then(async (res) => {
         if (res.status === 404) {
           if (!cancelled) {
@@ -195,13 +195,13 @@ export default function BlogPostPage() {
   const handleLike = async () => {
     if (!slug || !post || likeLoading) return;
     if (!isLoggedIn) {
-      window.location.href = `/login?redirect=${encodeURIComponent(`/blog/${slug}`)}`;
+      window.location.href = `/login?redirect=${encodeURIComponent(`/community/blog/${slug}`)}`;
       return;
     }
     setLikeLoading(true);
     setLikeError(null);
     try {
-      const res = await fetch(`/api/blog/${encodeURIComponent(slug)}/like`, {
+      const res = await fetch(`/api/community/community/blog/${encodeURIComponent(slug)}/like`, {
         method: 'POST',
       });
       if (!res.ok) {

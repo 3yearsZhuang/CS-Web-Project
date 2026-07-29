@@ -1,12 +1,15 @@
-'use client';
+'use client'
+/**
+ * @file 关于页面
+ */
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button } from '@/components/ui';
 import Link from 'next/link';
 
 type AboutTab = 'belief' | 'directions' | 'process';

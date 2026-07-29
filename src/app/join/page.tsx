@@ -21,11 +21,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { TechTagSelector } from '@/components/tech-tag-selector';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useState } from 'react';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 

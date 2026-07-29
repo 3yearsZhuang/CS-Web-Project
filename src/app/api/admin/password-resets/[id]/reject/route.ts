@@ -1,3 +1,7 @@
+/**
+ * @file 管理员密码重置拒绝 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/modules/admin/server';
 import { rejectResetRequest } from '@/modules/auth/server';

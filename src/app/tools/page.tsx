@@ -21,7 +21,7 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { AdminToolsPanel } from '@/modules/tools/ui/admin-tools-panel';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import type { SafeUser } from '@/modules/admin/ui/types';
 import { useEffect, useMemo, useState } from 'react';
 

@@ -5,7 +5,7 @@
 
 import { useEffect } from 'react';
 import { captureErrorSync } from '@/shared/monitoring';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 
 export default function SubError({
   error,

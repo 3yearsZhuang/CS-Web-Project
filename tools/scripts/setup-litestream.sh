@@ -1,5 +1,5 @@
 #!/bin/bash
-# @file scripts/setup-litestream.sh — Litestream 安装脚本（裸机部署）
+# @file tools/scripts/setup-litestream.sh — Litestream 安装脚本（裸机部署）
 #
 # 功能：
 #   1. 自动检测架构（amd64 / arm64），下载并安装 Litestream
@@ -12,11 +12,11 @@
 # 前置条件：
 #   - 仅支持 Linux (amd64 / arm64)
 #   - 必须以 root 权限运行
-#   - 必须已存在 deploy/litestream.yml 配置文件
+#   - 必须已存在 tools/deploy/litestream.yml 配置文件
 #
 # 用法：
-#   chmod +x scripts/setup-litestream.sh
-#   sudo ./scripts/setup-litestream.sh
+#   chmod +x tools/scripts/setup-litestream.sh
+#   sudo ./tools/scripts/setup-litestream.sh
 # ============================================================
 
 set -e
@@ -55,19 +55,19 @@ echo "▶ Litestream 已安装: $(litestream version)"
 
 # ---------- 创建配置目录 ----------
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 
-mkdir -p "$PROJECT_ROOT/deploy"
+mkdir -p "$PROJECT_ROOT/tools/deploy"
 mkdir -p "$PROJECT_ROOT/backups"
 
 # ---------- 复制配置文件 ----------
-if [ ! -f "$PROJECT_ROOT/deploy/litestream.yml" ]; then
-  echo "✗ 未找到 deploy/litestream.yml，请先创建配置文件。"
+if [ ! -f "$PROJECT_ROOT/tools/deploy/litestream.yml" ]; then
+  echo "✗ 未找到 tools/deploy/litestream.yml，请先创建配置文件。"
   exit 1
 fi
 
 # 部署配置文件到 /etc/
-cp "$PROJECT_ROOT/deploy/litestream.yml" /etc/litestream.yml
+cp "$PROJECT_ROOT/tools/deploy/litestream.yml" /etc/litestream.yml
 
 # ---------- 创建 systemd 服务 ----------
 cat > /etc/systemd/system/litestream.service << SERVICE
@@ -89,7 +89,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=$PROJECT_ROOT/data $PROJECT_ROOT/backups
-ReadOnlyPaths=$PROJECT_ROOT/deploy/litestream.yml
+ReadOnlyPaths=$PROJECT_ROOT/tools/deploy/litestream.yml
 
 [Install]
 WantedBy=multi-user.target

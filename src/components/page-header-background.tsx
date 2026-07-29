@@ -24,6 +24,7 @@
 
 import { getHeaderImage } from '@/shared/config/header-images';
 
+/** PageHeaderBackground 组件 Props */
 interface PageHeaderBackgroundProps {
   /** 页面标识 — 对应 header-images.ts 中的 key */
   pageKey: string;
@@ -39,6 +40,7 @@ interface PageHeaderBackgroundProps {
  *
  * 始终 absolute 定位铺满父级（父级需 relative + overflow-hidden）
  */
+/** 页面头部背景 — 渐变背景 + 装饰性图案 */
 export function PageHeaderBackground({
   pageKey,
   showGridFallback = true,

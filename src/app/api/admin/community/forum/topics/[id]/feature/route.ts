@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题精华 API
+ */
+
 import { NextResponse } from 'next/server';
-import { setTopicFeatured } from '@/modules/forum/server';
+import { setTopicFeatured } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

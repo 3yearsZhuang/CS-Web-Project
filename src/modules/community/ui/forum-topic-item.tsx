@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
 import { formatDateTime } from '@/shared/utils';
-import type { ForumTopic } from '@/shared/forum-types';
+import type { ForumTopic } from '@/modules/community/types';
 
 interface ForumTopicItemProps {
   /** 主题数据 */
@@ -45,8 +45,8 @@ export function ForumTopicItem({
 }: ForumTopicItemProps) {
   const router = useRouter();
   const href = topic.category
-    ? `/forum/${topic.category.slug}/${topic.id}`
-    : `/forum/topic/${topic.id}`;
+    ? `/community/forum/${topic.category.slug}/${topic.id}`
+    : `/community/forum/topic/${topic.id}`;
 
   const num =
     typeof index === 'number' ? String(index).padStart(2, '0') : null;

@@ -2,8 +2,10 @@
  * @file 入社申请模块 — 共享类型
  */
 
+/** 入社申请状态 */
 export type JoinApplicationStatus = 'pending' | 'approved' | 'rejected';
 
+/** 入社申请提交表单 */
 export interface JoinApplicationInput {
   applicantName: string;
   studentId: string;
@@ -14,6 +16,7 @@ export interface JoinApplicationInput {
   contactPhone?: string;
 }
 
+/** 入社申请记录 */
 export interface JoinApplication {
   id: string;
   applicantName: string;

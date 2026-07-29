@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题隐藏 API
+ */
+
 import { NextResponse } from 'next/server';
-import { hideTopic } from '@/modules/forum/server';
+import { hideTopic } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

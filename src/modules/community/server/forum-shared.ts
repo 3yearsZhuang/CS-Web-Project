@@ -3,7 +3,7 @@
  *
  * 内部 DB 行类型（ForumCategoryRow、ForumTopicRow、ForumReplyRow、UserSummaryRow）
  * 和转换函数保留在此，不对外公开。
- * 公开类型已迁移到 @/modules/forum/types。
+ * 公开类型已迁移到 @/modules/community/types。
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
@@ -132,6 +132,7 @@ export interface UserSummaryRow {
 
 // ============= 转换函数 =============
 
+/** 将数据库行转换为 ForumCategory 对象 */
 export function toCategory(row: ForumCategoryRow): ForumCategory {
   return {
     id: row.id,
@@ -148,6 +149,7 @@ export function toCategory(row: ForumCategoryRow): ForumCategory {
   };
 }
 
+/** 将用户数据库行转换为作者摘要对象 */
 export function toAuthorSummary(row: UserSummaryRow | null | undefined): ForumAuthorSummary | null {
   if (!row) return null;
   return {
@@ -159,6 +161,7 @@ export function toAuthorSummary(row: UserSummaryRow | null | undefined): ForumAu
   };
 }
 
+/** 将状态字符串转换为 ForumStatus */
 export function toStatus(s: string): ForumStatus {
   return s === 'hidden' || s === 'deleted' ? s : 'published';
 }

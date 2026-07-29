@@ -1,3 +1,7 @@
+/**
+ * @file 考试 CRUD 服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { validateTechTags } from '@/shared/tech-tags';
@@ -9,6 +13,7 @@ import {
   type ExamRow,
 } from '../../types';
 
+/** 将考试数据库行转换为 Exam 对象 */
 export function examRowToExam(row: ExamRow): Exam {
   let techTags: string[] = [];
   if (row.tech_tags) {
@@ -29,6 +34,7 @@ export function examRowToExam(row: ExamRow): Exam {
   };
 }
 
+/** 创建考试 */
 export function createExam(createdBy: string, input: ExamInput): Exam {
   const db = getDb();
 
@@ -61,6 +67,7 @@ export function createExam(createdBy: string, input: ExamInput): Exam {
   return examRowToExam(row);
 }
 
+/** 更新考试信息 */
 export function updateExam(examId: string, input: Partial<ExamInput>): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
@@ -124,6 +131,7 @@ export function updateExam(examId: string, input: Partial<ExamInput>): Exam {
   return examRowToExam(row);
 }
 
+/** 发布考试 */
 export function publishExam(examId: string): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
@@ -143,6 +151,7 @@ export function publishExam(examId: string): Exam {
   return examRowToExam(row);
 }
 
+/** 结束考试 */
 export function endExam(examId: string): Exam {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
@@ -162,6 +171,7 @@ export function endExam(examId: string): Exam {
   return examRowToExam(row);
 }
 
+/** 删除考试 */
 export function deleteExam(examId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exams WHERE id = ?').get(examId) as { id: string } | undefined;
@@ -173,12 +183,14 @@ export function deleteExam(examId: string): void {
   db.prepare('DELETE FROM exams WHERE id = ?').run(examId);
 }
 
+/** 根据 ID 获取考试 */
 export function getExamById(examId: string): Exam | null {
   const db = getDb();
   const row = db.prepare('SELECT * FROM exams WHERE id = ?').get(examId) as ExamRow | undefined;
   return row ? examRowToExam(row) : null;
 }
 
+/** 分页列出考试 */
 export function listExams(params: {
   status?: ExamStatus;
   page?: number;

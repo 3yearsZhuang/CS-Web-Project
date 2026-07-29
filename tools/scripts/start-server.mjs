@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * @file scripts/start.mjs — 跨平台生产服务器启动脚本
+ * @file tools/scripts/start-server.mjs — 跨平台生产服务器启动脚本
  *
  * 功能：
- *   1. 检查 dist/server.js 是否存在（必须先运行 pnpm build）
+ *   1. 检查 .build/server.js 是否存在（必须先运行 pnpm build）
  *   2. 设置默认端口（2333，可被 DEPLOY_RUN_PORT 覆盖）
  *   3. 通过 node 启动打包后的生产服务器
  *
@@ -12,7 +12,7 @@
  *   - PORT — 自定义端口（与 DEPLOY_RUN_PORT 同义，优先级较低）
  *
  * 前置条件：
- *   - 必须先运行 `pnpm build` 生成 dist/server.js
+ *   - 必须先运行 `pnpm build` 生成 .build/server.js
  *
  * 用法：
  *   pnpm start                          # 默认端口 2333
@@ -31,7 +31,7 @@ const port = process.env.DEPLOY_RUN_PORT || process.env.PORT || DEFAULT_PORT;
 
 /** 主流程 */
 async function main() {
-  const serverFile = resolve(projectRoot, 'dist/server.js');
+  const serverFile = resolve(projectRoot, '.build/server.js');
   if (!existsSync(serverFile)) {
     console.error(`✗ Build output not found: ${serverFile}`);
     console.error('  Run `pnpm build` first.');

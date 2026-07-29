@@ -24,6 +24,7 @@ export { cleanupExpiredData } from './db/cleanup';
 export { seedEventsIfEmpty, seedForumCategoriesIfEmpty } from './db/seeds';
 export { initSchema } from './db/schema';
 
+/** SQLite 数据库实例类型 */
 export type DB = Database.Database;
 
 /** 数据库文件路径，优先读取 SQLITE_DB_PATH 环境变量，默认项目根目录下 data/app.db */

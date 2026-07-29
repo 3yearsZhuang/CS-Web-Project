@@ -20,8 +20,8 @@ import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-p
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SkeletonBlock } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SkeletonBlock } from '@/components/ui';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -111,7 +111,7 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
       try {
         const [userRes, topicsRes] = await Promise.all([
           fetch(`/api/users/${id}`),
-          fetch(`/api/forum/users/${id}/topics?page=1&page_size=5`),
+          fetch(`/api/community/community/forum/users/${id}/topics?page=1&page_size=5`),
         ]);
         if (!userRes.ok) {
           const data = await userRes.json();
@@ -350,7 +350,7 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
                     {topics.map((topic) => (
                       <Link
                         key={topic.id}
-                        href={`/forum/${topic.category?.slug || 'general'}/${topic.id}`}
+                        href={`/community/forum/${topic.category?.slug || 'general'}/${topic.id}`}
                         className="card-minimal card-hover block p-4 group"
                       >
                         <div className="flex items-start justify-between gap-4">

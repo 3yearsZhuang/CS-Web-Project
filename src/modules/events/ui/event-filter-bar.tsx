@@ -14,6 +14,7 @@
 
 import type { EventItem } from '@/modules/events/types';
 
+/** 活动状态筛选值 */
 export type StatusFilter = '' | 'upcoming' | 'ongoing' | 'ended';
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -33,6 +34,20 @@ interface EventFilterBarProps {
   onTagChange: (value: string) => void;
 }
 
+/**
+ * 活动筛选栏组件
+ *
+ * 受控组件，提供搜索、状态筛选和标签筛选功能
+ *
+ * @param props.searchInput - 搜索关键词
+ * @param props.statusFilter - 当前状态筛选值
+ * @param props.tagFilter - 当前标签筛选值
+ * @param props.events - 活动列表（用于提取标签）
+ * @param props.onSearchChange - 搜索关键词变更回调
+ * @param props.onStatusChange - 状态筛选变更回调
+ * @param props.onTagChange - 标签筛选变更回调
+ * @returns 活动筛选栏 UI
+ */
 export function EventFilterBar({
   searchInput,
   statusFilter,

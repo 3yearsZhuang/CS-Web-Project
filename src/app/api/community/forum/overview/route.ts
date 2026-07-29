@@ -1,6 +1,10 @@
+/**
+ * @file 论坛概览 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listCategories } from '@/modules/forum/server/categories';
-import { listTopics } from '@/modules/forum/server/topics';
+import { listCategories } from '@/modules/community/server/forum-categories';
+import { listTopics } from '@/modules/community/server/forum-topics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

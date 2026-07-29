@@ -9,15 +9,15 @@ import {
   computePagination,
   computeTotalPages,
   loadCategorySummaries,
-} from './shared';
+} from './forum-shared';
 import {
   listTopics,
   type PaginatedTopics,
-} from './topics';
+} from './forum-topics';
 import {
   buildReplyDetails,
-} from './replies';
-import type { PaginatedReplies } from '@/shared/forum-types';
+} from './forum-replies';
+import type { PaginatedReplies } from '../types';
 
 /** 列出某用户发布的主题（公开） */
 export function listUserTopics(
@@ -53,7 +53,7 @@ export function listUserReplies(
     .prepare(
       `SELECT * FROM forum_replies WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(userId, safePageSize, offset) as import('./shared').ForumReplyRow[];
+    .all(userId, safePageSize, offset) as import('./forum-shared').ForumReplyRow[];
 
   const result = buildReplyDetails(rows, undefined, total, safePage, safePageSize, totalPages);
 

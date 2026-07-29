@@ -24,6 +24,15 @@ interface EventCardProps {
   isLeft: boolean;
 }
 
+/**
+ * 活动卡片组件
+ *
+ * 左右交替排列的时间轴节点，展示活动状态、标题、描述和标签云
+ *
+ * @param props.event - 活动数据
+ * @param props.isLeft - 是否左对齐布局
+ * @returns 时间轴活动卡片节点
+ */
 export function EventCard({ event, isLeft }: EventCardProps) {
   const isArchived = event.status === 'ended';
   const statusLabel =

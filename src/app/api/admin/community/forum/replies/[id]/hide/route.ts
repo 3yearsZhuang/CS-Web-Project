@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛回复隐藏 API
+ */
+
 import { NextResponse } from 'next/server';
-import { hideReply } from '@/modules/forum/server';
+import { hideReply } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

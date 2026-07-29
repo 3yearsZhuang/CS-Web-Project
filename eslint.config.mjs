@@ -38,15 +38,14 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
-    '.next/**',
+    '.build/**',
     'out/**',
     'build/**',
     'next-env.d.ts',
     // Build artifacts:
     'server.js',
-    'dist/**',
     // Script files (CommonJS):
-    'scripts/**/*.js',
+    'tools/scripts/**/*.js',
   ]),
 ]);
 

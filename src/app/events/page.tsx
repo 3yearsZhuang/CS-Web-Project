@@ -33,12 +33,12 @@ import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
 import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
 import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { useDebounce } from '@/shared/client/use-debounce';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { useDebounce } from '@/shared/hooks/use-debounce';
 import type { EventItem } from '@/modules/events/types';
 import type { SafeUser } from '@/modules/admin/ui/types';
 import { useRouter } from 'next/navigation';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type EventTab = 'timeline' | 'next' | 'admin';

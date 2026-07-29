@@ -1,3 +1,7 @@
+/**
+ * @file 管理员用户列表 API
+ */
+
 import { NextResponse } from 'next/server';
 import { listUsers, requireAdmin } from '@/modules/admin/server';
 import {

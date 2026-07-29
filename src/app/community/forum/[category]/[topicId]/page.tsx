@@ -1,5 +1,5 @@
 /**
- * @file 主题详情 /forum/[category]/[topicId] — 正文 + 右侧栏 + 回复列表 + 回复编辑器（同页展示）
+ * @file 主题详情 /community/forum/[category]/[topicId] — 正文 + 右侧栏 + 回复列表 + 回复编辑器（同页展示）
  *
  * 设计原则：
  *   - 严格 12 栏栅格 — Hero / 正文 + 右侧栏 / 回复列表 / 回复编辑器四段式
@@ -39,18 +39,18 @@ import { useParams, useRouter } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
-import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
-import { SectionLoading } from '@/shared/ui';
-import { ForumActions } from '@/modules/forum/ui/forum-actions';
-import { TopicEditForm } from '@/modules/forum/ui/topic-edit-form';
-import { TopicReplies } from '@/modules/forum/ui/topic-replies';
-import { TopicReplyEditor } from '@/modules/forum/ui/topic-reply-editor';
-import { TopicSidebar } from '@/modules/forum/ui/topic-sidebar';
-import { ReplySortBar, type ReplySortMode } from '@/modules/forum/ui/reply-sort-bar';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { useTopicDetail } from '@/shared/client/use-topic-detail';
+import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
+import { SectionLoading } from '@/components/ui';
+import { ForumActions } from '@/modules/community/ui/forum-actions';
+import { TopicEditForm } from '@/modules/community/ui/forum-topic-edit-form';
+import { TopicReplies } from '@/modules/community/ui/forum-topic-replies';
+import { TopicReplyEditor } from '@/modules/community/ui/forum-topic-reply-editor';
+import { TopicSidebar } from '@/modules/community/ui/forum-topic-sidebar';
+import { ReplySortBar, type ReplySortMode } from '@/modules/community/ui/forum-reply-sort-bar';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { useTopicDetail } from '@/shared/hooks/use-topic-detail';
 import { formatDateTime } from '@/shared/utils';
-import type { ForumTopicDetail, ForumTopic } from '@/shared/forum-types';
+import type { ForumTopicDetail, ForumTopic } from '@/modules/community/types';
 
 export default function TopicDetailPage() {
   const params = useParams<{ category: string; topicId: string }>();
@@ -109,7 +109,7 @@ export default function TopicDetailPage() {
     params.set('category', topic.category.slug);
     params.set('sort', 'hot');
     params.set('page_size', '6');
-    fetch(`/api/forum/topics?${params.toString()}`)
+    fetch(`/api/community/community/forum/topics?${params.toString()}`)
       .then(async (res) => {
         if (!res.ok) return null;
         const data = (await res.json()) as { items: ForumTopic[] };
@@ -155,7 +155,7 @@ export default function TopicDetailPage() {
       likeCount: topic.likeCount + (wasLiked ? -1 : 1),
     });
     try {
-      const res = await fetch('/api/forum/like', {
+      const res = await fetch('/api/community/community/forum/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetType: 'topic', targetId: topic.id }),
@@ -178,7 +178,7 @@ export default function TopicDetailPage() {
       favoriteCount: topic.favoriteCount + (wasFav ? -1 : 1),
     });
     try {
-      const res = await fetch('/api/forum/favorite', {
+      const res = await fetch('/api/community/community/forum/favorite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topicId: topic.id }),
@@ -195,12 +195,12 @@ export default function TopicDetailPage() {
   const handleDeleteTopic = async () => {
     if (!topic) return;
     try {
-      const res = await fetch(`/api/forum/topics/${topic.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/community/community/forum/topics/${topic.id}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error ?? '删除失败');
       }
-      router.push(`/forum/${categorySlug}`);
+      router.push(`/community/forum/${categorySlug}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : '删除失败');
     }
@@ -224,7 +224,7 @@ export default function TopicDetailPage() {
       }),
     );
     try {
-      const res = await fetch('/api/forum/like', {
+      const res = await fetch('/api/community/community/forum/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetType, targetId }),
@@ -255,7 +255,7 @@ export default function TopicDetailPage() {
   /** 删除回复 */
   const handleDeleteReply = async (replyId: string) => {
     try {
-      const res = await fetch(`/api/forum/replies/${replyId}`, { method: 'DELETE' });
+      const res = await fetch(`/api/community/community/forum/replies/${replyId}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error ?? '删除失败');
@@ -283,7 +283,7 @@ export default function TopicDetailPage() {
 
     try {
       if (editingReplyId) {
-        const res = await fetch(`/api/forum/replies/${editingReplyId}`, {
+        const res = await fetch(`/api/community/community/forum/replies/${editingReplyId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contentMarkdown: replyContent }),
@@ -294,7 +294,7 @@ export default function TopicDetailPage() {
         }
         sessionStorage.removeItem('forum_editing_reply_id');
       } else {
-        const res = await fetch(`/api/forum/topics/${topic.id}/replies`, {
+        const res = await fetch(`/api/community/community/forum/topics/${topic.id}/replies`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -352,7 +352,7 @@ export default function TopicDetailPage() {
         <div className="text-center">
           <div className="meta-mono text-[var(--destructive)] mb-4">{error}</div>
           <Link
-            href={`/forum/${categorySlug}`}
+            href={`/community/forum/${categorySlug}`}
             className="meta-mono text-[var(--primary)] underline-grow"
           >
             ← 返回版块
@@ -378,7 +378,7 @@ export default function TopicDetailPage() {
         minHeight="50vh"
         sidebarBottom={
           <Link
-            href={`/forum/${categorySlug}`}
+            href={`/community/forum/${categorySlug}`}
             className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
           >
             ← 返回
@@ -397,7 +397,7 @@ export default function TopicDetailPage() {
               </Link>
               <span>/</span>
               <Link
-                href={`/forum/${categorySlug}`}
+                href={`/community/forum/${categorySlug}`}
                 className="hover:text-[var(--primary)] transition-colors"
               >
                 {topic.category?.name ?? categorySlug}

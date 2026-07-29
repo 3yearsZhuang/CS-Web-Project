@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题恢复 API
+ */
+
 import { NextResponse } from 'next/server';
-import { restoreTopic } from '@/modules/forum/server';
+import { restoreTopic } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,

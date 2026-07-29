@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file scripts/seed-tools.mjs — 生成测试用考试和资源数据
+ * @file tools/scripts/seed-exam-data.mjs — 生成测试用考试和资源数据
  *
  * 功能：
  *   1. 生成一场测试考试（5 道选择题 + 1 道编程题，共 100 分）

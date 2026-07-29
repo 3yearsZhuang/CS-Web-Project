@@ -1,5 +1,5 @@
 /**
- * @file 发新主题 /forum/new — 版块选择 + 标题 + Markdown 正文
+ * @file 发新主题 /community/forum/new — 版块选择 + 标题 + Markdown 正文
  *
  * 设计原则：
  *   - 严格 12 栏栅格 — Hero / 表单 / 提示三段式
@@ -15,8 +15,8 @@
  *
  * 数据流：
  *   - GET  /api/auth/me              →  当前登录用户（未登录重定向 /login）
- *   - GET  /api/forum/categories     →  版块下拉选项
- *   - POST /api/forum/topics         →  提交新主题，成功后跳转主题详情
+ *   - GET  /api/community/community/forum/categories     →  版块下拉选项
+ *   - POST /api/community/community/forum/topics         →  提交新主题，成功后跳转主题详情
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -31,12 +31,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { MarkdownEditor } from '@/modules/community/ui/forum-markdown-editor';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { INPUT_CLASS } from '@/shared/ui-constants';
-import type { ForumCategory } from '@/shared/forum-types';
+import type { ForumCategory } from '@/modules/community/types';
 
 /** 后端长度限制（与 server/forum.ts LIMITS 保持一致） */
 const LIMITS = {
@@ -86,7 +86,7 @@ function ComposePageContent() {
     onTitleClick,
   };
 
-  // 预选版块（来自 query string，例如从 /forum/[category] 跳转过来）
+  // 预选版块（来自 query string，例如从 /community/forum/[category] 跳转过来）
   const initialCategory = searchParams.get('category') ?? '';
 
   // 数据状态
@@ -115,7 +115,7 @@ function ComposePageContent() {
     try {
       const [meRes, catRes] = await Promise.all([
         fetch('/api/auth/me'),
-        fetch('/api/forum/categories'),
+        fetch('/api/community/community/forum/categories'),
       ]);
 
       // 鉴权
@@ -191,7 +191,7 @@ function ComposePageContent() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/forum/topics', {
+      const res = await fetch('/api/community/community/forum/topics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -212,10 +212,10 @@ function ComposePageContent() {
       const ok = data as CreateTopicResponse;
       const slug = ok.topic.category?.slug ?? initialCategory ?? '';
       if (slug) {
-        router.push(`/forum/${slug}/${ok.topic.id}`);
+        router.push(`/community/forum/${slug}/${ok.topic.id}`);
       } else {
         // 兜底：跳回论坛首页
-        router.push('/forum');
+        router.push('/community/forum');
       }
     } catch {
       setFormError('网络错误，请重试');
@@ -247,7 +247,7 @@ function ComposePageContent() {
               {'// 发帖需要登录账户，加入社区讨论'}
             </p>
             <Button
-              onClick={() => router.push('/login?redirect=/forum/new')}
+              onClick={() => router.push('/login?redirect=/community/forum/new')}
             >
               立即登录 →
             </Button>

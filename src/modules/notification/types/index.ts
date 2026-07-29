@@ -2,8 +2,10 @@
  * @file 通知模块 — 共享类型
  */
 
+/** 通知类型：系统通知、管理员通知、活动通知 */
 export type NotificationType = 'system' | 'admin' | 'activity';
 
+/** 站内通知 */
 export interface Notification {
   id: string;
   userId: string;
@@ -15,6 +17,7 @@ export interface Notification {
   createdAt: string;
 }
 
+/** 分页通知列表 */
 export interface PaginatedNotifications {
   notifications: Notification[];
   total: number;
@@ -23,6 +26,7 @@ export interface PaginatedNotifications {
   totalPages: number;
 }
 
+/** 广播通知记录 */
 export interface BroadcastRecord {
   title: string;
   content: string | null;

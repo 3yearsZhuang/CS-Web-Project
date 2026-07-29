@@ -56,6 +56,7 @@ function toNotification(row: NotificationRow): Notification {
   };
 }
 
+/** 创建单条通知 */
 export function createNotification(
   userId: string,
   type: NotificationType,
@@ -82,6 +83,7 @@ export function createNotification(
   return toNotification(row);
 }
 
+/** 向所有活跃用户广播通知 */
 export function createNotificationForAll(
   type: NotificationType,
   title: string,
@@ -117,6 +119,7 @@ export function createNotificationForAll(
   return count;
 }
 
+/** 列出用户的通知，支持分页和筛选 */
 export function listNotifications(
   userId: string,
   options?: ListNotificationsOptions,
@@ -166,6 +169,7 @@ export function listNotifications(
   };
 }
 
+/** 标记单条通知为已读 */
 export function markAsRead(userId: string, notificationId: string): void {
   const db = getDb();
   const row = db.prepare('SELECT * FROM notifications WHERE id = ?').get(notificationId) as
@@ -178,6 +182,7 @@ export function markAsRead(userId: string, notificationId: string): void {
   db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ?').run(notificationId);
 }
 
+/** 标记所有通知为已读 */
 export function markAllAsRead(userId: string): number {
   const db = getDb();
 
@@ -188,6 +193,7 @@ export function markAllAsRead(userId: string): number {
   return result.changes;
 }
 
+/** 获取未读通知数量 */
 export function getUnreadCount(userId: string): number {
   const db = getDb();
   const row = db
@@ -196,6 +202,7 @@ export function getUnreadCount(userId: string): number {
   return row.count;
 }
 
+/** 发送欢迎通知 */
 export function notifyWelcome(userId: string): void {
   createNotification(
     userId,
@@ -205,6 +212,7 @@ export function notifyWelcome(userId: string): void {
   );
 }
 
+/** 发送活动报名成功通知 */
 export function notifyEventRegistered(userId: string, eventTitle: string): void {
   createNotification(
     userId,
@@ -214,6 +222,7 @@ export function notifyEventRegistered(userId: string, eventTitle: string): void 
   );
 }
 
+/** 发送活动取消报名通知 */
 export function notifyEventCancelled(userId: string, eventTitle: string): void {
   createNotification(
     userId,
@@ -223,6 +232,7 @@ export function notifyEventCancelled(userId: string, eventTitle: string): void {
   );
 }
 
+/** 向所有用户广播新活动通知 */
 export function notifyNewEventForAll(
   eventTitle: string,
   eventDescription?: string | null,
@@ -239,6 +249,7 @@ export function notifyNewEventForAll(
   );
 }
 
+/** 列出最近的广播通知 */
 export function listRecentBroadcasts(limit = 20): BroadcastRecord[] {
   const db = getDb();
   const rows = db

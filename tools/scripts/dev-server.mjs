@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file scripts/dev.mjs — 跨平台开发服务器启动脚本
+ * @file tools/scripts/dev-server.mjs — 跨平台开发服务器启动脚本
  *
  * 功能：
  *   1. 释放目标端口（lsof / netstat 自动适配）

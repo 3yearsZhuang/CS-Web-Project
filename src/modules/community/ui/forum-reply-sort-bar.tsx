@@ -10,8 +10,10 @@
  */
 'use client';
 
+/** 回复排序模式：最新、最早、最热 */
 export type ReplySortMode = 'newest' | 'oldest' | 'hottest';
 
+/** 回复排序选择器属性 */
 interface ReplySortBarProps {
   sortMode: ReplySortMode;
   onChange: (mode: ReplySortMode) => void;
@@ -24,6 +26,16 @@ const SORT_OPTIONS: { value: ReplySortMode; label: string }[] = [
   { value: 'hottest', label: '最热' },
 ];
 
+/**
+ * 回复排序选择器组件
+ *
+ * 受控组件，提供最新/最早/最热三种排序方式。
+ * 选中项以 primary 色下划线指示。
+ *
+ * @param props.sortMode - 当前排序模式
+ * @param props.onChange - 排序模式变更回调
+ * @param props.className - 额外 CSS 类名
+ */
 export function ReplySortBar({ sortMode, onChange, className = '' }: ReplySortBarProps) {
   return (
     <div className={`flex items-center gap-4 ${className}`}>

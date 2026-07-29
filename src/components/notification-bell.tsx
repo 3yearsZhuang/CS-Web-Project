@@ -97,6 +97,7 @@ const itemVariants = {
   },
 };
 
+/** 通知铃铛组件 — 轮询获取未读通知数，点击打开通知面板 */
 export function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<Notification[]>([]);

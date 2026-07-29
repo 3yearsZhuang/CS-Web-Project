@@ -1,3 +1,7 @@
+/**
+ * @file Agent 服务层统一导出
+ */
+
 import { getDb } from '@/shared/db';
 import {
   type WeaknessTag,
@@ -109,6 +113,7 @@ function recommendResources(weaknessTags: string[]): RecommendedResource[] {
   return results;
 }
 
+/** 分析用户学习画像并推荐资源 */
 export function analyzeLearningProfile(userId: string): AuxilioAnalysis {
   const db = getDb();
 

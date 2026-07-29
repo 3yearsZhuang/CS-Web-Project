@@ -20,11 +20,12 @@
  */
 
 import { forwardRef } from 'react';
-import { Spinner } from '@/shared/ui/spinner';
+import { Spinner } from '@/components/ui/spinner';
 
 type ButtonVariant = 'primary' | 'outline' | 'danger';
 type ButtonSize = 'md' | 'sm';
 
+/** Button 组件 Props */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** 按钮变体（默认 primary） */
   variant?: ButtonVariant;
@@ -40,6 +41,7 @@ const variantClass: Record<ButtonVariant, Record<ButtonSize, string>> = {
   danger: { md: 'btn-danger', sm: 'btn-danger' },
 };
 
+/** 通用按钮组件 — 支持 variant/size/loading 等变体 */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button({ variant = 'primary', size = 'md', loading, disabled, children, className = '', ...props }, ref) {
     const isDisabled = disabled || loading;

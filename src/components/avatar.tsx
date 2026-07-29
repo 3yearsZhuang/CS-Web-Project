@@ -20,6 +20,7 @@
 
 import { useState } from 'react';
 
+/** 头像组件 Props */
 export interface AvatarProps {
   /** 用户邮箱（用于生成首字母回退） */
   email: string;
@@ -47,6 +48,7 @@ function getInitial(name: string, email: string): string {
   return source.charAt(0).toUpperCase();
 }
 
+/** 通用头像组件 — 支持预设/上传/首字母回退 */
 export function Avatar({
   email,
   displayName,

@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题列表 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listTopics, type ListTopicsFilters } from '@/modules/forum/server';
+import { listTopics, type ListTopicsFilters } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,

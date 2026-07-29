@@ -11,7 +11,7 @@ import {
   FORUM_LIMITS,
   MENTION_PATTERN,
   type MentionSourceType,
-} from './shared';
+} from './forum-shared';
 
 /**
  * 从 Markdown 内容中扫描 @ 提及的用户名

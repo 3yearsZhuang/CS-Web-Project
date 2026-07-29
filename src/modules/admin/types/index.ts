@@ -16,7 +16,7 @@ export interface AdminUserUpdate {
   techTags?: string[];
 }
 
-/** 列表分页参数 */
+/** 用户列表分页参数 — 支持搜索、角色筛选、启用状态筛选与分页 */
 export interface ListUsersParams {
   /** 搜索关键词（匹配 email 或 display_name） */
   search?: string;
@@ -30,7 +30,7 @@ export interface ListUsersParams {
   page?: number;
 }
 
-/** 管理员操作审计记录 */
+/** 管理员操作审计记录 — 记录每次管理操作的详情、操作者与目标用户 */
 export interface AdminAction {
   id: string;
   adminId: string | null;
@@ -46,13 +46,10 @@ export interface AdminAction {
   createdAt: string;
 }
 
-/** 审计上下文 — 路由层传入，补充 IP 和 User-Agent 到审计日志 */
-export interface AuditContext {
-  ip?: string | null;
-  userAgent?: string | null;
-}
+/** 审计上下文 — 从 shared/audit re-export，保持向后兼容 */
+export type { AuditContext } from '@/shared/audit';
 
-/** 用户列表结果 */
+/** 用户列表查询结果 — 包含分页信息与用户列表 */
 export interface UserListResult {
   users: Array<{
     id: string;

@@ -32,11 +32,11 @@ import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-c
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { Avatar } from '@/components/avatar';
 import { TwoFactorSettings } from '@/modules/auth/ui/two-factor-settings';
-import { ProfileForumTab } from '@/modules/forum/ui/profile-forum-tab';
+import { ProfileForumTab } from '@/modules/community/ui/forum-profile-tab';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { AVATAR_PRESETS } from '@/shared/config/avatar-presets';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
 import type { User, ActivityParticipation } from '@/modules/user/types';
 import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/user/types';
 import { formatDate } from '@/shared/utils';

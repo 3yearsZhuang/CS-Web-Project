@@ -3,7 +3,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { getPostBySlug, toggleLike } from '@/modules/blog/server';
+import { getPostBySlug, toggleBlogLike } from '@/modules/community/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, assertAllowedOrigin } from '@/shared/security';
 
@@ -23,6 +23,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return NextResponse.json({ error: '文章不存在' }, { status: 404 });
   }
 
-  const result = toggleLike(post.id, session.user.id);
+  const result = toggleBlogLike(post.id, session.user.id);
   return NextResponse.json(result);
 }

@@ -11,7 +11,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import type { JoinApplication, JoinApplicationInput, JoinApplicationStatus } from '../types';
 
 export type { JoinApplication, JoinApplicationInput, JoinApplicationStatus };

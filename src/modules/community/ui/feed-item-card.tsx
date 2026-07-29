@@ -64,8 +64,8 @@ function TopicCard({
   const router = useRouter();
   const topic = item.data;
   const href = topic.category
-    ? `/forum/${topic.category.slug}/${topic.id}`
-    : `/forum/topic/${topic.id}`;
+    ? `/community/forum/${topic.category.slug}/${topic.id}`
+    : `/community/forum/topic/${topic.id}`;
 
   return (
     <Link href={href} className="block group focus-amber" aria-label={`查看主题 ${topic.title}`}>
@@ -183,7 +183,7 @@ function PostCard({
   const categoryLabel = BLOG_CATEGORY_LABELS[post.category] ?? post.category ?? '未分类';
 
   return (
-    <Link href={`/blog/${post.slug}`} className="block group focus-amber" aria-label={`查看文章 ${post.title}`}>
+    <Link href={`/community/blog/${post.slug}`} className="block group focus-amber" aria-label={`查看文章 ${post.title}`}>
       <article className="grid grid-cols-12 gap-3 sm:gap-4 py-5 sm:py-6 border-b border-[var(--border)] card-minimal px-2 sm:px-4">
         {/* 左侧 — 编号 + 类型徽章 */}
         <div className="col-span-12 sm:col-span-2 flex sm:flex-col items-start gap-2 sm:gap-1.5">

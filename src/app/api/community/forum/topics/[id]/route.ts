@@ -1,3 +1,7 @@
+/**
+ * @file 论坛主题详情 API
+ */
+
 import { NextResponse } from 'next/server';
 import {
   getTopicById,
@@ -5,7 +9,7 @@ import {
   deleteTopic,
   recordTopicView,
   hashIpForView,
-} from '@/modules/forum/server';
+} from '@/modules/community/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import type { UserRole } from '@/shared/role-types';

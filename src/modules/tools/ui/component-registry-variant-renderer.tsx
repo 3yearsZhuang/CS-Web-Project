@@ -14,8 +14,8 @@
 
 'use client';
 
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { VariantSize, VariantColor, VariantState } from '../types';
 
 /** size → Tailwind 字号/间距映射 */

@@ -14,9 +14,9 @@
  *   [ 03 ] Favorites  →  我收藏的主题列表
  *
  * 数据流：
- *   - GET /api/forum/users/[id]/topics?page=&page_size=  →  我的主题
- *   - GET /api/forum/users/[id]/replies?page=&page_size= →  我的回复（含 topic 摘要）
- *   - GET /api/forum/favorites?page=&page_size=          →  我的收藏
+ *   - GET /api/community/community/forum/users/[id]/topics?page=&page_size=  →  我的主题
+ *   - GET /api/community/community/forum/users/[id]/replies?page=&page_size= →  我的回复（含 topic 摘要）
+ *   - GET /api/community/community/forum/favorites?page=&page_size=          →  我的收藏
  *
  * 移动端兼容：
  *   - sub-tab 在小屏横向滚动
@@ -28,15 +28,15 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
+import { ForumTopicItem } from './forum-topic-item';
 import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/shared/ui';
+import { SectionLoading } from '@/components/ui';
 import type {
   ForumTopic,
   ForumReplyDetail,
   PaginatedTopics,
   PaginatedReplies,
-} from '@/shared/forum-types';
+} from '@/modules/community/types';
 
 const PAGE_SIZE = 10;
 
@@ -85,11 +85,11 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
     try {
       let url: string;
       if (activeSubTab === 'topics') {
-        url = `/api/forum/users/${userId}/topics?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/community/forum/users/${userId}/topics?page=${page}&page_size=${PAGE_SIZE}`;
       } else if (activeSubTab === 'replies') {
-        url = `/api/forum/users/${userId}/replies?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/community/forum/users/${userId}/replies?page=${page}&page_size=${PAGE_SIZE}`;
       } else {
-        url = `/api/forum/favorites?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/community/forum/favorites?page=${page}&page_size=${PAGE_SIZE}`;
       }
 
       const res = await fetch(url);
@@ -194,7 +194,7 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
           </div>
           {activeSubTab === 'topics' && (
             <Link
-              href="/forum/new"
+              href="/community/forum/new"
               className="meta-mono text-[var(--primary)] underline-grow shrink-0 ml-4"
             >
               发新主题 →
@@ -240,8 +240,8 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
               {replies.map((reply, idx) => {
                 const topicSlug = reply.topic?.category?.slug ?? '';
                 const topicHref = topicSlug
-                  ? `/forum/${topicSlug}/${reply.topicId}`
-                  : `/forum`;
+                  ? `/community/forum/${topicSlug}/${reply.topicId}`
+                  : `/community/forum`;
                 return (
                   <li
                     key={reply.id}

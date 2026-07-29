@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛回复恢复 API
+ */
+
 import { NextResponse } from 'next/server';
-import { restoreReply } from '@/modules/forum/server';
+import { restoreReply } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,

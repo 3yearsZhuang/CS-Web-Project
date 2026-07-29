@@ -1,3 +1,7 @@
+/**
+ * @file 管理员活动报名列表 API
+ */
+
 import { NextResponse } from 'next/server';
 import { getDb } from '@/modules/events/server';
 import { requireAdmin } from '@/modules/admin/server';

@@ -37,6 +37,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import { EASE } from '@/shared/ui-constants';
 
+/** 胶囊 Tab 项 */
 export interface CapsuleTab {
   key: string;
   num: string;
@@ -51,6 +52,7 @@ interface FloatingCapsuleSidebarProps {
   visible?: boolean;
 }
 
+/** 悬浮胶囊侧边栏 — Hero 折叠后显示，支持 Tab 切换 */
 export function FloatingCapsuleSidebar({
   tabs,
   activeKey,

@@ -1,4 +1,7 @@
-'use client';
+'use client'
+/**
+ * @file 公告横幅组件
+ */
 
 import { useState, useEffect, useCallback } from 'react';
 import { X, AlertTriangle, Info, CheckCircle, AlertCircle } from 'lucide-react';
@@ -70,6 +73,7 @@ const levelConfig: Record<AnnouncementLevel, {
   },
 };
 
+/** 全站公告横幅 — 在 Navbar 下方展示当前生效的公告 */
 export function AnnouncementBanner() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [visible, setVisible] = useState<Record<string, boolean>>({});

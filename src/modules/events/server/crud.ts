@@ -1,7 +1,11 @@
+/**
+ * @file 活动 CRUD 服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import { appBus } from '@/shared/events/event-bus';
 import { computePagination, computeTotalPages } from '@/shared/pagination';
 import { autoArchivePastEvents } from './archive';
@@ -19,6 +23,7 @@ import {
   EVENT_LIMITS as LIMITS,
 } from '../types';
 
+/** 将数据库行转换为 EventItem 对象 */
 export function toEventItem(row: EventRow): EventItem {
   let topics: string[] = [];
   let tags: string[] = [];
@@ -57,6 +62,7 @@ export function toEventItem(row: EventRow): EventItem {
   };
 }
 
+/** 将数据库行转换为 EventRegistration 对象 */
 export function toEventRegistration(row: EventRegistrationRow): EventRegistration {
   let formData: Record<string, string> | null = null;
   try {
@@ -76,6 +82,7 @@ export function toEventRegistration(row: EventRegistrationRow): EventRegistratio
   };
 }
 
+/** 校验活动输入数据，返回错误信息或 null */
 export function validateInput(input: EventInput): string | null {
   if (!input.title || !input.title.trim()) {
     return '标题不能为空';
@@ -137,7 +144,9 @@ export function validateInput(input: EventInput): string | null {
   return null;
 }
 
+/** 列出活动列表，支持分页和筛选 */
 export function listEvents(filters?: ListEventsFilters): PaginatedEvents;
+/** 列出所有活动 */
 export function listEvents(): EventItem[];
 export function listEvents(
   filters?: ListEventsFilters,
@@ -207,6 +216,7 @@ export function listEvents(
   };
 }
 
+/** 根据 ID 获取单个活动详情 */
 export function getEventById(
   eventId: string,
   options?: { withRegisteredCount?: boolean },
@@ -230,6 +240,7 @@ export function getEventById(
   return event;
 }
 
+/** 创建新活动 */
 export function createEvent(adminId: string, input: EventInput): EventItem {
   const validationErr = validateInput(input);
   if (validationErr) throw new AppError(validationErr, 'VALIDATION_ERROR');
@@ -282,6 +293,7 @@ export function createEvent(adminId: string, input: EventInput): EventItem {
   return eventItem;
 }
 
+/** 更新活动信息 */
 export function updateEvent(
   adminId: string,
   eventId: string,
@@ -378,6 +390,7 @@ export function updateEvent(
   return toEventItem(row);
 }
 
+/** 删除活动 */
 export function deleteEvent(adminId: string, eventId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id, title FROM events WHERE id = ?').get(eventId) as
@@ -397,6 +410,7 @@ export function deleteEvent(adminId: string, eventId: string): void {
   });
 }
 
+/** 获取活动的已报名人数 */
 export function getRegisteredCount(eventId: string): number {
   const db = getDb();
   const row = db
@@ -407,6 +421,7 @@ export function getRegisteredCount(eventId: string): number {
   return row.count;
 }
 
+/** 批量更新活动状态 */
 export function batchUpdateEvents(
   adminId: string,
   eventIds: string[],

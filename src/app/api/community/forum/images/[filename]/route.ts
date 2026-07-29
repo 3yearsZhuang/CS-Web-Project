@@ -1,4 +1,8 @@
-import { readForumImage } from '@/modules/forum/server';
+/**
+ * @file 论坛图片服务 API
+ */
+
+import { readForumImage } from '@/modules/community/server';
 
 export const runtime = 'nodejs';
 

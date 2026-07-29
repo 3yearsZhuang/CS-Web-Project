@@ -1,4 +1,7 @@
-'use client';
+'use client'
+/**
+ * @file Toast 提示组件
+ */
 
 import {
   createContext,
@@ -9,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 
+/** Toast 消息 */
 export interface Toast {
   id: number;
   type: 'success' | 'error';
@@ -22,6 +26,7 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+/** Toast hook — 获取 pushToast 方法 */
 export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext);
   if (!ctx) {
@@ -31,6 +36,7 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
+/** Toast 上下文提供者 — 全局 Toast 容器 */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastIdRef = useRef(0);

@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react';
 
+/** 防抖 hook — 延迟更新值，适用于搜索输入等高频场景 */
 export function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 

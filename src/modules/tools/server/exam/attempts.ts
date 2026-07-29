@@ -1,3 +1,7 @@
+/**
+ * @file 考试作答服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import {
@@ -6,6 +10,7 @@ import {
   type AttemptRow,
 } from '../../types';
 
+/** 提交考试答案 */
 export function submitAnswer(userId: string, examId: string, questionId: string, answer: string): ExamAttempt {
   const db = getDb();
 
@@ -88,6 +93,7 @@ export function submitAnswer(userId: string, examId: string, questionId: string,
   };
 }
 
+/** 获取用户在某个考试中的作答记录 */
 export function getUserAttempts(userId: string, examId: string): ExamAttempt[] {
   const db = getDb();
   const rows = db.prepare(
@@ -106,6 +112,7 @@ export function getUserAttempts(userId: string, examId: string): ExamAttempt[] {
   }));
 }
 
+/** 获取考试排行榜 */
 export function getExamRanking(examId: string): ExamRanking[] {
   const db = getDb();
   const rows = db.prepare(`

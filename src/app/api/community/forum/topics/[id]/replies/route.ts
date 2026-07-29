@@ -1,5 +1,9 @@
+/**
+ * @file 论坛主题回复列表 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listReplies, createReply } from '@/modules/forum/server';
+import { listReplies, createReply } from '@/modules/community/server';
 import { getSession } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {

@@ -1,3 +1,7 @@
+/**
+ * @file 管理员用户详情 API
+ */
+
 import { NextResponse } from 'next/server';
 import {
   requireAdmin,

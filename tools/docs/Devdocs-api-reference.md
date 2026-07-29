@@ -87,55 +87,55 @@
 
 ---
 
-## 五、论坛模块（/api/forum/）
+## 五、论坛模块（/api/community/community/forum/）
 
 ### 5.1 版块
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/forum/categories` | 公开 | 版块列表 |
+| GET | `/api/community/community/forum/categories` | 公开 | 版块列表 |
 
 ### 5.2 主题
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
-| GET | `/api/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
-| POST | `/api/forum/topics` | 登录 | 创建主题（速率限制 5/min/IP） |
-| PUT | `/api/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
-| DELETE | `/api/forum/topics/[id]` | 作者/管理员 | 软删除主题 |
+| GET | `/api/community/community/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
+| GET | `/api/community/community/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
+| POST | `/api/community/community/forum/topics` | 登录 | 创建主题（速率限制 5/min/IP） |
+| PUT | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
+| DELETE | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 软删除主题 |
 
 ### 5.3 回复
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
-| POST | `/api/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
-| GET | `/api/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
-| PUT | `/api/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
-| DELETE | `/api/forum/replies/[id]` | 作者/管理员 | 软删除回复 |
+| GET | `/api/community/community/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
+| POST | `/api/community/community/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
+| GET | `/api/community/community/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
+| PUT | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
+| DELETE | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 软删除回复 |
 
 ### 5.4 互动
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| POST | `/api/forum/like` | 登录 | 切换点赞（target_type + target_id） |
-| POST | `/api/forum/favorite` | 登录 | 切换收藏（topic_id） |
-| GET | `/api/forum/favorites` | 登录 | 收藏列表 |
+| POST | `/api/community/community/forum/like` | 登录 | 切换点赞（target_type + target_id） |
+| POST | `/api/community/community/forum/favorite` | 登录 | 切换收藏（topic_id） |
+| GET | `/api/community/community/forum/favorites` | 登录 | 收藏列表 |
 
 ### 5.5 用户内容
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
-| GET | `/api/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
+| GET | `/api/community/community/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
+| GET | `/api/community/community/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
 
 ### 5.6 上传
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| POST | `/api/forum/upload` | 登录 | 图片上传（5MB / JPEG/PNG/WebP/GIF） |
-| GET | `/api/forum/images/[filename]` | 公开 | 论坛图片静态服务 |
+| POST | `/api/community/community/forum/upload` | 登录 | 图片上传（5MB / JPEG/PNG/WebP/GIF） |
+| GET | `/api/community/community/forum/images/[filename]` | 公开 | 论坛图片静态服务 |
 
 ---
 
@@ -205,27 +205,27 @@
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/admin/forum/topics` | 管理员 | 论坛主题列表（管理视图） |
-| PUT | `/api/admin/forum/topics/[id]` | 管理员 | 编辑任意主题 |
-| DELETE | `/api/admin/forum/topics/[id]` | 管理员 | 删除任意主题 |
-| POST | `/api/admin/forum/topics/[id]/hide` | 管理员 | 隐藏主题 |
-| POST | `/api/admin/forum/topics/[id]/restore` | 管理员 | 恢复主题 |
-| POST | `/api/admin/forum/topics/[id]/pin` | 管理员 | 切换置顶 |
-| POST | `/api/admin/forum/topics/[id]/feature` | 管理员 | 切换精华 |
-| PUT | `/api/admin/forum/replies/[id]` | 管理员 | 编辑任意回复 |
-| DELETE | `/api/admin/forum/replies/[id]` | 管理员 | 删除任意回复 |
-| POST | `/api/admin/forum/replies/[id]/hide` | 管理员 | 隐藏回复 |
-| POST | `/api/admin/forum/replies/[id]/restore` | 管理员 | 恢复回复 |
-| GET | `/api/admin/forum/categories` | 管理员 | 版块列表（管理视图） |
-| POST | `/api/admin/forum/categories` | 管理员 | 创建版块 |
-| PUT | `/api/admin/forum/categories/[id]` | 管理员 | 编辑版块 |
-| DELETE | `/api/admin/forum/categories/[id]` | 管理员 | 删除版块 |
+| GET | `/api/admin/community/community/forum/topics` | 管理员 | 论坛主题列表（管理视图） |
+| PUT | `/api/admin/community/community/forum/topics/[id]` | 管理员 | 编辑任意主题 |
+| DELETE | `/api/admin/community/community/forum/topics/[id]` | 管理员 | 删除任意主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/hide` | 管理员 | 隐藏主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/restore` | 管理员 | 恢复主题 |
+| POST | `/api/admin/community/community/forum/topics/[id]/pin` | 管理员 | 切换置顶 |
+| POST | `/api/admin/community/community/forum/topics/[id]/feature` | 管理员 | 切换精华 |
+| PUT | `/api/admin/community/community/forum/replies/[id]` | 管理员 | 编辑任意回复 |
+| DELETE | `/api/admin/community/community/forum/replies/[id]` | 管理员 | 删除任意回复 |
+| POST | `/api/admin/community/community/forum/replies/[id]/hide` | 管理员 | 隐藏回复 |
+| POST | `/api/admin/community/community/forum/replies/[id]/restore` | 管理员 | 恢复回复 |
+| GET | `/api/admin/community/community/forum/categories` | 管理员 | 版块列表（管理视图） |
+| POST | `/api/admin/community/community/forum/categories` | 管理员 | 创建版块 |
+| PUT | `/api/admin/community/community/forum/categories/[id]` | 管理员 | 编辑版块 |
+| DELETE | `/api/admin/community/community/forum/categories/[id]` | 管理员 | 删除版块 |
 
 ### 7.8 博客管理
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| POST | `/api/admin/blog` | 管理员 | 博客管理操作（publish/archive/delete） |
+| POST | `/api/admin/community/blog` | 管理员 | 博客管理操作（publish/archive/delete） |
 
 ### 7.9 入社审批
 
@@ -271,18 +271,18 @@
 
 ---
 
-## 八、博客模块（/api/blog/）
+## 八、博客模块（/api/community/community/blog/）
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/blog` | 公开 | 已发布文章列表（支持分类筛选/搜索/分页） |
-| POST | `/api/blog` | 登录 | 创建草稿 |
-| GET | `/api/blog/[slug]` | 公开 | 文章详情（含目录导航/点赞状态） |
-| PUT | `/api/blog/[slug]` | 作者/管理员 | 编辑文章 |
-| DELETE | `/api/blog/[slug]` | 作者/管理员 | 删除文章 |
-| POST | `/api/blog/[slug]/like` | 登录 | 点赞/取消点赞 |
-| GET | `/api/blog/series` | 公开 | 系列列表 |
-| POST | `/api/blog/series` | 登录 | 创建系列 |
+| GET | `/api/community/blog` | 公开 | 已发布文章列表（支持分类筛选/搜索/分页） |
+| POST | `/api/community/blog` | 登录 | 创建草稿 |
+| GET | `/api/community/community/blog/[slug]` | 公开 | 文章详情（含目录导航/点赞状态） |
+| PUT | `/api/community/community/blog/[slug]` | 作者/管理员 | 编辑文章 |
+| DELETE | `/api/community/community/blog/[slug]` | 作者/管理员 | 删除文章 |
+| POST | `/api/community/community/blog/[slug]/like` | 登录 | 点赞/取消点赞 |
+| GET | `/api/community/community/blog/series` | 公开 | 系列列表 |
+| POST | `/api/community/community/blog/series` | 登录 | 创建系列 |
 
 ---
 
@@ -336,7 +336,7 @@
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/members` | 公开 | 成员名录（按技术方向筛选） |
+| GET | `/api/community/members` | 公开 | 成员名录（按技术方向筛选） |
 
 ### 10.2 入社申请
 
@@ -362,10 +362,10 @@
 | `/api/auth/login` | 5 次/分钟/IP |
 | `/api/auth/send-code` | 1 次/分钟/IP |
 | `/api/auth/2fa/verify` | 5 次/分钟/IP |
-| `/api/forum/topics` (POST) | 5 次/分钟/IP |
+| `/api/community/community/forum/topics` (POST) | 5 次/分钟/IP |
 | `/api/tools/exam/[id]/submit` | 5 次/分钟/IP |
 | `/api/tools/resource/upload` | 5 次/分钟/IP |
-| `/api/blog` (POST) | 5 次/分钟/IP |
+| `/api/community/blog` (POST) | 5 次/分钟/IP |
 | 其他写操作 | 10 次/分钟/IP |
 | 读操作 | 无硬限制 |
 

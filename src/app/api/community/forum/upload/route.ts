@@ -1,6 +1,10 @@
+/**
+ * @file 论坛上传 API
+ */
+
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { saveForumImage } from '@/modules/forum/server';
+import { saveForumImage } from '@/modules/community/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import {
   assertAllowedOrigin,

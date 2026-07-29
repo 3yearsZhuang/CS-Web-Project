@@ -91,8 +91,8 @@ src/
 
 ### 3.3 自定义服务器
 
-- `scripts/dev.mjs` 启动 `tsx watch src/server.ts`，文件变更自动重启
-- `scripts/build.mjs` 用 `tsup` 打包 `src/server.ts` → `dist/server.js`
+- `tools/scripts/dev-server.mjs` 启动 `tsx watch src/server.ts`，文件变更自动重启
+- `tools/scripts/build-app.mjs` 用 `tsup` 打包 `src/server.ts` → `dist/server.js`
 - 默认端口 2333（macOS AirPlay 占用 5000，避开冲突）
 - 可通过 `DEPLOY_RUN_PORT=xxxx pnpm dev` 自定义
 
@@ -156,10 +156,10 @@ pnpm e2e              # Playwright E2E 测试
 | 活动列表/详情 | `app/events/page.tsx`、`[id]/page.tsx` | `modules/events/server/crud.ts` | `app/api/events/route.ts` |
 | 活动报名 | — | `modules/events/server/registration.ts` | `app/api/events/[id]/register/route.ts` |
 | 活动签到 | — | `modules/events/server/checkin.ts` | `app/api/events/[id]/checkin/route.ts` |
-| 论坛首页/版块/主题 | `app/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/forum/server/topics.ts`、`categories.ts`、`replies.ts` | `app/api/forum/*/route.ts` |
-| 论坛点赞/收藏 | — | `modules/forum/server/reactions.ts` | `app/api/forum/like/route.ts`、`favorite/route.ts` |
-| 论坛 Markdown 编辑器 | `components/forum/markdown-editor.tsx` | — | `app/api/forum/upload/route.ts` |
-| 博客列表/详情 | `app/blog/page.tsx`、`[slug]/page.tsx` | `modules/blog/server/` | `app/api/blog/route.ts` |
+| 论坛首页/版块/主题 | `app/community/community/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/community/community/forum/server/topics.ts`、`categories.ts`、`replies.ts` | `app/api/community/community/forum/*/route.ts` |
+| 论坛点赞/收藏 | — | `modules/community/community/forum/server/reactions.ts` | `app/api/community/community/forum/like/route.ts`、`favorite/route.ts` |
+| 论坛 Markdown 编辑器 | `components/community/community/forum/markdown-editor.tsx` | — | `app/api/community/community/forum/upload/route.ts` |
+| 博客列表/详情 | `app/community/community/blog/page.tsx`、`[slug]/page.tsx` | `modules/community/community/blog/server/` | `app/api/community/community/blog/route.ts` |
 | 考试列表/答题 | `app/tools/exam/page.tsx`、`[id]/page.tsx` | `modules/tools/server/exam/crud.ts`、`attempts.ts` | `app/api/tools/exam/*/route.ts` |
 | 资源库 | `app/tools/resource/page.tsx` | `modules/tools/server/resource/index.ts` | `app/api/tools/resource/route.ts` |
 | 任务板 | `app/tools/task/page.tsx` | `modules/tools/server/task/index.ts` | `app/api/tools/task/*/route.ts` |
@@ -167,7 +167,7 @@ pnpm e2e              # Playwright E2E 测试
 | 积分系统 | — | `modules/tools/server/points.ts` | `app/api/tools/points/*/route.ts` |
 | 个人资料 | `app/profile/page.tsx` | `modules/user/server/profile.ts` | `app/api/profile/route.ts` |
 | 头像上传/预设 | `components/avatar.tsx` | — | `app/api/profile/avatar/*/route.ts` |
-| 成员名录 | `app/members/page.tsx` | `modules/members/server/index.ts` | `app/api/members/route.ts` |
+| 成员名录 | `app/community/community/members/page.tsx` | `modules/community/community/members/server/index.ts` | `app/api/community/community/members/route.ts` |
 | 入社申请 | `app/join/page.tsx` | `modules/join/server/index.ts` | `app/api/join/route.ts` |
 | 通知系统 | `app/notifications/page.tsx`、`components/notification-bell.tsx` | `modules/notification/server/index.ts` | `app/api/notifications/*/route.ts` |
 | 管理后台-用户管理 | `app/admin/page.tsx`、`components/admin/admin-users-panel.tsx` | `modules/admin/server/users.ts` | `app/api/admin/users/*/route.ts` |
@@ -202,16 +202,15 @@ pnpm e2e              # Playwright E2E 测试
 
 ## 7. 参考文档
 
-已有文档都在 `Dev-docs/` 目录下，按需查阅：
+已有文档都在 `tools/docs/` 目录下，按需查阅：
 
 | 文档 | 说明 |
 |------|------|
-| [project-structure](./Devdocs-project-structure.md) | 完整目录结构 + 页面路由表 + 组件清单 |
+| [architecture](./Devdocs-architecture.md) | 完整目录结构 + 页面路由表 + 组件清单 + 模块化分析 + 代码简化 |
 | [api-reference](./Devdocs-api-reference.md) | 所有 API 端点、鉴权约定、请求/响应格式 |
 | [deployment-guide](./Devdocs-deployment-guide.md) | Docker 部署、Caddy 配置、Litestream 备份 |
 | [design-spec](./Devdocs-design-spec.md) | 设计规范：颜色、字体、动画、组件风格 |
-| [role-permissions](./Devdocs-role-permissions.md) | 角色体系（root/admin/user）与权限矩阵 |
-| [iteration-roadmap](./Devdocs-iteration-roadmap.md) | 迭代计划与已完成功能清单 |
-| [forum-plan](./Devdocs-forum-plan.md) | 论坛模块设计文档 |
+| [security](./Devdocs-security.md) | 安全审计 + 角色体系（root/admin/user）与权限矩阵 |
+| [roadmap](./Devdocs-roadmap.md) | 迭代计划与已完成功能清单 + 论坛模块设计 |
 | [markdown-editor](./Devdocs-markdown-editor.md) | Markdown 编辑器组件说明 |
 | [project-rules](./Devdocs-project-rules.md) | 项目编码规范 |

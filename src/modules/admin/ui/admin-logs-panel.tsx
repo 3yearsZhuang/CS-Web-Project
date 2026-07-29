@@ -18,11 +18,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { type AdminAction } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -124,6 +124,7 @@ interface AdminLogsPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员审计日志面板（仅 root）— 按操作类型筛选日志，支持单条删除和批量删除 */
 export function AdminLogsPanel({ onForbidden }: AdminLogsPanelProps) {
   const router = useRouter();
   const { pushToast } = useToast();

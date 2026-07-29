@@ -15,6 +15,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 
+/** 全站页脚 */
 export function Footer() {
   return (
     <footer className="border-t border-[var(--border)] py-14 px-6">

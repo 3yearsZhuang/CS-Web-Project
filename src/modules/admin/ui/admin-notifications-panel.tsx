@@ -17,7 +17,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { type NotifHistoryItem, type NotifType } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -45,6 +45,7 @@ interface AdminNotificationsPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员群发通知面板 — 发送通知给所有活跃用户，查看群发历史 */
 export function AdminNotificationsPanel({ onForbidden }: AdminNotificationsPanelProps) {
   const router = useRouter();
   const { pushToast } = useToast();

@@ -7,7 +7,7 @@
 import type { UserRole, AdminRole } from '@/shared/role-types';
 export type { UserRole, AdminRole };
 
-import type { User } from '@/modules/user/types';
+import type { User } from '@/shared/user-types';
 
 /**
  * 公开用户对象（不含 password_hash）

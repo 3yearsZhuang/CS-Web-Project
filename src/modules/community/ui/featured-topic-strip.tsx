@@ -20,7 +20,7 @@
 import Link from 'next/link';
 import { ScrollIndicator } from '@/components/scroll-indicator';
 import { Avatar } from '@/components/avatar';
-import type { ForumTopic } from '@/shared/forum-types';
+import type { ForumTopic } from '@/modules/community/types';
 
 interface FeaturedTopicStripProps {
   topics: ForumTopic[];
@@ -41,8 +41,8 @@ export function FeaturedTopicStrip({ topics, className = '' }: FeaturedTopicStri
         <div className="flex gap-3 sm:gap-4 pb-2">
           {topics.map((topic) => {
             const href = topic.category
-              ? `/forum/${topic.category.slug}/${topic.id}`
-              : `/forum/topic/${topic.id}`;
+              ? `/community/forum/${topic.category.slug}/${topic.id}`
+              : `/community/forum/topic/${topic.id}`;
             const author = topic.author;
 
             return (

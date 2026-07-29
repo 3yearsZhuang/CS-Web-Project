@@ -20,7 +20,7 @@ import { Footer } from '@/components/footer';
 import { ThemeProvider } from '@/components/theme-provider';
 import { PageTransition } from '@/components/page-transition';
 import { AnnouncementBanner } from '@/components/announcement-banner';
-import { ConfirmProvider } from '@/shared/ui/confirm-dialog';
+import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import './globals.css';
 
 /** 全局 SEO 元数据 */

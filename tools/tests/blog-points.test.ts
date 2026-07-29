@@ -35,13 +35,13 @@ import {
   publishPost,
   deletePost,
   listPosts,
-  toggleLike,
+  toggleBlogLike,
   incrementViewCount,
   createSeries,
   listSeries,
   deleteSeries,
   extractTableOfContents,
-} from '@/modules/blog/server';
+} from '@/modules/community/server';
 import {
   addPoints,
   getUserPointsBalance,
@@ -167,12 +167,12 @@ describe('博客系统', () => {
     expect(viewed!.viewCount).toBe(1);
 
     // 5. 点赞
-    const likeResult = toggleLike(post.id, 'user-1');
+    const likeResult = toggleBlogLike(post.id, 'user-1');
     expect(likeResult.liked).toBe(true);
     expect(likeResult.likeCount).toBe(1);
 
     // 6. 取消点赞
-    const unlikeResult = toggleLike(post.id, 'user-1');
+    const unlikeResult = toggleBlogLike(post.id, 'user-1');
     expect(unlikeResult.liked).toBe(false);
     expect(unlikeResult.likeCount).toBe(0);
   });

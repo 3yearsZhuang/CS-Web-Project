@@ -1,6 +1,10 @@
+/**
+ * @file 任务服务层统一导出
+ */
+
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import { getUserPointsBalance, addPoints } from '../points';
 import {
   type TaskStatus,
@@ -79,6 +83,7 @@ function validateTaskInput(input: TaskInput): string | null {
   return null;
 }
 
+/** 创建任务 */
 export function createTask(adminId: string, input: TaskInput): Task {
   const err = validateTaskInput(input);
   if (err) throw new AppError(err, 'VALIDATION_ERROR');
@@ -108,6 +113,7 @@ export function createTask(adminId: string, input: TaskInput): Task {
   return toTask(row, 0);
 }
 
+/** 更新任务 */
 export function updateTask(adminId: string, taskId: string, input: Partial<TaskInput>): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
@@ -148,6 +154,7 @@ export function updateTask(adminId: string, taskId: string, input: Partial<TaskI
   return toTask(row, claimCount);
 }
 
+/** 发布任务 */
 export function publishTask(adminId: string, taskId: string): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
@@ -164,6 +171,7 @@ export function publishTask(adminId: string, taskId: string): Task {
   return toTask(row, 0);
 }
 
+/** 关闭任务 */
 export function closeTask(adminId: string, taskId: string): Task {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
@@ -181,6 +189,7 @@ export function closeTask(adminId: string, taskId: string): Task {
   return toTask(row, claimCount);
 }
 
+/** 删除任务 */
 export function deleteTask(adminId: string, taskId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
@@ -190,6 +199,7 @@ export function deleteTask(adminId: string, taskId: string): void {
   db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
 }
 
+/** 根据 ID 获取任务 */
 export function getTaskById(taskId: string): Task | null {
   const db = getDb();
   const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
@@ -199,6 +209,7 @@ export function getTaskById(taskId: string): Task | null {
   return toTask(row, claimCount);
 }
 
+/** 列出任务列表 */
 export function listTasks(opts: TaskListOptions = {}): { tasks: Task[]; total: number } {
   const db = getDb();
   const conditions: string[] = [];
@@ -232,6 +243,7 @@ export function listTasks(opts: TaskListOptions = {}): { tasks: Task[]; total: n
   return { tasks, total };
 }
 
+/** 用户认领任务 */
 export function claimTask(userId: string, taskId: string, note?: string): TaskClaim {
   const db = getDb();
 
@@ -263,6 +275,7 @@ export function claimTask(userId: string, taskId: string, note?: string): TaskCl
   return toClaim(row);
 }
 
+/** 用户取消认领 */
 export function cancelClaim(userId: string, claimId: string): void {
   const db = getDb();
   const claim = db.prepare('SELECT * FROM task_claims WHERE id = ? AND user_id = ?').get(claimId, userId) as ClaimRow | undefined;
@@ -272,6 +285,7 @@ export function cancelClaim(userId: string, claimId: string): void {
   db.prepare("UPDATE task_claims SET status = 'cancelled' WHERE id = ?").run(claimId);
 }
 
+/** 管理员审核认领 */
 export function reviewClaim(adminId: string, claimId: string, approved: boolean, note?: string): TaskClaim {
   const db = getDb();
   const claim = db.prepare('SELECT * FROM task_claims WHERE id = ?').get(claimId) as ClaimRow | undefined;
@@ -303,6 +317,7 @@ export function reviewClaim(adminId: string, claimId: string, approved: boolean,
   return toClaim(updated);
 }
 
+/** 获取用户的认领列表 */
 export function getUserClaims(userId: string): TaskClaim[] {
   const db = getDb();
   const rows = db.prepare(
@@ -316,6 +331,7 @@ export function getUserClaims(userId: string): TaskClaim[] {
   return rows.map((r) => toClaim(r));
 }
 
+/** 获取某个任务的认领列表 */
 export function getTaskClaims(taskId: string): TaskClaim[] {
   const db = getDb();
   const rows = db.prepare(
@@ -329,6 +345,7 @@ export function getTaskClaims(taskId: string): TaskClaim[] {
   return rows.map((r) => toClaim(r));
 }
 
+/** 列出待审核的认领 */
 export function listPendingClaims(): TaskClaim[] {
   const db = getDb();
   const rows = db.prepare(

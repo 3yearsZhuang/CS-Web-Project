@@ -3,7 +3,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { listSeries, createSeries } from '@/modules/blog/server';
+import { listSeries, createSeries } from '@/modules/community/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, assertAllowedOrigin } from '@/shared/security';
 

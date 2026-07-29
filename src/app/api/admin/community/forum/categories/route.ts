@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛分类列表 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listCategories, createCategory, type CategoryInput } from '@/modules/forum/server';
+import { listCategories, createCategory, type CategoryInput } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

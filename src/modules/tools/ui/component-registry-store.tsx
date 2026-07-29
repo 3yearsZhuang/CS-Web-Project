@@ -120,6 +120,7 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 // ============= Provider =============
 
+/** 组件注册表 Store Provider（useReducer + Context） */
 export function ComponentRegistryStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
@@ -257,6 +258,7 @@ export function ComponentRegistryStoreProvider({ children }: { children: ReactNo
 
 // ============= Hook =============
 
+/** 获取组件注册表 Store 上下文 */
 export function useComponentRegistryStore(): StoreContextValue {
   const ctx = useContext(StoreContext);
   if (!ctx) {

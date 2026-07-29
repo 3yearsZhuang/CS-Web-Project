@@ -57,6 +57,7 @@ function formatDate(iso: string): string {
   return d.toISOString().slice(0, 16).replace('T', ' ');
 }
 
+/** 管理员工具集面板（资源审核 + 考试管理） */
 export function AdminToolsPanel() {
   const { pushToast } = useToast();
   const [subView, setSubView] = useState<ToolSubView>('resources');

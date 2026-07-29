@@ -29,10 +29,10 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDateTime } from '@/shared/utils';
-import { SectionLoading } from '@/shared/ui';
+import { SectionLoading } from '@/components/ui';
 
 type NotificationType = 'system' | 'admin' | 'activity';
 type FilterType = 'all' | 'unread' | NotificationType;

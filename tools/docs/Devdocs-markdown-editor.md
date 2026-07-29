@@ -14,7 +14,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
     └── ForumReplyItem        — 回复项渲染（主回复 + 楼中楼）
 ```
 
-所有组件位于 `src/components/forum/` 目录。
+所有组件位于 `src/modules/community/ui/community/forum-` 目录。
 
 ---
 
@@ -22,7 +22,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
 
 ### 2.1 MarkdownRenderer — 渲染器
 
-**文件**：`src/components/forum/markdown-renderer.tsx`
+**文件**：`src/modules/community/ui/community/forum-markdown-renderer.tsx`
 
 **定位**：只读 Markdown 渲染，用于展示主题正文、回复内容等。
 
@@ -49,7 +49,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
 **使用示例**：
 
 ```tsx
-import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
+import { MarkdownRenderer } from '@/modules/community/ui/community/forum-markdown-renderer';
 
 <MarkdownRenderer content={topic.contentMarkdown} />
 ```
@@ -58,7 +58,7 @@ import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
 
 ### 2.2 MarkdownEditorBase — 基础编辑器
 
-**文件**：`src/components/forum/markdown-editor-base.tsx`
+**文件**：`src/modules/community/ui/community/forum-markdown-editor-base.tsx`
 
 **定位**：纯编辑/预览切换，无工具栏和图片上传。
 
@@ -84,7 +84,7 @@ import { MarkdownRenderer } from '@/components/forum/markdown-renderer';
 **使用示例**：
 
 ```tsx
-import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
+import { MarkdownEditorBase } from '@/modules/community/ui/community/forum-markdown-editor-base';
 
 <MarkdownEditorBase
   value={eventDetailMarkdown}
@@ -98,7 +98,7 @@ import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
 
 ### 2.3 MarkdownEditor — 完整编辑器
 
-**文件**：`src/components/forum/markdown-editor.tsx`
+**文件**：`src/modules/community/ui/community/forum-markdown-editor.tsx`
 
 **定位**：论坛发主题 / 回复的完整编辑器。
 
@@ -119,7 +119,7 @@ import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
 | `-` | 无序列表 | `- item` |
 | `1.` | 有序列表 | `1. item` |
 
-**图片上传**：调用 `/api/forum/upload`，支持 JPEG / PNG / WebP / GIF，限制 5MB。
+**图片上传**：调用 `/api/community/community/forum/upload`，支持 JPEG / PNG / WebP / GIF，限制 5MB。
 
 **Props**：
 
@@ -134,7 +134,7 @@ import { MarkdownEditorBase } from '@/components/forum/markdown-editor-base';
 **使用示例**：
 
 ```tsx
-import { MarkdownEditor } from '@/components/forum/markdown-editor';
+import { MarkdownEditor } from '@/modules/community/ui/community/forum-markdown-editor';
 
 <MarkdownEditor
   value={content}
@@ -150,11 +150,11 @@ import { MarkdownEditor } from '@/components/forum/markdown-editor';
 
 | 场景 | 页面 / 组件 | 使用组件 |
 |------|-----------|---------|
-| 论坛发帖 | `/forum/new` | `MarkdownEditor` |
-| 编辑主题 | `/forum/[category]/[topicId]` | `MarkdownEditor` |
-| 撰写回复 | `/forum/[category]/[topicId]` | `MarkdownEditor` |
+| 论坛发帖 | `/community/community/forum/new` | `MarkdownEditor` |
+| 编辑主题 | `/community/community/forum/[category]/[topicId]` | `MarkdownEditor` |
+| 撰写回复 | `/community/community/forum/[category]/[topicId]` | `MarkdownEditor` |
 | 活动详情编辑 | `/admin`（活动创建 / 编辑弹窗） | `MarkdownEditorBase` |
-| 主题正文渲染 | `/forum/[category]/[topicId]` | `MarkdownRenderer` |
+| 主题正文渲染 | `/community/community/forum/[category]/[topicId]` | `MarkdownRenderer` |
 | 回复内容渲染 | `reply-item.tsx` | `MarkdownRenderer` |
 
 ## 四、内容长度限制

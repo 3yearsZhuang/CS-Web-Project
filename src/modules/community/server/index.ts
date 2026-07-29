@@ -1,25 +1,174 @@
 /**
- * @file 社区聚合服务层 — Feed 聚合查询
+ * @file 社区模块 — 统一服务层 barrel
  *
- * 设计原则：
- *   - 跨模块只读聚合，不写入任何模块的数据库
- *   - 复用各模块的 list* 函数，不直接访问 DB（避免耦合 schema）
- *   - 内存中合并 + 排序 + 分页（三源数据量在数百级别，性能可接受）
- *   - 若未来数据量增长，可改为 DB 层 UNION 查询
+ * 合并自原 forum / blog / members 三个模块的服务层，以及 community 自身的 Feed 聚合查询。
  *
- * 数据流：
- *   - listTopics()  → ForumTopic[]
- *   - listPosts()   → BlogPost[]
- *   - listMembers() → MemberItem[]
- *   - 按 sortAt 倒序合并，切片分页
+ * 文件职责：
+ *   ============= 论坛（原 forum/server） =============
+ *   - forum-shared.ts       内部类型、DB 行类型、转换函数、IP HMAC、批量加载
+ *   - forum-categories.ts   版块 CRUD（公开读 + 管理员写）
+ *   - forum-topics.ts       主题 CRUD + 浏览计数去重
+ *   - forum-replies.ts      回复 CRUD + 楼中楼
+ *   - forum-reactions.ts    点赞 + 收藏
+ *   - forum-moderation.ts   管理员审核（hide/restore/pin/feature/hardDelete）
+ *   - forum-mentions.ts     @ 提及扫描与通知
+ *   - forum-user-data.ts    用户主页论坛数据（topics + replies）
+ *   - forum-uploads.ts      论坛图片上传/读取
  *
- * 安全：
- *   - 仅返回各模块已公开的数据（published 主题、published 文章、active 成员）
- *   - 不暴露内部字段（hiddenBy 等），由各模块的 list* 函数保证
+ *   ============= 博客（原 blog/server） =============
+ *   - blog-posts.ts         文章 CRUD
+ *   - blog-series.ts        系列 CRUD
+ *   - blog-likes.ts         浏览计数 + 点赞
+ *   - blog-utils.ts         slug 生成、tags 解析、行转换
+ *
+ *   ============= 成员（原 members/server） =============
+ *   - members.ts            成员名录查询
+ *
+ *   ============= Feed 聚合（community 原有） =============
+ *   - index.ts              getFeed / getFeedTags / getFeedStats（本文件）
  */
-import { listTopics } from '@/modules/forum/server';
-import { listPosts } from '@/modules/blog/server';
-import { listMembers, listAllTechTags } from '@/modules/members/server';
+
+// ============= 类型与常量 =============
+export {
+  FORUM_LIMITS,
+  SLUG_PATTERN,
+  MENTION_PATTERN,
+  VIEW_DEDUP_WINDOW_HOURS,
+  hashIpForView,
+  type ForumStatus,
+  type LikeTargetType,
+  type MentionSourceType,
+  type ForumCategory,
+  type ForumAuthorSummary,
+  type ForumTopic,
+  type ForumTopicDetail,
+  type ForumReply,
+  type ForumReplyDetail,
+} from './forum-shared';
+
+// ============= 论坛 — 版块 =============
+export {
+  listCategories,
+  getCategoryBySlug,
+  getCategoryById,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  type CategoryInput,
+} from './forum-categories';
+
+// ============= 论坛 — 主题 =============
+export {
+  listTopics,
+  getTopicById,
+  createTopic,
+  updateTopic,
+  deleteTopic,
+  recordTopicView,
+  type ListTopicsFilters,
+  type PaginatedTopics,
+  type TopicInput,
+} from './forum-topics';
+
+// ============= 论坛 — 回复 =============
+export {
+  listReplies,
+  listNestedReplies,
+  createReply,
+  updateReply,
+  deleteReply,
+  type ListRepliesFilters,
+  type NestedRepliesResult,
+  type ReplyInput,
+} from './forum-replies';
+export type { PaginatedReplies } from '../types';
+
+// ============= 论坛 — 点赞与收藏 =============
+export {
+  toggleLike,
+  toggleFavorite,
+  listUserFavorites,
+} from './forum-reactions';
+
+// ============= 论坛 — 管理员审核 =============
+export {
+  hideTopic,
+  restoreTopic,
+  setTopicPinned,
+  setTopicFeatured,
+  hardDeleteTopic,
+  hideReply,
+  restoreReply,
+  hardDeleteReply,
+} from './forum-moderation';
+
+// ============= 论坛 — @ 提及 =============
+export { scanMentions } from './forum-mentions';
+
+// ============= 论坛 — 用户主页论坛数据 =============
+export { listUserTopics, listUserReplies } from './forum-user-data';
+
+// ============= 论坛 — 图片上传 =============
+export {
+  FORUM_IMAGE_LIMITS,
+  saveForumImage,
+  readForumImage,
+} from './forum-uploads';
+
+// ============= 博客 — 文章 =============
+export {
+  createPost,
+  updatePost,
+  publishPost,
+  archivePost,
+  deletePost,
+  getPostById,
+  getPostBySlug,
+  listPosts,
+  getUserPosts,
+} from './blog-posts';
+
+// ============= 博客 — 系列 =============
+export {
+  createSeries,
+  getSeriesById,
+  listSeries,
+  deleteSeries,
+} from './blog-series';
+
+// ============= 博客 — 点赞 =============
+export {
+  incrementViewCount,
+  toggleLike as toggleBlogLike,
+  hasLiked,
+} from './blog-likes';
+
+// ============= 博客 — 工具函数 =============
+export {
+  extractTableOfContents,
+} from './blog-utils';
+
+// ============= 博客类型 re-export =============
+export type {
+  BlogPostStatus,
+  BlogPostInput,
+  BlogPost,
+  BlogSeries,
+  BlogSeriesInput,
+  BlogListOptions,
+} from '../types';
+
+// ============= 成员名录 =============
+export {
+  listMembers,
+  listAllTechTags,
+  type MemberItem,
+} from './members';
+
+// ============= Feed 聚合查询 =============
+import { listTopics } from './forum-topics';
+import { listPosts } from './blog-posts';
+import { listMembers as _listMembers, listAllTechTags } from './members';
 import type {
   FeedItem,
   FeedKind,
@@ -55,7 +204,7 @@ function toPostFeed(post: ReturnType<typeof listPosts>['posts'][number]): FeedPo
 }
 
 /** 成员 → Feed 项 */
-function toMemberFeed(member: ReturnType<typeof listMembers>[number]): FeedMemberItem {
+function toMemberFeed(member: ReturnType<typeof _listMembers>[number]): FeedMemberItem {
   return {
     kind: 'member',
     sortAt: member.joinedAt,
@@ -68,19 +217,16 @@ function itemMatchesTag(item: FeedItem, tag: string): boolean {
   const t = tag.toLowerCase();
   switch (item.kind) {
     case 'topic':
-      // 主题匹配版块名 + 标题包含（无独立 tags 字段）
       return (
         (item.data.category?.name?.toLowerCase().includes(t) ?? false) ||
         item.data.title.toLowerCase().includes(t)
       );
     case 'post':
-      // 文章匹配 tags 数组 + category
       return (
         item.data.tags.some((tag) => tag.toLowerCase().includes(t)) ||
         item.data.category.toLowerCase().includes(t)
       );
     case 'member':
-      // 成员匹配 techTags
       return item.data.techTags.some((tag) => tag.toLowerCase().includes(t));
   }
 }
@@ -120,29 +266,25 @@ export function getFeed(query: FeedQuery = {}): PaginatedFeed {
     Math.max(1, query.pageSize ?? DEFAULT_PAGE_SIZE),
   );
 
-  // 并行加载三源数据（各取最近 100 条以保证聚合后有足够分页空间）
   const topics = query.kind && query.kind !== 'topic' ? [] : listTopics({ pageSize: 100 }).items;
   const posts =
     query.kind && query.kind !== 'post'
       ? []
       : listPosts({ status: 'published', pageSize: 100 }).posts;
-  const members = query.kind && query.kind !== 'member' ? [] : listMembers();
+  const members = query.kind && query.kind !== 'member' ? [] : _listMembers();
 
-  // 转换为 Feed 项
   const items: FeedItem[] = [
     ...topics.map(toTopicFeed),
     ...posts.map(toPostFeed),
     ...members.map(toMemberFeed),
   ];
 
-  // 标签过滤
   const filtered = items.filter((item) => {
     if (query.tag && !itemMatchesTag(item, query.tag)) return false;
     if (query.search && !itemMatchesSearch(item, query.search)) return false;
     return true;
   });
 
-  // 按 sortAt 倒序
   filtered.sort((a, b) => b.sortAt.localeCompare(a.sortAt));
 
   const total = filtered.length;
@@ -167,7 +309,6 @@ export function getFeed(query: FeedQuery = {}): PaginatedFeed {
 export function getFeedTags(): FeedTag[] {
   const tagMap = new Map<string, { topicCount: number; postCount: number; memberCount: number }>();
 
-  // 论坛版块名作为标签
   const topics = listTopics({ pageSize: 200 }).items;
   for (const topic of topics) {
     const catName = topic.category?.name;
@@ -177,7 +318,6 @@ export function getFeedTags(): FeedTag[] {
     tagMap.set(catName, entry);
   }
 
-  // 博客 tags + category
   const posts = listPosts({ status: 'published', pageSize: 200 }).posts;
   for (const post of posts) {
     for (const tag of post.tags) {
@@ -185,17 +325,14 @@ export function getFeedTags(): FeedTag[] {
       entry.postCount++;
       tagMap.set(tag, entry);
     }
-    // category 也作为标签
     const catEntry = tagMap.get(post.category) ?? { topicCount: 0, postCount: 0, memberCount: 0 };
     catEntry.postCount++;
     tagMap.set(post.category, catEntry);
   }
 
-  // 成员 techTags
   const memberTags = listAllTechTags();
   for (const tag of memberTags) {
     const entry = tagMap.get(tag) ?? { topicCount: 0, postCount: 0, memberCount: 0 };
-    // 仅记录标签存在，不计算具体成员数（listAllTechTags 不返回 count）
     entry.memberCount = 1;
     tagMap.set(tag, entry);
   }
@@ -216,6 +353,6 @@ export function getFeedStats(): {
   return {
     topicCount: listTopics({ pageSize: 1 }).total,
     postCount: listPosts({ status: 'published', pageSize: 1 }).total,
-    memberCount: listMembers().length,
+    memberCount: _listMembers().length,
   };
 }

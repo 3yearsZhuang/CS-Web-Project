@@ -10,8 +10,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    include: ['{src,tests}/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['tests/e2e/**', 'node_modules/**', '.next/**'],
+    include: ['{src,tools/tests}/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['tools/tests/e2e/**', 'node_modules/**', '.build/**'],
     passWithNoTests: true,
   },
 });

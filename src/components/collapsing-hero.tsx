@@ -36,6 +36,7 @@ import { StaggerContainer } from '@/components/motion-primitives';
 import { PageHeaderBackground } from '@/components/page-header-background';
 import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/floating-capsule-sidebar';
 
+/** Hero 折叠状态 */
 export interface HeroState {
   collapsed: boolean;
   capsuleVisible: boolean;
@@ -43,6 +44,7 @@ export interface HeroState {
   onTitleClick: () => void;
 }
 
+/** CollapsingHero Props */
 export interface CollapsingHeroProps {
   /** 章节编号（如 "00"） */
   index: string;
@@ -68,6 +70,7 @@ export interface CollapsingHeroProps {
   children: ReactNode;
 }
 
+/** 可折叠 Hero 区 — 滚动时折叠为顶部胶囊导航栏 */
 export function CollapsingHero({
   index,
   label,

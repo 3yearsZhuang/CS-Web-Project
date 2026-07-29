@@ -106,7 +106,7 @@
 
 ### 3.4 子页面返回按键
 
-所有从上级页面进入的子页面（如 `/tools/exam`、`/tools/resource`、`/forum/[category]`），必须在 Hero 区域的 `[ 00 ]` section-marker 下方放置返回按键，链接回上级页面。
+所有从上级页面进入的子页面（如 `/tools/exam`、`/tools/resource`、`/community/community/forum/[category]`），必须在 Hero 区域的 `[ 00 ]` section-marker 下方放置返回按键，链接回上级页面。
 
 **位置**：`[ 00 ]` section-marker 的正下方，12 栏栅格左侧 2 栏内
 
@@ -151,8 +151,8 @@
 |--------|---------|---------|
 | `/tools/exam` | `/tools` | `← 返回` |
 | `/tools/resource` | `/tools` | `← 返回` |
-| `/forum/[category]` | `/forum` | `← 返回` |
-| `/forum/[category]/[topicId]` | `/forum/[category]` | `← 返回` |
+| `/community/community/forum/[category]` | `/community/forum` | `← 返回` |
+| `/community/community/forum/[category]/[topicId]` | `/community/community/forum/[category]` | `← 返回` |
 | `/tools/exam/[id]` | `/tools/exam` | `← 返回` |
 
 ---
@@ -243,9 +243,9 @@ Hero 展开 → 胶囊不可见 → 用户向下滚动 → Hero 折叠为 sticky
 
 | 路由 | 页面 | Tab 列表 |
 |------|------|---------|
-| `/forum` | 论坛首页 | `[01] 最近 / Latest`, `[02] 发现 / Discover` |
-| `/forum/[category]` | 版块详情 | `[01] 主题 / Topics`, `[02] 规则 / Rules`, `[03] 下一步 / Next` |
-| `/forum/[category]/[topicId]` | 主题详情 | `[01] 回复 / Replies`, `[02] 你的回复 / Reply` |
+| `/community/forum` | 论坛首页 | `[01] 最近 / Latest`, `[02] 发现 / Discover` |
+| `/community/community/forum/[category]` | 版块详情 | `[01] 主题 / Topics`, `[02] 规则 / Rules`, `[03] 下一步 / Next` |
+| `/community/community/forum/[category]/[topicId]` | 主题详情 | `[01] 回复 / Replies`, `[02] 你的回复 / Reply` |
 | `/about` | 关于 / 加入 | `[01] 信念 / Belief`, `[02] 方向 / Directions`, `[03] 期望 / Expectation`, `[04] 流程 / Process`, `[05] 加入 / Join` |
 | `/events` | 活动 | `[01] 时间线 / Timeline`, `[02] 归档 / Archive`, `[03] 下一步 / Next` |
 | `/profile` | 个人主页 | `[01] 资料 / Profile`, `[02] 安全 / Security`, `[03] 活动 / Activity`, `[04] 论坛 / Forum` |
@@ -499,7 +499,7 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 | `src/components/Navbar.tsx` | 全局导航 |
 | `src/app/page.tsx` | 首页（Hero 折叠参考实现） |
 | `src/app/about/page.tsx` | 关于页（章节标记参考） |
-| `Dev-docs/Devdocs-design-spec.md` | 本文档 — 完整设计规范 |
+| `tools/docs/Devdocs-design-spec.md` | 本文档 — 完整设计规范 |
 
 ---
 
@@ -527,7 +527,7 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 |------|------|
 | 2026-07-26 | 初始实现：FloatingCapsuleSidebar 组件 + admin/profile/events 三个页面接入 |
 | 2026-07-26 | 添加亚克力材质（`hero-acrylic`）作为胶囊背景 |
-| 2026-07-26 | 接入 `/about`、`/forum`、`/forum/[category]`、`/forum/[category]/[topicId]` 页面 |
+| 2026-07-26 | 接入 `/about`、`/community/forum`、`/community/community/forum/[category]`、`/community/community/forum/[category]/[topicId]` 页面 |
 | 2026-07-26 | 实现与 `use-collapsing-hero` 的联动淡入/淡出动画 |
 | 2026-07-26 | 合并 sidebar-design.md + ui-guidelines.md → design-spec.md |
 | 2026-07-26 | 新增 §3.4 子页面返回按键规范；为 `/tools/exam`、`/tools/resource` 添加 `← 返回` 按键 |

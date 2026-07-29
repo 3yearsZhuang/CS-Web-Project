@@ -1,10 +1,13 @@
+/**
+ * @file 资源服务层统一导出
+ */
+
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
-import { logAdminAction } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import { computePagination } from '@/shared/pagination';
-import { TECH_TAGS } from '@/shared/tech-tags';
 import {
   type ResourceType,
   type ResourceStatus,
@@ -17,6 +20,7 @@ import {
   type ResourceListResult,
 } from '../../types';
 
+/** 资源类型中文标签映射 */
 export const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
   article: '文章',
   video: '视频',
@@ -26,6 +30,7 @@ export const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
   other: '其他',
 };
 
+/** 提交新资源 */
 export function createResource(
   userId: string,
   input: CreateResourceInput,
@@ -53,6 +58,7 @@ export function createResource(
   return { ok: true, resource };
 }
 
+/** 更新资源信息 */
 export function updateResource(
   resourceId: string,
   userId: string,
@@ -106,6 +112,7 @@ export function updateResource(
   return { ok: true, resource: updated };
 }
 
+/** 删除资源 */
 export function deleteResource(
   resourceId: string,
   userId: string,
@@ -157,6 +164,7 @@ function buildResourceQuery(input: ResourceQueryInput, userId?: string): {
   return { where, args };
 }
 
+/** 分页列出资源 */
 export function listResources(
   input: ResourceQueryInput,
   userId?: string,
@@ -226,6 +234,7 @@ export function listResources(
   return { resources, total, page, totalPages, techTagCounts };
 }
 
+/** 根据 ID 获取资源详情 */
 export function getResourceById(resourceId: string): ResourceWithAuthor | null {
   const db = getDb();
   return db.prepare(`
@@ -241,6 +250,7 @@ export function getResourceById(resourceId: string): ResourceWithAuthor | null {
   `).get(resourceId) as ResourceWithAuthor | undefined ?? null;
 }
 
+/** 获取用户提交的资源列表 */
 export function getUserResources(
   userId: string,
   status?: ResourceStatus,
@@ -256,6 +266,7 @@ export function getUserResources(
   ).all(userId) as Resource[];
 }
 
+/** 管理员审核资源 */
 export function reviewResource(
   resourceId: string,
   adminId: string,
@@ -294,6 +305,7 @@ export function reviewResource(
   return { ok: true, resource: updated };
 }
 
+/** 增加资源查看次数 */
 export function incrementResourceView(resourceId: string): void {
   const db = getDb();
   db.prepare(
@@ -301,6 +313,7 @@ export function incrementResourceView(resourceId: string): void {
   ).run(resourceId);
 }
 
+/** 列出待审核的资源 */
 export function listPendingResources(page = 1, pageSize = 20): {
   resources: ResourceWithAuthor[];
   total: number;
@@ -340,6 +353,7 @@ const RESOURCE_ALLOWED_EXT: Record<string, string> = {
   '.zip': 'application/zip',
 };
 
+/** 保存上传的资源文件 */
 export function saveResourceFile(
   userId: string,
   fileBuffer: Buffer,
@@ -359,6 +373,7 @@ export function saveResourceFile(
   return `/api/tools/resource/upload?filename=${filename}`;
 }
 
+/** 读取上传的资源文件 */
 export function readResourceFile(filename: string): {
   data: Buffer;
   mimeType: string;

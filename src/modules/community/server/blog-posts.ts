@@ -1,9 +1,13 @@
+/**
+ * @file 博客文章服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError, assertOwnership } from '@/shared/app-error';
 import type { BlogListOptions, BlogPost, BlogPostInput } from '../types';
 import { VALID_CATEGORIES } from '../types';
-import { generateSlug, parseTagsJson, toPost, type BlogPostRow } from './utils';
+import { generateSlug, parseTagsJson, toPost, type BlogPostRow } from './blog-utils';
 
 function validateInput(input: BlogPostInput): string | null {
   if (!input.title || input.title.trim().length === 0) return '标题不能为空';
@@ -13,6 +17,7 @@ function validateInput(input: BlogPostInput): string | null {
   return null;
 }
 
+/** 创建博客文章 */
 export function createPost(authorId: string, input: BlogPostInput): BlogPost {
   const err = validateInput(input);
   if (err) throw new AppError(err, 'VALIDATION_ERROR');
@@ -42,6 +47,7 @@ export function createPost(authorId: string, input: BlogPostInput): BlogPost {
   return getPostById(id)!;
 }
 
+/** 更新博客文章 */
 export function updatePost(authorId: string, postId: string, input: Partial<BlogPostInput>, isAdmin: boolean): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
@@ -82,6 +88,7 @@ export function updatePost(authorId: string, postId: string, input: Partial<Blog
   return getPostById(postId)!;
 }
 
+/** 发布博客文章 */
 export function publishPost(_adminId: string, postId: string): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
@@ -95,6 +102,7 @@ export function publishPost(_adminId: string, postId: string): BlogPost {
   return getPostById(postId)!;
 }
 
+/** 归档博客文章 */
 export function archivePost(_adminId: string, postId: string): BlogPost {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
@@ -107,6 +115,7 @@ export function archivePost(_adminId: string, postId: string): BlogPost {
   return getPostById(postId)!;
 }
 
+/** 删除博客文章 */
 export function deletePost(userId: string, postId: string, isAdmin: boolean): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(postId) as BlogPostRow | undefined;
@@ -117,6 +126,7 @@ export function deletePost(userId: string, postId: string, isAdmin: boolean): vo
   db.prepare('DELETE FROM blog_posts WHERE id = ?').run(postId);
 }
 
+/** 根据 ID 获取文章 */
 export function getPostById(postId: string): BlogPost | null {
   const db = getDb();
   const row = db
@@ -131,6 +141,7 @@ export function getPostById(postId: string): BlogPost | null {
   return toPost(row, row.display_name);
 }
 
+/** 根据 slug 获取文章 */
 export function getPostBySlug(slug: string): BlogPost | null {
   const db = getDb();
   const row = db
@@ -145,6 +156,7 @@ export function getPostBySlug(slug: string): BlogPost | null {
   return toPost(row, row.display_name);
 }
 
+/** 分页列出博客文章 */
 export function listPosts(opts: BlogListOptions = {}): { posts: BlogPost[]; total: number } {
   const db = getDb();
   const conditions: string[] = [];
@@ -195,6 +207,7 @@ export function listPosts(opts: BlogListOptions = {}): { posts: BlogPost[]; tota
   };
 }
 
+/** 获取用户的所有文章 */
 export function getUserPosts(userId: string): BlogPost[] {
   return listPosts({ authorId: userId, pageSize: 100 }).posts;
 }

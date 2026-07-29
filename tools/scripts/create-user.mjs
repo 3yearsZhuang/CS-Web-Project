@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file scripts/create-user.mjs — 创建或升级特权账号（root / admin）
+ * @file tools/scripts/create-user.mjs — 创建或升级特权账号（root / admin）
  *
  * 功能：
  *   1. 创建超级管理员（root，系统唯一）或普通管理员（admin，可多个）

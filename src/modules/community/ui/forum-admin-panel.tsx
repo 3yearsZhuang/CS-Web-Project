@@ -13,16 +13,16 @@
  *   [ 02 ] Topics      →  主题审核（状态筛选 + 搜索 + 行内操作）
  *
  * 数据流：
- *   - GET    /api/admin/forum/categories        →  版块列表
- *   - POST   /api/admin/forum/categories        →  新建版块
- *   - PUT    /api/admin/forum/categories/[id]   →  更新版块
- *   - DELETE /api/admin/forum/categories/[id]   →  删除版块
- *   - GET    /api/admin/forum/topics            →  主题列表（含 hidden）
- *   - POST   /api/admin/forum/topics/[id]/hide  →  隐藏
- *   - POST   /api/admin/forum/topics/[id]/restore → 恢复
- *   - POST   /api/admin/forum/topics/[id]/pin   →  置顶/取消置顶
- *   - POST   /api/admin/forum/topics/[id]/feature → 加精/取消加精
- *   - DELETE /api/admin/forum/topics/[id]       →  硬删除
+ *   - GET    /api/admin/community/community/forum/categories        →  版块列表
+ *   - POST   /api/admin/community/community/forum/categories        →  新建版块
+ *   - PUT    /api/admin/community/community/forum/categories/[id]   →  更新版块
+ *   - DELETE /api/admin/community/community/forum/categories/[id]   →  删除版块
+ *   - GET    /api/admin/community/community/forum/topics            →  主题列表（含 hidden）
+ *   - POST   /api/admin/community/community/forum/topics/[id]/hide  →  隐藏
+ *   - POST   /api/admin/community/community/forum/topics/[id]/restore → 恢复
+ *   - POST   /api/admin/community/community/forum/topics/[id]/pin   →  置顶/取消置顶
+ *   - POST   /api/admin/community/community/forum/topics/[id]/feature → 加精/取消加精
+ *   - DELETE /api/admin/community/community/forum/topics/[id]       →  硬删除
  *
  * 移动端兼容：
  *   - 表格在小屏退化为卡片列表
@@ -35,15 +35,15 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { formatDateTime } from '@/shared/utils';
 import { INPUT_CLASS } from '@/shared/ui-constants';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import type {
   ForumCategory,
   ForumTopic,
   PaginatedTopics,
-} from '@/shared/forum-types';
+} from '@/modules/community/types';
 
 /* ============= 类型定义 ============= */
 
@@ -197,7 +197,7 @@ function CategoriesManager() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/forum/categories');
+      const res = await fetch('/api/admin/community/community/forum/categories');
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(getError(data, '加载失败'));
@@ -225,7 +225,7 @@ function CategoriesManager() {
     }
     setCreating(true);
     try {
-      const res = await fetch('/api/admin/forum/categories', {
+      const res = await fetch('/api/admin/community/community/forum/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -272,7 +272,7 @@ function CategoriesManager() {
     }
     setSavingEdit(true);
     try {
-      const res = await fetch(`/api/admin/forum/categories/${id}`, {
+      const res = await fetch(`/api/admin/community/community/forum/categories/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -307,7 +307,7 @@ function CategoriesManager() {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`/api/admin/forum/categories/${cat.id}`, {
+      const res = await fetch(`/api/admin/community/community/forum/categories/${cat.id}`, {
         method: 'DELETE',
       });
       const data = await res.json().catch(() => null);
@@ -865,7 +865,7 @@ function DashboardManager() {
       fetch('/api/admin/users?pageSize=1').then((r) => r.json()),
       fetch('/api/community/feed?stats=1').then((r) => r.json()),
       fetch('/api/admin/announcements').then((r) => r.json()),
-      fetch('/api/admin/forum/categories').then((r) => r.json()),
+      fetch('/api/admin/community/community/forum/categories').then((r) => r.json()),
     ])
       .then(([usersData, feedStats, announcementsData, categoriesData]) => {
         setStats({
@@ -1157,7 +1157,7 @@ function TopicsManager() {
 
   /** 加载版块（用于筛选下拉） */
   useEffect(() => {
-    fetch('/api/admin/forum/categories')
+    fetch('/api/admin/community/community/forum/categories')
       .then(async (res) => {
         if (!res.ok) return null;
         const data = (await res.json()) as CategoriesResponse;
@@ -1185,7 +1185,7 @@ function TopicsManager() {
       if (categoryFilter) params.set('category', categoryFilter);
       if (search.trim()) params.set('search', search.trim());
 
-      const res = await fetch(`/api/admin/forum/topics?${params}`);
+      const res = await fetch(`/api/admin/community/community/forum/topics?${params}`);
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(getError(data, '加载失败'));
@@ -1240,7 +1240,7 @@ function TopicsManager() {
   const handleHide = (topic: ForumTopic) => {
     const reason = window.prompt(`隐藏主题「${topic.title}」\n请输入隐藏原因（可选）：`) ?? '';
     void doAction(topic.id, () =>
-      fetch(`/api/admin/forum/topics/${topic.id}/hide`, {
+      fetch(`/api/admin/community/community/forum/topics/${topic.id}/hide`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: reason.trim() || undefined }),
@@ -1251,14 +1251,14 @@ function TopicsManager() {
   /** 恢复主题 */
   const handleRestore = (topic: ForumTopic) => {
     void doAction(topic.id, () =>
-      fetch(`/api/admin/forum/topics/${topic.id}/restore`, { method: 'POST' }),
+      fetch(`/api/admin/community/community/forum/topics/${topic.id}/restore`, { method: 'POST' }),
     );
   };
 
   /** 切换置顶 */
   const handleTogglePin = (topic: ForumTopic) => {
     void doAction(topic.id, () =>
-      fetch(`/api/admin/forum/topics/${topic.id}/pin`, {
+      fetch(`/api/admin/community/community/forum/topics/${topic.id}/pin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pinned: !topic.isPinned }),
@@ -1269,7 +1269,7 @@ function TopicsManager() {
   /** 切换加精 */
   const handleToggleFeature = (topic: ForumTopic) => {
     void doAction(topic.id, () =>
-      fetch(`/api/admin/forum/topics/${topic.id}/feature`, {
+      fetch(`/api/admin/community/community/forum/topics/${topic.id}/feature`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ featured: !topic.isFeatured }),
@@ -1288,7 +1288,7 @@ function TopicsManager() {
       });
       if (!confirmed) return;
       doAction(topic.id, () =>
-        fetch(`/api/admin/forum/topics/${topic.id}`, { method: 'DELETE' }),
+        fetch(`/api/admin/community/community/forum/topics/${topic.id}`, { method: 'DELETE' }),
       );
     })();
   };
@@ -1441,7 +1441,7 @@ function TopicsManager() {
           {topics.map((topic) => {
             const busy = busyIds.has(topic.id);
             const slug = topic.category?.slug ?? '';
-            const topicHref = slug ? `/forum/${slug}/${topic.id}` : '/forum';
+            const topicHref = slug ? `/community/forum/${slug}/${topic.id}` : '/community/forum';
             return (
               <div
                 key={topic.id}

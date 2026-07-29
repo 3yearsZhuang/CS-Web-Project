@@ -17,6 +17,12 @@ import {
 
 let initialized = false;
 
+/**
+ * 初始化通知事件监听器
+ *
+ * 订阅全局事件总线中的业务事件（活动创建/报名/取消、用户注册、论坛回复提及），
+ * 自动转换为站内通知。重复调用幂等，仅首次执行注册。
+ */
 export function initNotificationEvents(): void {
   if (initialized) return;
   initialized = true;

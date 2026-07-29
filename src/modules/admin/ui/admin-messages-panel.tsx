@@ -21,8 +21,8 @@ import { useRouter } from 'next/navigation';
 import { Plus, X, Eye, EyeOff, Save, Trash2, Loader2 } from 'lucide-react';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
-import { Button, SectionLoading } from '@/shared/ui';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { Button, SectionLoading } from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { type NotifHistoryItem } from '@/modules/admin/ui/types';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
@@ -93,6 +93,7 @@ interface AdminMessagesPanelProps {
   onForbidden: () => void;
 }
 
+/** 统一消息管理面板 — 内部 Tab 切换：群发通知 / 公告管理 / 广播历史 */
 export function AdminMessagesPanel({ onForbidden }: AdminMessagesPanelProps) {
   const router = useRouter();
   const { pushToast } = useToast();

@@ -1,8 +1,12 @@
+/**
+ * @file 博客系列服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { AppError, assertOwnership } from '@/shared/app-error';
 import type { BlogSeries, BlogSeriesInput } from '../types';
-import { generateSlug } from './utils';
+import { generateSlug } from './blog-utils';
 
 interface BlogSeriesRow {
   id: string;
@@ -13,6 +17,7 @@ interface BlogSeriesRow {
   created_at: string;
 }
 
+/** 创建博客系列 */
 export function createSeries(userId: string, input: BlogSeriesInput): BlogSeries {
   if (!input.title?.trim()) throw new AppError('系列标题不能为空', 'VALIDATION_ERROR');
 
@@ -27,6 +32,7 @@ export function createSeries(userId: string, input: BlogSeriesInput): BlogSeries
   return getSeriesById(id)!;
 }
 
+/** 根据 ID 获取系列 */
 export function getSeriesById(seriesId: string): BlogSeries | null {
   const db = getDb();
   const row = db.prepare('SELECT * FROM blog_series WHERE id = ?').get(seriesId) as BlogSeriesRow | undefined;
@@ -45,6 +51,7 @@ export function getSeriesById(seriesId: string): BlogSeries | null {
   };
 }
 
+/** 列出所有系列 */
 export function listSeries(): BlogSeries[] {
   const db = getDb();
   const rows = db.prepare('SELECT * FROM blog_series ORDER BY created_at DESC').all() as BlogSeriesRow[];
@@ -63,6 +70,7 @@ export function listSeries(): BlogSeries[] {
   });
 }
 
+/** 删除系列 */
 export function deleteSeries(userId: string, seriesId: string, isAdmin: boolean): void {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM blog_series WHERE id = ?').get(seriesId) as BlogSeriesRow | undefined;

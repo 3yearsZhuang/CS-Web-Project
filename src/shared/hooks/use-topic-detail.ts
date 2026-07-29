@@ -13,7 +13,7 @@ import type {
   ForumTopicDetail,
   NestedRepliesResult,
   PaginatedReplies,
-} from '@/shared/forum-types';
+} from '@/modules/community/types';
 
 const REPLIES_PAGE_SIZE = 10;
 
@@ -28,6 +28,7 @@ interface TopicResponse {
   topic: ForumTopicDetail;
 }
 
+/** 主题详情页状态 */
 export interface TopicDetailState {
   topic: ForumTopicDetail | null;
   setTopic: (topic: ForumTopicDetail | null) => void;
@@ -46,6 +47,7 @@ export interface TopicDetailState {
   nestedRepliesLoader: (parentId: string) => Promise<NestedRepliesResult | null>;
 }
 
+/** 主题详情页数据加载 hook */
 export function useTopicDetail(topicId: string): TopicDetailState {
   const [topic, setTopic] = useState<ForumTopicDetail | null>(null);
   const [replies, setReplies] = useState<ForumReplyDetail[]>([]);

@@ -9,7 +9,8 @@ import {
   listAllAnnouncements,
   createAnnouncement,
 } from '@/modules/announcement/server';
-import { requireAdmin, logAdminAction } from '@/modules/admin/server';
+import { requireAdmin } from '@/modules/admin/server';
+import { logAdminAction } from '@/shared/audit';
 import {
   parseJsonBody,
   assertAllowedOrigin,

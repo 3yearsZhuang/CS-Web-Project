@@ -15,6 +15,7 @@ import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 
 /* ============= 模态框外壳 ============= */
 
+/** 管理员面板通用模态框外壳，支持 focus trap、Escape 关闭、点击遮罩关闭 */
 export function ModalShell({
   title,
   children,
@@ -61,6 +62,7 @@ export function ModalShell({
 
 /* ============= 表单字段容器 ============= */
 
+/** 表单字段容器，统一 label + 字数统计 + 内容布局 */
 export function Field({
   label,
   count,

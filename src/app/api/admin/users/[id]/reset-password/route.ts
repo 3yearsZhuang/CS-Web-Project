@@ -1,3 +1,7 @@
+/**
+ * @file 管理员用户重置密码 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireRoot, requirePasswordConfirmation, resetUserPasswordCustom } from '@/modules/admin/server';
 import {

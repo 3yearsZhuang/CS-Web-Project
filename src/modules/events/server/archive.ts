@@ -1,5 +1,10 @@
+/**
+ * @file 活动归档服务
+ */
+
 import type { Database as DB } from 'better-sqlite3';
 
+/** 自动将过期的活动归档为 ended 状态 */
 export function autoArchivePastEvents(db: DB): number {
   const now = new Date().toISOString();
   const result = db

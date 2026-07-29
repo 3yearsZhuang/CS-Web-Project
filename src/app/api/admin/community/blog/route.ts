@@ -1,6 +1,10 @@
+/**
+ * @file 管理员博客管理 API
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/modules/admin/server';
-import { publishPost, archivePost, deletePost } from '@/modules/blog/server';
+import { publishPost, archivePost, deletePost } from '@/modules/community/server';
 import { isAdminRole } from '@/modules/auth/server/identity';
 import { assertAllowedOrigin, errorResponse } from '@/shared/security';
 

@@ -2,7 +2,7 @@
  * @file 自定义 Next.js HTTP 服务器入口
  *
  * 替代 Next.js 默认启动方式，支持通过 PORT 环境变量指定端口。
- * 由 scripts/dev.mjs（开发）和 scripts/start.mjs（生产）调用。
+ * 由 tools/scripts/dev.mjs（开发）和 tools/scripts/start.mjs（生产）调用。
  *
  * 默认端口 2333 — 自定义端口，避开 macOS AirPlay 占用的 5000。
  * 开发时可通过 `DEPLOY_RUN_PORT=2333 pnpm dev` 显式指定。

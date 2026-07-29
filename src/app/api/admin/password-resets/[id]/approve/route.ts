@@ -1,3 +1,7 @@
+/**
+ * @file 管理员密码重置审批 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/modules/admin/server';
 import { approveResetRequest } from '@/modules/auth/server';

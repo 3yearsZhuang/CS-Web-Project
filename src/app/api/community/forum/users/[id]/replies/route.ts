@@ -1,5 +1,9 @@
+/**
+ * @file 论坛用户回复列表 API
+ */
+
 import { NextResponse } from 'next/server';
-import { listUserReplies } from '@/modules/forum/server';
+import { listUserReplies } from '@/modules/community/server';
 import {
   assertAllowedOrigin,
   getClientIp,

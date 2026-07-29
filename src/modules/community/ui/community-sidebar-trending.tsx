@@ -19,8 +19,8 @@
 
 import Link from 'next/link';
 import { Avatar } from '@/components/avatar';
-import type { ForumTopic } from '@/shared/forum-types';
-import type { MemberItem } from '@/modules/members/types';
+import type { ForumTopic } from '@/modules/community/types';
+import type { MemberItem } from '@/modules/community/types';
 
 interface CommunitySidebarTrendingProps {
   hotTopics: ForumTopic[];
@@ -79,8 +79,8 @@ export function CommunitySidebarTrending({
           {hotTopics.map((topic, idx) => {
             const num = String(idx + 1).padStart(2, '0');
             const href = topic.category
-              ? `/forum/${topic.category.slug}/${topic.id}`
-              : `/forum/topic/${topic.id}`;
+              ? `/community/forum/${topic.category.slug}/${topic.id}`
+              : `/community/forum/topic/${topic.id}`;
             return (
               <Link
                 key={topic.id}

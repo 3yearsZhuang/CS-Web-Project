@@ -14,12 +14,12 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { RevealItem } from '@/components/motion-primitives';
-import { Button, SectionLoading } from '@/shared/ui';
-import { MarkdownEditorBase } from '@/modules/forum/ui/markdown-editor-base';
-import { MarkdownRenderer } from '@/modules/forum/ui/markdown-renderer';
+import { Button, SectionLoading } from '@/components/ui';
+import { MarkdownEditorBase } from '@/modules/community/ui/forum-markdown-editor-base';
+import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   type EventItem,
   type EventForm,
@@ -104,6 +104,7 @@ interface AdminEventsPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员活动管理面板 — 按年份分组管理活动，支持创建/编辑/删除/报名管理/CSV 导出 */
 export function AdminEventsPanel({ onForbidden }: AdminEventsPanelProps) {
   const router = useRouter();
 

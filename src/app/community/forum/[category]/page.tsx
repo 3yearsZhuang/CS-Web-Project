@@ -1,5 +1,5 @@
 /**
- * @file 版块详情 /forum/[category] — Tab 切换主题列表与版规
+ * @file 版块详情 /community/forum/[category] — Tab 切换主题列表与版规
  *
  * 设计原则：
  *   - 复用 /events 的 Tab 分模块结构 — 左侧竖向导航 + 右侧内容区
@@ -15,8 +15,8 @@
  *   [ 03 ] — CTA              →  Tab：发新主题 CTA
  *
  * 数据流：
- *   - GET /api/forum/categories  →  找到 slug 对应的版块
- *   - GET /api/forum/topics?category=<slug>&sort=&page=&page_size=  →  主题列表
+ *   - GET /api/community/community/forum/categories  →  找到 slug 对应的版块
+ *   - GET /api/community/community/forum/topics?category=<slug>&sort=&page=&page_size=  →  主题列表
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -34,10 +34,10 @@ import { RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
 import { ScrollIndicator } from '@/components/scroll-indicator';
-import { ForumTopicItem } from '@/modules/forum/ui/topic-item';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
-import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/shared/forum-types';
+import { ForumTopicItem } from '@/modules/community/ui/forum-topic-item';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
+import type { ForumCategory, ForumTopic, PaginatedTopics } from '@/modules/community/types';
 
 type CategoryTab = 'topics' | 'rules';
 type FilterStatus = 'all' | 'pinned' | 'featured';
@@ -95,7 +95,7 @@ export default function CategoryPage() {
   /** 加载版块信息 */
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/forum/categories')
+    fetch('/api/community/community/forum/categories')
       .then(async (res) => {
         if (!res.ok) throw new Error('加载失败');
         const data = (await res.json()) as CategoriesResponse;
@@ -132,7 +132,7 @@ export default function CategoryPage() {
       params.set('page', String(page));
       params.set('page_size', String(PAGE_SIZE));
       params.set('sort', sort);
-      const res = await fetch(`/api/forum/topics?${params.toString()}`);
+      const res = await fetch(`/api/community/community/forum/topics?${params.toString()}`);
       if (!res.ok) throw new Error('加载失败');
       const data = (await res.json()) as PaginatedTopics;
       let items = data.items ?? [];
@@ -272,7 +272,7 @@ export default function CategoryPage() {
               </div>
             </div>
             <Button
-              onClick={() => router.push(`/forum/new?category=${category?.slug ?? ''}`)}
+              onClick={() => router.push(`/community/forum/new?category=${category?.slug ?? ''}`)}
               className="flex-shrink-0"
             >
               发新主题 →
@@ -360,7 +360,7 @@ export default function CategoryPage() {
                         暂无主题，来发布第一条吧
                       </div>
                       <Link
-                        href="/forum/new"
+                        href="/community/forum/new"
                         className="meta-mono text-[var(--primary)] underline-grow"
                       >
                         立即发帖 →

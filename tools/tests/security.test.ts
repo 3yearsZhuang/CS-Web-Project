@@ -22,7 +22,7 @@ import {
   RateLimiter,
   getCookieValue,
   getClientIp,
-} from './security';
+} from '../../src/shared/security';
 
 /** 构造 Request，便于测试 */
 function makeRequest(

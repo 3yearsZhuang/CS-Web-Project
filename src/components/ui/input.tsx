@@ -24,6 +24,7 @@
 import { forwardRef, type ReactNode } from 'react';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 
+/** Input 组件 Props */
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** 渲染为 input / textarea / select（默认 input） */
   as?: 'input' | 'textarea' | 'select';
@@ -35,6 +36,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   children?: ReactNode;
 }
 
+/** 通用输入组件 — 支持 input/textarea/select 多种变体 */
 export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, InputProps>(
   function Input({ as: Component = 'input', label, error, children, className = '', ...props }, ref) {
     const baseClass = `${INPUT_CLASS} ${className}`;

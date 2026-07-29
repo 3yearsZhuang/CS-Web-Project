@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛分类详情 API
+ */
+
 import { NextResponse } from 'next/server';
-import { updateCategory, deleteCategory, type CategoryInput } from '@/modules/forum/server';
+import { updateCategory, deleteCategory, type CategoryInput } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,

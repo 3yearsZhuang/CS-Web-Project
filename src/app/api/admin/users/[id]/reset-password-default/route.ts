@@ -1,3 +1,7 @@
+/**
+ * @file 管理员用户重置为默认密码 API
+ */
+
 import { NextResponse } from 'next/server';
 import { requireAdmin, resetUserPasswordDefault } from '@/modules/admin/server';
 import {

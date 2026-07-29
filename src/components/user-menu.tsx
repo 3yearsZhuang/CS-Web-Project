@@ -28,8 +28,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/ui-constants';
-import { Button } from '@/shared/ui';
-import { useConfirm } from '@/shared/ui/confirm-dialog';
+import { Button } from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 import { Avatar } from './avatar';
 import type { User } from '@/modules/user/types';
@@ -112,6 +112,7 @@ interface UserMenuProps {
   size?: number;
 }
 
+/** 用户菜单 — 登录状态显示头像与下拉菜单，未登录显示登录按钮 */
 export function UserMenu({ size = 32 }: UserMenuProps = {}) {
   const router = useRouter();
   const pathname = usePathname();

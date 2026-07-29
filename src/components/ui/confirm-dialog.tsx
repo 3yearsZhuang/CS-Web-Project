@@ -51,12 +51,14 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@/components/ui/button';
 
 /* ============= 类型定义 ============= */
 
+/** 确认对话框变体 */
 export type ConfirmVariant = 'danger' | 'warning' | 'info';
 
+/** ConfirmDialog Props */
 export interface ConfirmDialogProps {
   open: boolean;
   title: string;
@@ -70,6 +72,7 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
+/** useConfirm 选项 */
 export interface ConfirmOptions {
   title: string;
   message: string;
@@ -106,6 +109,7 @@ const variantStyles: Record<
 
 /* ============= 声明式组件 ============= */
 
+/** 确认对话框组件 */
 export function ConfirmDialog({
   open,
   title,
@@ -210,6 +214,7 @@ const ConfirmContext = createContext<{
   show: (options: ConfirmOptions) => Promise<boolean>;
 } | null>(null);
 
+/** 确认对话框上下文提供者 */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ConfirmState | null>(null);
   const pendingRef = useRef<ConfirmState | null>(null);
@@ -257,6 +262,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** useConfirm hook — 以编程方式触发确认对话框 */
 export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean> } {
   const ctx = useContext(ConfirmContext);
   if (!ctx) {

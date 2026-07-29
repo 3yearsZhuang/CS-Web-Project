@@ -1,3 +1,7 @@
+/**
+ * @file 博客工具函数服务
+ */
+
 import crypto from 'node:crypto';
 import type { BlogPost, BlogPostStatus } from '../types';
 
@@ -32,6 +36,7 @@ export function parseTagsJson(tagsStr: string | null | undefined): string[] {
   }
 }
 
+/** 生成文章的唯一 slug */
 export function generateSlug(title: string): string {
   const base = title
     .toLowerCase()
@@ -44,6 +49,7 @@ export function generateSlug(title: string): string {
   return `${base || 'post'}-${suffix}`;
 }
 
+/** 将数据库行转换为 BlogPost 对象 */
 export function toPost(row: BlogPostRow, authorName: string | null): BlogPost {
   const tags = parseTagsJson(row.tags);
 
@@ -69,6 +75,7 @@ export function toPost(row: BlogPostRow, authorName: string | null): BlogPost {
   };
 }
 
+/** 从 Markdown 提取目录 */
 export function extractTableOfContents(markdown: string): Array<{ level: number; text: string; slug: string }> {
   const lines = markdown.split('\n');
   const toc: Array<{ level: number; text: string; slug: string }> = [];

@@ -1,16 +1,21 @@
-'use client';
+'use client'
+/**
+ * @file 技术标签选择器组件
+ */
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/ui-constants';
 import { TECH_TAGS, TECH_TAGS_MAX } from '@/shared/tech-tags';
 
+/** TechTagSelector 组件 Props */
 interface TechTagSelectorProps {
   selected: string[];
   onChange: (tags: string[]) => void;
   disabled?: boolean;
 }
 
+/** 技术方向标签选择器 — 多选 Chip 组件 */
 export function TechTagSelector({ selected, onChange, disabled }: TechTagSelectorProps) {
   const [expanded, setExpanded] = useState(false);
 

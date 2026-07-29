@@ -7,22 +7,8 @@
 import type { UserRole } from '@/shared/role-types';
 export type { UserRole };
 
-/** 用户信息（与后端 SafeUser 一致） */
-export interface User {
-  id: string;
-  email: string;
-  displayName: string | null;
-  bio: string | null;
-  avatarUrl: string | null;
-  avatarType: string;
-  githubUrl: string | null;
-  websiteUrl: string | null;
-  techTags: string[];
-  role: UserRole;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+/** User 接口已统一至 @/shared/user-types，此处 re-export 保持向后兼容 */
+export type { User } from '@/shared/user-types';
 
 /** 活动参与记录 */
 export interface ActivityParticipation {

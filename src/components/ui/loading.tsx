@@ -132,6 +132,7 @@ export function SectionLoading({
 /* ============================================================
  * Skeleton — 骨架屏系列
  * ============================================================ */
+/** SkeletonLine 组件 Props */
 export interface SkeletonLineProps {
   width?: string;
   className?: string;
@@ -145,6 +146,7 @@ export function SkeletonLine({ width = 'w-full', className = '' }: SkeletonLineP
   );
 }
 
+/** SkeletonCard 组件 Props */
 export interface SkeletonCardProps {
   lines?: number;
   className?: string;
@@ -161,6 +163,7 @@ export function SkeletonCard({ lines = 3, className = '' }: SkeletonCardProps) {
   );
 }
 
+/** SkeletonBlock 组件 Props */
 export interface SkeletonBlockProps {
   rows?: number;
   className?: string;
@@ -179,6 +182,7 @@ export function SkeletonBlock({ rows = 3, className = '' }: SkeletonBlockProps) 
 /* ============================================================
  * Loading — 保持向后兼容的简单全屏加载（路由 loading.tsx）
  * ============================================================ */
+/** Loading 组件 Props */
 export interface LoadingProps {
   label?: string;
 }

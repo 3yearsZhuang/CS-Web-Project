@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file scripts/prepare.mjs — 跨平台依赖安装脚本
+ * @file tools/scripts/install-deps.mjs — 跨平台依赖安装脚本
  *
  * 功能：
  *   1. 通过 pnpm install 安装依赖（frozen-lockfile + prefer-offline）

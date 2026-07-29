@@ -17,7 +17,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { Button } from '@/shared/ui';
+import { Button } from '@/components/ui';
 import { RevealItem } from '@/components/motion-primitives';
 import { INPUT_CLASS, EASE } from '@/shared/ui-constants';
 
@@ -57,6 +57,7 @@ const FIELDS: SettingField[] = [
   { key: 'max_page_size', label: '最大每页数量', desc: '活动列表每页最大条数' },
 ];
 
+/** 活动模块设置面板 Props */
 export interface AdminEventsSettingsProps {
   /** 设置面板展开/关闭控制 */
   open: boolean;
@@ -64,6 +65,7 @@ export interface AdminEventsSettingsProps {
   onClose: () => void;
 }
 
+/** 活动模块设置面板 — 内联可折叠，支持逐项设置活动字段长度/容量/分页等参数 */
 export function AdminEventsSettings({ open, onClose }: AdminEventsSettingsProps) {
   const router = useRouter();
 

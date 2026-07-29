@@ -1,3 +1,7 @@
+/**
+ * @file 考试题目服务
+ */
+
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import {
@@ -8,6 +12,7 @@ import {
   type OptionRow,
 } from '../../types';
 
+/** 列出某个考试的所有题目 */
 export function listQuestionsByExam(examId: string): ExamQuestion[] {
   const db = getDb();
   const questions = db.prepare('SELECT * FROM exam_questions WHERE exam_id = ? ORDER BY sort_order ASC').all(examId) as QuestionRow[];
@@ -44,6 +49,7 @@ export function listQuestionsByExam(examId: string): ExamQuestion[] {
   }));
 }
 
+/** 为考试创建题目 */
 export function createQuestion(examId: string, input: QuestionInput): ExamQuestion {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exams WHERE id = ?').get(examId) as { id: string } | undefined;
@@ -95,6 +101,7 @@ export function createQuestion(examId: string, input: QuestionInput): ExamQuesti
   };
 }
 
+/** 更新题目内容 */
 export function updateQuestion(questionId: string, input: Partial<QuestionInput>): ExamQuestion {
   const db = getDb();
   const existing = db.prepare('SELECT * FROM exam_questions WHERE id = ?').get(questionId) as QuestionRow | undefined;
@@ -160,6 +167,7 @@ export function updateQuestion(questionId: string, input: Partial<QuestionInput>
   };
 }
 
+/** 删除题目 */
 export function deleteQuestion(questionId: string): void {
   const db = getDb();
   const existing = db.prepare('SELECT id FROM exam_questions WHERE id = ?').get(questionId) as { id: string } | undefined;

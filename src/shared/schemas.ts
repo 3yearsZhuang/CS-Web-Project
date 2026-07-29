@@ -5,23 +5,26 @@
  * Schema 按业务领域分组，可被路由层和服务层复用。
  */
 import { z } from 'zod';
-import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/shared/config/auth-constants';
 
 // ---------------------------------------------------------------------------
 // 基础类型
 // ---------------------------------------------------------------------------
 
+/** 邮箱 schema — 非空 + 格式校验 */
 export const emailSchema = z
   .string()
   .trim()
   .min(1, '邮箱不能为空')
   .email('邮箱格式不正确');
 
+/** 密码 schema — 长度边界校验 */
 export const passwordSchema = z
   .string()
   .min(PASSWORD_MIN_LENGTH, `密码最少 ${PASSWORD_MIN_LENGTH} 个字符`)
   .max(PASSWORD_MAX_LENGTH, `密码最多 ${PASSWORD_MAX_LENGTH} 个字符`);
 
+/** 验证码 schema — 6 位数字 */
 export const verificationCodeSchema = z
   .string()
   .regex(/^\d{6}$/, '验证码必须是 6 位数字');
@@ -30,25 +33,30 @@ export const verificationCodeSchema = z
 // 认证相关
 // ---------------------------------------------------------------------------
 
+/** 登录请求 schema */
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, '密码不能为空'),
 });
 
+/** 注册请求 schema */
 export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   verificationCode: verificationCodeSchema,
 });
 
+/** 发送验证码请求 schema */
 export const sendCodeSchema = z.object({
   email: emailSchema,
 });
 
+/** 忘记密码请求 schema */
 export const forgotPasswordSchema = z.object({
   email: emailSchema,
 });
 
+/** 修改密码请求 schema */
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, '当前密码不能为空'),
   newPassword: passwordSchema,
@@ -58,6 +66,7 @@ export const changePasswordSchema = z.object({
 // 用户资料
 // ---------------------------------------------------------------------------
 
+/** 更新个人资料请求 schema */
 export const updateProfileSchema = z.object({
   displayName: z.string().max(50, '显示名最多 50 个字符').optional(),
   bio: z.string().max(500, '简介最多 500 个字符').optional(),
@@ -72,6 +81,7 @@ export const updateProfileSchema = z.object({
 // 论坛
 // ---------------------------------------------------------------------------
 
+/** 创建主题请求 schema */
 export const createTopicSchema = z.object({
   categoryId: z.string().min(1, '版块不能为空'),
   title: z.string().min(1, '标题不能为空').max(200, '标题最多 200 个字符'),
@@ -79,6 +89,7 @@ export const createTopicSchema = z.object({
   tags: z.array(z.string()).max(5, '标签最多 5 个').optional(),
 });
 
+/** 更新主题请求 schema */
 export const updateTopicSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   contentMarkdown: z.string().min(1).max(50000).optional(),
@@ -86,22 +97,26 @@ export const updateTopicSchema = z.object({
   tags: z.array(z.string()).max(5).optional(),
 });
 
+/** 创建回复请求 schema */
 export const createReplySchema = z.object({
   topicId: z.string().min(1, '主题 ID 不能为空'),
   contentMarkdown: z.string().min(1, '内容不能为空').max(10000, '内容最多 10000 个字符'),
   parentReplyId: z.string().optional(),
 });
 
+/** 点赞请求 schema */
 export const likeSchema = z.object({
   targetType: z.enum(['topic', 'reply'], { message: '目标类型必须是 topic 或 reply' }),
   targetId: z.string().min(1, '目标 ID 不能为空'),
 });
 
+/** 收藏请求 schema */
 export const favoriteSchema = z.object({
   topicId: z.string().min(1, '主题 ID 不能为空'),
   action: z.enum(['add', 'remove'], { message: '操作必须是 add 或 remove' }),
 });
 
+/** 论坛搜索请求 schema */
 export const forumSearchSchema = z.object({
   q: z.string().min(1, '搜索关键词不能为空').max(100),
   page: z.coerce.number().int().min(1).default(1),
@@ -112,6 +127,7 @@ export const forumSearchSchema = z.object({
 // 活动
 // ---------------------------------------------------------------------------
 
+/** 创建活动请求 schema */
 export const createEventSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200),
   description: z.string().max(10000).optional(),
@@ -130,6 +146,7 @@ export const createEventSchema = z.object({
   })).optional(),
 });
 
+/** 更新活动请求 schema */
 export const updateEventSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(10000).optional(),
@@ -148,10 +165,12 @@ export const updateEventSchema = z.object({
   })).optional(),
 });
 
+/** 管理报名请求 schema */
 export const manageRegistrationSchema = z.object({
   userId: z.string().min(1),
 });
 
+/** 更新报名状态请求 schema */
 export const updateRegistrationSchema = z.object({
   registrationId: z.string().min(1),
   status: z.enum(['registered', 'cancelled', 'waitlisted']),
@@ -161,10 +180,12 @@ export const updateRegistrationSchema = z.object({
 // 管理
 // ---------------------------------------------------------------------------
 
+/** 置顶主题请求 schema */
 export const pinTopicSchema = z.object({
   pinned: z.boolean(),
 });
 
+/** 加精主题请求 schema */
 export const featureTopicSchema = z.object({
   featured: z.boolean(),
 });

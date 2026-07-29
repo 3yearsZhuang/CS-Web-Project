@@ -21,8 +21,8 @@ import { ClipboardList, Trophy, CheckCircle, Clock, XCircle, Plus, Zap } from 'l
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/motion-primitives';
 import { type CapsuleTab } from '@/components/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/collapsing-hero';
-import { useCollapsingHero } from '@/shared/client/use-collapsing-hero';
-import { Button, SectionLoading } from '@/shared/ui';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { Button, SectionLoading } from '@/components/ui';
 
 type TaskTab = 'board' | 'my-claims' | 'points';
 

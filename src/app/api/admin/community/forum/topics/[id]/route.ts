@@ -1,5 +1,9 @@
+/**
+ * @file 管理员论坛主题详情 API
+ */
+
 import { NextResponse } from 'next/server';
-import { hardDeleteTopic } from '@/modules/forum/server';
+import { hardDeleteTopic } from '@/modules/community/server';
 import { requireAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,

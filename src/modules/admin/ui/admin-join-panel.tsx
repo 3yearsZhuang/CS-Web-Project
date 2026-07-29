@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { useToast } from '@/components/toast';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { SectionLoading } from '@/shared/ui';
+import { SectionLoading } from '@/components/ui';
 import { INPUT_CLASS } from '@/shared/ui-constants';
 import { formatDate } from '@/shared/utils';
 
@@ -88,6 +88,7 @@ interface AdminJoinPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员入社申请审核面板 — 按状态筛选申请列表，支持通过/拒绝及备注 */
 export function AdminJoinPanel({ onForbidden }: AdminJoinPanelProps) {
   const router = useRouter();
   const { pushToast } = useToast();

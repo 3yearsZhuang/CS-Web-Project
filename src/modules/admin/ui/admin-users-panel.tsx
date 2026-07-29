@@ -17,9 +17,9 @@ import { useRouter } from 'next/navigation';
 import { RevealItem } from '@/components/motion-primitives';
 import { Avatar } from '@/components/avatar';
 import { useToast } from '@/components/toast';
-import { Button, SectionLoading } from '@/shared/ui';
+import { Button, SectionLoading } from '@/components/ui';
 import { ModalShell, Field } from '@/modules/admin/ui/shared';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   LIMITS,
   PAGE_SIZE,
@@ -75,6 +75,7 @@ interface AdminUsersPanelProps {
   onForbidden: () => void;
 }
 
+/** 管理员用户管理面板 — 用户列表（搜索/分页/筛选）+ 密码重置申请审核 */
 export function AdminUsersPanel({ currentUser, onForbidden }: AdminUsersPanelProps) {
   const router = useRouter();
 

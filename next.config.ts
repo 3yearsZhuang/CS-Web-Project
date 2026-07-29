@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
   // 禁用 X-Powered-By 头，避免暴露技术栈指纹
   poweredByHeader: false,
 
+  // 构建产物统一输出到 .build/ 目录，替代默认的 .next/
+  distDir: '.build',
+
   // 允许 Cloudflare tunnel 等外部 origin 访问 dev 资源（HMR / JS chunks）
   allowedDevOrigins,
 

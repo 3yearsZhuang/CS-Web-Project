@@ -2,8 +2,10 @@
  * @file 活动模块 — 共享类型
  */
 
+/** 活动状态 */
 export type EventStatus = 'upcoming' | 'ongoing' | 'ended';
 
+/** 活动数据库行 */
 export interface EventRow {
   id: string;
   month: string | null;
@@ -23,6 +25,7 @@ export interface EventRow {
   updated_at: string;
 }
 
+/** 自定义报名字段 */
 export interface RegistrationField {
   key: string;
   label: string;
@@ -31,6 +34,7 @@ export interface RegistrationField {
   options?: string[];
 }
 
+/** 活动展示对象 */
 export interface EventItem {
   id: string;
   month: string | null;
@@ -51,6 +55,7 @@ export interface EventItem {
   updatedAt: string;
 }
 
+/** 活动创建/更新输入 */
 export interface EventInput {
   month?: string | null;
   date?: string | null;
@@ -66,8 +71,10 @@ export interface EventInput {
   registrationFields?: RegistrationField[];
 }
 
+/** 报名状态 */
 export type RegistrationStatus = 'registered' | 'cancelled' | 'waitlisted';
 
+/** 报名记录对象 */
 export interface EventRegistration {
   id: string;
   userId: string;
@@ -78,6 +85,7 @@ export interface EventRegistration {
   cancelledAt: string | null;
 }
 
+/** 报名记录数据库行 */
 export interface EventRegistrationRow {
   id: string;
   user_id: string;
@@ -88,6 +96,7 @@ export interface EventRegistrationRow {
   cancelled_at: string | null;
 }
 
+/** 分页活动列表 */
 export interface PaginatedEvents {
   events: EventItem[];
   total: number;
@@ -96,6 +105,7 @@ export interface PaginatedEvents {
   totalPages: number;
 }
 
+/** 活动列表筛选条件 */
 export interface ListEventsFilters {
   status?: EventStatus | null;
   search?: string;
@@ -104,6 +114,7 @@ export interface ListEventsFilters {
   pageSize?: number;
 }
 
+/** 活动字段长度限制 */
 export const EVENT_LIMITS = {
   MONTH_MAX: 8,
   DATE_MAX: 32,
@@ -115,6 +126,7 @@ export const EVENT_LIMITS = {
   CONTENT_MAX: 10000,
 } as const;
 
+/** 签到记录对象 */
 export interface EventCheckin {
   id: string;
   eventId: string;
@@ -126,6 +138,7 @@ export interface EventCheckin {
   createdAt: string;
 }
 
+/** 签到记录数据库行 */
 export interface EventCheckinRow {
   id: string;
   event_id: string;
@@ -137,6 +150,7 @@ export interface EventCheckinRow {
   created_at: string;
 }
 
+/** 签到码信息 */
 export interface CheckinCode {
   code: string;
   userId: string;

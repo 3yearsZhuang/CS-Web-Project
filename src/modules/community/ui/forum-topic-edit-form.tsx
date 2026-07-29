@@ -10,9 +10,9 @@
 
 import { useState } from 'react';
 import { RevealItem } from '@/components/motion-primitives';
-import { MarkdownEditor } from '@/modules/forum/ui/markdown-editor';
-import { Button } from '@/shared/ui';
-import type { ForumTopicDetail } from '@/shared/forum-types';
+import { MarkdownEditor } from './forum-markdown-editor';
+import { Button } from '@/components/ui';
+import type { ForumTopicDetail } from '@/modules/community/types';
 
 interface TopicEditFormProps {
   topic: ForumTopicDetail;
