@@ -1,5 +1,5 @@
 /**
- * @file Next.js 全局代理 — 请求 ID 注入 + 安全响应头
+ * @file Next.js 全局代理 — 请求 ID 注入 + 安全响应头 + CSP nonce
  *
  * Next.js 16 将 middleware 文件约定重命名为 proxy，功能不变。
  * 详见 https://nextjs.org/docs/messages/middleware-to-proxy
@@ -13,8 +13,13 @@
  *
  *   2. F3 安全响应头统一入口：从 next.config.ts 迁移至 proxy
  *      - Content-Security-Policy / HSTS / X-Frame-Options 等
- *      - 为 F2 nonce-based CSP 预留扩展点（当前仍用 'unsafe-inline'）
  *      - 静态资源（_next/static）由 next.config.ts headers() 兜底
+ *
+ *   3. F2 CSP nonce 化：每请求生成随机 nonce，注入 CSP 与请求头
+ *      - script-src 移除 'unsafe-inline'，改为 'nonce-<random>'
+ *      - nonce 通过 x-nonce 请求头传递，layout.tsx 经 next/headers 读取
+ *      - 内联脚本（theme-init / sw-register）注入 nonce 后方可执行
+ *      - 'unsafe-eval' 暂保留（开发热重载依赖），生产可进一步收紧
  *
  * matcher 排除静态资源与图片优化，避免无谓开销：
  *   - _next/static/*   构建产物（JS/CSS），由 next.config headers() 覆盖
@@ -28,6 +33,9 @@ import type { NextRequest } from 'next/server';
 
 /** 请求 ID 响应头名称 */
 const REQUEST_ID_HEADER = 'X-Request-Id';
+
+/** CSP nonce 请求头名称 — layout.tsx 通过 next/headers 读取 */
+const NONCE_HEADER = 'x-nonce';
 
 /**
  * 生成 RFC 4122 v4 UUID
@@ -48,23 +56,21 @@ function generateRequestId(): string {
 }
 
 /**
- * 安全响应头配置
+ * 生成 CSP nonce — 16 字节随机值的 base64 编码
  *
- * 与原 next.config.ts headers() 保持一致，迁移至此便于未来 F2 nonce 化。
- * 当实施 F2 时，script-src 的 'unsafe-inline' 将替换为动态 nonce。
+ * 规范参考：https://content-security-policy.com/nonce/
+ * nonce 每请求生成，仅对当前响应的内联脚本有效，防止重放攻击。
  */
-const SECURITY_HEADERS: Record<string, string> = {
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
-    "connect-src 'self'",
-    "frame-ancestors 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join('; '),
+function generateNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+/**
+ * 基础安全响应头（不含 CSP，CSP 需注入动态 nonce）
+ */
+const BASE_SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -72,21 +78,52 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
 };
 
+/**
+ * 构建 CSP 响应头值 — 注入 per-request nonce
+ *
+ * script-src:
+ *   - 'self'              同源脚本
+ *   - 'nonce-<random>'   本次请求的内联脚本凭证
+ *   - 'unsafe-eval'      开发热重载依赖（生产可移除）
+ *   移除了 'unsafe-inline' — nonce 存在时浏览器忽略 'unsafe-inline'，
+ *   内联脚本必须携带 nonce 才能执行，收紧 XSS 防护。
+ */
+function buildCsp(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'unsafe-eval'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
 export function proxy(request: NextRequest): NextResponse {
   // Q6：请求 ID 注入（优先复用客户端传入，否则生成）
   const incomingRequestId = request.headers.get(REQUEST_ID_HEADER.toLowerCase());
   const requestId = incomingRequestId || generateRequestId();
 
-  // 将 requestId 注入请求头，下游 API 路由可通过 req.headers['x-request-id'] 读取
+  // F2：生成 per-request CSP nonce
+  const nonce = generateNonce();
+
+  // 将 requestId 与 nonce 注入请求头
+  // - x-request-id: 下游 API 路由日志关联
+  // - x-nonce: layout.tsx 经 next/headers 读取，注入到内联脚本
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
+  requestHeaders.set(NONCE_HEADER, nonce);
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
-  // 安全响应头（F3）
-  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+  // F3：安全响应头（基础头 + CSP nonce）
+  response.headers.set('Content-Security-Policy', buildCsp(nonce));
+  for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
     response.headers.set(key, value);
   }
 
@@ -99,6 +136,13 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     // 排除静态资源与图片优化，这些由 next.config.ts headers() 兜底
-    '/((?!_next/static|_next/image|favicon\\.ico).*)',
+    // 排除 prefetch 请求（next/link 预取），避免为预取生成无谓 nonce
+    {
+      source: '/((?!_next/static|_next/image|favicon\\.ico).*)',
+      missing: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
   ],
 };

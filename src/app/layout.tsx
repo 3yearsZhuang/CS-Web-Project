@@ -6,6 +6,11 @@
  *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化
  *   - 防闪烁脚本通过 next/script beforeInteractive 在 React hydrate 前注入
  *
+ * 安全（F2 CSP nonce 化）：
+ *   - proxy.ts 每请求生成随机 nonce，经 x-nonce 请求头传入
+ *   - 本组件通过 next/headers 读取 nonce，注入到内联 script 标签
+ *   - CSP script-src 不再含 'unsafe-inline'，内联脚本须携带 nonce 方可执行
+ *
  * 视觉层次：
  *   - ark-scanline 全局扫描线纹理叠加，增添工业终端质感
  *   - bg-background + text-foreground 由 CSS 变量驱动双主题
@@ -14,6 +19,7 @@
  *   - 布局结构本身无断点差异；导航栏与页脚各自处理移动端适配
  */
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Script from 'next/script';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
@@ -115,12 +121,18 @@ if ('serviceWorker' in navigator) {
  * 根布局组件
  *
  * 结构：html > head[script] > body > [Inspector(仅开发)] > ThemeProvider > Navbar + children + Footer
+ *
+ * async：F2 需通过 next/headers 读取 proxy.ts 注入的 CSP nonce，
+ * headers() 返回 Promise，须 await（Next.js 15+ 异步约定）。
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // F2：读取 proxy.ts 注入的 per-request CSP nonce
+  const nonce = (await headers()).get('x-nonce') ?? '';
+
   return (
     <html lang="zh_CN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground">
@@ -128,11 +140,13 @@ export default function RootLayout({
         <Script
           id="theme-init"
           strategy="beforeInteractive"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
         <Script
           id="sw-register"
           strategy="afterInteractive"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: swRegisterScript }}
         />
         {/* 扫描线纹理叠加 — 极淡水平扫描线，增添工业终端质感 */}

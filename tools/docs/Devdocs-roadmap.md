@@ -79,7 +79,7 @@
 | # | 方向 | 说明 | 验收标准 |
 |---|------|------|---------|
 | F1 | 统一使用 CollapsingHero | 17 个页面逐步替换 | 全站 Hero 一致，无内联样式散落 |
-| F2 | 生产 CSP 收紧 | `script-src` 含 `unsafe-inline`/`unsafe-eval` | nonce-based CSP，`theme-init` 脚本注入 nonce |
+| F2 | 生产 CSP 收紧 ✅ | `script-src` 含 `unsafe-inline`/`unsafe-eval` | ✅ 已完成（`proxy.ts` 每请求生成 base64 nonce，`script-src` 改为 `'nonce-<random>'`，移除 `'unsafe-inline'`；`layout.tsx` 经 `next/headers` 读取 `x-nonce` 注入到 `theme-init`/`sw-register` 脚本） |
 | F3 | proxy.ts 统一入口 ✅ | 安全头/限流/请求 ID 缺统一入口 | ✅ 已完成（`proxy.ts` 统一安全头，`next.config` 仅兜底 `_next/static`；图片路由移除冗余 `X-Content-Type-Options`） |
 
 ---
@@ -234,13 +234,14 @@
 
 ### ADR-011: CSP nonce 化策略
 
-- **状态**: 提案（P0）
+- **状态**: 已实施（2026-07-30）
 - **上下文**: `next.config.ts` CSP `script-src` 含 `'unsafe-inline' 'unsafe-eval'`，`layout.tsx` 用 `dangerouslySetInnerHTML` 注入脚本，XSS 防护弱化
 - **决策**: middleware 生成 per-request nonce，`theme-init`/`sw-register` 脚本注入 nonce，CSP `script-src` 改为 `'self' 'nonce-<random>'`
 - **替代方案**: ① 维持 unsafe-inline（拒绝：XSS 风险）② hash-based（拒绝：内联脚本内容动态）
 - **后果**: ✅ XSS 防护收紧；⚠️ middleware 每请求生成 nonce，需测性能
 - **可逆性**: 两向门，可回退 unsafe-inline
 - **反转触发**: 若 nonce 生成导致 RPS 下降 > 5%，评估哈希替代
+- **实施记录**: 2026-07-30 `proxy.ts` 新增 `generateNonce()`（16 字节 base64），CSP `script-src` 移除 `'unsafe-inline'` 改为 `'nonce-<random>'`；`layout.tsx` 改为 `async`，经 `next/headers` 读取 `x-nonce` 注入到 `<Script nonce={nonce}>`；matcher 补充排除 prefetch 请求；`next.config.ts` 静态资源 CSP 同步移除 `'unsafe-inline'`
 
 ### ADR-012: 部署拓扑单节点策略
 
@@ -298,7 +299,7 @@
 | R2 | 客户端误引 server-only 模块 | 中 | 中（构建失败） | server-only 标记 + barrel 分层 | ADR-010 |
 | R3 | 安全审计日志与业务表共享 schema | 低 | 中（迁移协调） | schema 变更走 migration + 通告 | ADR-002 |
 | R4 | 测试覆盖失衡致回归逃逸 | 高 | 中（线上 bug） | P1 补业务模块单测 | M8/M9 |
-| R5 | CSP unsafe-inline 被 XSS 利用 | 中 | 高（数据泄露） | P0 nonce 化 | F2/ADR-011 |
+| R5 | CSP unsafe-inline 被 XSS 利用 | 中 | 高（数据泄露） | ✅ 已缓解（F2 nonce 化已实施，`script-src` 移除 `'unsafe-inline'`，内联脚本须携带 per-request nonce） | F2/ADR-011 |
 | R6 | 迁移在 getDb 同步执行阻塞启动 | 低 | 中（启动慢） | 监控启动耗时，大表迁移分批 | ADR-009 |
 | R7 | 事件监听器隐式初始化致通知静默失效 | 中 | 中（用户收不到通知） | ✅ 已缓解（ADR-013 已实施，instrumentation.ts 显式注册） | ADR-013 |
 | R8 | 事件总线同步 emit 延长请求延迟 | 中 | 中（P95 抖动） | 重负载事件改异步队列 | ADR-014 |
@@ -424,7 +425,7 @@
 - [x] Q4 结构化日志（2026-07-30 完成，`shared/logger.ts` pino 封装，dev 用 pino-pretty / 生产 NDJSON，API 路由通过 `createRequestLogger(req)` 绑定 requestId，`monitoring.ts` 已接入）
 - [x] Q5 健康检查端点（2026-07-29 完成，`/api/health` 返回 DB/磁盘/版本号）
 - [x] Q6 请求 ID 注入（2026-07-30 完成，`server.ts` 生成 UUID + `proxy.ts` 写入响应头，客户端传入 ID 可复用）
-- [ ] F2 CSP nonce 化
+- [x] F2 CSP nonce 化（2026-07-30 完成，`proxy.ts` 生成 base64 nonce 注入 CSP，`layout.tsx` 经 `next/headers` 读取注入内联脚本，`script-src` 移除 `'unsafe-inline'`）
 - [x] F3 安全头迁移至 proxy（2026-07-30 完成，`proxy.ts` 统一安全头，`next.config` 仅兜底静态资源，图片路由移除冗余头）
 - [ ] Q1/Q2/Q3 代码质量收敛
 - [x] R9 server.ts 代理头清理单测（2026-07-30 完成，提取至 shared/security/proxy-headers.ts，13 测试覆盖）

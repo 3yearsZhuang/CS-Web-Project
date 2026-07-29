@@ -24,8 +24,10 @@
  *       QQ 头像彩蛋需要加载 qlogo.cn 外部图源
  *   - style-src 允许 fonts.googleapis.com 用于 Google Fonts CSS @import
  *   - font-src 允许 fonts.gstatic.com 用于 Google Fonts 字体文件
- *   - script-src 包含 'unsafe-inline' 'unsafe-eval' 以支持 Next.js 内联脚本与开发热重载
- *     生产环境可通过 nonce 进一步收紧（需要额外配置）
+ *   - script-src 仅 'self' 'unsafe-eval'
+ *     — 静态资源（_next/static）为外部 JS 文件，'self' 即可加载
+ *     — 'unsafe-eval' 供开发热重载；生产可移除
+ *     — 页面与 API 路由的 CSP 由 proxy.ts 注入 nonce（F2），此处不适用
  */
 import type { NextConfig } from 'next';
 
@@ -100,7 +102,7 @@ const nextConfig: NextConfig = {
         key: 'Content-Security-Policy',
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          "script-src 'self' 'unsafe-eval'",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' https://fonts.gstatic.com",
           "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",
