@@ -69,7 +69,9 @@ export function submitAnswer(userId: string, examId: string, questionId: string,
      ON CONFLICT(user_id, question_id) DO UPDATE SET answer = excluded.answer, is_correct = excluded.is_correct, score = excluded.score, submitted_at = excluded.submitted_at`,
   ).run(id, userId, examId, questionId, answer, isCorrect !== null ? (isCorrect ? 1 : 0) : null, score);
 
-  const row = db.prepare('SELECT * FROM exam_attempts WHERE id = ?').get(id) as AttemptRow;
+  const row = db.prepare(
+    'SELECT * FROM exam_attempts WHERE user_id = ? AND question_id = ?',
+  ).get(userId, questionId) as AttemptRow;
   return {
     id: row.id,
     userId: row.user_id,

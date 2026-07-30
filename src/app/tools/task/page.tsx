@@ -345,7 +345,7 @@ export default function TaskPage() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif cursor-pointer transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] origin-left ${
+            className={`display-serif cursor-pointer transition-all hero-reveal origin-left ${
               hero.collapsed
                 ? 'text-[clamp(22px,4vw,36px)] leading-tight'
                 : 'text-[clamp(36px,9vw,120px)] leading-[1.1]'

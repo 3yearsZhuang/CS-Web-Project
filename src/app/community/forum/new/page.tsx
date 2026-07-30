@@ -270,7 +270,7 @@ function ComposePageContent() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
               hero.collapsed
                 ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
                 : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
@@ -279,7 +279,7 @@ function ComposePageContent() {
           >
             发起 <span className="text-[var(--primary)]">讨论</span>
             <span
-              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
                 hero.collapsed
                   ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
                   : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
@@ -290,7 +290,7 @@ function ComposePageContent() {
           </h1>
         </RevealTitle>
         <div
-          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`overflow-hidden transition-all hero-reveal ${
             hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
           }`}
         >

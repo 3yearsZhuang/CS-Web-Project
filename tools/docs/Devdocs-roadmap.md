@@ -62,9 +62,9 @@
 
 | # | 方向 | 说明 | 验收标准 |
 |---|------|------|---------|
-| Q1 | 拆分 TopicDetail 页面组件 | `app/community/forum/[category]/[topicId]/page.tsx` 过长 | 主组件 < 200 行，子组件可独立 Storybook 预览 |
+| Q1 | 拆分 TopicDetail 页面组件 ✅ | `app/community/forum/[category]/[topicId]/page.tsx` 过长 | ✅ 已完成（主组件 191 行 < 200；拆出 `TopicHero`/`TopicContent`/`TopicReplySection` 三个子组件，提取 `useTopicActions`/`useReplyActions` 两个 hook，`useTopicDetail` 聚合 `relatedTopics` 加载） |
 | Q2 | 统一错误处理模式 ✅ | community 模块 ✅ 已统一；`events`/`user`/`admin`/`auth`/`join`/`tools` 模块 ✅ 已统一（共 ~89 处 `const err = new Error(msg); err.name = 'CODE'; throw err;` 已替换为 `throw new AppError(msg, 'CODE');`） | ✅ 已完成（全站服务层统一抛 `AppError`，路由层 `errorResponse` 按 `ERROR_STATUS_MAP` 映射状态码；补充 `ALREADY_REVIEWED`/`ROOT_PROTECTED`/`NO_CHANGE` 三个缺失错误码） |
-| Q3 | 提取 `EASE` 常量 | JS 层 ✅ 已统一（`motion-primitives.tsx`/`page-transition.tsx` 均 import `@/shared/utils/ui-constants`）；剩余：20+ 页面 className 硬编码 `ease-[cubic-bezier(0.16,1,0.3,1)]`，应替换为 `.hero-reveal` 工具类 | 全站无硬编码 cubic-bezier，统一用 `.hero-reveal` 或 CSS 变量 `--ease-ark` |
+| Q3 | 提取 `EASE` 常量 ✅ | JS 层 ✅ 已统一；全站 19 个页面/组件的 className 硬编码 `ease-[cubic-bezier(0.16,1,0.3,1)]` 已替换为 `.hero-reveal` 或 `ease-[var(--ease-ark)]`；`globals.css` 8 处 CSS 动画规则同步改用 `var(--ease-ark)` | ✅ 已完成（功能代码零硬编码 cubic-bezier，仅 `--ease-ark` 变量定义与注释保留字面量） |
 
 ### 可观测性（运维盲区，最高优先）
 
@@ -78,7 +78,7 @@
 
 | # | 方向 | 说明 | 验收标准 |
 |---|------|------|---------|
-| F1 | 统一使用 CollapsingHero | 17 个页面逐步替换 | 全站 Hero 一致，无内联样式散落 |
+| F1 | 统一使用 CollapsingHero ✅ | 17 个页面逐步替换 | ✅ 已完成（19 个页面统一使用 `CollapsingHero`；本次迁移 `admin` 与 `events/[id]`，原 16 个已就绪；`/`（首页莫比乌斯环特殊布局）与 `/login`（居中卡片式认证页）经评估不适用折叠 Hero，保持现有设计） |
 | F2 | 生产 CSP 收紧 ✅ | `script-src` 含 `unsafe-inline`/`unsafe-eval` | ✅ 已完成（`proxy.ts` 每请求生成 base64 nonce，`script-src` 改为 `'nonce-<random>'`，移除 `'unsafe-inline'`；`layout.tsx` 经 `next/headers` 读取 `x-nonce` 注入到 `theme-init`/`sw-register` 脚本） |
 | F3 | proxy.ts 统一入口 ✅ | 安全头/限流/请求 ID 缺统一入口 | ✅ 已完成（`proxy.ts` 统一安全头，`next.config` 仅兜底 `_next/static`；图片路由移除冗余 `X-Content-Type-Options`） |
 
@@ -109,7 +109,7 @@
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
-| M8 | 业务模块单元测试 | events/exam/resource/task/join/announcement 无单测 | 优先覆盖状态机与权限校验 |
+| M8 | 业务模块单元测试 🔄 | events ✅（45 测试覆盖 CRUD + 报名 + 状态机）；exam ✅（58 测试覆盖 CRUD + 三态状态机 + 题目 CRUD + 单选自动判分/编程题待人工 + 时间窗口校验 + 排行榜）；resource ✅（48 测试覆盖 CRUD + 审核状态机 draft→published/hidden + 编辑回退 draft + IDOR 所有权校验 + 列表筛选/排序/聚合 + 文件路径遍历防护）；task/join/announcement 待补 | 优先覆盖状态机与权限校验 |
 | M9 | E2E 业务流程断言 | 现仅"页面能加载"，补登录发帖/考试提交/活动报名 | Playwright 已就绪，补断言即可 |
 | M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
 | M11 | 客户端/服务端边界澄清 | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
@@ -425,16 +425,17 @@
 - [x] Q4 结构化日志（2026-07-30 完成，`shared/logger.ts` pino 封装，dev 用 pino-pretty / 生产 NDJSON，API 路由通过 `createRequestLogger(req)` 绑定 requestId，`monitoring.ts` 已接入）
 - [x] Q5 健康检查端点（2026-07-29 完成，`/api/health` 返回 DB/磁盘/版本号）
 - [x] Q6 请求 ID 注入（2026-07-30 完成，`server.ts` 生成 UUID + `proxy.ts` 写入响应头，客户端传入 ID 可复用）
+- [x] F1 统一使用 CollapsingHero（2026-07-30 完成，19 个页面统一使用 CollapsingHero；本次迁移 admin 与 events/[id]，原 16 个已就绪；首页莫比乌斯环特殊布局与 login 居中卡片页经评估不适用折叠 Hero）
 - [x] F2 CSP nonce 化（2026-07-30 完成，`proxy.ts` 生成 base64 nonce 注入 CSP，`layout.tsx` 经 `next/headers` 读取注入内联脚本，`script-src` 移除 `'unsafe-inline'`）
 - [x] F3 安全头迁移至 proxy（2026-07-30 完成，`proxy.ts` 统一安全头，`next.config` 仅兜底静态资源，图片路由移除冗余头）
-- [ ] Q1 拆分 TopicDetail 页面组件（主组件 < 200 行）
+- [x] Q1 拆分 TopicDetail 页面组件（2026-07-30 完成，主组件 191 行 < 200；拆出 TopicHero/TopicContent/TopicReplySection 三个子组件，提取 useTopicActions/useReplyActions 两个 hook，useTopicDetail 聚合 relatedTopics 加载）
 - [x] Q2 统一错误处理模式（2026-07-30 完成，events/user/admin/auth/join/tools 共 ~89 处旧模式替换为 `AppError`，补充 3 个缺失错误码映射）
-- [ ] Q3 提取 EASE 常量（20+ 页面硬编码 cubic-bezier 替换为 `.hero-reveal`）
+- [x] Q3 提取 EASE 常量（2026-07-30 完成，19 个页面/组件 className 硬编码替换为 `.hero-reveal`/`ease-[var(--ease-ark)]`，globals.css 8 处 CSS 规则同步改用 `var(--ease-ark)`，功能代码零硬编码）
 - [x] R9 server.ts 代理头清理单测（2026-07-30 完成，提取至 shared/security/proxy-headers.ts，13 测试覆盖）
 
 ### 2026 Q4（P1 启动）
 
-- [ ] M8 业务模块单测（events/exam 优先）
+- [~] M8 业务模块单测（2026-07-30 events 模块完成，45 测试覆盖 CRUD validateInput/createEvent/getEventById/listEvents + 报名容量校验/重复报名/取消重报/管理员操作/统计；2026-07-30 exam 模块完成，58 测试覆盖 CRUD createExam/getExamById/listExams/updateExam/deleteExam + 三态状态机 draft→published→ended 不可逆流转 + 题目 CRUD 含选项全量替换 + 单选自动判分/编程题待人工 + 时间窗口校验/超时拦截/幂等覆盖 + 排行榜总分排序；2026-07-30 resource 模块完成，48 测试覆盖 CRUD createResource/updateResource/deleteResource/getResourceById/getUserResources + 审核状态机 draft→published/hidden + 编辑强制回退 draft + IDOR 所有权校验 + 审计日志记录 + 列表筛选/排序/标签聚合 + 文件路径遍历防护/格式校验/MIME 映射；task/join/announcement 待补）
 - [ ] M9 E2E 业务流程断言
 - [ ] M3 活动日历视图
 - [ ] M6 密码策略升级

@@ -317,7 +317,7 @@ body {
 }
 
 .char-reveal {
-  animation: char-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: char-reveal 0.8s var(--ease-ark) forwards;
   opacity: 0;
 }
 
@@ -332,7 +332,7 @@ body {
 }
 
 .wipe-right {
-  animation: wipe-right 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: wipe-right 1s var(--ease-ark) forwards;
 }
 
 /* 滚动横向进度线 — 沿顶部移动 */
@@ -342,7 +342,7 @@ body {
 }
 
 .line-expand {
-  animation: line-expand 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: line-expand 1.2s var(--ease-ark) forwards;
 }
 
 /* 下划线动画 — 从左往右滑出 */
@@ -357,7 +357,7 @@ body {
   height: 1px;
   width: 0;
   background: var(--primary);
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 0.4s var(--ease-ark);
 }
 .underline-grow:hover::after {
   width: 100%;
@@ -420,7 +420,7 @@ body {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fade-up 0.7s var(--ease-ark) forwards;
   opacity: 0;
 }
 
@@ -640,7 +640,7 @@ body,
   }
 }
 .ark-cinematic-reveal {
-  animation: ark-cinematic 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ark-cinematic 1.8s var(--ease-ark) forwards;
   opacity: 0;
 }
 
@@ -656,7 +656,7 @@ body,
   }
 }
 .ark-wipe-in {
-  animation: ark-wipe-in 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ark-wipe-in 1s var(--ease-ark) forwards;
 }
 
 /* 链接 hover — 工业感反向擦除 */
@@ -675,7 +675,7 @@ body,
   background: var(--primary);
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.5s var(--ease-ark);
 }
 .ark-link:hover::after {
   transform: scaleX(1);

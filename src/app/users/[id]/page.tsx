@@ -190,7 +190,7 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
             />
             <div>
               <h1
-                className={`display-serif transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`display-serif transition-all duration-700 ease-[var(--ease-ark)] ${
                   hero.collapsed
                     ? 'text-xl cursor-pointer hover:text-[var(--primary)]'
                     : 'text-4xl md:text-5xl'

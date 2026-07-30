@@ -105,7 +105,7 @@ export function ComponentRegistryDrawer({ itemId, onClose }: ComponentRegistryDr
       <aside
         className="fixed top-0 right-0 z-50 h-full w-full max-w-[480px] bg-[var(--background)] border-l border-[var(--border)] shadow-2xl flex flex-col"
         style={{
-          animation: 'drawer-slide-in 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+          animation: 'drawer-slide-in 300ms var(--ease-ark)',
         }}
       >
         {/* ============= 抽屉头部 ============= */}

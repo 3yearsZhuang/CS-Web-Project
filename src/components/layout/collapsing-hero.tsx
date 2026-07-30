@@ -9,7 +9,7 @@
  * 视觉层次：
  *   - 折叠前：py-20 sm:py-32 min-h-[60vh] 大 Hero
  *   - 折叠后：sticky top-16 z-30 py-3 hero-acrylic 悬浮条
- *   - 过渡：duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]
+ *   - 过渡：hero-reveal（duration-[var(--duration-cinematic)] ease-[var(--ease-ark)]）
  *
  * 用法：
  *   const hero = useCollapsingHero();
@@ -89,7 +89,7 @@ export function CollapsingHero({
       <section
         data-section-nav={`${index}|${label}`}
         style={{ minHeight: collapsed ? undefined : minHeight }}
-        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`relative px-4 sm:px-6 md:px-8 flex flex-col justify-center overflow-hidden transition-all hero-reveal ${
           collapsed
             ? 'sticky top-16 z-30 py-3 sm:py-4 min-h-0 hero-acrylic'
             : 'py-20 sm:py-32'
@@ -97,7 +97,7 @@ export function CollapsingHero({
       >
         {pageKey != null && pageKey !== '' && (
           <div
-            className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`transition-opacity hero-reveal ${
               collapsed ? 'opacity-0' : 'opacity-100'
             }`}
           >

@@ -211,7 +211,7 @@ export default function EventsPage() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
               hero.collapsed
                 ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
                 : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
@@ -222,7 +222,7 @@ export default function EventsPage() {
             <span className="text-[var(--primary)]">节奏</span>
             ，
             <span
-              className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`transition-all hero-reveal ${
                 hero.collapsed
                   ? 'inline opacity-100 ml-1'
                   : 'block max-h-[1.5em] opacity-100'
@@ -231,7 +231,7 @@ export default function EventsPage() {
               由活动串联。
             </span>
             <span
-              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
                 hero.collapsed
                   ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
                   : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
@@ -243,14 +243,14 @@ export default function EventsPage() {
         </RevealTitle>
         <RevealItem>
           <div
-            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`overflow-hidden transition-all hero-reveal ${
               hero.collapsed
                 ? 'max-h-[14px] opacity-30 mt-1'
                 : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
             }`}
           >
             <p
-              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all hero-reveal ${
                 hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
               }`}
             >

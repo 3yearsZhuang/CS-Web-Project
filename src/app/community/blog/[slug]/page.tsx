@@ -289,7 +289,7 @@ export default function BlogPostPage() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
               hero.collapsed
                 ? 'cursor-pointer text-[clamp(18px,3.6vw,32px)] leading-[1.2] line-clamp-1'
                 : 'text-[clamp(28px,6vw,80px)] leading-[1.1] sm:leading-[1.05]'
@@ -301,14 +301,14 @@ export default function BlogPostPage() {
         </RevealTitle>
         <RevealItem>
           <div
-            className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`overflow-hidden transition-all hero-reveal ${
               hero.collapsed
                 ? 'max-h-[16px] opacity-40 mt-1'
                 : 'max-h-[200px] opacity-100 mt-6 sm:mt-8'
             }`}
           >
             <div
-              className={`flex flex-wrap items-center gap-x-5 gap-y-2 meta-mono text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`flex flex-wrap items-center gap-x-5 gap-y-2 meta-mono text-[var(--muted-foreground)] transition-all hero-reveal ${
                 hero.collapsed
                   ? 'text-[9px]'
                   : 'text-[11px] sm:text-[12px] uppercase tracking-wider'

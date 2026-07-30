@@ -318,14 +318,14 @@ function NotificationsContent() {
     <main className="relative pt-16">
       <section
         data-section-nav="00|Notifications"
-        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`relative px-4 sm:px-6 md:px-8 overflow-hidden transition-all hero-reveal ${
           heroCollapsed
             ? 'sticky top-16 z-30 py-3 sm:py-4 hero-acrylic'
             : 'py-16 sm:py-20'
         }`}
       >
         <div
-          className={`transition-opacity duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`transition-opacity hero-reveal ${
             heroCollapsed ? 'opacity-0' : 'opacity-100'
           }`}
         >
@@ -340,7 +340,7 @@ function NotificationsContent() {
               <div className="col-span-12 md:col-span-10">
                 <RevealTitle>
                   <h1
-                    className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
                       heroCollapsed
                         ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
                         : 'text-[clamp(32px,7vw,72px)] leading-[1.05]'
@@ -350,7 +350,7 @@ function NotificationsContent() {
                     通知
                     <span className="text-[var(--primary)]"> 中心</span>
                     <span
-                      className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
                         heroCollapsed
                           ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
                           : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
@@ -361,7 +361,7 @@ function NotificationsContent() {
                   </h1>
                 </RevealTitle>
                 <div
-                  className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`overflow-hidden transition-all hero-reveal ${
                     heroCollapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-4 sm:mt-6'
                   }`}
                 >

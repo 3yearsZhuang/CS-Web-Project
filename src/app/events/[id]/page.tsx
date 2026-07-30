@@ -36,7 +36,9 @@
 
 import Link from 'next/link';
 import { Button, SectionLoading } from '@/components';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
@@ -82,6 +84,15 @@ export default function EventDetailPage() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Hero 折叠状态（滚动时收缩为顶部悬浮条）
+  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible: false,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   const fetchEvent = useCallback(async () => {
     const res = await fetch(`/api/events/${eventId}`);
@@ -229,52 +240,70 @@ export default function EventDetailPage() {
 
   return (
     <main className="relative pt-16">
-      <article className="px-4 sm:px-6 md:px-8 py-16 sm:py-24">
-        <div className="max-w-[1200px] mx-auto">
-          <StaggerContainer>
-            {/* 顶部元数据行 */}
-            <div className="flex items-center justify-between mb-12 sm:mb-16">
-              <div className="flex items-center gap-4">
-                <div className="section-marker">[ 01 ]</div>
-                <div className="meta-mono">Event</div>
-              </div>
-              <Link
-                href="/events"
-                className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors flex items-center gap-2"
-              >
-                <span>←</span>
-                <span>/events</span>
-              </Link>
+      <CollapsingHero
+        index="01"
+        label="Event"
+        hero={hero}
+        maxWidth="1200px"
+        sidebarBottom={
+          <Link
+            href="/events"
+            className="meta-mono text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-block mt-2 text-[11px]"
+          >
+            ← 返回
+          </Link>
+        }
+      >
+        <RevealTitle>
+          <h1
+            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
+              hero.collapsed
+                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                : 'text-[clamp(32px,7vw,72px)] leading-[1.05]'
+            }`}
+            onClick={hero.collapsed ? hero.onTitleClick : undefined}
+          >
+            {event.title}
+            <span
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
+                hero.collapsed
+                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+              }`}
+            >
+              / Event
+            </span>
+          </h1>
+        </RevealTitle>
+        <div
+          className={`overflow-hidden transition-all hero-reveal ${
+            hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
+          }`}
+        >
+          <RevealItem>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[var(--muted-foreground)]">
+              {event.date && <span>{event.date}</span>}
+              {event.status && (
+                <span
+                  className={
+                    event.status === 'upcoming' || event.status === 'ongoing'
+                      ? 'text-[var(--primary)]'
+                      : ''
+                  }
+                >
+                  {event.status === 'upcoming' && '○ Upcoming'}
+                  {event.status === 'ongoing' && '● Ongoing'}
+                  {event.status === 'ended' && '— Ended'}
+                </span>
+              )}
+              {event.createdBy && <span>发布人：{event.createdBy}</span>}
             </div>
+          </RevealItem>
+        </div>
+      </CollapsingHero>
 
-            {/* 活动标题区 */}
-            <header className="mb-12 sm:mb-20">
-              <RevealTitle>
-                <h1 className="display-serif text-[clamp(32px,7vw,72px)] text-[var(--foreground)] leading-[1.05]">
-                  {event.title}
-                </h1>
-              </RevealTitle>
-              <RevealItem>
-                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[var(--muted-foreground)]">
-                  {event.date && <span>{event.date}</span>}
-                  {event.status && (
-                    <span
-                      className={
-                        event.status === 'upcoming' || event.status === 'ongoing'
-                          ? 'text-[var(--primary)]'
-                          : ''
-                      }
-                    >
-                      {event.status === 'upcoming' && '○ Upcoming'}
-                      {event.status === 'ongoing' && '● Ongoing'}
-                      {event.status === 'ended' && '— Ended'}
-                    </span>
-                  )}
-                  {event.createdBy && <span>发布人：{event.createdBy}</span>}
-                </div>
-              </RevealItem>
-            </header>
-
+      <article className="px-4 sm:px-6 md:px-8 py-12 sm:py-16">
+        <div className="max-w-[1200px] mx-auto">
             {/* 分隔线 */}
             <RevealItem>
               <div className="h-px bg-[var(--border)] mb-12 sm:mb-16" />
@@ -495,7 +524,6 @@ export default function EventDetailPage() {
                 </section>
               </RevealItem>
             )}
-          </StaggerContainer>
         </div>
       </article>
 
@@ -556,7 +584,7 @@ export default function EventDetailPage() {
           background: var(--primary);
           transform: scaleX(0);
           transform-origin: right;
-          transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: transform 0.5s var(--ease-ark);
         }
         .prose-ark a:hover::after {
           transform: scaleX(1);

@@ -4,7 +4,11 @@
  * 设计原则：
  *   - 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer 挂载点
  *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化
- *   - 防闪烁脚本通过 next/script beforeInteractive 在 React hydrate 前注入
+ *   - 防闪烁：SSR 硬编码 <html className="dark">，首帧即深色；next-themes
+ *     hydrate 后按 localStorage 切换主题。深色用户零闪烁，浅色用户首帧深色、
+ *     hydrate 后切浅色（可接受边界）。不使用内联防闪烁脚本——原生 <script nonce>
+ *     在客户端 hydrate 时 nonce 为空导致水合错误，而 <html className="dark"> 硬编码
+ *     已从根源消除深色用户的闪烁，脚本收益不足以抵消水合错误成本。
  *
  * 安全（F2 CSP nonce 化）：
  *   - proxy.ts 每请求生成随机 nonce，经 x-nonce 请求头传入
@@ -82,28 +86,6 @@ export const metadata: Metadata = {
 };
 
 /**
- * 防止主题闪烁的内联脚本
- *
- * 在 React hydrate 之前根据 localStorage 中存储的主题设置 .dark 类，
- * 避免首屏渲染时显示默认主题然后突然切换的问题。
- */
-const themeInitScript = `
-(function() {
-  try {
-    const stored = localStorage.getItem('theme');
-    const theme = stored || 'dark';
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  } catch (e) {
-    document.documentElement.classList.add('dark');
-  }
-})();
-`;
-
-/**
  * Service Worker 注册脚本
  *
  * 在页面加载后注册 sw.js，启用离线缓存和 PWA 支持。
@@ -134,15 +116,14 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? '';
 
   return (
-    <html lang="zh_CN" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="zh_CN" data-scroll-behavior="smooth" className="dark" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground">
-        {/* 防闪烁脚本 — beforeInteractive 策略由 Next.js 注入到 head，在 React hydrate 前执行 */}
-        <Script
-          id="theme-init"
-          strategy="beforeInteractive"
-          nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: themeInitScript }}
-        />
+        {/*
+          防闪烁策略：不使用内联脚本，依赖 <html className="dark"> SSR 硬编码。
+          深色用户（默认）首帧即深色，next-themes hydrate 后维持深色，零闪烁。
+          浅色用户首帧为 SSR 的深色，next-themes hydrate 后切浅色（约一帧）。
+          原生 <script nonce> 方案因 headers() 客户端返回空导致 nonce 水合不匹配，已移除。
+        */}
         <Script
           id="sw-register"
           strategy="afterInteractive"

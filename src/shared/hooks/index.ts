@@ -5,7 +5,8 @@
  * 消费方组件需自身标记 'use client'。
  *
  * 使用：
- *   import { useAuth, useDebounce, useFocusTrap, useCollapsingHero, useTopicDetail } from '@/shared/hooks';
+ *   import { useAuth, useDebounce, useFocusTrap, useCollapsingHero,
+ *            useTopicDetail, useTopicActions, useReplyActions } from '@/shared/hooks';
  */
 
 export { useAuth } from './use-auth';
@@ -15,3 +16,7 @@ export type { UseFocusTrapOptions } from './use-focus-trap';
 export { useCollapsingHero } from './use-collapsing-hero';
 export { useTopicDetail } from './use-topic-detail';
 export type { TopicDetailState } from './use-topic-detail';
+export { useTopicActions } from './use-topic-actions';
+export type { TopicActions } from './use-topic-actions';
+export { useReplyActions } from './use-reply-actions';
+export type { ReplyActions } from './use-reply-actions';

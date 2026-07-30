@@ -25,14 +25,16 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
-import { FloatingCapsuleSidebar, type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
+import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
+import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
+import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
 import { ToastProvider } from '@/components/feedback/toast';
 import { AdminUsersPanel } from '@/modules/admin/ui/admin-users-panel';
 import { AdminMessagesPanel } from '@/modules/admin/ui/admin-messages-panel';
 import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';
 import { AdminRolesPanel } from '@/modules/admin/ui/admin-roles-panel';
 import { AdminJoinPanel } from '@/modules/admin/ui/admin-join-panel';
+import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { type AdminTab, type SafeUser } from '@/modules/admin/ui/types';
 
 /* ============= 工具函数 ============= */
@@ -65,6 +67,15 @@ export default function AdminPage() {
 
   // Tab 切换
   const [activeTab, setActiveTab] = useState<AdminTab>('users');
+
+  // Hero 折叠状态（滚动时收缩为顶部悬浮条）
+  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const hero: HeroState = {
+    collapsed: heroCollapsed,
+    capsuleVisible: false,
+    onRevealComplete,
+    onTitleClick,
+  };
 
   /** 子面板遇到 403 时上报 → 容器进入无权限态 */
   const handleForbidden = useCallback(() => setForbidden(true), []);
@@ -152,59 +163,78 @@ export default function AdminPage() {
   return (
     <ToastProvider>
       <main className="relative pt-16">
-        <section className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 min-h-[60vh]">
-          <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
-            <StaggerContainer>
-              {/* 标题区 */}
-              <div className="grid grid-cols-12 gap-0 items-end mb-10 sm:mb-16">
-                <div className="col-span-12">
-                  <RevealTitle>
-                    <h1 className="display-serif text-[clamp(32px,6vw,72px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                      {tabTitle(activeTab)}
-                      <span className="text-[var(--muted-foreground)]"> / Admin</span>
-                    </h1>
-                  </RevealTitle>
-                  <RevealItem>
-                    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
-                      <span className="ark-divider">3yearsZ Design</span>
-                      <span>当前管理员 {currentUser.email}</span>
-                    </div>
-                  </RevealItem>
-                </div>
+        <CollapsingHero
+          index="00"
+          label="Admin"
+          hero={hero}
+          minHeight="60vh"
+          capsule={{
+            tabs: adminTabs,
+            activeKey: activeTab,
+            onTabChange: (key) => setActiveTab(key as AdminTab),
+          }}
+        >
+          <RevealTitle>
+            <h1
+              className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
+                hero.collapsed
+                  ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                  : 'text-[clamp(32px,6vw,72px)] leading-[1.05] sm:leading-[0.95]'
+              }`}
+              onClick={hero.collapsed ? hero.onTitleClick : undefined}
+            >
+              {tabTitle(activeTab)}
+              <span
+                className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
+                  hero.collapsed
+                    ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                    : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                }`}
+              >
+                / Admin
+              </span>
+            </h1>
+          </RevealTitle>
+          <div
+            className={`overflow-hidden transition-all hero-reveal ${
+              hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
+            }`}
+          >
+            <RevealItem>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 meta-mono text-[12px] text-[var(--muted-foreground)]">
+                <span className="ark-divider">3yearsZ Design</span>
+                <span>当前管理员 {currentUser.email}</span>
               </div>
+            </RevealItem>
+          </div>
+        </CollapsingHero>
 
-              {/* 悬浮胶囊侧边栏（桌面端） + 移动端 Tab 条 */}
-              <FloatingCapsuleSidebar
-                tabs={adminTabs}
-                activeKey={activeTab}
-                onTabChange={(key) => setActiveTab(key as AdminTab)}
-              />
+        <section className="px-4 sm:px-6 md:px-8 py-12 sm:py-16">
+          <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+            {/* ============ Tab 00 — 角色权限管理（仅 root） ============ */}
+            {activeTab === 'roles' && isRootAdmin && (
+              <AdminRolesPanel onForbidden={handleForbidden} />
+            )}
 
-              {/* ============ Tab 00 — 角色权限管理（仅 root） ============ */}
-              {activeTab === 'roles' && isRootAdmin && (
-                <AdminRolesPanel onForbidden={handleForbidden} />
-              )}
+            {/* ============ Tab 01 — 用户管理 ============ */}
+            {activeTab === 'users' && (
+              <AdminUsersPanel currentUser={currentUser} onForbidden={handleForbidden} />
+            )}
 
-              {/* ============ Tab 01 — 用户管理 ============ */}
-              {activeTab === 'users' && (
-                <AdminUsersPanel currentUser={currentUser} onForbidden={handleForbidden} />
-              )}
+            {/* ============ Tab 02 — 消息管理（通知 + 公告） ============ */}
+            {activeTab === 'messages' && (
+              <AdminMessagesPanel onForbidden={handleForbidden} />
+            )}
 
-              {/* ============ Tab 02 — 消息管理（通知 + 公告） ============ */}
-              {activeTab === 'messages' && (
-                <AdminMessagesPanel onForbidden={handleForbidden} />
-              )}
+            {/* ============ Tab 03 — 入社申请审核 ============ */}
+            {activeTab === 'join' && (
+              <AdminJoinPanel onForbidden={handleForbidden} />
+            )}
 
-              {/* ============ Tab 03 — 入社申请审核 ============ */}
-              {activeTab === 'join' && (
-                <AdminJoinPanel onForbidden={handleForbidden} />
-              )}
-
-              {/* ============ Tab 04 — 日志管理（仅 root） ============ */}
-              {activeTab === 'logs' && isRootAdmin && (
-                <AdminLogsPanel onForbidden={handleForbidden} />
-              )}
-            </StaggerContainer>
+            {/* ============ Tab 04 — 日志管理（仅 root） ============ */}
+            {activeTab === 'logs' && isRootAdmin && (
+              <AdminLogsPanel onForbidden={handleForbidden} />
+            )}
           </div>
         </section>
       </main>

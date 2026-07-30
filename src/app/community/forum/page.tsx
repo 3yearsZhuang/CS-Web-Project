@@ -92,7 +92,7 @@ export default function ForumPage() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
+            className={`display-serif transition-all hero-reveal cursor-pointer ${
               collapsed
                 ? 'text-[clamp(22px,4vw,36px)]'
                 : 'text-[clamp(36px,7vw,88px)]'
@@ -105,7 +105,7 @@ export default function ForumPage() {
         </RevealTitle>
         <RevealItem>
           <div
-            className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`transition-all hero-reveal ${
               collapsed
                 ? 'max-h-0 opacity-0 mt-0'
                 : 'max-h-24 opacity-100 mt-6 sm:mt-12'

@@ -439,7 +439,7 @@ function ProfileContent() {
         <div className={`flex flex-col sm:flex-row sm:items-center ${hero.collapsed ? 'gap-3 sm:gap-4' : 'gap-6 sm:gap-10'}`}>
           <RevealItem duration={0.9}>
             <div
-              className={`transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`transition-all hero-reveal ${
                 hero.collapsed ? 'scale-[0.5] origin-left' : 'scale-100'
               }`}
             >
@@ -455,7 +455,7 @@ function ProfileContent() {
           <div className="flex-1 min-w-0">
             <RevealTitle>
               <h1
-                className={`display-serif text-[var(--foreground)] break-words transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`display-serif text-[var(--foreground)] break-words transition-all hero-reveal ${
                   hero.collapsed
                     ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
                     : 'text-[clamp(32px,6vw,72px)] leading-[1.05] sm:leading-[0.95]'
@@ -469,7 +469,7 @@ function ProfileContent() {
                   </>
                 )}
                 <span
-                  className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
                     hero.collapsed
                       ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
                       : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
@@ -480,7 +480,7 @@ function ProfileContent() {
               </h1>
             </RevealTitle>
             <div
-              className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`overflow-hidden transition-all hero-reveal ${
                 hero.collapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[100px] opacity-100 mt-3'
               }`}
             >
@@ -494,7 +494,7 @@ function ProfileContent() {
             </div>
             {user.bio && (
               <div
-                className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`overflow-hidden transition-all hero-reveal ${
                   hero.collapsed ? 'max-h-0 opacity-0 mt-0' : 'max-h-[200px] opacity-100 mt-6'
                 }`}
               >

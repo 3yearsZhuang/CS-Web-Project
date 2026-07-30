@@ -209,7 +209,7 @@ export default function CategoryPage() {
       >
         <RevealTitle>
           <h1
-            className={`display-serif text-[var(--foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
               hero.collapsed
                 ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2] mb-0'
                 : 'text-[clamp(36px,7vw,88px)] leading-[1.05] mb-4'
@@ -218,7 +218,7 @@ export default function CategoryPage() {
           >
             {category?.name ?? '—'}
             <span
-              className={`display-serif italic text-[var(--muted-foreground)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
                 hero.collapsed
                   ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
                   : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
@@ -230,7 +230,7 @@ export default function CategoryPage() {
         </RevealTitle>
 
         <div
-          className={`overflow-hidden transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`overflow-hidden transition-all hero-reveal ${
             hero.collapsed ? 'max-h-0 opacity-0' : 'max-h-[200px] opacity-100'
           }`}
         >
@@ -245,7 +245,7 @@ export default function CategoryPage() {
 
         <RevealItem>
           <div
-            className={`flex items-end justify-between gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`flex items-end justify-between gap-6 sm:gap-10 pt-4 border-t border-[var(--border)] transition-all hero-reveal ${
               hero.collapsed ? 'pt-2 border-t-0' : ''
             }`}
           >
@@ -253,7 +253,7 @@ export default function CategoryPage() {
               <div>
                 <div className="meta-mono text-[10px] mb-1">Topics</div>
                 <div
-                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all hero-reveal ${
                     hero.collapsed ? 'text-[14px]' : 'text-[24px]'
                   }`}
                 >
@@ -263,7 +263,7 @@ export default function CategoryPage() {
               <div>
                 <div className="meta-mono text-[10px] mb-1">Posts</div>
                 <div
-                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`font-mono text-[var(--foreground)] tabular-nums transition-all hero-reveal ${
                     hero.collapsed ? 'text-[14px]' : 'text-[24px]'
                   }`}
                 >

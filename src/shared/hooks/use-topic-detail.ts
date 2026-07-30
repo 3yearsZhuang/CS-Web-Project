@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   CurrentUser,
   ForumReplyDetail,
+  ForumTopic,
   ForumTopicDetail,
   NestedRepliesResult,
   PaginatedReplies,
@@ -42,6 +43,7 @@ export interface TopicDetailState {
   error: string | null;
   setError: (err: string | null) => void;
   currentUser: CurrentUser | null;
+  relatedTopics: ForumTopic[];
   loadTopic: () => Promise<void>;
   loadReplies: () => Promise<void>;
   nestedRepliesLoader: (parentId: string) => Promise<NestedRepliesResult | null>;
@@ -57,6 +59,7 @@ export function useTopicDetail(topicId: string): TopicDetailState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [relatedTopics, setRelatedTopics] = useState<ForumTopic[]>([]);
 
   // 加载当前用户（可选，未登录也允许浏览）
   useEffect(() => {
@@ -136,6 +139,30 @@ export function useTopicDetail(topicId: string): TopicDetailState {
     [],
   );
 
+  // 加载相关推荐（同版块热门帖子，排除当前帖子）
+  useEffect(() => {
+    if (!topic?.category?.slug) return;
+    let cancelled = false;
+    const params = new URLSearchParams();
+    params.set('category', topic.category.slug);
+    params.set('sort', 'hot');
+    params.set('page_size', '6');
+    fetch(`/api/community/community/forum/topics?${params.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as { items: ForumTopic[] };
+        return data.items ?? [];
+      })
+      .then((items) => {
+        if (cancelled || !items) return;
+        setRelatedTopics(items.filter((t) => t.id !== topic.id).slice(0, 5));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [topic?.category?.slug, topic?.id]);
+
   return {
     topic,
     setTopic,
@@ -149,6 +176,7 @@ export function useTopicDetail(topicId: string): TopicDetailState {
     error,
     setError,
     currentUser,
+    relatedTopics,
     loadTopic,
     loadReplies,
     nestedRepliesLoader,
