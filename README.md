@@ -52,7 +52,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 |------|------|
 | `/` | 首页 — 极简单屏 Hero + 粒子莫比乌斯环 |
 | `/about` | 关于 — 社团故事 · 信念 · 六大方向 · 流程 · 报名 |
-| `/events` | 活动 — 年度计划 · 往期回顾 |
+| `/events` | 活动 — 年度计划 · 往期回顾 · 时间轴/月历双视图 |
 | `/events/[id]` | 活动详情 |
 | `/login` | 登录/注册 |
 | `/profile` | 个人资料（需登录） |
@@ -84,12 +84,12 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | 样式 | Tailwind CSS v4 · CSS 变量双主题 |
 | 动画 | Motion (Framer Motion 下一代) |
 | 数据库 | better-sqlite3（同步，WAL 模式，无外部依赖） |
-| 认证 | scrypt 密码哈希 · 服务端 session · HMAC 验证码 |
+| 认证 | scrypt 密码哈希 · 服务端 session · HMAC 验证码 · TOTP 2FA · GitHub OAuth |
 | 邮件 | nodemailer |
-| 双因素认证 | TOTP (RFC 6238) · AES-256-GCM 加密 |
-| 测试 | Vitest（单元）· Playwright（E2E） |
+| 双因素认证 | TOTP (RFC 6238) · AES-256-GCM 加密 · 备用码 · OAuth 2FA 强制 |
+| 测试 | Vitest（单元，437+）· Playwright（E2E） |
 | 代码检查 | ESLint 9 · TypeScript 5 |
-| 错误监控 | Sentry（可选，降级 console.error） |
+| 日志/监控 | pino 结构化日志（NDJSON）· 请求 ID 链路 · 健康检查端点 · 可选接入 Sentry |
 
 ---
 
@@ -104,7 +104,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 - **exam_admin** — 考试管理员（题目/考试管理）
 - **task_publisher** — 任务发布员（任务管理）
 
-> 角色类型统一由 `src/shared/role-types.ts` 定义，确保单一来源。
+> 角色类型统一由 `src/shared/types/role-types.ts` 定义，确保单一来源。
 
 ### 权限矩阵
 
@@ -150,7 +150,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | `NEXT_PUBLIC_SITE_URL` | 站点 URL | `http://localhost:2333` |
 | `ALLOWED_ORIGINS` | Origin 白名单（逗号分隔） | `http://localhost:2333,http://localhost:3000` |
 | `SMTP_HOST/PORT/USER/PASS/FROM` | 邮件服务配置 | 控制台输出验证码 |
-| `PASSWORD_RESET_DEFAULT` | 重置后的默认密码 | `FZTBU_CS` |
+| `PASSWORD_RESET_DEFAULT` | 管理员重置密码时使用的默认密码（必填，无回退） | — |
 | `TRUST_PROXY` | 是否信任反向代理头 | `false` |
 | `TOTP_ENCRYPTION_KEY` | TOTP 密钥加密密钥（生产必填） | 随机 |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry 错误监控 DSN（可选） | 未启用 |
@@ -182,10 +182,19 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 
 ```
 tools/tests/
-├── core-flows.spec.ts           # Playwright E2E 核心流程
+├── e2e/                         # Playwright E2E（auth/core-flows/events/exam/forum + global-setup）
+├── announcement.test.ts         # 公告模块
 ├── blog-points.test.ts          # 博客积分逻辑
+├── events.test.ts               # 活动 CRUD/报名/归档日期兼容
+├── exam.test.ts                 # 考试模块
+├── join.test.ts                 # 入社申请
+├── mask.test.ts                 # 数据脱敏
+├── password-policy.test.ts      # 密码策略与历史复用
 ├── permissions-hunt.test.ts     # 角色权限漏洞修复验证
+├── proxy-headers.test.ts        # 反向代理头清理
+├── resource.test.ts             # 资源站
 ├── security.test.ts             # 安全工具单元测试
+├── task.test.ts                 # 任务发布板
 └── totp.test.ts                 # TOTP 双因素认证
 ```
 

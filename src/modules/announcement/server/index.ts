@@ -48,14 +48,22 @@ function rowToAnnouncement(row: AnnouncementRow): Announcement {
   };
 }
 
-/** 获取当前生效的公告（前端展示用） */
+/**
+ * 获取当前生效的公告（前端展示用）
+ *
+ * 日期格式兼容（R17 / ADR-016 同类修复）：expires_at 可能以 ISO 8601
+ * （`YYYY-MM-DDThh:mm:ss.sssZ`，T 分隔符）或 SQLite datetime
+ * （`YYYY-MM-DD hh:mm:ss`，空格分隔符）格式存储。直接做字符串比较时
+ * `T`(0x54) > 空格(0x20)，导致 ISO 格式的过期公告在过期当天被判为未过期。
+ * 用 datetime(expires_at) 归一化为 SQLite 格式后再比较。
+ */
 export function getActiveAnnouncements(userRole?: string): Announcement[] {
   const db = getDb();
   const rows = db
     .prepare(
       `SELECT * FROM announcements
        WHERE is_active = 1
-         AND (expires_at IS NULL OR expires_at > datetime('now'))
+         AND (expires_at IS NULL OR datetime(expires_at) > datetime('now'))
        ORDER BY priority DESC, created_at DESC`,
     )
     .all() as AnnouncementRow[];
@@ -109,7 +117,8 @@ export function createAnnouncement(
     input.level ?? 'info',
     input.isDismissible !== false ? 1 : 0,
     input.priority ?? 0,
-    input.expiresAt ?? null,
+    // R17: 空字符串归一化为 null（UI 空输入应表示"永不过期"，而非写入 ''）
+    input.expiresAt || null,
     input.targetRoles ? JSON.stringify(input.targetRoles) : null,
     createdBy,
   );
@@ -131,7 +140,10 @@ export function updateAnnouncement(
   const level = input.level ?? existing.level;
   const isDismissible = input.isDismissible !== undefined ? (input.isDismissible ? 1 : 0) : (existing.isDismissible ? 1 : 0);
   const priority = input.priority ?? existing.priority;
-  const expiresAt = input.expiresAt !== undefined ? input.expiresAt : existing.expiresAt;
+  // R17: 显式传入空字符串时归一化为 null（UI 清空过期时间应表示"永不过期"）
+  const expiresAt = input.expiresAt !== undefined
+    ? (input.expiresAt || null)
+    : existing.expiresAt;
   const targetRoles = input.targetRoles !== undefined
     ? (input.targetRoles ? JSON.stringify(input.targetRoles) : null)
     : (existing.targetRoles ? JSON.stringify(existing.targetRoles) : null);

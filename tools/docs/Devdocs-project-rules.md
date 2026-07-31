@@ -164,9 +164,10 @@ appBus.on('topic.created', (payload) => {
 
 ### 4. ADR 编号分配
 
-- 新增 ADR 使用连续递增编号（ADR-015, ADR-016...）
+- 新增 ADR 使用连续递增编号（ADR-015, ADR-016, ADR-017...）
 - 废弃的 ADR 编号不回收
 - ADR 状态变更需在原条目更新，不删除历史
+- 当前最新：ADR-017（跨模块日期格式比较审计与归一化，2026-07-31）
 
 ---
 
@@ -197,8 +198,12 @@ appBus.on('topic.created', (payload) => {
 - [ ] 如做出架构决策 → 在 `Devdocs-roadmap.md` 新增 ADR
 - [ ] 如新增禁止事项 → 更新本文档
 - [ ] 如新增页面/组件 → 更新 `Devdocs-design-spec.md`
-- [ ] 如新增环境变量 → 更新 `Devdocs-deployment-guide.md`
+- [ ] 如新增环境变量 → 更新 `Devdocs-deployment-guide.md` 与 `README.md` 环境变量表
 - [ ] 如完成路线图项 → 在 `Devdocs-roadmap.md` 标注 `✅` + 完成日期
+- [ ] 如修改 2FA/OAuth/密码重置/限流 → 更新 `Devdocs-security.md` 对应发现项 + roadmap ADR
+- [ ] 如修改 events.date 格式或归档逻辑 → 同步前后端解析（SQL REPLACE + regex），补充回归测试
+- [ ] 如修改 `expires_at` / `created_at` 等日期字段的比较逻辑 → 用 `datetime(col)` 归一化两侧格式（ISO 与 SQLite datetime 混用时 `T` > 空格致字典序错乱），补充 ISO 格式回归测试（参见 ADR-017）
+- [ ] 如修改 server-only 边界 → 同步 `tsconfig.json` paths + `vitest.config.ts` alias + 本文档 server-only 章节
 
 ### 3. 文档一致性检查
 
@@ -239,8 +244,12 @@ import type { ForumTopic } from '@/modules/community/types';
 import { createTopic } from '../server/topic-service';
 ```
 
-### 3. server-only 边界
+### 3. server-only 边界（详见 ADR-010）
 
-- 任何 import 了 `better-sqlite3`、`nodemailer`、`crypto`、`fs` 的文件必须在首行添加 `import 'server-only';`
+- 任何 import 了 `better-sqlite3`、`nodemailer`、`crypto`、`fs`、`pino` 的文件必须在首行添加 `import 'server-only';`
 - 客户端组件（含 `'use client'`）禁止 import 这些文件
 - barrel 文件 `index.ts` 如导出 server-only 内容，自身也需标记 `server-only`
+- **自定义 dev server 兼容**：项目使用 `src/server.ts` 自定义服务器，Next.js 的 `server-only` 包模块解析不生效。已新增 `src/shared/server-only.ts` 本地空实现 + `tsconfig.json` paths 别名 + `vitest.config.ts` alias 同步映射
+- **类型下沉**：`AuditContext` 类型已下沉至 `src/shared/types/audit-types.ts`，斩断 `admin/types` → `shared/security/audit` 的 server-only 依赖链；模块 types 文件禁止引入运行时依赖
+- **hooks 边界**：`shared/hooks/` 全部补齐 `'use client';` 首行标注，保留原位不迁移
+- **logger 例外**：`shared/logger.ts` 被 `shared/utils/monitoring.ts` 引用，而 monitoring 被客户端间接依赖，故 logger.ts **不**加 `server-only`（pino 本身为同构库）

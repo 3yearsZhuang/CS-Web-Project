@@ -402,8 +402,11 @@ export function listUserSessions(userId: string): Array<{
   expiresAt: string;
 }> {
   const db = getDb();
+  // R17 / ADR-016 同类修复：expires_at 以 ISO 8601（T 分隔符）存储，
+  // 与 datetime('now')（空格分隔符）直接字符串比较时 T(0x54) > 空格(0x20)，
+  // 过期当天的 session 仍会显示。用 datetime(expires_at) 归一化。
   const rows = db.prepare(
-    'SELECT id, ip, user_agent, created_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > datetime(\'now\') ORDER BY created_at DESC',
+    'SELECT id, ip, user_agent, created_at, expires_at FROM sessions WHERE user_id = ? AND datetime(expires_at) > datetime(\'now\') ORDER BY created_at DESC',
   ).all(userId) as Array<{
     id: string;
     ip: string | null;

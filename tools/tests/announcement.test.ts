@@ -277,6 +277,45 @@ describe('announcement 模块 — 生效公告查询 getActiveAnnouncements', ()
     expect(result.some((a) => a.id === ann.id)).toBe(false);
   });
 
+  // ============ R17 回归测试：ISO 8601 格式过期判定 ============
+  // 背景：管理端 UI 通过 new Date(value).toISOString() 写入 ISO 格式
+  // （T 分隔符 + Z 后缀），而 datetime('now') 为空格分隔符。
+  // 字符串直接比较时 T(0x54) > 空格(0x20)，导致过期当天公告被判为未过期。
+  // 修复：server 层用 datetime(expires_at) 归一化。以下测试用 ISO 格式
+  // 覆盖各时间窗口，确保修复持续生效。
+
+  it('R17: ISO 格式过期公告不返回（past ISO 8601）', () => {
+    const pastIso = '2000-01-01T00:00:00.000Z';
+    const ann = createAnnouncement(ADMIN_ID, makeValidInput({ expiresAt: pastIso }));
+    const result = getActiveAnnouncements();
+    expect(result.some((a) => a.id === ann.id)).toBe(false);
+  });
+
+  it('R17: ISO 格式未来公告仍生效（future ISO 8601）', () => {
+    const futureIso = '2099-12-31T23:59:59.999Z';
+    const ann = createAnnouncement(ADMIN_ID, makeValidInput({ expiresAt: futureIso }));
+    const result = getActiveAnnouncements();
+    expect(result.some((a) => a.id === ann.id)).toBe(true);
+  });
+
+  it('R17: ISO 格式当天已过期公告不返回（同一日历日，时间已过）', () => {
+    // 构造"今天的 00:00:00 UTC"——对当前时刻而言已过期（除非恰好在 UTC 午夜）
+    const todayMidnightUtc = new Date();
+    todayMidnightUtc.setUTCHours(0, 0, 0, 0);
+    const expiredTodayIso = todayMidnightUtc.toISOString();
+    const ann = createAnnouncement(ADMIN_ID, makeValidInput({ expiresAt: expiredTodayIso }));
+    const result = getActiveAnnouncements();
+    // 修复前：因 T > 空格，同日 ISO 始终 > datetime('now')，公告错误地生效
+    // 修复后：datetime() 归一化后正确判定为过期
+    expect(result.some((a) => a.id === ann.id)).toBe(false);
+  });
+
+  it('R17: 空字符串 expiresAt 视为永不过期', () => {
+    const ann = createAnnouncement(ADMIN_ID, makeValidInput({ expiresAt: '' }));
+    const result = getActiveAnnouncements();
+    expect(result.some((a) => a.id === ann.id)).toBe(true);
+  });
+
   it('按 priority 降序排序', () => {
     const low = createAnnouncement(ADMIN_ID, makeValidInput({ title: '低优先级', priority: 1 }));
     const high = createAnnouncement(ADMIN_ID, makeValidInput({ title: '高优先级', priority: 100 }));

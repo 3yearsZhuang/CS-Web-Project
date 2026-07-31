@@ -59,5 +59,3 @@ playwright-report/
 blob-report/
 tools/tests/e2e/.storage-state.json
 
-# 设计 Demo（本地参考，不提交）
-design-demos/

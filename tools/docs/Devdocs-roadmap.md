@@ -1,6 +1,7 @@
 # 迭代路线图
 
-> 最后更新：2026-07-31（M3 月历视图 + P0 归档日期比较修复）
+> 最后更新：2026-07-31（M3 月历视图 + P0 归档日期修复 + R17 跨模块日期格式审计收敛）
+> 验证 cadence：每个里程碑结束时 | stale 信号：ADR 状态与实施记录不一致、风险等级未随修复更新
 
 ---
 
@@ -57,9 +58,10 @@
 
 ---
 
-## 二、近期迭代（P0）
+## 二、P0 收敛记录（2026-07 已清零）
 
-> P0 = 阻塞可靠发布或运维盲区，3 个月内必须收敛。
+> P0 = 阻塞可靠发布或运维盲区。本章为历史记录，所有 P0 项已于 2026-07 全部收敛，新增 P0 问题将重新开章。
+> 收敛时间线：Q1-Q3（代码质量）→ Q4-Q6（可观测性）→ F1-F3（安全收紧）→ ADR-015（2FA/OAuth 加固）→ ADR-016（归档日期修复）→ ADR-017（跨模块日期格式审计收敛）
 
 ### 代码质量
 
@@ -105,14 +107,13 @@
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
-| M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
-| M11 ✅ | 客户端/服务端边界澄清（2026-07-31 完成，详见 ADR-010） | 'use client' 滥用 + 客户端 import 服务端模块 | 影响打包体积与安全边界 |
+| — | （当前无未完成的 P1 安全项） | ADR-015 已收敛全部 P0 安全漏洞，P1 安全项待 M10 Repository 抽象后评估 | — |
 
 ### 工程质量
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
-| M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
+| M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock；详见 ADR-009 |
 | M11 ✅ | 客户端/服务端边界澄清（2026-07-31 完成） | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
 
 ---
@@ -205,13 +206,14 @@
 
 ### ADR-008: 可观测性分层策略
 
-- **状态**: 提案（P0 阻塞）
+- **状态**: 已实施（2026-07-31，Q4/Q5/Q6 全部收敛）
 - **上下文**: 当前 `monitoring.ts` 降级为 `console.error`，`isMonitoringEnabled` 恒 `false`，无请求 ID，无健康端点，运维盲区
 - **决策**: 三层渐进——① pino 结构化日志 + 请求 ID（middleware 注入）② `/api/health` 探活 ③ `monitoring.ts` 接外部服务（Sentry/GlitchTip）
 - **替代方案**: ① 直接上 Sentry（拒绝：无结构化日志基座，事件难串联）② 仅 console（拒绝：无法探活与告警）
 - **后果**: ✅ 链路可串联；✅ 容器编排可探活；⚠️ pino 引入运行时依赖，需测 Next.js 自定义服务器兼容
 - **可逆性**: 两向门，日志层可独立替换
 - **反转触发**: 若 pino 与 Next.js 16 自定义服务器冲突，退回 `pino-http` 轻量方案
+- **实施记录**: 2026-07 完成 ① `shared/logger.ts` pino 封装 + `createRequestLogger(req)` 绑定 requestId + 19 路由 `console.*` 替换 ② `/api/health` 端点 ③ `server.ts`+`proxy.ts` 请求 ID 注入；第三层 Sentry 接入为可选（`monitoring.ts` 已基于 pino，`isMonitoringEnabled` 预留开关）
 
 ### ADR-009: Repository 抽象层的引入时机
 
@@ -305,6 +307,28 @@
 - **可逆性**: 两向门，SQL REPLACE 为纯查询层变换，不改 schema
 - **实施记录**: 2026-07-31 修改 4 文件（archive.ts + crud.ts getEventById + year-accordion-timeline.tsx isPastDate + 新增 month-calendar.tsx parseEventDate）；events.test.ts 新增 6 个回归测试覆盖点/横线/斜线分隔符 + 已 ended 不重复 + 无日期不归档 + getEventById 单条归档；ts-check + 437 测试全绿
 
+### ADR-017: 跨模块日期格式比较审计与归一化（R17 收敛）
+
+- **状态**: 已实施（2026-07-31）
+- **上下文**: ADR-016 修复了 `events.date` 自由格式与 ISO 时间戳的字典序比较缺陷（`.`/`-`/`/` 分隔符问题）。R17 登记为 P1 审计任务：排查其他模块是否存在同类"自由格式/ISO vs `datetime('now')`"字符串比较缺陷。全量审计 schema 中所有日期字段（`expires_at` / `created_at` / `start_time` / `end_time` / `resolved_at` 等）的写入格式与比较方式后发现 3 处同类缺陷：
+  - **`announcements.expires_at`**：管理端 UI 通过 `new Date(value).toISOString()` 写入 ISO 8601（`YYYY-MM-DDThh:mm:ss.sssZ`，T 分隔符），`getActiveAnnouncements` 直接 `expires_at > datetime('now')` 比较。`T`(0x54) > 空格(0x20)，导致过期当天的公告始终判为未过期。另发现空字符串 `expires_at`（UI 清空输入）经 `?? null` 透传落库，`datetime('')` 返回 NULL 使公告被静默隐藏
+  - **`sessions.expires_at`**：`createSession` 用 `new Date(...).toISOString()` 写入 ISO 格式，`listUserSessions` 直接 `expires_at > datetime('now')` 比较，过期当天的 session 仍显示为活跃（注：实际鉴权 `getSession` 用 JS `new Date()` 解析，无此问题）
+  - **`admin_actions.created_at`**：`deleteAdminActionsBefore` 注释声明接收 ISO 格式 `before` 参数，但 `created_at` 为 SQLite datetime 空格格式，直接 `created_at < ?` 比较，同日记录判定错乱
+- **决策**:
+  - 三处比较统一用 SQLite `datetime()` 函数归一化两侧格式：`datetime(col) > datetime('now')` / `datetime(created_at) < datetime(?)`。`datetime()` 能正确解析 ISO 8601（含 `T`/`Z`）与 SQLite datetime（空格分隔）两种格式并归一化为 `YYYY-MM-DD HH:MM:SS`
+  - `announcements.expires_at` 新增 `announcementExpiresAtSchema` Zod refine 校验：非空时必须是 `new Date(val)` 可解析的日期字符串，拒绝任意自由格式落库
+  - `createAnnouncement` / `updateAnnouncement` 将空字符串 `expiresAt` 归一化为 `null`（UI 清空输入语义为"永不过期"，与 `expires_at IS NULL` 一致）
+- **替代方案**: ① 写入时统一转为 SQLite datetime 格式（拒绝：需改写所有 `toISOString()` 调用点，且 ISO 是 JS 原生格式，转换增加心智负担）② 应用层全量加载后 JS 过滤（拒绝：破坏 SQL WHERE 下推，session 列表失去分页）③ 仅靠 Zod 校验强制 ISO 输入（拒绝：不修复历史已落库的混合格式数据，且 `datetime()` 归一化是防御性双保险）
+- **后果**: ✅ 三处混合格式比较均正确；✅ 空字符串过期时间不再静默隐藏公告；✅ Zod 校验前置拦截非法日期字符串；⚠️ `datetime()` 函数调用有极小性能开销（可忽略，已建索引的 `expires_at` 比较不依赖函数结果排序）
+- **可逆性**: 两向门，`datetime()` 包裹为纯查询层变换，不改 schema；Zod 校验可独立回退
+- **审计确认安全（无缺陷）**:
+  - `verification_codes.expires_at`：写入 `datetime('now', '+10 minutes')`，比较 `datetime('now')`，同格式 ✅
+  - `password_reset_requests.created_at`：写入 `DEFAULT (datetime('now'))`，比较 `datetime('now', '-24 hours')`，同格式 ✅
+  - `exams.start_time` / `end_time`：服务层用 JS `new Date()` 解析比较，非 SQL 字符串比较 ✅
+  - `events.date`：ADR-016 已修复 ✅
+  - 各表 `created_at` / `updated_at`：仅用于 `ORDER BY` 与展示，无过期比较 ✅
+- **实施记录**: 2026-07-31 修改 4 文件（announcement/server/index.ts getActiveAnnouncements + createAnnouncement + updateAnnouncement；auth/server/identity.ts listUserSessions；admin/server/audit.ts deleteAdminActionsBefore；shared/security/schemas.ts announcementExpiresAtSchema）；announcement.test.ts 新增 4 条 R17 回归测试（ISO past/future/当日过期/空字符串）；ts-check + 87 测试全绿
+
 ---
 
 ## 六、健壮函数（架构不变量）
@@ -316,7 +340,7 @@
 | FF1 | 依赖方向单向 | `shared → modules` 反向 import 数 | 0 | `pnpm run ts-check` + 人工 grep |
 | FF2 | 公开契约兼容 | API 路由响应 schema 变更破坏性 | 0 | E2E + 集成测试 |
 | FF3 | 客户端不引 server-only | 客户端 bundle 含 `better-sqlite3`/`nodemailer` | 0 | 构建产物分析 |
-| FF4 | DB 迁移幂等 | 同一迁移重复执行结果一致 | 幂等 | `migrations.test.ts`（待补） |
+| FF4 | DB 迁移幂等 | 同一迁移重复执行结果一致 | 幂等 | `migrations.test.ts`（待补；排期 P1，随 M10 Repository 抽象一同落地） |
 | FF5 | 安全头全站覆盖 | 响应缺 CSP/HSTS 的路由数 | 0 | E2E 响应头断言 |
 | FF6 | barrel 与源同步 | barrel 导出名在源文件存在 | 100% | `pnpm run ts-check` |
 
@@ -329,11 +353,11 @@
 | R1 | 单节点 SQLite 写者瓶颈 | 中 | 高（站点不可用） | 监控写 QPS，日活 > 50 评估迁移 | ADR-005/012 |
 | R2 | 客户端误引 server-only 模块 | 中 | 中（构建失败） | ✅ 已缓解（ADR-010 已实施，19 个 server-only 模块加 `import 'server-only'` 标记 + hooks `'use client'` 标注） | ADR-010 |
 | R3 | 安全审计日志与业务表共享 schema | 低 | 中（迁移协调） | schema 变更走 migration + 通告 | ADR-002 |
-| R4 | 测试覆盖失衡致回归逃逸 | 高 | 中（线上 bug） | P1 补业务模块单测 | M8/M9 |
+| R4 | 测试覆盖失衡致回归逃逸 | 高 | 中（线上 bug） | ✅ 已缓解（M8 完成 308 业务单测 + M9 完成 25 E2E；本轮新增 6 个归档回归测试，总计 437+ 单测） | M8/M9 |
 | R5 | CSP unsafe-inline 被 XSS 利用 | 中 | 高（数据泄露） | ✅ 已缓解（F2 nonce 化已实施，`script-src` 移除 `'unsafe-inline'`，内联脚本须携带 per-request nonce） | F2/ADR-011 |
 | R6 | 迁移在 getDb 同步执行阻塞启动 | 低 | 中（启动慢） | 监控启动耗时，大表迁移分批 | ADR-009 |
 | R7 | 事件监听器隐式初始化致通知静默失效 | 中 | 中（用户收不到通知） | ✅ 已缓解（ADR-013 已实施，instrumentation.ts 显式注册） | ADR-013 |
-| R8 | 事件总线同步 emit 延长请求延迟 | 中 | 中（P95 抖动） | 重负载事件改异步队列 | ADR-014 |
+| R8 | 事件总线同步 emit 延长请求延迟 | 中 | 中（P95 抖动） | 维持同步；当前活跃用户 < 50，pino 日志可统计 P95 但尚未建立基线告警，ADR-014 反转触发条件待数据支撑 | ADR-014 |
 | R9 | server.ts 代理头清理无测试覆盖 | 中 | 高（IP 伪造绕限流） | ✅ 已缓解（提取 sanitizeProxyHeaders 至 shared/security/proxy-headers.ts，13 个单测覆盖） | — |
 | R10 | 2FA 端点缺少限流+Origin 校验致 TOTP 暴力破解 | 高 | 高（账号接管） | ✅ 已缓解（ADR-015 已实施，backup-codes/verify/setup/disable 全部补齐 assertAllowedOrigin + twoFactorLimiter） | ADR-015 |
 | R11 | GitHub OAuth 自动绑定绕过 2FA | 高 | 高（2FA 失效） | ✅ 已缓解（ADR-015 已实施，OAuth 回调检查 is2FAEnabled，已启用者重定向 2FA 验证） | ADR-015 |
@@ -342,6 +366,7 @@
 | R14 | events 表迁移未包事务致数据丢失 | 低 | 高（数据不一致/启动崩溃） | ✅ 已缓解（ADR-015 已实施，migrateEventsDropLegacyColumns 包裹 db.transaction） | ADR-015 |
 | R15 | 启动失败与未处理 rejection 无结构化日志 | 中 | 中（运维盲区） | ✅ 已缓解（ADR-015 已实施，instrumentation.ts 注册全局 handler + server.ts prepare.catch） | ADR-015 |
 | R16 | events.date 自由格式与归档 ISO 时间戳字典序比较不兼容 | 高 | 高（过期活动不归档，用户误报名已结束活动） | ✅ 已缓解（ADR-016 已实施，SQL REPLACE 归一化分隔符 + substr 截取日期部分比较；前端 isPastDate regex 解析；6 个回归测试覆盖） | ADR-016 |
+| R17 | 其他模块可能存在自由格式日期与 ISO 比较的同类缺陷 | 中 | 中（静默逻辑错误） | ✅ 已缓解（ADR-017 跨模块审计完成：修复 `announcements.expires_at`、`sessions.expires_at`、`admin_actions.created_at` 三处 ISO vs `datetime('now')` 字典序比较缺陷，统一用 `datetime(col)` 归一化；`announcements.expires_at` 新增 Zod 格式校验 + 空字符串归一化为 null；4 条 ISO 格式回归测试覆盖；`exams`/`verification_codes`/`password_reset_requests` 经审计确认安全） | ADR-017 |
 
 ---
 
@@ -482,6 +507,7 @@
 - [x] M7 敏感数据脱敏（2026-07-31 完成，shared/utils/mask.ts 提供 maskEmail/maskPhone/maskName/maskStudentId/maskString/maskSensitiveFields；修复 /api/users/[id] 公开资料 email 泄露 + 论坛作者摘要 email 泄露 + 审计日志 details 自动脱敏 + monitoring.ts user.email 脱敏 + 24 个单元测试）
 - [x] ADR-013 事件监听显式初始化（2026-07-29 完成，`src/instrumentation.ts`）
 - [x] M11 客户端/服务端边界澄清（2026-07-31 完成，详见 ADR-010：19 个 server-only 模块入口加 `import 'server-only'`；本地 `src/shared/server-only.ts` 空实现 + tsconfig/vitest alias 映射兼容自定义 dev server；`AuditContext` 类型下沉至 `shared/types/audit-types.ts` 斩断 server-only 依赖链；7 个 hooks 统一 `'use client';` 首行标注；ts-check + 431 测试全绿）
+- [x] R17 跨模块日期格式审计（2026-07-31 完成，详见 ADR-017：全量审计 schema 日期字段，修复 `announcements.expires_at` / `sessions.expires_at` / `admin_actions.created_at` 三处 ISO vs `datetime('now')` 字典序比较缺陷，统一用 `datetime()` 归一化；新增 `announcementExpiresAtSchema` Zod 校验 + 空字符串归一化为 null；4 条 ISO 格式回归测试；exams/verification_codes/password_reset_requests 经审计确认安全）
 
 ### 2027 H1（P1 推进）
 

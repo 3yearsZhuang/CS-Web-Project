@@ -100,14 +100,18 @@ export function deleteAdminAction(adminId: string, actionId: string, auditCtx?: 
 /**
  * 批量删除早于指定时间的审计日志 — 仅 root 可调用
  *
- * @param before ISO 格式时间字符串，删除 created_at < before 的记录
+ * @param before ISO 8601 或 SQLite datetime 格式时间字符串，删除 created_at < before 的记录
  * @returns 删除的记录数
+ *
+ * 日期格式兼容（R17 / ADR-016 同类修复）：created_at 以 SQLite datetime
+ * （空格分隔符）存储，before 可能是 ISO 8601（T 分隔符）。直接字符串比较
+ * 时 T(0x54) > 空格(0x20) 导致同日记录判定错乱。两侧均用 datetime() 归一化。
  *
  * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
  */
 export function deleteAdminActionsBefore(adminId: string, before: string, auditCtx?: AuditContext): number {
   const db = getDb();
-  const result = db.prepare('DELETE FROM admin_actions WHERE created_at < ?').run(before);
+  const result = db.prepare('DELETE FROM admin_actions WHERE datetime(created_at) < datetime(?)').run(before);
   const count = result.changes;
 
   logAdminAction(adminId, 'delete_log', null, {

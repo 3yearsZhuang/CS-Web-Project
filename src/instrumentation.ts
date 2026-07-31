@@ -14,28 +14,15 @@
  *   - 运维可经日志聚合捕获启动失败与运行时崩溃
  *
  * 运行时约束：
- *   - 仅在 Node.js 运行时执行（排除 edge runtime）
- *   - register() 在 Next.js 启动阶段被调用一次
+ *   - Node.js 专属逻辑拆分到 instrumentation-node.ts，动态导入
+ *   - 避免 Turbopack 将 process.on() 编译到 Edge Runtime
  *
  * @see https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
-  // 全局未处理 rejection / 未捕获异常兜底 — 进入结构化日志
-  const { logger } = await import('@/shared/logger');
-  process.on('unhandledRejection', (reason) => {
-    logger.fatal({ reason }, 'unhandledRejection');
-  });
-  process.on('uncaughtException', (err) => {
-    logger.fatal({ err }, 'uncaughtException');
-    // uncaughtException 后进程状态不可预测，交给 Node 默认策略退出（exit code 1）
-    // 不在此处 process.exit，让 Node 默认行为触发并经上方 logger 记录
-  });
-
-  const { initNotificationEvents } = await import(
-    '@/modules/notification/server/notification-events'
-  );
-  initNotificationEvents();
-  logger.info('[instrumentation] notification events initialized');
+  // Node.js 专属逻辑（process.on / initNotificationEvents）拆分到独立文件
+  // 通过动态导入确保 Turbopack 不会将其编译到 Edge Runtime
+  await import('@/instrumentation-node');
 }

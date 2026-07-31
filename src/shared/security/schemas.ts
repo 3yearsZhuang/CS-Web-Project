@@ -156,15 +156,15 @@ export const forumSearchSchema = z.object({
 /** 创建活动请求 schema */
 export const createEventSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200),
-  description: z.string().max(10000).optional(),
-  contentMarkdown: z.string().max(50000).optional(),
-  month: z.string().min(1).max(8),
-  date: z.string().min(1).max(32),
-  year: z.string().min(1).max(8),
-  status: z.enum(['upcoming', 'ongoing', 'ended']).optional(),
+  description: z.string().max(10000).nullable().optional(),
+  contentMarkdown: z.string().max(50000).nullable().optional(),
+  month: z.string().min(1).max(8).nullable(),
+  date: z.string().min(1).max(32).nullable(),
+  year: z.string().min(1).max(8).nullable(),
+  status: z.enum(['upcoming', 'ongoing', 'ended']).nullable().optional(),
   topics: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
-  capacity: z.coerce.number().int().min(1).optional(),
+  capacity: z.coerce.number().int().min(0).optional(),
   registrationFields: z.array(z.object({
     key: z.string(),
     label: z.string(),
@@ -175,15 +175,15 @@ export const createEventSchema = z.object({
 /** 更新活动请求 schema */
 export const updateEventSchema = z.object({
   title: z.string().min(1).max(200).optional(),
-  description: z.string().max(10000).optional(),
-  contentMarkdown: z.string().max(50000).optional(),
-  month: z.string().min(1).max(8).optional(),
-  date: z.string().min(1).max(32).optional(),
-  year: z.string().min(1).max(8).optional(),
-  status: z.enum(['upcoming', 'ongoing', 'ended']).optional(),
+  description: z.string().max(10000).nullable().optional(),
+  contentMarkdown: z.string().max(50000).nullable().optional(),
+  month: z.string().min(1).max(8).nullable().optional(),
+  date: z.string().min(1).max(32).nullable().optional(),
+  year: z.string().min(1).max(8).nullable().optional(),
+  status: z.enum(['upcoming', 'ongoing', 'ended']).nullable().optional(),
   topics: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
-  capacity: z.coerce.number().int().min(1).optional(),
+  capacity: z.coerce.number().int().min(0).optional(),
   registrationFields: z.array(z.object({
     key: z.string(),
     label: z.string(),
@@ -340,13 +340,29 @@ export const submitAnswerSchema = z.object({
 // 全站公告
 // ---------------------------------------------------------------------------
 
+/**
+ * 公告过期时间 schema — 可空、可选，但非空时必须是可解析的日期字符串
+ *
+ * R17 修复：原先仅 z.string() 接受任意字符串，导致自由格式日期与
+ * datetime('now') 比较时产生同类缺陷。此处强制校验可解析性，
+ * 配合 server 层 datetime(expires_at) 归一化双保险。
+ */
+const announcementExpiresAtSchema = z
+  .string()
+  .nullable()
+  .optional()
+  .refine(
+    (val) => val === null || val === undefined || val === '' || !Number.isNaN(new Date(val).getTime()),
+    '过期时间格式不正确，请提供有效的日期时间',
+  );
+
 export const createAnnouncementSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200),
   content: z.string().max(5000).optional(),
   level: z.enum(['info', 'warning', 'success', 'error']).optional(),
   isDismissible: z.boolean().optional(),
   priority: z.coerce.number().int().min(0).max(100).optional(),
-  expiresAt: z.string().nullable().optional(),
+  expiresAt: announcementExpiresAtSchema,
   targetRoles: z.array(z.string()).nullable().optional(),
 });
 
@@ -357,7 +373,7 @@ export const updateAnnouncementSchema = z.object({
   isActive: z.boolean().optional(),
   isDismissible: z.boolean().optional(),
   priority: z.coerce.number().int().min(0).max(100).optional(),
-  expiresAt: z.string().nullable().optional(),
+  expiresAt: announcementExpiresAtSchema,
   targetRoles: z.array(z.string()).nullable().optional(),
 });
 

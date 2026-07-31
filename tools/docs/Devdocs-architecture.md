@@ -1,6 +1,6 @@
 # 项目架构文档
 
-> 最后更新：2026-07-29
+> 最后更新：2026-07-31（同步 M3 月历视图 / ADR-015 2FA 加固 / ADR-016 归档日期修复 / Q4 pino 日志 / M11 边界澄清）
 
 ---
 
@@ -107,6 +107,8 @@ src/components/
 src/shared/
 ├── db.ts                    # SQLite 单例 + schema 初始化入口（保留根级）
 ├── app-error.ts             # 应用错误基类 + assertOwnership（保留根级）
+├── logger.ts                # pino 结构化日志封装（Q4，dev 用 pino-pretty，生产 NDJSON）
+├── server-only.ts           # server-only 包本地空实现（M11，自定义 dev server 模块解析兼容）
 ├── db/                      # 数据库子模块
 │   ├── schema.ts            # 表结构定义
 │   ├── seeds.ts             # 种子数据
@@ -122,15 +124,18 @@ src/shared/
 │   ├── admin-avatars.ts     # 管理员头像彩蛋
 │   ├── header-images.ts     # 页首背景图配置
 │   └── auth-constants.ts    # 认证常量
-├── hooks/                   # 客户端 hooks
+├── hooks/                   # 客户端 hooks（全部 'use client' 标注，M11）
 │   ├── use-auth.ts          # 认证状态 hook
 │   ├── use-collapsing-hero.ts # Hero 收缩动画 hook
 │   ├── use-debounce.ts      # 防抖 hook
 │   ├── use-focus-trap.ts    # 焦点陷阱 hook
-│   └── use-topic-detail.ts  # 主题详情 hook
+│   ├── use-topic-detail.ts  # 主题详情 hook
+│   ├── use-topic-actions.ts # 主题操作 hook（Q1 拆分自 TopicDetail）
+│   └── use-reply-actions.ts # 回复操作 hook（Q1 拆分自 TopicDetail）
 ├── types/                   # 共享类型定义
 │   ├── role-types.ts        # 角色类型（UserRole / AdminRole）
-│   └── user-types.ts        # 用户公开类型（User）
+│   ├── user-types.ts        # 用户公开类型（User）
+│   └── audit-types.ts       # 审计上下文类型（M11 下沉，斩断 admin/types → server-only 依赖链）
 ├── security/                # 安全相关
 │   ├── security.ts          # HTTP 入口安全（速率限制 / Origin 校验 / Cookie 解析）
 │   ├── schemas.ts           # zod 输入校验 schema
@@ -145,7 +150,8 @@ src/shared/
     ├── tech-tags.ts         # 技术方向标签常量
     ├── ui-constants.ts      # UI 常量（z-index / EASE / INPUT_CLASS）
     ├── mail.ts              # 邮件发送服务
-    └── monitoring.ts        # 错误监控封装
+    ├── mask.ts              # 数据脱敏（邮箱/手机号，monitoring 与日志复用）
+    └── monitoring.ts        # 错误监控封装（基于 pino，可选接入 Sentry）
 ```
 
 #### modules/ — 业务模块（9 个）
@@ -157,7 +163,7 @@ src/shared/
 | `admin/` | 管理后台（用户/角色/审计/权限/密码重置） | 6 | users, sessions, admin_actions |
 | `auth/` | 认证（登录/注册/2FA/OAuth/密码重置） | 6 | users, sessions, login_history, verification_codes, password_reset_requests |
 | `community/` | **社区模块**（论坛 + 博客 + 成员名录 + Feed 聚合） | 15 | forum_categories, forum_topics, forum_replies, forum_likes, forum_favorites, forum_topic_views, forum_mentions, forum_images, blog_posts, blog_series, blog_likes |
-| `events/` | 活动（CRUD/报名/签到/归档） | 5 | events, event_registrations, event_checkins |
+| `events/` | 活动（CRUD/报名/签到/归档/设置） | 6 | events, event_registrations, event_checkins |
 | `join/` | 入社申请 | 1 | join_applications |
 | `notification/` | 通知（含事件总线 notification-events.ts） | 2 | notifications |
 | `announcement/` | 公告 | 1 | announcements |
@@ -204,13 +210,29 @@ Node.js 自定义服务器入口，通过 `tsx watch src/server.ts`（开发）�
 
 ### 测试（`tools/tests/`）
 
+> 更新（2026-07-31）：单元测试 437+，E2E 25+。下表按模块分组。
+
 | 路径 | 框架 | 说明 |
 |------|------|------|
+| `tools/tests/announcement.test.ts` | Vitest | 公告模块（56 测试） |
 | `tools/tests/blog-points.test.ts` | Vitest | 博客积分逻辑 |
+| `tools/tests/events.test.ts` | Vitest | 活动 CRUD/报名/归档日期兼容（51 测试） |
+| `tools/tests/exam.test.ts` | Vitest | 考试模块（58 测试） |
+| `tools/tests/join.test.ts` | Vitest | 入社申请（38 测试） |
+| `tools/tests/mask.test.ts` | Vitest | 数据脱敏 |
+| `tools/tests/password-policy.test.ts` | Vitest | 密码策略与历史复用 |
 | `tools/tests/permissions-hunt.test.ts` | Vitest | 角色权限漏洞修复验证 |
-| `tools/tests/totp.test.ts` | Vitest | TOTP 双因素认证 |
+| `tools/tests/proxy-headers.test.ts` | Vitest | 反向代理头清理 |
+| `tools/tests/resource.test.ts` | Vitest | 资源站（48 测试） |
 | `tools/tests/security.test.ts` | Vitest | 安全工具单元测试 |
-| `tools/tests/core-flows.spec.ts` | Playwright | 核心流程 E2E |
+| `tools/tests/task.test.ts` | Vitest | 任务发布板（63 测试） |
+| `tools/tests/totp.test.ts` | Vitest | TOTP 双因素认证 |
+| `tools/tests/e2e/auth.spec.ts` | Playwright | 认证登录 E2E |
+| `tools/tests/e2e/core-flows.spec.ts` | Playwright | 核心流程 E2E（论坛/考试/活动） |
+| `tools/tests/e2e/events.spec.ts` | Playwright | 活动报名 E2E |
+| `tools/tests/e2e/exam.spec.ts` | Playwright | 考试答题 E2E |
+| `tools/tests/e2e/forum.spec.ts` | Playwright | 论坛发帖 E2E |
+| `tools/tests/e2e/global-setup.ts` | Playwright | E2E globalSetup 自动建号 + storageState 复用 |
 
 ### 脚本（`tools/scripts/`）
 
@@ -293,13 +315,15 @@ community/
 
 ## 三、代码质量
 
-### 3.1 Top 问题一览
+### 3.1 历史问题收敛状态
 
-| # | 严重度 | 类别 | 问题 | 涉及文件 |
-|---|--------|------|------|----------|
-| 1 | 🔴 高 | 复杂度 | TopicDetail 页面组件过长 | `app/community/forum/[category]/[topicId]/page.tsx` |
-| 2 | 🟡 中 | 冗余代码 | `EASE` 缓动常量在多个文件中重复定义 | `motion-primitives.tsx`、`page-transition.tsx`、`floating-capsule-sidebar.tsx`、`app/page.tsx` |
-| 3 | 🟡 中 | 不一致 | 错误处理模式不统一 | `community/server/blog-posts.ts`、`community/server/forum-topics.ts`、`community/server/forum-replies.ts` |
+> 更新（2026-07-31）：P0 代码质量方向 Q1/Q2/Q3 已全部收敛，详见 roadmap。下表保留历史记录供追溯。
+
+| # | 严重度 | 类别 | 问题 | 状态 |
+|---|--------|------|------|------|
+| 1 | 🔴 高 | 复杂度 | TopicDetail 页面组件过长 | ✅ 已完成（Q1，主组件 191 行，拆出 3 子组件 + 2 hook） |
+| 2 | 🟡 中 | 冗余代码 | `EASE` 缓动常量重复定义 | ✅ 已完成（Q3，统一 `--ease-ark` CSS 变量 + `.hero-reveal`） |
+| 3 | 🟡 中 | 不一致 | 错误处理模式不统一 | ✅ 已完成（Q2，全站 `AppError` + `errorResponse` 状态码映射） |
 
 ### 3.2 已完成优化
 
@@ -310,22 +334,28 @@ community/
 | API 路由重组 | `/api/forum/*` → `/api/community/forum/*` 等 |
 | 类型统一定义 | 所有 ForumTopic/BlogPost/MemberItem/FeedItem 统一定义在 `community/types/index.ts` |
 | 文件结构精简 | tests/scripts/deploy/dev-docs → tools/；`shared/ui/` → `components/ui/` |
-| Sentry 依赖移除 | `@sentry/nextjs` 未安装，monitoring.ts 已精简为 console 降级 |
+| Sentry 依赖移除 | `@sentry/nextjs` 未安装，monitoring.ts 基于 pino，可选接入 Sentry |
 | template.tsx 删除 | 无实际逻辑的直通透传 |
 | security.test.ts 迁移 | `shared/` → `tools/tests/` |
 | 未使用 import 清理 | resource/index.ts 中 TECH_TAGS 已移除 |
+| Q1 TopicDetail 拆分 | 主组件 < 200 行，拆出 `TopicHero`/`TopicContent`/`TopicReplySection` + `useTopicActions`/`useReplyActions` |
+| Q2 错误处理统一 | 全站服务层抛 `AppError`，路由层 `errorResponse` 按 `ERROR_STATUS_MAP` 映射 |
+| Q3 EASE 常量提取 | 功能代码零硬编码 cubic-bezier，统一 `--ease-ark` 变量 |
+| Q4 pino 结构化日志 | `shared/logger.ts` + 请求 ID 链路 + 19 路由 `console.*` 全替换 |
+| Q5 健康检查端点 | `/api/health` 返回 DB/磁盘/版本号 |
+| Q6 请求 ID 注入 | `server.ts` + `proxy.ts` 协同注入 `X-Request-Id` |
+| F1 CollapsingHero 统一 | 19 个页面统一使用（首页/登录页除外） |
+| F2 CSP nonce 化 | `proxy.ts` per-request nonce，移除 `unsafe-inline` |
+| F3 proxy.ts 统一入口 | 安全头/限流/请求 ID 统一入口 |
+| M3 活动月历视图 | `events/ui/month-calendar.tsx`，时间轴/月历双视图切换 |
+| M11 客户端/服务端边界澄清 | server-only 标记 + hooks 'use client' + AuditContext 类型下沉 |
 
 ### 3.3 待处理优化
 
-**高优先级**：
-1. 拆分 TopicDetail 页面组件
-2. 统一使用 `CollapsingHero` 组件
-3. 统一错误处理模式
+> P0 代码质量方向已清零。剩余项均为 P1/P2，详见 roadmap 第三章。
 
-**中优先级**：
-4. 提取 `EASE` 常量到单一位置
-5. 创建 `assertOwnership` 工具函数
-6. 统一 `LIMITS` 常量命名
+- **中优先级**（P1）：M10 Repository 抽象层、M1 关注/好友系统、M2 Wiki/知识库、M4 活动评价、M5 相册
+- **低优先级**（P2）：L6 PWA 离线增强、L8 未读通知 SSE 推送、L9 定时任务系统
 
 ---
 
