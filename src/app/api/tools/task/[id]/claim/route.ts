@@ -33,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const result = claimTask(session.user.id, id, body.note);
     return NextResponse.json({ claim: result });
-  } catch (e: any) {
+  } catch (e: unknown) {
     return errorResponse(e);
   }
 }
@@ -61,7 +61,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     }
     cancelClaim(session.user.id, claimRow.id);
     return NextResponse.json({ ok: true });
-  } catch (e: any) {
+  } catch (e: unknown) {
     return errorResponse(e);
   }
 }

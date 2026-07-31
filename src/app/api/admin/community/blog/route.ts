@@ -24,8 +24,9 @@ export async function POST(req: NextRequest) {
     try {
       const post = publishPost(admin.user.id, body.postId);
       return NextResponse.json({ post });
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      return NextResponse.json({ error: message }, { status: 400 });
     }
   }
 
@@ -33,8 +34,9 @@ export async function POST(req: NextRequest) {
     try {
       const post = archivePost(admin.user.id, body.postId);
       return NextResponse.json({ post });
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      return NextResponse.json({ error: message }, { status: 400 });
     }
   }
 
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
     try {
       deletePost(admin.user.id, body.postId, isAdminRole(admin.user.role));
       return NextResponse.json({ ok: true });
-    } catch (e: any) {
+    } catch (e: unknown) {
       return errorResponse(e);
     }
   }

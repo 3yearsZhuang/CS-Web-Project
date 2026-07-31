@@ -3,6 +3,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { listTasks } from '@/modules/tools/server';
+import type { TaskCategory } from '@/modules/tools/server';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   const result = listTasks({
     status: status || 'published',
-    category: category as any,
+    category: category as TaskCategory | undefined,
     page,
     pageSize: Math.min(pageSize, 50),
   });

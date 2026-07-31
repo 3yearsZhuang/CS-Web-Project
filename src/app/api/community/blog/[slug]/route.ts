@@ -54,13 +54,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ slug: st
     const body = await req.json();
     const updated = updatePost(session.user.id, post.id, body, isAdmin);
     return NextResponse.json({ post: updated });
-  } catch (e: any) {
+  } catch (e: unknown) {
     const statusMap: Record<string, number> = {
       NOT_FOUND: 404,
       FORBIDDEN: 403,
       VALIDATION_ERROR: 400,
     };
-    return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+    const name = e instanceof Error ? e.name : '';
+    const message = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ error: message }, { status: statusMap[name] || 500 });
   }
 }
 
@@ -82,8 +84,10 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ slug:
   try {
     deletePost(session.user.id, post.id, isAdmin);
     return NextResponse.json({ ok: true });
-  } catch (e: any) {
+  } catch (e: unknown) {
     const statusMap: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
-    return NextResponse.json({ error: e.message }, { status: statusMap[e.name] || 500 });
+    const name = e instanceof Error ? e.name : '';
+    const message = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ error: message }, { status: statusMap[name] || 500 });
   }
 }

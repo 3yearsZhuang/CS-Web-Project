@@ -561,7 +561,7 @@ export default function BlogPostPage() {
               <aside className="col-span-12 lg:col-span-3 lg:order-last">
                 <div className="lg:sticky lg:top-28">
                   <div className="meta-mono text-[10px] text-[var(--muted-foreground)] uppercase tracking-wider mb-4">
-                    // 目录
+                    {'// '}目录
                   </div>
                   <nav className="flex flex-col border-l border-[var(--border)]">
                     {toc.map((item) => (

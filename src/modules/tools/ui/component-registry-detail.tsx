@@ -88,7 +88,7 @@ export function ComponentDetailPanel({ item, onOpenDrawer }: ComponentDetailPane
   const canRetreat = item.migrationStatus !== 'legacy';
 
   // 简化变体预览：3 size × 3 color, default 态
-  const state: 'default' = 'default';
+  const state = 'default' as const;
 
   return (
     <div className="border border-[var(--border)]">

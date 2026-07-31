@@ -28,7 +28,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE } from '@/shared/utils/ui-constants';
-import { Button } from '@/components';
+import { Button } from '@/components/primitives/button';
 import { useConfirm } from '@/components/primitives/confirm-dialog';
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap';
 import { Avatar } from './avatar';

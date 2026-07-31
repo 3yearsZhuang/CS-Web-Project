@@ -228,8 +228,8 @@ export default function TaskPage() {
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || '操作失败');
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, claimCount: t.claimCount + 1 } : t)));
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
     } finally {
       setClaimingId(null);
     }
@@ -242,8 +242,8 @@ export default function TaskPage() {
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || '操作失败');
       loadMyClaims();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
     }
   }, [loadMyClaims]);
 
@@ -272,8 +272,8 @@ export default function TaskPage() {
       fetch('/api/tools/task?status=published&pageSize=50')
         .then((r) => r.json())
         .then((data) => setTasks(data.tasks || []));
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
     } finally {
       setCreating(false);
     }
@@ -291,8 +291,8 @@ export default function TaskPage() {
       fetch('/api/tools/task?status=published&pageSize=50')
         .then((r) => r.json())
         .then((data) => setTasks(data.tasks || []));
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
     }
   }, []);
 
@@ -307,8 +307,8 @@ export default function TaskPage() {
       });
       if (!r.ok) throw new Error((await r.json()).error || '操作失败');
       setPendingClaims((prev) => prev.filter((c) => c.id !== claimId));
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
     } finally {
       setReviewingId(null);
     }

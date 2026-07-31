@@ -9,7 +9,8 @@
 
 import { useEffect } from 'react';
 import { captureErrorSync } from '@/shared/utils/monitoring';
-import { Button, Loading } from '@/components';
+import { Button } from '@/components/primitives/button';
+import { Loading } from '@/components/primitives/loading';
 
 /**
  * 路由级加载骨架屏

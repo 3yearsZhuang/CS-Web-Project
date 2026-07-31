@@ -73,6 +73,10 @@ export const ALLOWED_ORIGINS = ((): string[] => {
   }
   const origins = ['http://localhost:2333', 'http://localhost:3000'];
   try {
+    // 此文件被客户端代码（login/profile 页面）导入以获取 PASSWORD_MIN_LENGTH 等纯常量，
+    // 因此不能用静态 `import 'node:os'`（浏览器 bundle 无法解析）。
+    // require() 包在 try/catch 中：服务端成功获取网卡 IP，客户端静默失败回退默认白名单。
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const interfaces = (require('os') as typeof import('os')).networkInterfaces();
     for (const addrs of Object.values(interfaces)) {
       if (!addrs) continue;

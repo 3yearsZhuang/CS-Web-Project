@@ -19,6 +19,7 @@ import {
   listPendingClaims,
   reviewClaim,
 } from '@/modules/tools/server';
+import type { TaskStatus, TaskCategory } from '@/modules/tools/server';
 import { assertAllowedOrigin, errorResponse } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
@@ -58,8 +59,8 @@ export async function GET(req: NextRequest) {
   const pageSize = parseInt(params.get('pageSize') || '20', 10);
 
   const result = listTasks({
-    status: status as any,
-    category: category as any,
+    status: status as TaskStatus | undefined,
+    category: category as TaskCategory | undefined,
     page,
     pageSize: Math.min(pageSize, 50),
   });
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
     try {
       const result = reviewClaim(admin.user.id, claimId, approved === true, note);
       return NextResponse.json({ claim: result });
-    } catch (e: any) {
+    } catch (e: unknown) {
       return errorResponse(e);
     }
   }
@@ -99,8 +100,9 @@ export async function POST(req: NextRequest) {
     try {
       const task = publishTask(admin.user.id, taskId);
       return NextResponse.json({ task });
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      return NextResponse.json({ error: message }, { status: 400 });
     }
   }
 
@@ -113,8 +115,9 @@ export async function POST(req: NextRequest) {
     try {
       const task = closeTask(admin.user.id, taskId);
       return NextResponse.json({ task });
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      return NextResponse.json({ error: message }, { status: 400 });
     }
   }
 
@@ -122,8 +125,8 @@ export async function POST(req: NextRequest) {
   try {
     const task = createTask(admin.user.id, body);
     return NextResponse.json({ task }, { status: 201 });
-  } catch (e: any) {
-    if (e.name === 'VALIDATION_ERROR') {
+  } catch (e: unknown) {
+    if (e instanceof Error && e.name === 'VALIDATION_ERROR') {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     throw e;
@@ -146,11 +149,11 @@ export async function PUT(req: NextRequest) {
   try {
     const task = updateTask(admin.user.id, taskId, input);
     return NextResponse.json({ task });
-  } catch (e: any) {
-    if (e.name === 'NOT_FOUND') {
+  } catch (e: unknown) {
+    if (e instanceof Error && e.name === 'NOT_FOUND') {
       return NextResponse.json({ error: e.message }, { status: 404 });
     }
-    if (e.name === 'VALIDATION_ERROR') {
+    if (e instanceof Error && e.name === 'VALIDATION_ERROR') {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     throw e;
@@ -177,8 +180,8 @@ export async function DELETE(req: NextRequest) {
   try {
     deleteTask(admin.user.id, taskId);
     return NextResponse.json({ ok: true });
-  } catch (e: any) {
-    if (e.name === 'NOT_FOUND') {
+  } catch (e: unknown) {
+    if (e instanceof Error && e.name === 'NOT_FOUND') {
       return NextResponse.json({ error: e.message }, { status: 404 });
     }
     throw e;

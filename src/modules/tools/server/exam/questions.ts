@@ -19,7 +19,7 @@ export function listQuestionsByExam(examId: string): ExamQuestion[] {
   const questions = db.prepare('SELECT * FROM exam_questions WHERE exam_id = ? ORDER BY sort_order ASC').all(examId) as QuestionRow[];
 
   const questionIds = questions.map((q) => q.id);
-  let optionsMap: Map<string, OptionRow[]> = new Map();
+  const optionsMap: Map<string, OptionRow[]> = new Map();
   if (questionIds.length > 0) {
     const placeholders = questionIds.map(() => '?').join(',');
     const optionRows = db.prepare(`SELECT * FROM exam_question_options WHERE question_id IN (${placeholders}) ORDER BY sort_order ASC`).all(...questionIds) as OptionRow[];

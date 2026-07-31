@@ -1,6 +1,15 @@
 # 项目规则
 
-## 禁止事项
+> **文档类型**：reference（工程契约）+ explanation（防再犯根因库）
+> **受众**：全体代码贡献者；新人入职需通读本文件后再读 architecture/onboarding
+> **Source of truth**：本文件是禁止事项、模块协作契约、ADR 编号规则、文档维护 lifecycle 的唯一权威位置
+> **最后验证**：2026-07-31 | **验证 cadence**：每个里程碑结束 + 触发变更时即时更新
+> **Stale 信号**：ADR 编号与 roadmap 最新不一致；禁止事项与实际依赖冲突；变更同步清单与实际 PR 流程不符
+> **变更触发**：新增/移除依赖、模块结构调整、ADR 新增、文档结构变更、新增安全/工程发现
+
+---
+
+## 一、禁止事项
 
 ### 1. 禁止引入 react-dev-inspector
 
@@ -13,48 +22,37 @@
 - **原因**: 本项目使用 Next.js + Turbopack 作为构建工具，不兼容 Vite。引入任何 `@vite/client`、`vite`、`vite-plugin-*` 等包会导致浏览器请求 `/@vite/client` 并返回 404，污染控制台日志。
 - **例外**: `vitest` 可以保留（仅用于测试，与 Next.js 构建隔离），但不要在页面或组件中 import vitest 的任何内容。
 
-## 设计规范
+### 3. 禁止跨模块直接 import server 代码（模块化）
 
-所有前端开发必须严格遵守 `tools/docs/Devdocs-design-spec.md`（编辑式技术极简 & 悬浮胶囊导航设计规范）。新增页面、组件、视觉交互等均需对照设计规范 Checklist 逐项检查。
+- **规则**: 业务模块之间（auth ↔ community ↔ events ↔ tools ↔ notification）禁止直接 import 对方的 `server/` 代码，必须走事件总线。
+- **例外**: `admin` 模块作为聚合层，可通过事件总线 + 直接调用被管理模块的 `server/index.ts` 公开 API。
+- **类型引用**: 跨模块引用类型必须用 `import type` 确保编译后无运行时依赖。
 
-## 文档维护
+### 4. 禁止在 types/index.ts 中引入运行时依赖
 
-完成代码修改后，必须同步更新以下文档：
+- **规则**: 模块 types 文件只能包含纯类型定义和常量。引入运行时依赖会破坏 server-only 边界（参见 ADR-010 / M11 的 `AuditContext` 下沉案例）。
 
-- `tools/docs/Devdocs-roadmap.md` — 将已完成的功能/安全/架构项标注为 `✅`，记录完成日期
-- `tools/docs/Devdocs-design-spec.md` — 如新增页面/组件，更新对应 Tab 配置表和参考文件清单
-- `tools/docs/Devdocs-project-rules.md` — 如发现新的应禁止事项或工程约定，及时补充
+### 5. 禁止模块间循环依赖
 
-## 编译检查
-
-修改代码后必须运行类型检查：
-```bash
-pnpm run ts-check
-```
-
-## 启动项目
-
-```bash
-# 开发模式（端口 2333）
-pnpm run dev
-
-# 如果遇到端口占用或锁文件问题
-lsof -i :2333 -t | xargs kill -9
-rm -f .next/dev/lock
-pnpm run dev
-```
+- **规则**: 类型引用使用 `import type` 确保编译后无运行时依赖。
 
 ---
 
-## 模块化开发规范
+## 二、设计规范
+
+所有前端开发必须严格遵守 `tools/docs/Devdocs-design-spec.md`（编辑式技术极简 & 悬浮胶囊导航设计规范）。新增页面、组件、视觉交互等均需对照设计规范 Checklist 逐项检查。
+
+---
+
+## 三、模块化开发规范
 
 > 详见 [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md)，以下仅列出关键约束。
 
-### 模块结构
+### 1. 模块结构
 
 每个模块：`server/`（业务逻辑）+ `types/`（类型定义）+ `ui/`（模块专属组件）。
 
-### 模块间通信
+### 2. 模块间通信矩阵
 
 | 交互方式 | 允许 | 禁止 |
 |:---|:---:|:---:|
@@ -64,19 +62,7 @@ pnpm run dev
 | 直接 import 另一个模块的 `server/` 代码 | - | ✗ |
 | 直接 import 另一个模块的 `api/` 路由 | - | ✗ |
 
-`admin` 模块作为聚合层例外，可通过事件总线 + 直接调用被管理模块的 `server/index.ts` 公开 API。
-
-### 禁止事项（模块化）
-
-1. **禁止跨模块直接 import server 代码** — 使用事件总线代替
-2. **禁止模块间循环依赖** — 类型引用使用 `import type` 确保编译后无运行时依赖
-3. **禁止在 types/index.ts 中引入运行时依赖** — 模块 types 文件只能包含纯类型定义和常量
-
----
-
-## 模块协作规范
-
-### 1. 跨模块通信决策树
+### 3. 跨模块通信决策树
 
 当模块 A 需要模块 B 的数据或能力时，按以下顺序选择通信方式：
 
@@ -87,9 +73,7 @@ pnpm run dev
 4. 否则 → 通过事件总线 appBus 发布事件，B 监听处理
 ```
 
-**关键原则**：业务模块之间（auth ↔ community ↔ events ↔ tools ↔ notification）禁止直接 import 对方的 `server/` 代码，必须走事件总线。
-
-### 2. 事件总线使用规范
+### 4. 事件总线使用规范
 
 **发布方**：
 ```typescript
@@ -118,13 +102,13 @@ appBus.on('topic.created', (payload) => {
 
 **命名约定**：`<模块>.<动作>`，如 `topic.created`、`reply.created`、`admin.action.logged`、`user.registered`。
 
-### 3. 依赖矩阵维护
+### 5. 依赖矩阵维护
 
 新增模块或修改模块依赖时，必须同步更新 [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md) 的「2.3 直接导入依赖矩阵」。该矩阵是架构不变量 FF1（依赖方向单向）的检查依据。
 
 ---
 
-## ADR 引用规则
+## 四、ADR 引用规则
 
 ### 1. 何时创建 ADR
 
@@ -150,6 +134,7 @@ appBus.on('topic.created', (payload) => {
 - **后果**: ✅ <正面> ⚠️ <负面>
 - **可逆性**: 单向门 / 两向门
 - **反转触发**: <什么条件下需要重新评估>（仅两向门需要）
+- **实施记录**: <日期 + 修改文件 + 测试结果>（状态变更为"已实施"时必填）
 ```
 
 ### 3. 文档交叉引用
@@ -169,27 +154,49 @@ appBus.on('topic.created', (payload) => {
 - ADR 状态变更需在原条目更新，不删除历史
 - 当前最新：ADR-017（跨模块日期格式比较审计与归一化，2026-07-31）
 
+### 5. ADR 状态与实施记录一致性（防再犯 #2）
+
+- ADR 状态字段是 source of truth，必须反映实施事实
+- 实施完成后状态必须从"待决策/已采纳"变更为"已实施"，并补填实施记录
+- 严禁出现"代码已实施但 ADR 仍标注 proposal"的脱节状态
+
 ---
 
-## 文档维护流程
+## 五、文档维护流程（how-to）
 
 ### 1. 文档清单与职责
 
-| 文档 | 职责 | 更新触发 |
-|------|------|---------|
-| `Devdocs-architecture.md` | 项目结构、模块化分析、代码质量 | 目录结构调整、新增模块、依赖矩阵变更 |
-| `Devdocs-roadmap.md` | 路线图、ADR、风险登记、健壮函数、里程碑 | 架构决策、风险识别、里程碑推进 |
-| `Devdocs-security.md` | 安全审计、角色权限、事件驱动安全、运行时监测 | 安全发现、2FA/权限变更、ADR-013/014 推进 |
-| `Devdocs-project-rules.md` | 项目规则、模块协作规范、ADR 引用规则 | 新增禁止事项、协作流程变更 |
-| `Devdocs-api-reference.md` | API 端点、鉴权、速率限制、状态码 | 新增/修改 API、安全措施变更 |
-| `Devdocs-design-spec.md` | 设计规范、视觉交互 | 新增页面/组件、视觉变更 |
-| `Devdocs-deployment-guide.md` | 部署配置、环境变量 | 部署流程变更、新增环境变量 |
-| `Devdocs-onboarding-guide.md` | 新人上手指南 | 开发环境变更、启动流程变更 |
-| `Devdocs-markdown-editor.md` | Markdown 编辑器使用 | 编辑器功能变更 |
+| 文档 | Diátaxis 象限 | 职责 | 更新触发 | Stale 信号 |
+|------|------|------|---------|---------|
+| `Devdocs-architecture.md` | reference | 项目结构、模块化分析、代码质量、依赖矩阵 | 目录结构调整、新增模块、依赖矩阵变更 | 矩阵与实际 import 不一致 |
+| `Devdocs-roadmap.md` | explanation + operational | 路线图、ADR、风险登记、健壮函数、里程碑 | 架构决策、风险识别、里程碑推进 | ADR 状态与实施记录不一致；R 项等级未随修复更新 |
+| `Devdocs-security.md` | reference | 安全审计、角色权限、事件驱动安全、运行时监测 | 安全发现、2FA/权限变更、ADR-013/014 推进 | 发现项状态与代码现状不一致 |
+| `Devdocs-project-rules.md` | reference + explanation | 项目规则、模块协作规范、ADR 引用规则、防再犯清单 | 新增禁止事项、协作流程变更、新增 ADR | ADR 编号与 roadmap 最新不一致；禁止事项与实际依赖冲突 |
+| `Devdocs-api-reference.md` | reference | API 端点、鉴权、速率限制、状态码 | 新增/修改 API、安全措施变更 | 端点签名与路由 handler 不一致 |
+| `Devdocs-design-spec.md` | reference | 设计规范、视觉交互 | 新增页面/组件、视觉变更 | 组件清单与实际文件不一致 |
+| `Devdocs-deployment-guide.md` | how-to | 部署配置、环境变量 | 部署流程变更、新增环境变量 | 环境变量表与 `.env.example` 不一致 |
+| `Devdocs-onboarding-guide.md` | tutorial | 新人上手指南 | 开发环境变更、启动流程变更 | 启动命令与 package.json scripts 不一致 |
+| `Devdocs-markdown-editor.md` | how-to | Markdown 编辑器使用 | 编辑器功能变更 | 功能描述与组件实现不一致 |
 
-### 2. 变更同步检查清单
+### 2. Source-of-Truth 无重复规则
 
-完成代码修改后，逐项确认：
+每个系统维度有且仅有一个权威位置，别处仅引用编号，不复制内容：
+
+| 维度 | 权威位置 |
+|------|---------|
+| 禁止事项/工程契约 | `Devdocs-project-rules.md`（本文件） |
+| 架构决策记录 | `Devdocs-roadmap.md` ADR 章节 |
+| 风险登记 | `Devdocs-roadmap.md` R 表 |
+| 模块依赖矩阵 | `Devdocs-architecture.md` 2.3 节 |
+| 安全发现 | `Devdocs-security.md` |
+| API 契约 | `Devdocs-api-reference.md` |
+| 环境变量 | `Devdocs-deployment-guide.md`（权威）+ `README.md`（摘要） |
+
+**重复处理**：发现重复时，非权威位置必须删除内容并改为锚点引用；禁止两处同时维护同一信息。重复维护必然产生漂移。
+
+### 3. 变更同步检查清单
+
+完成代码修改后，逐项确认（作为 PR 自检模板）：
 
 - [ ] `pnpm run ts-check` 通过（类型检查）
 - [ ] 如调整目录结构 → 更新 `Devdocs-architecture.md`
@@ -204,8 +211,10 @@ appBus.on('topic.created', (payload) => {
 - [ ] 如修改 events.date 格式或归档逻辑 → 同步前后端解析（SQL REPLACE + regex），补充回归测试
 - [ ] 如修改 `expires_at` / `created_at` 等日期字段的比较逻辑 → 用 `datetime(col)` 归一化两侧格式（ISO 与 SQLite datetime 混用时 `T` > 空格致字典序错乱），补充 ISO 格式回归测试（参见 ADR-017）
 - [ ] 如修改 server-only 边界 → 同步 `tsconfig.json` paths + `vitest.config.ts` alias + 本文档 server-only 章节
+- [ ] 如新增 ADR → 同步本文档「ADR 编号分配」章节的"当前最新"字段
+- [ ] 如修复一个 bug → 立即 grep 同模式跨模块扫描，审计结果写入 ADR 的"审计确认安全"清单（防再犯 #6）
 
-### 3. 文档一致性检查
+### 4. 文档一致性检查
 
 每月或每个里程碑结束时执行：
 
@@ -213,10 +222,40 @@ appBus.on('topic.created', (payload) => {
 2. **ADR 锚点一致性**：文档中引用的 ADR 锚点在 roadmap 中存在
 3. **依赖矩阵同步**：架构文档的依赖矩阵与实际 import 一致（可用 grep 抽查）
 4. **安全发现状态**：security 文档的发现清单与代码现状一致（已修复的标注 `✅ 已修复`）
+5. **ADR 状态一致性**：所有"已实施"的 ADR 在代码中确实落地；所有标注 proposal 的 ADR 在代码中确实未落地（防再犯 #2）
+6. **Stale 信号扫描**：对照上表 Stale 信号列逐项检查，触发即标记 `stale` 并修复
+
+### 5. Docs-as-code 工作流
+
+- 文档变更与代码变更同 commit/PR，禁止拆分提交
+- CI 自动检查项（建议接入）：`pnpm run ts-check`（类型）+ `file://` 链接可达性脚本 + ADR 锚点存在性脚本 + markdown lint
+- 变更同步检查清单作为 PR 描述模板，逐项勾选
 
 ---
 
-## 编码规范补充
+## 六、编译检查与启动
+
+修改代码后必须运行类型检查：
+
+```bash
+pnpm run ts-check
+```
+
+启动项目：
+
+```bash
+# 开发模式（端口 2333）
+pnpm run dev
+
+# 如果遇到端口占用或锁文件问题
+lsof -i :2333 -t | xargs kill -9
+rm -f .next/dev/lock
+pnpm run dev
+```
+
+---
+
+## 七、编码规范补充
 
 ### 1. 文件命名
 
@@ -252,11 +291,11 @@ import { createTopic } from '../server/topic-service';
 - **自定义 dev server 兼容**：项目使用 `src/server.ts` 自定义服务器，Next.js 的 `server-only` 包模块解析不生效。已新增 `src/shared/server-only.ts` 本地空实现 + `tsconfig.json` paths 别名 + `vitest.config.ts` alias 同步映射
 - **类型下沉**：`AuditContext` 类型已下沉至 `src/shared/types/audit-types.ts`，斩断 `admin/types` → `shared/security/audit` 的 server-only 依赖链；模块 types 文件禁止引入运行时依赖
 - **hooks 边界**：`shared/hooks/` 全部补齐 `'use client';` 首行标注，保留原位不迁移
-- **logger 例外**：`shared/logger.ts` 被 `shared/utils/monitoring.ts` 引用，而 monitoring 被客户端间接依赖，故 logger.ts **不**加 `server-only`（pino 本身为同构库）
+- **logger 例外**：`shared/logger.ts` 被 `shared/utils/monitoring.ts` 引用，而 monitoring 被客户端间接依赖，故 logger.ts **不**加 `server-only`（pino 本身为同构库）。此例外为显式记录的例外，禁止隐式例外（防再犯 #4）
 
 ---
 
-## 反复出现的错误与防再犯清单
+## 八、反复出现的错误与防再犯清单（explanation）
 
 > 以下条目源自本项目实际缺陷的归纳（ADR-015/016/017、R4/R16/R17 等），非通用最佳实践。每条均附根因、已暴露案例与强制检查项。修改相关代码前必须逐条对照。
 
@@ -330,3 +369,7 @@ import { createTopic } from '../server/topic-service';
 
 1. **格式/契约不一致** — 日期格式、文档与代码、测试与生产写入路径。任何"两端约定"必须显式校验两端一致。
 2. **单点思维而非系统扫描** — 修一处不查同类、单次编辑不交叉验证。任何 bug 修复必须触发同模式 grep 扫描。
+
+---
+
+*文档结束*

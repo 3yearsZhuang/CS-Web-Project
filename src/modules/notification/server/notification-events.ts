@@ -14,7 +14,7 @@ import { logger } from '@/shared/logger';
 import {
   createNotification,
   createNotificationForAll,
-} from './index';
+} from './notification-core';
 
 let initialized = false;
 

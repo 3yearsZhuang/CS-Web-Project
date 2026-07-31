@@ -183,7 +183,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
       <div className="flex items-end justify-between mb-8 sm:mb-10 border-b border-[var(--border)] pb-4">
         <div>
           <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-1">
-            // {viewYear} · {monthEvents > 0 ? `${monthEvents} event${monthEvents > 1 ? 's' : ''}` : 'no events'}
+            {'// '}{viewYear} · {monthEvents > 0 ? `${monthEvents} event${monthEvents > 1 ? 's' : ''}` : 'no events'}
           </div>
           <h3 className="display-serif text-[clamp(28px,5vw,48px)] leading-[1] text-[var(--foreground)]">
             {MONTH_LABELS[viewMonth]}
@@ -327,7 +327,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
           >
             <div className="border-t border-[var(--border)] pt-6">
               <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-4">
-                // {selectedDate.getFullYear()}.{String(selectedDate.getMonth() + 1).padStart(2, '0')}.{String(selectedDate.getDate()).padStart(2, '0')}
+                {'// '}{selectedDate.getFullYear()}.{String(selectedDate.getMonth() + 1).padStart(2, '0')}.{String(selectedDate.getDate()).padStart(2, '0')}
                 {' — '}
                 {selectedEvents.length} event{selectedEvents.length > 1 ? 's' : ''}
               </div>
@@ -389,7 +389,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
       {unscheduled.length > 0 && (
         <div className="mt-10 sm:mt-12 border-t border-[var(--border)] pt-6">
           <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-4">
-            // 未排期 — {unscheduled.length} event{unscheduled.length > 1 ? 's' : ''}
+            {'// '}未排期 — {unscheduled.length} event{unscheduled.length > 1 ? 's' : ''}
           </div>
           <div className="space-y-3">
             {unscheduled.map((e) => (

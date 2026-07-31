@@ -3,8 +3,10 @@
  *
  * 提供站内通知的创建、查询、标记已读等功能。
  * 支持系统通知、管理员通知和活动通知三种类型。
+ *
+ * 核心写入函数（createNotification / createNotificationForAll）已提取到
+ * ./notification-core，此文件作为公开 API 入口再导出，并保留查询与业务封装逻辑。
  */
-import crypto from 'node:crypto';
 import 'server-only';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
@@ -15,105 +17,23 @@ import type {
   NotificationType,
   PaginatedNotifications,
 } from '../types';
+import {
+  createNotification,
+  createNotificationForAll,
+  toNotification,
+  type NotificationRow,
+} from './notification-core';
 
 export { initNotificationEvents } from './notification-events';
-
+// 再导出核心写入函数，保持公开 API 不变
+export { createNotification, createNotificationForAll };
 export type { BroadcastRecord, Notification, NotificationType, PaginatedNotifications };
-
-interface NotificationRow {
-  id: string;
-  user_id: string;
-  type: string;
-  title: string;
-  content: string | null;
-  is_read: number;
-  sender_id: string | null;
-  created_at: string;
-}
 
 interface ListNotificationsOptions {
   isRead?: boolean;
   type?: NotificationType;
   page?: number;
   pageSize?: number;
-}
-
-function toNotification(row: NotificationRow): Notification {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    type: (['system', 'admin', 'activity'].includes(row.type)
-      ? row.type
-      : 'system') as NotificationType,
-    title: row.title,
-    content: row.content ?? null,
-    isRead: row.is_read === 1,
-    senderId: row.sender_id ?? null,
-    createdAt: row.created_at,
-  };
-}
-
-/** 创建单条通知 */
-export function createNotification(
-  userId: string,
-  type: NotificationType,
-  title: string,
-  content?: string | null,
-  senderId?: string | null,
-): Notification {
-  const db = getDb();
-  const id = crypto.randomUUID();
-
-  db.prepare(
-    `INSERT INTO notifications (id, user_id, type, title, content, sender_id)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    userId,
-    type,
-    title,
-    content ?? null,
-    senderId ?? null,
-  );
-
-  const row = db.prepare('SELECT * FROM notifications WHERE id = ?').get(id) as NotificationRow;
-  return toNotification(row);
-}
-
-/** 向所有活跃用户广播通知 */
-export function createNotificationForAll(
-  type: NotificationType,
-  title: string,
-  content?: string | null,
-  senderId?: string | null,
-): number {
-  const db = getDb();
-
-  const users = db.prepare('SELECT id FROM users WHERE is_active = 1').all() as Array<{ id: string }>;
-
-  const insert = db.prepare(
-    `INSERT INTO notifications (id, user_id, type, title, content, sender_id)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  );
-
-  let count = 0;
-  const tx = db.transaction(() => {
-    for (const user of users) {
-      const id = crypto.randomUUID();
-      insert.run(
-        id,
-        user.id,
-        type,
-        title,
-        content ?? null,
-        senderId ?? null,
-      );
-      count++;
-    }
-  });
-
-  tx();
-  return count;
 }
 
 /** 列出用户的通知，支持分页和筛选 */

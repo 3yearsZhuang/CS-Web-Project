@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const post = createPost(session.user.id, body);
     return NextResponse.json({ post }, { status: 201 });
-  } catch (e: any) {
-    if (e.name === 'VALIDATION_ERROR') {
+  } catch (e: unknown) {
+    if (e instanceof Error && e.name === 'VALIDATION_ERROR') {
       return errorResponse(e);
     }
     throw e;
