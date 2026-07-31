@@ -2,11 +2,44 @@
  * @file 错误监控封装
  *
  * 提供统一的错误捕获接口，通过 pino 结构化日志输出（Q4）。
- * 如需 Sentry 等外部监控服务，在 captureError / captureMessage 中追加上报逻辑即可。
+ * 1.0 起：可选接入 Sentry（SENTRY_DSN 环境变量驱动，动态 import 不加硬依赖）。
+ * 1.0 起：集成错误率监控器（error-rate-monitor.ts），captureError 自动 recordError。
  */
 
 import { logger } from '@/shared/logger';
 import { maskEmail } from '@/shared/utils/mask';
+import { recordError } from '@/shared/utils/error-rate-monitor';
+
+/**
+ * Sentry 动态初始化（可选）
+ *
+ * 当 SENTRY_DSN 环境变量存在时，动态 import @sentry/node 并初始化。
+ * 不在 package.json 中硬依赖 @sentry/node——按需安装（pnpm add @sentry/node）。
+ * 初始化失败仅记日志，不影响应用启动。
+ */
+let sentryInitialized = false;
+async function ensureSentry(): Promise<void> {
+  if (sentryInitialized) return;
+  const dsn = process.env.SENTRY_DSN;
+  if (!dsn) return;
+  try {
+    // @ts-ignore - @sentry/node 为可选依赖（按需 pnpm add @sentry/node），未安装时类型解析失败但不影响运行时动态 import
+    const Sentry = await import('@sentry/node');
+    Sentry.init({
+      dsn,
+      environment: process.env.NODE_ENV,
+      tracesSampleRate: 0.1,
+    });
+    sentryInitialized = true;
+    logger.info({ monitoring: 'sentry' }, '[monitoring] Sentry 已接入');
+  } catch (err) {
+    logger.warn(
+      { err, monitoring: 'sentry' },
+      '[monitoring] SENTRY_DSN 已配置但 @sentry/node 未安装，仅 pino 日志生效。安装：pnpm add @sentry/node',
+    );
+    sentryInitialized = true; // 标记已尝试，避免重复 import 失败
+  }
+}
 
 type Severity = 'fatal' | 'error' | 'warning' | 'info' | 'debug';
 
@@ -41,10 +74,34 @@ function contextToFields(context?: CaptureContext): Record<string, unknown> {
   return fields;
 }
 
-/** 捕获异常 — 写入 pino 结构化日志 */
+/** 捕获异常 — 写入 pino 结构化日志 + 上报 Sentry（可选）+ 更新错误率监控 */
 export function captureError(error: unknown, context?: CaptureContext): void {
   const level = toPinoLevel(context?.level);
   logger[level]({ err: error, ...contextToFields(context) }, '[monitoring] 异常捕获');
+
+  // 错误率监控（SLO 告警）
+  recordError(context?.tags?.endpoint);
+
+  // Sentry 可选上报（fatal/error 级别）
+  if (level === 'fatal' || level === 'error') {
+    void ensureSentry().then(() => {
+      if (sentryInitialized && process.env.SENTRY_DSN) {
+        // @ts-ignore - @sentry/node 为可选依赖（按需 pnpm add @sentry/node），未安装时类型解析失败但不影响运行时动态 import
+        import('@sentry/node').then((Sentry) => {
+          Sentry.captureException(error, {
+            tags: context?.tags,
+            extra: context?.extra,
+            user: context?.user
+              ? {
+                  id: context.user.id,
+                  email: context.user.email ? maskEmail(context.user.email) : undefined,
+                }
+              : undefined,
+          });
+        }).catch(() => { /* Sentry 上报失败不影响应用 */ });
+      }
+    });
+  }
 }
 
 /**
@@ -68,12 +125,13 @@ export function captureErrorSync(error: unknown, context?: CaptureContext): void
 }
 
 /**
- * 检查监控是否已启用
+ * 检查外部监控是否已启用
  *
- * 无外部服务时始终返回 false，接入 Sentry 等外部服务后根据配置返回。
+ * 1.0 起：SENTRY_DSN 环境变量存在即视为已启用（动态 import @sentry/node）。
+ * 错误率监控（error-rate-monitor.ts）始终启用，不依赖此函数。
  *
- * @returns 监控是否已启用
+ * @returns 外部监控（Sentry）是否已配置
  */
 export function isMonitoringEnabled(): boolean {
-  return false;
+  return Boolean(process.env.SENTRY_DSN);
 }

@@ -1,7 +1,7 @@
 # 迭代路线图
 
-> 最后更新：2026-07-31（M3 月历视图 + P0 归档日期修复 + R17 跨模块日期格式审计收敛）
-> 验证 cadence：每个里程碑结束时 | stale 信号：ADR 状态与实施记录不一致、风险等级未随修复更新
+> 最后更新：2026-07-31（0.9.1 预发布准备：SLO + alerting + load test + restore drill + runbook + rollback + CHANGELOG + CI 加固 + EX-1 风险接受 + ADR-018；1.0 正式版仍需进一步准备）
+> 验证 cadence：每个里程碑结束时 | stale 信号：ADR 状态与实施记录不一致、风险等级未随修复更新、SLO 月度 review 未执行
 
 ---
 
@@ -329,6 +329,24 @@
   - 各表 `created_at` / `updated_at`：仅用于 `ORDER BY` 与展示，无过期比较 ✅
 - **实施记录**: 2026-07-31 修改 4 文件（announcement/server/index.ts getActiveAnnouncements + createAnnouncement + updateAnnouncement；auth/server/identity.ts listUserSessions；admin/server/audit.ts deleteAdminActionsBefore；shared/security/schemas.ts announcementExpiresAtSchema）；announcement.test.ts 新增 4 条 R17 回归测试（ISO past/future/当日过期/空字符串）；ts-check + 87 测试全绿
 
+### ADR-018: 0.9.1 SLO 定义与单实例风险接受（EX-1）
+
+- **状态**: 已采纳
+- **上下文**: 0.9.1 预发布（1.0 正式版候选）前，PRR（production-readiness-review）识别 6 个 launch blocker：(1) 无 SLO 定义；(2) 无 alerting；(3) 无 load test；(4) 无 restore drill；(5) 无 rollback 流程；(6) 无 runbook。同时单实例部署（单 app 容器 + 单 SQLite）为 SPOF，需显式风险接受而非默认接受。
+- **决策**:
+  1. **SLO**: 定义最小 SLO 集（可用性 99%/月 + 5xx < 1% + P95 < 500ms + 考试提交 99.9%），写入独立文档 `Devdocs-slo.md`
+  2. **Alerting**: 新增 `error-rate-monitor.ts`（滑动窗口 5 分钟错误率监控，> 5% 告警）+ `monitoring.ts` 可选 Sentry 动态 import（SENTRY_DSN 驱动，不加硬依赖）
+  3. **Load test**: 新增 `tools/tests/load/k6-load-test.js`（公开读 50 VU + 认证 10 VU 两场景，SLO thresholds）
+  4. **Restore drill**: 新增 `tools/scripts/restore-drill.sh`（restore + sqlite3 表存在校验 + PRAGMA integrity_check）
+  5. **Rollback + Runbook**: 新增 `Devdocs-runbook.md`（6 故障场景 + 回滚决策树 + RTO 目标 + 数据兼容性表）
+  6. **CI 加固**: CI 新增 `pnpm build` + `pnpm audit --audit-level=high`
+  7. **EX-1 风险接受**: 单实例 SPOF 作为 dated risk acceptance 记录（R20），compensating control = Litestream PITR + Docker restart + Caddy 自动重启 + 错误率监控
+- **替代方案**: ① 多实例化后再发布（拒绝：blast radius 限单校 CS 社区，过度工程；用户量未达瓶颈）② 无 SLO 直接发布（拒绝：无法判断 readiness，违反 PRR Iron Law）
+- **后果**: ✅ 0.9.1 具备可观测性、可回滚、可恢复的运维基础；✅ SLO 提供 release 后的决策依据；⚠️ 单实例 SPOF 风险接受，需在用户量增长时重评估；⚠️ 外部探针未接入，可用性 SLI 降级为应用层日志统计
+- **可逆性**: 两向门
+- **反转触发**: 用户量达 200 活跃 / 写 QPS 持续增长触发 R1 评估 / 连续 2 月 SLO 违约 / 考试期数据丢失事件
+- **实施记录**: 2026-07-31 新建 6 文件（Devdocs-slo.md / Devdocs-runbook.md / CHANGELOG.md / tools/scripts/restore-drill.sh / tools/tests/load/k6-load-test.js / src/shared/utils/error-rate-monitor.ts + tools/tests/error-rate-monitor.test.ts）；修改 4 文件（monitoring.ts / .github/workflows/ci.yml / Devdocs-roadmap.md / package.json + health route 版本号 → 0.9.1）；新增 R18/R19/R20 风险登记；ts-check + 7 新增测试全绿
+
 ---
 
 ## 六、健壮函数（架构不变量）
@@ -367,6 +385,9 @@
 | R15 | 启动失败与未处理 rejection 无结构化日志 | 中 | 中（运维盲区） | ✅ 已缓解（ADR-015 已实施，instrumentation.ts 注册全局 handler + server.ts prepare.catch） | ADR-015 |
 | R16 | events.date 自由格式与归档 ISO 时间戳字典序比较不兼容 | 高 | 高（过期活动不归档，用户误报名已结束活动） | ✅ 已缓解（ADR-016 已实施，SQL REPLACE 归一化分隔符 + substr 截取日期部分比较；前端 isPastDate regex 解析；6 个回归测试覆盖） | ADR-016 |
 | R17 | 其他模块可能存在自由格式日期与 ISO 比较的同类缺陷 | 中 | 中（静默逻辑错误） | ✅ 已缓解（ADR-017 跨模块审计完成：修复 `announcements.expires_at`、`sessions.expires_at`、`admin_actions.created_at` 三处 ISO vs `datetime('now')` 字典序比较缺陷，统一用 `datetime(col)` 归一化；`announcements.expires_at` 新增 Zod 格式校验 + 空字符串归一化为 null；4 条 ISO 格式回归测试覆盖；`exams`/`verification_codes`/`password_reset_requests` 经审计确认安全） | ADR-017 |
+| R18 | 0.9.1 可用性 SLI 降级为应用层日志统计（外部探针未接入） | 中 | 中（无法发现网络层故障） | 风险接受（EX-1）：0.9.1 阶段可用性 SLI 降级为 `/api/health` 日志统计，不构成真实端到端可用性。compensating control：error-rate-monitor 告警 + Caddy healthcheck。expiry/refresh：L4 外部监控接入后消除降级 | ADR-018 |
+| R19 | pnpm audit 失败不阻塞 CI | 低 | 中（依赖漏洞延迟发现） | 风险接受（EX-1）：0.9.1 阶段 CI audit `continue-on-error: true`，仅警告不阻塞。compensating control：手动 `pnpm audit` + 高危漏洞记录至 R 表。expiry/refresh：1.0 正式发布 + 30 天后改为阻塞 | ADR-018 |
+| R20 | 0.9.1 单实例部署（单 app 容器 + 单 SQLite）为 SPOF | 中 | 高（站点不可用） | ⚠️ 已接受（EX-1 显式风险接受，详见 ADR-018）：Compensating control = Litestream PITR < 1s + Docker `restart: unless-stopped` + Caddy 自动重启 + 错误率监控告警；用户量达 200 活跃或写 QPS 持续增长时重评估，触发 M10 Repository 抽象后评估 PostgreSQL 迁移 | ADR-018 |
 
 ---
 
@@ -508,6 +529,7 @@
 - [x] ADR-013 事件监听显式初始化（2026-07-29 完成，`src/instrumentation.ts`）
 - [x] M11 客户端/服务端边界澄清（2026-07-31 完成，详见 ADR-010：19 个 server-only 模块入口加 `import 'server-only'`；本地 `src/shared/server-only.ts` 空实现 + tsconfig/vitest alias 映射兼容自定义 dev server；`AuditContext` 类型下沉至 `shared/types/audit-types.ts` 斩断 server-only 依赖链；7 个 hooks 统一 `'use client';` 首行标注；ts-check + 431 测试全绿）
 - [x] R17 跨模块日期格式审计（2026-07-31 完成，详见 ADR-017：全量审计 schema 日期字段，修复 `announcements.expires_at` / `sessions.expires_at` / `admin_actions.created_at` 三处 ISO vs `datetime('now')` 字典序比较缺陷，统一用 `datetime()` 归一化；新增 `announcementExpiresAtSchema` Zod 校验 + 空字符串归一化为 null；4 条 ISO 格式回归测试；exams/verification_codes/password_reset_requests 经审计确认安全）
+- [x] **1.0 发布前准备**（2026-07-31 完成，详见 ADR-018：① SLO 定义 — `Devdocs-slo.md` 4 项 SLI/SLO + error budget + 月度/季度/年度 review 流程；② Alerting — `error-rate-monitor.ts` 滑动窗口 5 分钟错误率监控 + `monitoring.ts` 可选 Sentry 动态 import；③ Load test — `tools/tests/load/k6-load-test.js` 公开读 50 VU + 认证 10 VU 两场景；④ Restore drill — `tools/scripts/restore-drill.sh` restore + sqlite3 表校验 + PRAGMA integrity_check；⑤ Rollback + Runbook — `Devdocs-runbook.md` 6 故障场景 + 回滚决策树 + RTO 目标；⑥ CI 加固 — 新增 `pnpm build` + `pnpm audit --audit-level=high`；⑦ CHANGELOG.md；⑧ EX-1 单实例风险接受（R18）；7 个错误率监控单测全绿）
 
 ### 2027 H1（P1 推进）
 

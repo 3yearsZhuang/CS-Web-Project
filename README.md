@@ -87,7 +87,7 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 | 认证 | scrypt 密码哈希 · 服务端 session · HMAC 验证码 · TOTP 2FA · GitHub OAuth |
 | 邮件 | nodemailer |
 | 双因素认证 | TOTP (RFC 6238) · AES-256-GCM 加密 · 备用码 · OAuth 2FA 强制 |
-| 测试 | Vitest（单元，437+）· Playwright（E2E） |
+| 测试 | Vitest（单元，441+）· Playwright（E2E） |
 | 代码检查 | ESLint 9 · TypeScript 5 |
 | 日志/监控 | pino 结构化日志（NDJSON）· 请求 ID 链路 · 健康检查端点 · 可选接入 Sentry |
 
@@ -215,6 +215,11 @@ tools/tests/
 | [Markdown 编辑器](tools/docs/Devdocs-markdown-editor.md) | 编辑器使用指南 |
 | [项目规则](tools/docs/Devdocs-project-rules.md) | 开发约定与工程规范 |
 | [入职指南](tools/docs/Devdocs-onboarding-guide.md) | 新开发者快速上手 |
+| [运维 Runbook](tools/docs/Devdocs-runbook.md) | 故障处置 + 回滚流程 + RTO 目标 |
+| [SLO 与错误预算](tools/docs/Devdocs-slo.md) | SLO 定义 + error budget 管理 |
+| [安全加固记录](tools/docs/Devdocs-security-hardening-record.md) | 安全加固变更可审计记录 |
+| [PostgreSQL 迁移](tools/docs/Devdocs-pg-migration.md) | PG 迁移进度（Phase 0+1 完成） |
+| [变更日志](CHANGELOG.md) | 版本变更记录 |
 
 ---
 

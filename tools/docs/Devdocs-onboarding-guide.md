@@ -1,6 +1,10 @@
 # 新开发者入职指南
 
-> 计算机协会门户网站 — 第一天你需要知道的一切
+> 计算机协会门户网站 - 第一天你需要知道的一切
+
+> **最后更新**: 2026-08-01（同步 community/server 子目录拆分）
+> **验证 cadence**: 新人入职前 review
+> **Stale 信号**: 引用的文件路径与实际目录结构不一致
 
 ---
 
@@ -152,10 +156,10 @@ pnpm e2e              # Playwright E2E 测试
 | 活动列表/详情 | `app/events/page.tsx`、`[id]/page.tsx` | `modules/events/server/crud.ts` | `app/api/events/route.ts` |
 | 活动报名 | — | `modules/events/server/registration.ts` | `app/api/events/[id]/register/route.ts` |
 | 活动签到 | — | `modules/events/server/checkin.ts` | `app/api/events/[id]/checkin/route.ts` |
-| 论坛首页/版块/主题 | `app/community/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/community/server/forum-topics.ts`、`forum-categories.ts`、`forum-replies.ts` | `app/api/community/forum/*/route.ts` |
-| 论坛点赞/收藏 | — | `modules/community/server/forum-reactions.ts` | `app/api/community/forum/like/route.ts`、`favorite/route.ts` |
+| 论坛首页/版块/主题 | `app/community/forum/page.tsx`、`[category]/page.tsx`、`[topicId]/page.tsx` | `modules/community/server/forum/topics.ts`、`forum/categories.ts`、`forum/replies.ts` | `app/api/community/forum/*/route.ts` |
+| 论坛点赞/收藏 | — | `modules/community/server/forum/reactions.ts` | `app/api/community/forum/like/route.ts`、`favorite/route.ts` |
 | 论坛 Markdown 编辑器 | `modules/community/ui/` 下的编辑器组件 | — | `app/api/community/forum/upload/route.ts` |
-| 博客列表/详情 | `app/community/blog/page.tsx`、`[slug]/page.tsx` | `modules/community/server/blog-posts.ts` 等 | `app/api/community/blog/route.ts` |
+| 博客列表/详情 | `app/community/blog/page.tsx`、`[slug]/page.tsx` | `modules/community/server/blog/posts.ts` 等 | `app/api/community/blog/route.ts` |
 | 考试列表/答题 | `app/tools/exam/page.tsx`、`[id]/page.tsx` | `modules/tools/server/exam/` | `app/api/tools/exam/*/route.ts` |
 | 资源库 | `app/tools/resource/page.tsx` | `modules/tools/server/resource/` | `app/api/tools/resource/route.ts` |
 | 任务板 | `app/tools/task/page.tsx` | `modules/tools/server/task/` | `app/api/tools/task/*/route.ts` |
@@ -163,7 +167,7 @@ pnpm e2e              # Playwright E2E 测试
 | 积分系统 | — | `modules/tools/server/points.ts` | `app/api/tools/points/*/route.ts` |
 | 个人资料 | `app/profile/page.tsx` | `modules/user/server/profile.ts` | `app/api/profile/route.ts` |
 | 头像上传/预设 | `components/avatar.tsx` | — | `app/api/profile/avatar/*/route.ts` |
-| 成员名录 | `app/community/members/page.tsx` | `modules/community/server/members.ts` | `app/api/community/members/route.ts` |
+| 成员名录 | `app/community/members/page.tsx` | `modules/community/server/members/index.ts` | `app/api/community/members/route.ts` |
 | 入社申请 | `app/join/page.tsx` | `modules/join/server/index.ts` | `app/api/join/route.ts` |
 | 通知系统 | `app/notifications/page.tsx`、`components/notification-bell.tsx` | `modules/notification/server/index.ts` | `app/api/notifications/*/route.ts` |
 | 管理后台-用户管理 | `app/admin/page.tsx` | `modules/admin/server/users.ts` | `app/api/admin/users/*/route.ts` |

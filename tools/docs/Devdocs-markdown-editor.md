@@ -1,5 +1,9 @@
 # Markdown 编辑器使用指南
 
+> **最后更新**: 2026-08-01（修复组件路径与 API 路径重复）
+> **验证 cadence**: 编辑器组件变更时
+> **Stale 信号**: 组件路径与实际目录结构不一致
+
 ## 一、组件架构
 
 项目采用三层架构统一全文的 Markdown 编辑与渲染：
@@ -14,7 +18,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
     └── ForumReplyItem        — 回复项渲染（主回复 + 楼中楼）
 ```
 
-所有组件位于 `src/modules/community/ui/community/forum-` 目录。
+所有组件位于 `src/modules/community/ui/` 目录（文件名以 forum- 前缀）。
 
 ---
 
@@ -22,7 +26,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
 
 ### 2.1 MarkdownRenderer — 渲染器
 
-**文件**：`src/modules/community/ui/community/forum-markdown-renderer.tsx`
+**文件**：`src/modules/community/ui/forum-markdown-renderer.tsx`
 
 **定位**：只读 Markdown 渲染，用于展示主题正文、回复内容等。
 
@@ -49,7 +53,7 @@ MarkdownRenderer              — 只读渲染（react-markdown + 插件链）
 **使用示例**：
 
 ```tsx
-import { MarkdownRenderer } from '@/modules/community/ui/community/forum-markdown-renderer';
+import { MarkdownRenderer } from '@/modules/community/ui/forum-markdown-renderer';
 
 <MarkdownRenderer content={topic.contentMarkdown} />
 ```
@@ -58,7 +62,7 @@ import { MarkdownRenderer } from '@/modules/community/ui/community/forum-markdow
 
 ### 2.2 MarkdownEditorBase — 基础编辑器
 
-**文件**：`src/modules/community/ui/community/forum-markdown-editor-base.tsx`
+**文件**：`src/modules/community/ui/forum-markdown-editor-base.tsx`
 
 **定位**：纯编辑/预览切换，无工具栏和图片上传。
 
@@ -84,7 +88,7 @@ import { MarkdownRenderer } from '@/modules/community/ui/community/forum-markdow
 **使用示例**：
 
 ```tsx
-import { MarkdownEditorBase } from '@/modules/community/ui/community/forum-markdown-editor-base';
+import { MarkdownEditorBase } from '@/modules/community/ui/forum-markdown-editor-base';
 
 <MarkdownEditorBase
   value={eventDetailMarkdown}
@@ -98,7 +102,7 @@ import { MarkdownEditorBase } from '@/modules/community/ui/community/forum-markd
 
 ### 2.3 MarkdownEditor — 完整编辑器
 
-**文件**：`src/modules/community/ui/community/forum-markdown-editor.tsx`
+**文件**：`src/modules/community/ui/forum-markdown-editor.tsx`
 
 **定位**：论坛发主题 / 回复的完整编辑器。
 
@@ -119,7 +123,7 @@ import { MarkdownEditorBase } from '@/modules/community/ui/community/forum-markd
 | `-` | 无序列表 | `- item` |
 | `1.` | 有序列表 | `1. item` |
 
-**图片上传**：调用 `/api/community/community/forum/upload`，支持 JPEG / PNG / WebP / GIF，限制 5MB。
+**图片上传**：调用 `/api/community/forum/upload`，支持 JPEG / PNG / WebP / GIF，限制 5MB。
 
 **Props**：
 
@@ -134,7 +138,7 @@ import { MarkdownEditorBase } from '@/modules/community/ui/community/forum-markd
 **使用示例**：
 
 ```tsx
-import { MarkdownEditor } from '@/modules/community/ui/community/forum-markdown-editor';
+import { MarkdownEditor } from '@/modules/community/ui/forum-markdown-editor';
 
 <MarkdownEditor
   value={content}
@@ -150,16 +154,16 @@ import { MarkdownEditor } from '@/modules/community/ui/community/forum-markdown-
 
 | 场景 | 页面 / 组件 | 使用组件 |
 |------|-----------|---------|
-| 论坛发帖 | `/community/community/forum/new` | `MarkdownEditor` |
-| 编辑主题 | `/community/community/forum/[category]/[topicId]` | `MarkdownEditor` |
-| 撰写回复 | `/community/community/forum/[category]/[topicId]` | `MarkdownEditor` |
+| 论坛发帖 | `/community/forum/new` | `MarkdownEditor` |
+| 编辑主题 | `/community/forum/[category]/[topicId]` | `MarkdownEditor` |
+| 撰写回复 | `/community/forum/[category]/[topicId]` | `MarkdownEditor` |
 | 活动详情编辑 | `/admin`（活动创建 / 编辑弹窗） | `MarkdownEditorBase` |
-| 主题正文渲染 | `/community/community/forum/[category]/[topicId]` | `MarkdownRenderer` |
+| 主题正文渲染 | `/community/forum/[category]/[topicId]` | `MarkdownRenderer` |
 | 回复内容渲染 | `reply-item.tsx` | `MarkdownRenderer` |
 
 ## 四、内容长度限制
 
-内容长度限制统一在 `src/lib/shared/ui-constants.ts` 的 `FORM_LIMITS` 中定义：
+内容长度限制统一在 `src/shared/utils/ui-constants.ts` 的 `FORM_LIMITS` 中定义：
 
 | 常量 | 值 | 适用范围 |
 |------|-----|---------|

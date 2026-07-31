@@ -1,6 +1,6 @@
 # 项目架构文档
 
-> 最后更新：2026-07-31（同步 M3 月历视图 / ADR-015 2FA 加固 / ADR-016 归档日期修复 / Q4 pino 日志 / M11 边界澄清）
+> 最后更新：2026-08-01（同步 shared/security 与 community/server 子目录拆分）
 
 ---
 
@@ -109,12 +109,13 @@ src/shared/
 ├── app-error.ts             # 应用错误基类 + assertOwnership（保留根级）
 ├── logger.ts                # pino 结构化日志封装（Q4，dev 用 pino-pretty，生产 NDJSON）
 ├── server-only.ts           # server-only 包本地空实现（M11，自定义 dev server 模块解析兼容）
-├── db/                      # 数据库子模块
-│   ├── schema.ts            # 表结构定义
+├── db/                      # 数据库子模块（PG 迁移 Phase 0+1 完成）
+│   ├── drivers/             # 数据库驱动抽象（sqlite-driver / pg-driver）
+│   ├── repositories/        # Repository 抽象层（audit.repo.ts）
+│   ├── schema/              # Drizzle ORM schema（PG 迁移目标）
+│   ├── schemas/             # SQLite fallback 手写 DDL
+│   ├── schema.ts            # 表结构初始化入口
 │   ├── seeds.ts             # 种子数据
-│   ├── seed-events-data.ts  # 活动种子数据
-│   ├── component-seeds.ts   # 组件种子数据
-│   ├── migrations.ts        # 版本化迁移系统
 │   └── cleanup.ts           # 过期数据清理
 ├── events/                  # 事件总线
 │   ├── event-bus.ts         # 进程内事件总线
@@ -136,12 +137,20 @@ src/shared/
 │   ├── role-types.ts        # 角色类型（UserRole / AdminRole）
 │   ├── user-types.ts        # 用户公开类型（User）
 │   └── audit-types.ts       # 审计上下文类型（M11 下沉，斩断 admin/types → server-only 依赖链）
-├── security/                # 安全相关
-│   ├── security.ts          # HTTP 入口安全（速率限制 / Origin 校验 / Cookie 解析）
-│   ├── schemas.ts           # zod 输入校验 schema
+├── security/                # 安全相关（已模块化拆分）
+│   ├── security.ts          # HTTP 入口安全（速率限制 / Cookie 解析）
+│   ├── rate-limiter.ts      # 速率限制器实现
+│   ├── origin-guard.ts      # Origin/Referer 校验（防 Login CSRF）
+│   ├── request-utils.ts     # 请求工具（getClientIp 等）
+│   ├── http-helpers.ts      # HTTP 响应工具
+│   ├── password.ts          # 密码哈希（scrypt）与策略
 │   ├── permissions.ts       # 权限点定义与角色元数据
+│   ├── permission-points.ts # 权限点常量
+│   ├── builtin-roles.ts     # 内置角色定义
 │   ├── audit.ts             # 管理员操作审计日志
-│   ├── proxy-headers.ts     # 反向代理头清理（sanitizeProxyHeaders，server.ts 调用）
+│   ├── proxy-headers.ts     # 反向代理头清理
+│   ├── tenant-context.ts    # 多租户上下文（PG 迁移 Phase 1）
+│   ├── schemas/             # zod 输入校验 schema（按模块拆分）
 │   └── index.ts             # barrel 统一导出
 └── utils/                   # 工具函数与服务
     ├── utils.ts             # 日期格式化等通用工具
@@ -175,24 +184,27 @@ src/shared/
 ```
 community/
 ├── server/
-│   ├── index.ts                  # 统一 barrel + Feed 聚合查询
-│   ├── forum-categories.ts       # 版块 CRUD
-│   ├── forum-topics.ts           # 主题 CRUD
-│   ├── forum-replies.ts          # 回复 CRUD
-│   ├── forum-reactions.ts        # 点赞 + 收藏
-│   ├── forum-moderation.ts       # 管理员审核
-│   ├── forum-mentions.ts         # @ 提及
-│   ├── forum-user-data.ts        # 用户主页论坛数据
-│   ├── forum-uploads.ts          # 图片上传
-│   ├── forum-shared.ts           # 内部共享类型与工具
-│   ├── blog-posts.ts             # 文章 CRUD
-│   ├── blog-series.ts            # 系列管理
-│   ├── blog-likes.ts             # 点赞 + 浏览计数
-│   ├── blog-utils.ts             # slug / tags / TOC
-│   └── members.ts                # 成员名录查询
+│   ├── forum/               # 论坛逻辑（子目录拆分）
+│   │   ├── categories.ts    # 版块 CRUD
+│   │   ├── topics.ts        # 主题 CRUD
+│   │   ├── replies.ts       # 回复 CRUD
+│   │   ├── reactions.ts     # 点赞 + 收藏
+│   │   ├── moderation.ts    # 管理员审核
+│   │   ├── mentions.ts      # @ 提及
+│   │   ├── user-data.ts     # 用户主页论坛数据
+│   │   ├── uploads.ts       # 图片上传
+│   │   └── shared.ts        # 内部共享类型与工具
+│   ├── blog/                # 博客逻辑（子目录拆分）
+│   │   ├── posts.ts         # 文章 CRUD
+│   │   ├── series.ts        # 系列管理
+│   │   ├── likes.ts         # 点赞 + 浏览计数
+│   │   └── utils.ts         # slug / tags / TOC
+│   ├── members/             # 成员名录
+│   ├── feed.ts              # Feed 聚合查询
+│   └── index.ts             # 统一 barrel
 ├── types/
-│   └── index.ts                  # 统一类型（Forum/Blog/Members/Feed）
-└── ui/                           # 17 个社区 UI 组件
+│   └── index.ts             # 统一类型（Forum/Blog/Members/Feed）
+└── ui/                      # 社区 UI 组件
 ```
 
 API 路由路径对应关系：
@@ -227,6 +239,9 @@ Node.js 自定义服务器入口，通过 `tsx watch src/server.ts`（开发）�
 | `tools/tests/security.test.ts` | Vitest | 安全工具单元测试 |
 | `tools/tests/task.test.ts` | Vitest | 任务发布板（63 测试） |
 | `tools/tests/totp.test.ts` | Vitest | TOTP 双因素认证 |
+| `tools/tests/audit-repo.test.ts` | Vitest | 审计 Repository 抽象层 |
+| `tools/tests/tenant-context.test.ts` | Vitest | 多租户上下文 |
+| `tools/tests/error-rate-monitor.test.ts` | Vitest | 错误率监控告警 |
 | `tools/tests/e2e/auth.spec.ts` | Playwright | 认证登录 E2E |
 | `tools/tests/e2e/core-flows.spec.ts` | Playwright | 核心流程 E2E（论坛/考试/活动） |
 | `tools/tests/e2e/events.spec.ts` | Playwright | 活动报名 E2E |
@@ -306,15 +321,30 @@ Docker + Caddy + Litestream 方案，详见 [Devdocs-deployment-guide.md](file:/
 ```
 community/
 ├── server/
-│   ├── forum-*.ts         # 论坛逻辑（categories/topics/replies/reactions/moderation/mentions/user-data/uploads/shared）
-│   ├── blog-*.ts          # 博客逻辑（posts/series/likes/utils）
-│   ├── members.ts         # 成员名录
-│   └── index.ts           # barrel + Feed 聚合查询
+│   ├── forum/             # 论坛逻辑（子目录拆分）
+│   │   ├── categories.ts  # 版块 CRUD
+│   │   ├── topics.ts      # 主题 CRUD
+│   │   ├── replies.ts     # 回复 CRUD
+│   │   ├── reactions.ts   # 点赞 + 收藏
+│   │   ├── moderation.ts  # 管理员审核
+│   │   ├── mentions.ts    # @ 提及
+│   │   ├── user-data.ts   # 用户主页论坛数据
+│   │   ├── uploads.ts     # 图片上传
+│   │   └── shared.ts      # 内部共享类型与工具
+│   ├── blog/              # 博客逻辑（子目录拆分）
+│   │   ├── posts.ts       # 文章 CRUD
+│   │   ├── series.ts      # 系列管理
+│   │   ├── likes.ts       # 点赞 + 浏览计数
+│   │   └── utils.ts       # slug / tags / TOC
+│   ├── members/           # 成员名录
+│   │   └── index.ts
+│   ├── feed.ts            # Feed 聚合查询
+│   └── index.ts           # 统一 barrel
 └── types/
     └── index.ts           # ForumTopic/BlogPost/MemberItem/FeedItem 等统一类型
 ```
 
-文件命名规范：原模块前缀（`forum-`/`blog-`/`members-`）标记来源，扁平放在同一目录下。
+文件命名规范：按业务域拆分为 `forum/`、`blog/`、`members/` 子目录，文件名去除原模块前缀（`forum-`/`blog-`），扁平放在对应子目录下。
 
 ### 2.3 直接导入依赖矩阵
 

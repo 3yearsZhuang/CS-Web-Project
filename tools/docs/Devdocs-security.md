@@ -186,7 +186,7 @@
 ### A08: 软件和数据完整性故障
 
 #### 发现 23 — 文件上传安全良好 ✅
-- **位置**: [src/modules/community/community/forum/server/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/community/community/forum/server/uploads.ts#L46-L111)
+- **位置**: [src/modules/community/server/forum/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/community/server/forum/uploads.ts#L46-L111)
 - **评价**: 论坛图片上传实现了多层防护：
   - 文件大小校验（≤ 5MB）
   - MIME 类型白名单（JPEG/PNG/WebP/GIF）
@@ -198,7 +198,7 @@
 
 #### 发现 24 — 论坛图片读取端点无访问控制 🟡中 ✅ 已修复（2026-07-31，第二轮）
 - **位置**: [src/app/api/community/forum/images/[filename]/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/community/forum/images/[filename]/route.ts)
-- **描述**: `readForumImage` 函数和对应的 API 路由 `/api/community/community/forum/images/[filename]` 没有访问控制——任何知道文件名的用户都可以读取。虽然文件名包含随机后缀难以猜测，但如果是敏感图片（如管理后台截图），缺少访问控制是潜在风险。
+- **描述**: `readForumImage` 函数和对应的 API 路由 `/api/community/forum/images/[filename]` 没有访问控制——任何知道文件名的用户都可以读取。虽然文件名包含随机后缀难以猜测，但如果是敏感图片（如管理后台截图），缺少访问控制是潜在风险。
 - **修复建议**: 如果未来上传非公开图片，需要添加访问控制。当前影响有限，因为论坛图片默认公开可见。
 - **修复状态**: ✅ 已实施 — API 路由添加 session 校验：从 cookie 提取 `AUTH_COOKIE_NAME`，调用 `getSession(token)` 验证登录态，未登录或会话失效返回 401；同时将 `Cache-Control` 从 `public` 改为 `private`，防止公共代理缓存泄漏敏感图片。
 
@@ -538,17 +538,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique
 4. **删除副作用** ✅：已删除 `notification/server/index.ts` 中的 `_initEvents()` 自动调用，避免双重注册
 
 ```typescript
-// src/instrumentation.ts
+// src/instrumentation.ts - 委托给 instrumentation-node.ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { initNotificationEvents } = await import(
-      '@/modules/notification/server/notification-events'
-    );
-    initNotificationEvents();
-    console.log('[instrumentation] notification events initialized');
+    await import('@/instrumentation-node');
   }
 }
 ```
+
+`instrumentation-node.ts` 显式调用 `initNotificationEvents()` 注册通知事件监听器，并注册全局异常处理器将未捕获异常写入 pino 日志（ADR-013 + ADR-015）。
 
 ### 9.2 事件载荷完整性
 

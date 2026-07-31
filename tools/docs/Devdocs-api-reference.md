@@ -1,5 +1,11 @@
 # API 接口参考
 
+> **最后更新**: 2026-08-01（修复 community 路径重复 + instrumentation 代码片段同步）
+> **验证 cadence**: API 契约变更时
+> **Stale 信号**: API 端点清单与实际路由不一致
+
+---
+
 ## 一、通用约定
 
 ### 1.1 基础 URL
@@ -87,55 +93,55 @@
 
 ---
 
-## 五、论坛模块（/api/community/community/forum/）
+## 五、论坛模块（/api/community/forum/）
 
 ### 5.1 版块
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/community/community/forum/categories` | 公开 | 版块列表 |
+| GET | `/api/community/forum/categories` | 公开 | 版块列表 |
 
 ### 5.2 主题
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/community/community/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
-| GET | `/api/community/community/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
-| POST | `/api/community/community/forum/topics` | 登录 | 创建主题（速率限制 5/min/IP） |
-| PUT | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
-| DELETE | `/api/community/community/forum/topics/[id]` | 作者/管理员 | 软删除主题 |
+| GET | `/api/community/forum/topics` | 公开 | 主题列表（支持 category/search/page/sort） |
+| GET | `/api/community/forum/topics/[id]` | 公开 | 主题详情（含点赞/收藏状态） |
+| POST | `/api/community/forum/topics` | 登录 | 创建主题（速率限制 5/min/IP） |
+| PUT | `/api/community/forum/topics/[id]` | 作者/管理员 | 编辑主题 |
+| DELETE | `/api/community/forum/topics/[id]` | 作者/管理员 | 软删除主题 |
 
 ### 5.3 回复
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/community/community/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
-| POST | `/api/community/community/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
-| GET | `/api/community/community/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
-| PUT | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
-| DELETE | `/api/community/community/forum/replies/[id]` | 作者/管理员 | 软删除回复 |
+| GET | `/api/community/forum/topics/[id]/replies` | 公开 | 回复列表（主回复分页） |
+| POST | `/api/community/forum/topics/[id]/replies` | 登录 | 创建回复（含楼中楼） |
+| GET | `/api/community/forum/replies/[id]/nested` | 公开 | 楼中楼列表 |
+| PUT | `/api/community/forum/replies/[id]` | 作者/管理员 | 编辑回复 |
+| DELETE | `/api/community/forum/replies/[id]` | 作者/管理员 | 软删除回复 |
 
 ### 5.4 互动
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| POST | `/api/community/community/forum/like` | 登录 | 切换点赞（target_type + target_id） |
-| POST | `/api/community/community/forum/favorite` | 登录 | 切换收藏（topic_id） |
-| GET | `/api/community/community/forum/favorites` | 登录 | 收藏列表 |
+| POST | `/api/community/forum/like` | 登录 | 切换点赞（target_type + target_id） |
+| POST | `/api/community/forum/favorite` | 登录 | 切换收藏（topic_id） |
+| GET | `/api/community/forum/favorites` | 登录 | 收藏列表 |
 
 ### 5.5 用户内容
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/community/community/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
-| GET | `/api/community/community/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
+| GET | `/api/community/forum/users/[id]/topics` | 公开 | 用户发布的主题 |
+| GET | `/api/community/forum/users/[id]/replies` | 公开 | 用户发布的回复 |
 
 ### 5.6 上传
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| POST | `/api/community/community/forum/upload` | 登录 | 图片上传（5MB / JPEG/PNG/WebP/GIF） |
-| GET | `/api/community/community/forum/images/[filename]` | 公开 | 论坛图片静态服务 |
+| POST | `/api/community/forum/upload` | 登录 | 图片上传（5MB / JPEG/PNG/WebP/GIF） |
+| GET | `/api/community/forum/images/[filename]` | 公开 | 论坛图片静态服务 |
 
 ---
 
@@ -205,21 +211,21 @@
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
-| GET | `/api/admin/community/community/forum/topics` | 管理员 | 论坛主题列表（管理视图） |
-| PUT | `/api/admin/community/community/forum/topics/[id]` | 管理员 | 编辑任意主题 |
-| DELETE | `/api/admin/community/community/forum/topics/[id]` | 管理员 | 删除任意主题 |
-| POST | `/api/admin/community/community/forum/topics/[id]/hide` | 管理员 | 隐藏主题 |
-| POST | `/api/admin/community/community/forum/topics/[id]/restore` | 管理员 | 恢复主题 |
-| POST | `/api/admin/community/community/forum/topics/[id]/pin` | 管理员 | 切换置顶 |
-| POST | `/api/admin/community/community/forum/topics/[id]/feature` | 管理员 | 切换精华 |
-| PUT | `/api/admin/community/community/forum/replies/[id]` | 管理员 | 编辑任意回复 |
-| DELETE | `/api/admin/community/community/forum/replies/[id]` | 管理员 | 删除任意回复 |
-| POST | `/api/admin/community/community/forum/replies/[id]/hide` | 管理员 | 隐藏回复 |
-| POST | `/api/admin/community/community/forum/replies/[id]/restore` | 管理员 | 恢复回复 |
-| GET | `/api/admin/community/community/forum/categories` | 管理员 | 版块列表（管理视图） |
-| POST | `/api/admin/community/community/forum/categories` | 管理员 | 创建版块 |
-| PUT | `/api/admin/community/community/forum/categories/[id]` | 管理员 | 编辑版块 |
-| DELETE | `/api/admin/community/community/forum/categories/[id]` | 管理员 | 删除版块 |
+| GET | `/api/admin/community/forum/topics` | 管理员 | 论坛主题列表（管理视图） |
+| PUT | `/api/admin/community/forum/topics/[id]` | 管理员 | 编辑任意主题 |
+| DELETE | `/api/admin/community/forum/topics/[id]` | 管理员 | 删除任意主题 |
+| POST | `/api/admin/community/forum/topics/[id]/hide` | 管理员 | 隐藏主题 |
+| POST | `/api/admin/community/forum/topics/[id]/restore` | 管理员 | 恢复主题 |
+| POST | `/api/admin/community/forum/topics/[id]/pin` | 管理员 | 切换置顶 |
+| POST | `/api/admin/community/forum/topics/[id]/feature` | 管理员 | 切换精华 |
+| PUT | `/api/admin/community/forum/replies/[id]` | 管理员 | 编辑任意回复 |
+| DELETE | `/api/admin/community/forum/replies/[id]` | 管理员 | 删除任意回复 |
+| POST | `/api/admin/community/forum/replies/[id]/hide` | 管理员 | 隐藏回复 |
+| POST | `/api/admin/community/forum/replies/[id]/restore` | 管理员 | 恢复回复 |
+| GET | `/api/admin/community/forum/categories` | 管理员 | 版块列表（管理视图） |
+| POST | `/api/admin/community/forum/categories` | 管理员 | 创建版块 |
+| PUT | `/api/admin/community/forum/categories/[id]` | 管理员 | 编辑版块 |
+| DELETE | `/api/admin/community/forum/categories/[id]` | 管理员 | 删除版块 |
 
 ### 7.8 博客管理
 
@@ -271,18 +277,18 @@
 
 ---
 
-## 八、博客模块（/api/community/community/blog/）
+## 八、博客模块（/api/community/blog/）
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |------|------|------|------|
 | GET | `/api/community/blog` | 公开 | 已发布文章列表（支持分类筛选/搜索/分页） |
 | POST | `/api/community/blog` | 登录 | 创建草稿 |
-| GET | `/api/community/community/blog/[slug]` | 公开 | 文章详情（含目录导航/点赞状态） |
-| PUT | `/api/community/community/blog/[slug]` | 作者/管理员 | 编辑文章 |
-| DELETE | `/api/community/community/blog/[slug]` | 作者/管理员 | 删除文章 |
-| POST | `/api/community/community/blog/[slug]/like` | 登录 | 点赞/取消点赞 |
-| GET | `/api/community/community/blog/series` | 公开 | 系列列表 |
-| POST | `/api/community/community/blog/series` | 登录 | 创建系列 |
+| GET | `/api/community/blog/[slug]` | 公开 | 文章详情（含目录导航/点赞状态） |
+| PUT | `/api/community/blog/[slug]` | 作者/管理员 | 编辑文章 |
+| DELETE | `/api/community/blog/[slug]` | 作者/管理员 | 删除文章 |
+| POST | `/api/community/blog/[slug]/like` | 登录 | 点赞/取消点赞 |
+| GET | `/api/community/blog/series` | 公开 | 系列列表 |
+| POST | `/api/community/blog/series` | 登录 | 创建系列 |
 
 ---
 
@@ -515,22 +521,19 @@ appBus.off('reply.created', handler);
 
 > 对应 [ADR-013](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md#adr-013-事件监听器显式初始化)（已实施 2026-07-29）。
 
-通知模块的事件监听器已迁移至 `src/instrumentation.ts` 显式初始化，不再依赖模块加载副作用：
+通知模块的事件监听器已迁移至 `src/instrumentation.ts` 显式初始化（实际逻辑委托给 `src/instrumentation-node.ts`，server-only，使用 pino logger），不再依赖模块加载副作用：
 
 ```typescript
-// src/instrumentation.ts
+// src/instrumentation.ts - Next.js instrumentation 入口
+// 实际初始化逻辑委托给 instrumentation-node.ts（server-only，使用 pino logger）
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { initNotificationEvents } = await import(
-      '@/modules/notification/server/notification-events'
-    );
-    initNotificationEvents();
-    console.log('[instrumentation] notification events initialized');
+    await import('@/instrumentation-node');
   }
 }
 ```
 
-`initNotificationEvents()` 内部有幂等保护（`initialized` 标志），重复调用安全。基础健康检查 `/api/health` 已就绪；事件监听器状态探活端点 `/api/health/events` 规划中。
+`instrumentation-node.ts` 中显式调用 `initNotificationEvents()` 注册通知事件监听器，注册 `unhandledRejection`/`uncaughtException` 全局处理器写入 pino 结构化日志（ADR-013 + ADR-015）。`initNotificationEvents()` 内部有幂等保护（`initialized` 标志），重复调用安全。基础健康检查 `/api/health` 已就绪；事件监听器状态探活端点 `/api/health/events` 规划中。
 
 ---
 

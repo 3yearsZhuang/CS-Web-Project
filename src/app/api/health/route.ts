@@ -36,7 +36,7 @@ import { getDb } from '@/shared/db';
 
 export const runtime = 'nodejs';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.9.1';
 
 interface DiskInfo {
   available: number;
