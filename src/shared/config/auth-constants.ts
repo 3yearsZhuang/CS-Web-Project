@@ -12,6 +12,21 @@ export const AUTH_COOKIE_NAME = 'auth_session';
 /** Session cookie 有效期（秒）— 7 天 */
 export const AUTH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
+/**
+ * OAuth 2FA 预认证 cookie 名称
+ *
+ * 安全：OAuth 流程中 2FA 预认证 token 通过此 HttpOnly cookie 传递，
+ * 而非 URL query，避免经 Referer 头、浏览器历史、服务端日志泄漏。
+ * 使用 `__Host-` 前缀强制 Secure + Path=/ + 无 Domain，浏览器拒绝
+ * 任何不满足该约束的写入。
+ *
+ * 有效期与 2FA token 一致（5 分钟），verify 后立即清除。
+ */
+export const OAUTH_2FA_COOKIE_NAME = '__Host-oauth_2fa';
+
+/** OAuth 2FA 预认证 cookie 有效期（秒）— 5 分钟，与 TWO_FACTOR_TOKEN_TTL_MS 一致 */
+export const OAUTH_2FA_COOKIE_MAX_AGE = 5 * 60;
+
 /** 邮箱格式正则（RFC 5322 简化版） */
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

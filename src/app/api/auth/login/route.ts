@@ -62,7 +62,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ requires2FA: true, twoFactorToken });
   }
 
-  const token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
+  // createSession 内部会校验 is_active — 纵深防御
+  // 理论上 authenticateUser 已守卫，但 authenticateUser 通过后到 createSession 之间用户可能被禁用
+  // 为防邮箱枚举，禁用账号返回与密码错误一致的 401
+  let token: string;
+  try {
+    token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'ACCOUNT_DISABLED' || err.name === 'USER_NOT_FOUND')) {
+      return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+    }
+    throw err;
+  }
 
   const res = NextResponse.json({ user: { id: user.id, email: user.email } });
   res.cookies.set(AUTH_COOKIE_NAME, token, {

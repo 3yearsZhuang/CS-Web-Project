@@ -236,11 +236,28 @@ export function authenticateUser(email: string, password: string): SafeUser | nu
  * 安全：DB 中存储的是 token 的 HMAC 签名值，而非原始 token。
  * 即使数据库泄露，攻击者也无法直接复用 HMAC 值登录。
  *
+ * 安全：纵深防御 — 所有创建 session 的路径（密码登录 / 注册 / 2FA / OAuth）
+ * 统一在此校验 is_active。即使上游守卫失效（如 OAuth verifyGitHubCallback
+ * 未校验禁用状态），此处也能兜底拦截，防止被禁用账号获取新 session。
+ *
  * @param ip - 客户端 IP（用于登录历史与异常检测）
  * @param userAgent - 客户端 User-Agent（用于登录历史与设备识别）
+ * @throws AppError code='USER_NOT_FOUND' 用户不存在
+ * @throws AppError code='ACCOUNT_DISABLED' 账号已被禁用
  */
 export function createSession(userId: string, ip?: string, userAgent?: string): string {
   const db = getDb();
+
+  const userRow = db.prepare('SELECT is_active FROM users WHERE id = ?').get(userId) as
+    | { is_active: number }
+    | undefined;
+  if (!userRow) {
+    throw new AppError('用户不存在', 'USER_NOT_FOUND');
+  }
+  if (userRow.is_active === 0) {
+    throw new AppError('账号已被禁用', 'ACCOUNT_DISABLED');
+  }
+
   const rawToken = crypto.randomBytes(32).toString('hex');
   const sessionId = hashSessionToken(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
@@ -254,19 +271,47 @@ export function createSession(userId: string, ip?: string, userAgent?: string): 
 }
 
 /**
+ * 已消费的 2FA 预认证 token jti 集合
+ *
+ * 安全：token 验证成功后立即把 jti 加入此集合，同一 token 再次验证时
+ * 直接拒绝，封堵 5 分钟有效期内反复创建 session 的重放攻击。
+ *
+ * 单进程内存实现 — 与 OAuth stateStore 同约束：仅支持单实例部署。
+ * 过期 jti 由 pruneConsumed2FAJtis 定时清理，避免集合无限膨胀。
+ */
+const consumed2FAJtis = new Set<string>();
+
+/** 上次清理 consumed2FAJtis 的时间戳（每小时清理一次） */
+let lastConsumed2FAJtiPruneAt = 0;
+
+/** 清理过期的已消费 jti（每小时调用一次，惰性触发） */
+function pruneConsumed2FAJtis(): void {
+  const now = Date.now();
+  if (now - lastConsumed2FAJtiPruneAt < 60 * 60 * 1000) return;
+  lastConsumed2FAJtiPruneAt = now;
+  // Set 无法按值删除过期项，直接清空整个集合更简单且安全
+  // （所有 token 5 分钟过期，1 小时后集合内所有 jti 必然已失效）
+  consumed2FAJtis.clear();
+}
+
+/**
  * 创建 2FA 预认证短期 token
  *
  * 登录成功但用户启用了 2FA 时，不直接创建 session，而是发放一个短期
  * （5 分钟）的加密 token。2FA 验证接口只需 token + TOTP code，无需
  * 再次传输密码，避免密码二次暴露。
  *
- * token 格式：`base64(expiresAt_ts).base64(hmac)`，不可伪造。
+ * 安全：
+ *   - token 包含 jti（随机 16 字节 hex），验证成功后加入 consumed 集合，
+ *     同一 token 只能用一次，封堵 5 分钟有效期内重放攻击。
+ *   - token 格式：`base64url(userId:expiresAt:jti).base64url(hmac)`，不可伪造。
  *
  * @param userId - 已通过密码验证的用户 ID
  */
 export function create2FAToken(userId: string): string {
   const expiresAt = Date.now() + TWO_FACTOR_TOKEN_TTL_MS;
-  const payload = `${userId}:${expiresAt}`;
+  const jti = crypto.randomBytes(16).toString('hex');
+  const payload = `${userId}:${expiresAt}:${jti}`;
   const hmac = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   const payloadEncoded = Buffer.from(payload).toString('base64url');
   return `${payloadEncoded}.${hmac}`;
@@ -275,7 +320,12 @@ export function create2FAToken(userId: string): string {
 /**
  * 验证 2FA 预认证 token
  *
- * 验证 token 签名与有效期。成功返回 userId，失败返回 null。
+ * 验证 token 签名、有效期与消费状态。成功返回 userId 并把 jti 加入
+ * consumed 集合（同一 token 再次验证返回 null），失败返回 null。
+ *
+ * 安全：jti 消费标记在内存中，进程重启后集合清空，但此时所有已签发
+ * token 的 HMAC 密钥（SESSION_SECRET）在开发环境也会变化（随机密钥），
+ * 旧 token 自然失效；生产环境 SESSION_SECRET 稳定但进程重启概率低。
  */
 export function verify2FAToken(token: string): string | null {
   try {
@@ -289,11 +339,18 @@ export function verify2FAToken(token: string): string | null {
       return null;
     }
 
-    const [userId, expiresAtStr] = payload.split(':');
+    const [userId, expiresAtStr, jti] = payload.split(':');
     const expiresAt = parseInt(expiresAtStr, 10);
-    if (!userId || !Number.isFinite(expiresAt) || expiresAt < Date.now()) {
+    if (!userId || !jti || !Number.isFinite(expiresAt) || expiresAt < Date.now()) {
       return null;
     }
+
+    // 重放防护：同一 jti 只能消费一次
+    pruneConsumed2FAJtis();
+    if (consumed2FAJtis.has(jti)) {
+      return null;
+    }
+    consumed2FAJtis.add(jti);
 
     return userId;
   } catch {

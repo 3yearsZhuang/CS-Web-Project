@@ -79,6 +79,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   oauth_state: '授权状态验证失败，请重试',
   oauth_failed: 'GitHub 登录失败，请稍后重试',
   oauth_unknown: '登录失败，请稍后重试',
+  disabled: '该账号已被禁用，请联系管理员',
 };
 
 /**
@@ -127,8 +128,12 @@ function LoginContent() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
+  const [isOAuth2FA, setIsOAuth2FA] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 是否处于 2FA 验证流程（密码登录持有 token 或 OAuth 流程持有 cookie）
+  const in2FAFlow = !!twoFactorToken || isOAuth2FA;
 
   useEffect(() => {
     const oauthError = searchParams.get('error');
@@ -136,9 +141,10 @@ function LoginContent() {
       setError(OAUTH_ERROR_MESSAGES[oauthError]);
     }
     // OAuth 登录但目标账号已启用 2FA — 复用密码登录的 2FA 验证 UI
-    const oauth2faToken = searchParams.get('oauth_2fa');
-    if (oauth2faToken) {
-      setTwoFactorToken(oauth2faToken);
+    // 安全：URL 仅作标识（oauth_2fa=1），2FA 预认证 token 通过 HttpOnly cookie 传递，
+    // 前端不感知 token 值，避免经 Referer / 历史 / 日志泄漏
+    if (searchParams.get('oauth_2fa') === '1') {
+      setIsOAuth2FA(true);
     }
   }, [searchParams]);
 
@@ -327,7 +333,13 @@ function LoginContent() {
       const res = await fetch('/api/auth/2fa/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: twoFactorCode, mode: 'login', twoFactorToken }),
+        // OAuth 流程：token 在 HttpOnly cookie 中，浏览器自动携带，body 仅传 code
+        // 密码登录流程：token 在 body 中传递（前端持有 twoFactorToken）
+        body: JSON.stringify(
+          isOAuth2FA
+            ? { code: twoFactorCode, mode: 'login' }
+            : { code: twoFactorCode, mode: 'login', twoFactorToken },
+        ),
       });
 
       if (!res.ok) {
@@ -355,7 +367,7 @@ function LoginContent() {
             <div className="meta-mono mb-4 text-[var(--primary)]">[ Auth ]</div>
             <RevealTitle>
               <h1 className="display-serif text-[clamp(36px,8vw,64px)] text-[var(--foreground)] leading-[1.05] sm:leading-[0.95]">
-                {twoFactorToken ? (
+                {in2FAFlow ? (
                   <>
                     两步
                     <span className="text-[var(--primary)]"> 验证</span>
@@ -378,7 +390,7 @@ function LoginContent() {
             </RevealTitle>
             <RevealItem>
               <p className="mt-4 text-[13px] text-[var(--muted-foreground)]">
-                {twoFactorToken
+                {in2FAFlow
                   ? '请输入身份验证器中的 6 位验证码'
                   : isLogin
                     ? '登录你的账号继续探索'
@@ -389,7 +401,7 @@ function LoginContent() {
         </StaggerContainer>
 
         {/* 2FA 验证界面 */}
-        {twoFactorToken ? (
+        {in2FAFlow ? (
           <form onSubmit={handle2FASubmit} className="space-y-6">
             <div>
               <label

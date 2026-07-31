@@ -14,7 +14,7 @@
 import { NextResponse } from 'next/server';
 import { verifyGitHubCallback, createSession, create2FAToken } from '@/modules/auth/server';
 import { is2FAEnabled } from '@/modules/auth/server/totp';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, OAUTH_2FA_COOKIE_NAME, OAUTH_2FA_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { appBus } from '@/shared/events/event-bus';
 
 export const runtime = 'nodejs';
@@ -29,11 +29,23 @@ export async function GET(req: Request) {
 
     // 安全：若已绑定账号启用了 2FA，必须经过 2FA 验证才能创建会话
     // 否则攻击者只需在 GitHub 验证目标邮箱即可绕过本地密码 + 2FA
+    //
+    // 安全：2FA 预认证 token 通过 HttpOnly cookie 传递，不放入 URL query，
+    // 避免经 Referer 头、浏览器历史、服务端日志泄漏。
+    // URL 中仅保留 oauth_2fa=1 作为前端展示 2FA UI 的标识（无敏感信息）。
     if (!result.isNewUser && is2FAEnabled(result.userId)) {
       const twoFactorToken = create2FAToken(result.userId);
       const loginUrl = new URL('/login', req.url);
-      loginUrl.searchParams.set('oauth_2fa', twoFactorToken);
-      return NextResponse.redirect(loginUrl, { status: 302 });
+      loginUrl.searchParams.set('oauth_2fa', '1');
+      const res = NextResponse.redirect(loginUrl, { status: 302 });
+      res.cookies.set(OAUTH_2FA_COOKIE_NAME, twoFactorToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: OAUTH_2FA_COOKIE_MAX_AGE,
+        secure: true, // __Host- 前缀强制要求 Secure
+      });
+      return res;
     }
 
     const token = createSession(result.userId, req.headers.get('x-forwarded-for') || undefined, req.headers.get('user-agent') || undefined);
@@ -64,6 +76,9 @@ export async function GET(req: Request) {
       errorParam = 'oauth_state';
     } else if (errorName === 'OAUTH_ERROR') {
       errorParam = 'oauth_failed';
+    } else if (errorName === 'ACCOUNT_DISABLED') {
+      // createSession 校验到目标账号已被禁用 — 与登录页 error 参数约定一致
+      errorParam = 'disabled';
     }
 
     const redirectUrl = new URL('/login', req.url);
