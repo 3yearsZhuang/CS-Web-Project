@@ -146,6 +146,7 @@ function NotificationsContent() {
     fetchNotifications();
   }, [fetchNotifications]);
 
+  // URL 同步 — 仅在 page/filter 变化时执行，避免 router/searchParams 引用变化触发循环
   useEffect(() => {
     const params = new URLSearchParams();
     if (page !== 1) params.set('page', String(page));
@@ -422,8 +423,14 @@ function NotificationsContent() {
           </RevealItem>
 
           <RevealItem>
-            <div className="border-t border-[var(--border)]">
-              {loading ? (
+            <div className="border-t border-[var(--border)] relative">
+              {/* 切换 filter 时顶部细条加载指示，保留旧列表避免闪烁 */}
+              {loading && notifications.length > 0 && (
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-[var(--primary)]/30 overflow-hidden">
+                  <div className="h-full w-1/3 bg-[var(--primary)] animate-pulse" />
+                </div>
+              )}
+              {loading && notifications.length === 0 ? (
                 <SectionLoading label="加载更多..." />
               ) : notifications.length === 0 ? (
                 <div className="py-20 text-center">

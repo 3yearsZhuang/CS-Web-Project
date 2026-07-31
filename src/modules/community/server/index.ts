@@ -273,7 +273,9 @@ export function getFeed(query: FeedQuery = {}): PaginatedFeed {
     query.kind && query.kind !== 'post'
       ? []
       : listPosts({ status: 'published', pageSize: 100 }).posts;
-  const members = query.kind && query.kind !== 'member' ? [] : _listMembers();
+  // "全部" tab 排除成员（excludeMembers=true），仅成员 tab 显示成员
+  const members =
+    query.kind && query.kind !== 'member' ? [] : query.excludeMembers ? [] : _listMembers();
 
   const items: FeedItem[] = [
     ...topics.map(toTopicFeed),

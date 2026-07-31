@@ -25,6 +25,7 @@
 
 import { useRef, useState, useCallback } from 'react';
 import { MarkdownRenderer } from './forum-markdown-renderer';
+import { InlineTabs } from '@/components/primitives/inline-tabs';
 
 export interface MarkdownEditorBaseProps {
   /** 当前 Markdown 内容 */
@@ -87,32 +88,17 @@ export function MarkdownEditorBase({
 
   return (
     <div className={`border border-[var(--border)] bg-[var(--card)] ${className}`}>
-      {/* 编辑/预览 Tab */}
+      {/* 编辑/预览 Tab — 复用 InlineTabs 共享组件 */}
       <div className="flex items-center justify-between px-3 sm:px-4 pt-2 pb-1 border-b border-[var(--border)]">
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setMode('edit')}
-            className={`px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider transition-colors ${
-              mode === 'edit'
-                ? 'text-[var(--primary)] border-b border-[var(--primary)]'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('preview')}
-            className={`px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider transition-colors ${
-              mode === 'preview'
-                ? 'text-[var(--primary)] border-b border-[var(--primary)]'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            Preview
-          </button>
-        </div>
+        <InlineTabs
+          options={[
+            { value: 'edit', label: 'Edit' },
+            { value: 'preview', label: 'Preview' },
+          ]}
+          value={mode}
+          onChange={(v) => setMode(v as Mode)}
+          gapClassName="gap-4"
+        />
         <div className="meta-mono text-[11px] text-[var(--muted-foreground)]">
           {value.length} chars
         </div>

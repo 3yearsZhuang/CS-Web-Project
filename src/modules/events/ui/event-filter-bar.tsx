@@ -3,8 +3,8 @@
  *
  * 设计原则：
  *   - 受控组件，由调用方维护筛选状态
- *   - 标签列表由调用方传入（已从 events 提取）
- *   - 状态按钮组：全部/即将开始/进行中/已结束
+ *   - 状态/标签按钮组复用 <FilterBar> 共享组件
+ *   - 搜索框保持独立实现
  *
  * 移动端兼容：
  *   - 状态/标签按钮横向滚动
@@ -13,11 +13,12 @@
 'use client';
 
 import type { EventItem } from '@/modules/events/types';
+import { FilterBar, type FilterBarOption } from '@/components/primitives/filter-bar';
 
 /** 活动状态筛选值 */
 export type StatusFilter = '' | 'upcoming' | 'ongoing' | 'ended';
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+const STATUS_OPTIONS: FilterBarOption[] = [
   { value: '', label: '全部' },
   { value: 'upcoming', label: '即将开始' },
   { value: 'ongoing', label: '进行中' },
@@ -37,16 +38,8 @@ interface EventFilterBarProps {
 /**
  * 活动筛选栏组件
  *
- * 受控组件，提供搜索、状态筛选和标签筛选功能
- *
- * @param props.searchInput - 搜索关键词
- * @param props.statusFilter - 当前状态筛选值
- * @param props.tagFilter - 当前标签筛选值
- * @param props.events - 活动列表（用于提取标签）
- * @param props.onSearchChange - 搜索关键词变更回调
- * @param props.onStatusChange - 状态筛选变更回调
- * @param props.onTagChange - 标签筛选变更回调
- * @returns 活动筛选栏 UI
+ * 受控组件，提供搜索、状态筛选和标签筛选功能。
+ * 状态和标签按钮组使用 <FilterBar> 统一实现。
  */
 export function EventFilterBar({
   searchInput,
@@ -58,6 +51,12 @@ export function EventFilterBar({
   onTagChange,
 }: EventFilterBarProps) {
   const allTags = extractAllTags(events);
+
+  // 标签选项：首项为"全部"，其余从活动列表提取
+  const tagOptions: FilterBarOption[] = [
+    { value: '', label: '全部' },
+    ...allTags.map((tag) => ({ value: tag, label: tag })),
+  ];
 
   return (
     <div className="border-t border-b border-[var(--border)] py-6 sm:py-8 mb-0">
@@ -76,55 +75,25 @@ export function EventFilterBar({
 
         {/* 状态筛选 */}
         <div className="flex-shrink-0">
-          <div className="meta-mono mb-2">Status</div>
-          <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-            {STATUS_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => onStatusChange(opt.value)}
-                className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                  statusFilter === opt.value
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                    : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <FilterBar
+            options={STATUS_OPTIONS}
+            value={statusFilter}
+            onChange={(v) => onStatusChange(v as StatusFilter)}
+            label="Status"
+          />
         </div>
       </div>
 
       {/* 标签筛选 */}
       {allTags.length > 0 && (
-        <div className="flex-shrink-0 w-full">
-          <div className="meta-mono mb-2">Tags</div>
-          <div className="flex gap-0 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 flex-wrap">
-            <button
-              onClick={() => onTagChange('')}
-              className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                tagFilter === ''
-                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                  : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-              }`}
-            >
-              全部
-            </button>
-            {allTags.map((tag) => (
-              <button
-                key={tag}
-                onClick={() => onTagChange(tag === tagFilter ? '' : tag)}
-                className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors ${
-                  tagFilter === tag
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                    : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                }`}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </div>
+        <FilterBar
+          options={tagOptions}
+          value={tagFilter}
+          onChange={(v) => onTagChange(v === tagFilter ? '' : v)}
+          label="Tags"
+          wrap
+          className="flex-shrink-0 w-full"
+        />
       )}
     </div>
   );

@@ -35,6 +35,7 @@ import { AdminLogsPanel } from '@/modules/admin/ui/admin-logs-panel';
 import { AdminRolesPanel } from '@/modules/admin/ui/admin-roles-panel';
 import { AdminJoinPanel } from '@/modules/admin/ui/admin-join-panel';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
+import { SectionNav } from '@/components/primitives/section-nav';
 import { type AdminTab, type SafeUser } from '@/modules/admin/ui/types';
 
 /* ============= 工具函数 ============= */
@@ -69,10 +70,10 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('users');
 
   // Hero 折叠状态（滚动时收缩为顶部悬浮条）
-  const { collapsed: heroCollapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
+  const { collapsed: heroCollapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
   const hero: HeroState = {
     collapsed: heroCollapsed,
-    capsuleVisible: false,
+    capsuleVisible,
     onRevealComplete,
     onTitleClick,
   };
@@ -211,6 +212,16 @@ export default function AdminPage() {
 
         <section className="px-4 sm:px-6 md:px-8 py-12 sm:py-16">
           <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+            {/* ============ 桌面端展开态 Tab 切换栏（与折叠态悬浮胶囊互补） ============ */}
+            <div className="hidden md:block mb-10 pb-6 border-b border-[var(--border)]">
+              <SectionNav
+                options={adminTabs.map((t) => ({ value: t.key, label: t.label, num: t.num }))}
+                value={activeTab}
+                onChange={(key) => setActiveTab(key as AdminTab)}
+                layoutClassName="flex flex-wrap gap-x-6 gap-y-4"
+              />
+            </div>
+
             {/* ============ Tab 00 — 角色权限管理（仅 root） ============ */}
             {activeTab === 'roles' && isRootAdmin && (
               <AdminRolesPanel onForbidden={handleForbidden} />

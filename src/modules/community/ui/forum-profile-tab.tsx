@@ -31,6 +31,7 @@ import Link from 'next/link';
 import { ForumTopicItem } from './forum-topic-item';
 import { formatDateTime } from '@/shared/utils/utils';
 import { SectionLoading } from '@/components';
+import { SectionNav } from '@/components/primitives/section-nav';
 import type {
   ForumTopic,
   ForumReplyDetail,
@@ -147,24 +148,14 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
   return (
     <div className="grid grid-cols-12 gap-0 border-t border-[var(--border)]">
       <div className="col-span-12 md:col-span-2 mb-6 md:mb-0 md:pr-6">
-        {/* Sub-tab 导航 — 移动端横向滚动 */}
-        <div className="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
-          {SUB_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => handleTabChange(tab.value)}
-              className={`focus-amber text-left transition-opacity shrink-0 ${
-                activeSubTab === tab.value
-                  ? 'opacity-100'
-                  : 'opacity-40 hover:opacity-70'
-              }`}
-            >
-              <div className="section-marker">[ {tab.num} ]</div>
-              <div className="meta-mono mt-2">{tab.label}</div>
-            </button>
-          ))}
-        </div>
+        {/* Sub-tab 导航 — 复用 SectionNav 共享组件 */}
+        <SectionNav
+          options={SUB_TABS.map((t) => ({ value: t.value, label: t.label, num: t.num }))}
+          value={activeSubTab}
+          onChange={(v) => handleTabChange(v as ForumSubTab)}
+          layoutClassName="flex md:flex-col gap-4 md:gap-5 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0"
+          labelSpacingClassName="mt-2"
+        />
       </div>
 
       <div className="col-span-12 md:col-span-10">

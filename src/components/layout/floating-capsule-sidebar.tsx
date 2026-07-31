@@ -36,6 +36,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import { EASE } from '@/shared/utils/ui-constants';
+import { SectionNav } from '@/components/primitives/section-nav';
 
 /** 胶囊 Tab 项 */
 export interface CapsuleTab {
@@ -164,27 +165,14 @@ export function FloatingCapsuleSidebar({
         )}
       </AnimatePresence>
 
-      {/* ── 移动端：水平滚动 tab 条（不受 visible 控制，始终显示） ── */}
-      <div className="md:hidden col-span-12 mb-6">
-        <div className="flex gap-3 overflow-x-auto -mx-4 px-4 pb-2">
-          {tabs.map((tab) => {
-            const isActive = activeKey === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => onTabChange(tab.key)}
-                className={`
-                  focus-amber text-left transition-opacity shrink-0
-                  ${isActive ? 'opacity-100' : 'opacity-40 hover:opacity-70'}
-                `}
-              >
-                <div className="section-marker">[ {tab.num} ]</div>
-                <div className="meta-mono mt-1.5 text-[11px]">{tab.label}</div>
-              </button>
-            );
-          })}
-        </div>
+      {/* ── 移动端：自动换行 tab 条（不受 visible 控制，始终显示） ── */}
+      <div className="md:hidden mb-6 mt-4 px-4 sm:px-6">
+        <SectionNav
+          options={tabs.map((t) => ({ value: t.key, label: t.label, num: t.num }))}
+          value={activeKey}
+          onChange={onTabChange}
+          layoutClassName="flex flex-wrap gap-x-5 gap-y-3 py-1"
+        />
       </div>
     </>
   );

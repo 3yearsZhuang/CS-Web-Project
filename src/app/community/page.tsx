@@ -38,9 +38,9 @@ import { CommunitySidebarNav } from '@/modules/community/ui/community-sidebar-na
 import { CommunitySidebarTrending } from '@/modules/community/ui/community-sidebar-trending';
 import { FeaturedTopicStrip } from '@/modules/community/ui/featured-topic-strip';
 import { AdminForumPanel } from '@/modules/community/ui/forum-admin-panel';
-import { ScrollIndicator } from '@/components/effects/scroll-indicator';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { Button, SectionLoading } from '@/components';
+import { FilterBar } from '@/components/primitives/filter-bar';
 import type {
   FeedItem,
   FeedKind,
@@ -100,6 +100,8 @@ function CommunityPageContent() {
   const initialTab = (searchParams.get('tab') as TabKey) ?? 'all';
 
   const [currentUser, setCurrentUser] = useState<SafeUser | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,13 +112,19 @@ function CommunityPageContent() {
         return res.json() as Promise<{ user: SafeUser }>;
       })
       .then((data) => {
-        if (cancelled || !data) return;
-        const user = data.user;
-        if ((user.role === 'admin' || user.role === 'root') && user.isActive) {
-          setCurrentUser(user);
+        if (cancelled) return;
+        if (data) {
+          setIsLoggedIn(true);
+          const user = data.user;
+          if ((user.role === 'admin' || user.role === 'root') && user.isActive) {
+            setCurrentUser(user);
+          }
         }
+        setAuthChecked(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setAuthChecked(true);
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -247,12 +255,25 @@ function CommunityPageContent() {
 
   /** 加载 Feed */
   const loadFeed = useCallback(async () => {
+    // "成员" tab 需登录，auth 检查未完成时保持 loading，未登录则不加载
+    if (activeTab === 'member') {
+      if (!authChecked) return; // 等 auth 检查完成
+      if (!isLoggedIn) {
+        setItems([]);
+        setTotal(0);
+        setTotalPages(0);
+        setLoading(false);
+        return;
+      }
+    }
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
       const kind = (TAB_TO_KIND as Record<string, FeedKind | undefined>)[activeTab];
       if (kind) params.set('kind', kind);
+      // "全部" tab 排除成员，仅展示话题+博客
+      if (activeTab === 'all') params.set('exclude', 'member');
       const q = searchQuery.trim();
       if (q.length >= SEARCH_MIN_LEN) params.set('search', q);
       if (selectedTag) params.set('tag', selectedTag);
@@ -271,7 +292,7 @@ function CommunityPageContent() {
     } finally {
       setLoading(false);
     }
-  }, [activeTab, searchQuery, selectedTag, page]);
+  }, [activeTab, searchQuery, selectedTag, page, isLoggedIn, authChecked]);
 
   useEffect(() => {
     void loadFeed();
@@ -431,25 +452,18 @@ function CommunityPageContent() {
                 </div>
               </div>
 
-              {/* 类型 Tab 按钮组（移动端横滚） */}
-              <ScrollIndicator className="mb-8 sm:[&>*]:overflow-visible" gap="gap-0">
-                <div className="flex gap-0 sm:overflow-visible -mx-4 sm:mx-0 px-4 sm:px-0">
-                  {TAB_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.key}
-                      onClick={() => handleTabChange(opt.key)}
-                      className={`whitespace-nowrap px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider border border-[var(--border)] transition-colors focus-amber ${
-                        activeTab === opt.key
-                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                          : 'bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
-                      }`}
-                    >
-                      <span className="opacity-60 mr-2">{opt.num}</span>
-                      {opt.label.split(' / ')[0]}
-                    </button>
-                  ))}
-                </div>
-              </ScrollIndicator>
+              {/* 类型 Tab 按钮组 — 桌面端复用 FilterBar（移动端由 FloatingCapsuleSidebar 的 SectionNav 承载，避免重复） */}
+              <FilterBar
+                options={TAB_OPTIONS.map((opt) => ({
+                  value: opt.key,
+                  label: opt.label.split(' / ')[0],
+                  num: opt.num,
+                }))}
+                value={activeTab}
+                onChange={handleTabChange}
+                showNumber
+                className="hidden md:block mb-8"
+              />
 
               {/* 搜索条 */}
               <form onSubmit={handleSearchSubmit} className="mb-8">
@@ -539,7 +553,22 @@ function CommunityPageContent() {
               )}
 
               {/* Feed 列表 */}
-              {loading ? (
+              {activeTab === 'member' && authChecked && !isLoggedIn ? (
+                <div className="py-20 text-center border-t border-[var(--border)]">
+                  <div className="meta-mono text-[var(--muted-foreground)] text-[14px] mb-3">
+                    {'// LOGIN REQUIRED'}
+                  </div>
+                  <div className="display-serif text-[clamp(20px,3vw,28px)] text-[var(--foreground)] mb-2">
+                    成员列表仅对登录用户开放
+                  </div>
+                  <div className="meta-mono normal-case tracking-normal text-[var(--muted-foreground)] text-[13px] mb-8">
+                    登录后查看社区成员的技术标签与活跃动态
+                  </div>
+                  <Button onClick={() => router.push('/login?redirect=/community?tab=member')}>
+                    登录 / Login →
+                  </Button>
+                </div>
+              ) : loading ? (
                 <SectionLoading label={hasSearch ? 'Searching...' : 'Loading...'} />
               ) : error ? (
                 <div className="py-16 text-center">

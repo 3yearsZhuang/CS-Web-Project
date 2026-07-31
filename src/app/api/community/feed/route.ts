@@ -46,6 +46,7 @@ export async function GET(req: Request) {
       pageSize: searchParams.get('pageSize')
         ? Number(searchParams.get('pageSize'))
         : undefined,
+      excludeMembers: searchParams.get('exclude') === 'member',
     });
 
     return NextResponse.json(result);

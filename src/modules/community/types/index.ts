@@ -291,6 +291,8 @@ export interface FeedQuery {
   page?: number;
   /** 每页条数 */
   pageSize?: number;
+  /** 排除成员类型（"全部" tab 不含成员，仅展示话题+博客） */
+  excludeMembers?: boolean;
 }
 
 /** Feed 分页结果 */
