@@ -2,6 +2,8 @@
  * @file 管理员服务层 — barrel
  */
 
+import 'server-only';
+
 // require.ts — 身份校验守卫
 export {
   requireAdmin,

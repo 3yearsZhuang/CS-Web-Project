@@ -67,39 +67,42 @@ function migrateAdminActionsForAuditIntegrity(db: DB): void {
  * 4. 重建索引
  */
 function migrateEventsDropLegacyColumns(db: DB): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS events_new (
-      id TEXT PRIMARY KEY,
-      month TEXT,
-      date TEXT,
-      title TEXT NOT NULL,
-      description TEXT,
-      status TEXT,
-      year TEXT,
-      topics TEXT,
-      tags TEXT,
-      is_pinned INTEGER NOT NULL DEFAULT 0,
-      capacity INTEGER NOT NULL DEFAULT 0,
-      content_markdown TEXT,
-      created_by TEXT,
-      registration_fields TEXT,
-      created_at TEXT DEFAULT (datetime('now')),
-      updated_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
-    );
+  // 事务包裹：CREATE + INSERT + DROP + RENAME 必须原子，避免中途失败致 events 表缺失
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS events_new (
+        id TEXT PRIMARY KEY,
+        month TEXT,
+        date TEXT,
+        title TEXT NOT NULL,
+        description TEXT,
+        status TEXT,
+        year TEXT,
+        topics TEXT,
+        tags TEXT,
+        is_pinned INTEGER NOT NULL DEFAULT 0,
+        capacity INTEGER NOT NULL DEFAULT 0,
+        content_markdown TEXT,
+        created_by TEXT,
+        registration_fields TEXT,
+        created_at TEXT DEFAULT (datetime('now')),
+        updated_at TEXT DEFAULT (datetime('now')),
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+      );
 
-    INSERT INTO events_new
-      (id, month, date, title, description, status, year, topics, tags,
-       is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at)
-    SELECT id, month, date, title, description, status, year, topics, tags,
-           is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at
-    FROM events;
+      INSERT INTO events_new
+        (id, month, date, title, description, status, year, topics, tags,
+         is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at)
+      SELECT id, month, date, title, description, status, year, topics, tags,
+             is_pinned, capacity, content_markdown, created_by, registration_fields, created_at, updated_at
+      FROM events;
 
-    DROP TABLE events;
-    ALTER TABLE events_new RENAME TO events;
+      DROP TABLE events;
+      ALTER TABLE events_new RENAME TO events;
 
-    CREATE INDEX IF NOT EXISTS idx_event_registrations_event_id ON event_registrations(event_id);
-  `);
+      CREATE INDEX IF NOT EXISTS idx_event_registrations_event_id ON event_registrations(event_id);
+    `);
+  })();
 }
 
 /**

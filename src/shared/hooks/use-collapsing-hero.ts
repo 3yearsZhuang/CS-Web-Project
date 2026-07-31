@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * @file useCollapsingHero — Hero 区域折叠 hook（首次滚动触发，点击标题回顶展开）
  *

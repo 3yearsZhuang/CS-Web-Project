@@ -16,6 +16,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import fs from 'node:fs';
+import 'server-only';
 import { runMigrations } from './db/migrations';
 import { initSchema } from './db/schema';
 

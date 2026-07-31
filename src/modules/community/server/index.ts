@@ -28,6 +28,8 @@
  *   - index.ts              getFeed / getFeedTags / getFeedStats（本文件）
  */
 
+import 'server-only';
+
 // ============= 类型与常量 =============
 export {
   FORUM_LIMITS,

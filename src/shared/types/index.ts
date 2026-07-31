@@ -9,3 +9,4 @@
 
 export type { UserRole, AdminRole } from './role-types';
 export type { User } from './user-types';
+export type { AuditContext } from './audit-types';

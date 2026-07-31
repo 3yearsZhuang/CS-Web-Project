@@ -9,6 +9,7 @@
  *   - 审计：审批操作记录到 admin_actions
  */
 import crypto from 'node:crypto';
+import 'server-only';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
 import { logAdminAction } from '@/shared/security/audit';

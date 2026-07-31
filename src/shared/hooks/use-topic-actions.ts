@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * @file useTopicActions — 主题业务回调 hook
  *
@@ -12,7 +14,6 @@
  *   - 与 useTopicDetail 解耦：数据加载由 useTopicDetail 负责，
  *     写操作由本 hook 负责，页面组件负责编排
  */
-'use client';
 
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';

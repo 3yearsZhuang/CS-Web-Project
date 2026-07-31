@@ -1,10 +1,11 @@
+'use client';
+
 /**
  * @file useTopicDetail — 主题详情页数据加载 hook
  *
  * 聚合主题详情、主回复列表、当前用户的加载逻辑，以及楼中楼加载器。
  * 仅负责数据流，UI 状态（如编辑模式）由调用方维护。
  */
-'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import type {

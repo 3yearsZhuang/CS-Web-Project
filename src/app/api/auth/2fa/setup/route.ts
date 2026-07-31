@@ -8,11 +8,15 @@ import { getSession } from '@/modules/auth/server';
 import { setup2FA, is2FAEnabled } from '@/modules/auth/server/totp';
 import QRCode from 'qrcode';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue } from '@/shared/security/security';
+import { getCookieValue, assertAllowedOrigin } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  // CSRF 防御：POST /api/auth/* 统一契约要求 Origin 校验
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);

@@ -9,6 +9,8 @@
  *   - verification-code.ts 注册验证码生成与校验
  *   - oauth.ts             GitHub OAuth 登录
  */
+import 'server-only';
+
 // ============= 身份认证核心 =============
 export {
   hashPassword,

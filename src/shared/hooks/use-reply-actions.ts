@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * @file useReplyActions — 回复业务回调 hook
  *
@@ -14,7 +16,6 @@
  *   - 依赖调用方传入的 topic / setReplies / loadReplies / setError
  *   - sessionStorage 用于跨渲染保持 editing_reply_id
  */
-'use client';
 
 import { useCallback, useState } from 'react';
 import type { ForumReplyDetail, ForumTopicDetail } from '@/modules/community/types';

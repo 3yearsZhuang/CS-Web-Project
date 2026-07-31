@@ -25,8 +25,20 @@ import { logAdminAction } from '@/shared/security/audit';
 /** 密码重置申请状态 */
 export type ResetRequestStatus = 'pending' | 'approved' | 'rejected';
 
-/** 默认重置密码（环境变量优先，便于生产环境修改） */
-const DEFAULT_RESET_PASSWORD = process.env.PASSWORD_RESET_DEFAULT || 'FZTBU_CS';
+/**
+ * 读取默认重置密码 — 运行时读取（非模块加载时），避免 Next.js dev 模块重载致值不一致
+ * 不再回退到源码公开的硬编码弱口令，必须配置环境变量
+ */
+function getDefaultResetPassword(): string {
+  const pwd = process.env.PASSWORD_RESET_DEFAULT;
+  if (!pwd) {
+    throw new AppError(
+      '未配置 PASSWORD_RESET_DEFAULT 环境变量，无法执行默认密码重置',
+      'VALIDATION_ERROR',
+    );
+  }
+  return pwd;
+}
 
 /** password_reset_requests 行结构 */
 interface ResetRequestRow {
@@ -168,18 +180,19 @@ export function approveResetRequest(
     throw new AppError('不能批准自己的密码重置申请', 'SELF_APPROVE');
   }
 
-  const passwordHash = hashPassword(DEFAULT_RESET_PASSWORD);
-  db.prepare(
-    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
-  ).run(passwordHash, userRow.id);
-
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userRow.id);
-
-  db.prepare(
-    `UPDATE password_reset_requests
-     SET status = 'approved', admin_id = ?, admin_note = ?, resolved_at = datetime('now')
-     WHERE id = ?`,
-  ).run(adminId, note ?? null, requestId);
+  const passwordHash = hashPassword(getDefaultResetPassword());
+  // 事务包裹：密码更新 + session 失效 + 申请状态更新必须原子
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+    ).run(passwordHash, userRow.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userRow.id);
+    db.prepare(
+      `UPDATE password_reset_requests
+       SET status = 'approved', admin_id = ?, admin_note = ?, resolved_at = datetime('now')
+       WHERE id = ?`,
+    ).run(adminId, note ?? null, requestId);
+  })();
 
   logAdminAction(adminId, 'approve_password_reset', userRow.id, {
     requestId,

@@ -12,7 +12,8 @@
  *   - 所有错误统一重定向到登录页，不泄露具体错误细节
  */
 import { NextResponse } from 'next/server';
-import { verifyGitHubCallback, createSession } from '@/modules/auth/server';
+import { verifyGitHubCallback, createSession, create2FAToken } from '@/modules/auth/server';
+import { is2FAEnabled } from '@/modules/auth/server/totp';
 import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { appBus } from '@/shared/events/event-bus';
 
@@ -25,6 +26,16 @@ export async function GET(req: Request) {
 
   try {
     const result = await verifyGitHubCallback(code, state);
+
+    // 安全：若已绑定账号启用了 2FA，必须经过 2FA 验证才能创建会话
+    // 否则攻击者只需在 GitHub 验证目标邮箱即可绕过本地密码 + 2FA
+    if (!result.isNewUser && is2FAEnabled(result.userId)) {
+      const twoFactorToken = create2FAToken(result.userId);
+      const loginUrl = new URL('/login', req.url);
+      loginUrl.searchParams.set('oauth_2fa', twoFactorToken);
+      return NextResponse.redirect(loginUrl, { status: 302 });
+    }
+
     const token = createSession(result.userId, req.headers.get('x-forwarded-for') || undefined, req.headers.get('user-agent') || undefined);
 
     if (result.isNewUser) {

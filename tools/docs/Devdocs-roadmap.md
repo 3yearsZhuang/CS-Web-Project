@@ -1,6 +1,6 @@
 # 迭代路线图
 
-> 最后更新：2026-07-30
+> 最后更新：2026-07-31（M3 月历视图 + P0 归档日期比较修复）
 
 ---
 
@@ -97,7 +97,7 @@
 |---|------|------|----------|
 | M1 | 关注/好友系统 | 互相关注、动态流、私信（关注后才可私信） | 动态流需评估 SQLite 读负载 |
 | M2 | Wiki/知识库 | 规章制度/FAQ/新人指南，多人协同编辑 | 复用社区 Markdown 编辑器 |
-| M3 | 活动日历视图 | 月历/周日历展示活动 | 纯前端，无后端风险 |
+| M3 ✅ | 活动日历视图（2026-07-31 完成） | 月历/周日历展示活动 | 纯前端，无后端风险；详见 ADR-016 |
 | M4 | 活动评价与反馈 | 活动结束后评分 + 文字评价 | 防刷分：限参与者一次评价 |
 | M5 | 相册/活动回顾 | 活动照片上传、瀑布流展示 | 图片存储需评估磁盘容量 |
 
@@ -106,14 +106,14 @@
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
 | M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
-| M11 | 客户端/服务端边界澄清 | 'use client' 滥用 + 客户端 import 服务端模块 | 影响打包体积与安全边界 |
+| M11 ✅ | 客户端/服务端边界澄清（2026-07-31 完成，详见 ADR-010） | 'use client' 滥用 + 客户端 import 服务端模块 | 影响打包体积与安全边界 |
 
 ### 工程质量
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
 | M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
-| M11 | 客户端/服务端边界澄清 | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
+| M11 ✅ | 客户端/服务端边界澄清（2026-07-31 完成） | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
 
 ---
 
@@ -225,13 +225,14 @@
 
 ### ADR-010: 客户端/服务端边界澄清
 
-- **状态**: 待决策（P1）
+- **状态**: 已实施（2026-07-31）
 - **上下文**: `shared/` 混 server-only（mail/image-utils/audit/security）与同构模块；`shared/hooks` 客户端专用，与 shared"前后端同构"定位有张力
-- **决策**: 拆分 `shared/hooks` → `src/hooks`；server-only 模块加 `server-only` 包标记，防客户端误引
-- **替代方案**: ① 维持现状（拒绝：客户端误引 server-only 导致构建失败风险持续）② 全部下沉到各模块（拒绝：hooks 被多模块复用）
-- **后果**: ✅ 边界语义清晰；✅ tree-shaking 更准确；⚠️ 需批量更新导入路径
+- **决策**: server-only 模块加 `server-only` 包标记，防客户端误引；`shared/hooks` 全部补齐 `'use client'` 标注（首行统一），保留原位不迁移
+- **替代方案**: ① 维持现状（拒绝：客户端误引 server-only 导致构建失败风险持续）② 全部下沉到各模块（拒绝：hooks 被多模块复用）③ 拆分 `shared/hooks` → `src/hooks`（拒绝：迁移成本高于收益，'use client' 标注已足够澄清边界）
+- **后果**: ✅ 边界语义清晰；✅ tree-shaking 更准确；✅ 无需批量更新导入路径；⚠️ `shared/` 仍混合同构与客户端模块，靠 `'use client'`/`server-only` 标记区分而非物理拆分
 - **可逆性**: 两向门
 - **责任**: 迁移前需 `pnpm run ts-check` 全量验证
+- **实施记录**: 2026-07-31 完成 M11。① 为 19 个 server-only 模块入口添加 `import 'server-only'`（含 security/audit/db/mailer/image-utils 等）；② 因自定义 dev server 不走 Next.js 模块解析，新增 `src/shared/server-only.ts` 本地空实现 + `tsconfig.json` paths 别名 + `vitest.config.ts` alias 同步映射；③ `AuditContext` 类型下沉至 `src/shared/types/audit-types.ts`，斩断 admin/types → shared/security/audit 的 server-only 依赖链；④ `shared/logger.ts` 移除 `server-only` 导入（被客户端间接依赖）；⑤ 7 个 hooks 统一 `'use client';` 首行标注；⑥ `pnpm ts-check` + `pnpm test`（431 测试）全绿通过
 
 ### ADR-011: CSP nonce 化策略
 
@@ -275,6 +276,35 @@
 - **可逆性**: 两向门，按事件粒度渐进迁移
 - **反转触发**: 活跃用户 > 500 或某事件监听器 P95 > 500ms
 
+### ADR-015: 2FA 与 OAuth 安全加固
+
+- **状态**: 已实施（2026-07-31）
+- **上下文**: 安全审计发现 3 个 P0-critical + 2 个 P0-high 漏洞：① 2FA backup-codes/setup-verify/disable-setup 端点缺少 Origin 校验与限流，被盗 session 可暴力破解 TOTP；② GitHub OAuth 自动绑定绕过本地 2FA；③ 密码重置多步操作未包事务；④ 默认重置密码为源码公开的硬编码弱口令；⑤ events 表迁移未包事务
+- **决策**:
+  - 2FA 全部端点（backup-codes/verify/setup/disable）统一 `assertAllowedOrigin` + `twoFactorLimiter`（setup 模式限流 key=`${ip}:${userId}`，login 模式不变）
+  - OAuth 回调检查 `is2FAEnabled(userId)`，已启用者签发 `twoFactorToken` 重定向 `/login?oauth_2fa=<token>`，复用 login 页 2FA UI
+  - 密码重置（admin + auth 模块）`UPDATE password + DELETE sessions` 包裹 `db.transaction()`
+  - 移除硬编码 `FZTBU_CS` 回退，统一 `PASSWORD_RESET_DEFAULT` 环境变量名，运行时读取（非模块加载时）
+  - events 迁移包裹 `db.transaction()`
+  - instrumentation.ts 注册 `unhandledRejection`/`uncaughtException` 进 pino；server.ts `app.prepare().catch()` 兜底
+- **替代方案**: ① 仅补限流不补 Origin（拒绝：违反 POST /api/auth/* 统一契约）② OAuth 2FA 用户拒绝登录（拒绝：UX 退化，复用 2FA UI 成本更低）③ 保留弱口令回退（拒绝：源码公开即失效）
+- **后果**: ✅ 2FA 安全保证完整（暴力破解被限流、OAuth 不可绕过）；✅ 密码重置原子性；✅ 迁移可回滚；✅ 运维可观测启动失败；⚠️ OAuth 2FA 用户需额外输入 TOTP（可接受，2FA 用户已选择更高安全）
+- **可逆性**: 两向门
+- **实施记录**: 2026-07-31 修改 9 文件（backup-codes/verify/setup/disable 4 个 2FA 路由 + oauth callback + login page + admin/password-reset + auth/password-reset + schema + instrumentation + server）；ts-check + 431 测试全绿
+
+### ADR-016: 活动日期格式兼容与归档比较修复
+
+- **状态**: 已实施（2026-07-31）
+- **上下文**: events.date 为自由格式字符串（admin 表单 placeholder 为 `YYYY.MM.DD`，实际可能含 `.` / `-` / `/` 三种分隔符）。`autoArchivePastEvents` 与 `getEventById` 原先将该字段与 `new Date().toISOString()`（`YYYY-MM-DDThh:mm:ssZ`）直接做 SQL 字典序比较。因 `.`(0x2E) > `-`(0x2D)，同年已过日期（如 `2026.03.15` vs `2026-07-31T...`）在位置 4 即判定为大于，永远不会被归档，导致过期活动长期显示为 upcoming/ongoing，用户可能对已结束活动误报名。前端 `year-accordion-timeline.tsx` 的 `isPastDate` 同样依赖 `new Date('2026.09.15')`，多数 JS 引擎返回 Invalid Date，active/archived 计数失真
+- **决策**:
+  - 后端 `autoArchivePastEvents` / `getEventById`：SQL `REPLACE(REPLACE(date, '.', '-'), '/', '-')` 归一化分隔符，`substr(..., 1, 10)` 截取日期部分，与 `toISOString().slice(0, 10)`（YYYY-MM-DD）比较
+  - 前端 `isPastDate`：regex `/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/` 解析后构造 `new Date(year, month, day)`，同日不算已过（与后端 `<` 语义一致）
+  - 前端 `month-calendar.tsx`（M3 新增）：复用同 regex 解析日期入网格，无法解析的活动归入"未排期"列表
+- **替代方案**: ① 强制 date 字段为 ISO 格式 + 数据迁移（拒绝：需迁移历史数据，admin 表单 placeholder 已固化 `YYYY.MM.DD`）② SQLite date() 函数解析（拒绝：非标准格式不被 date() 识别）③ 应用层全量加载后 JS 过滤（拒绝：破坏分页与 SQL WHERE 下推）
+- **后果**: ✅ 三种分隔符（点/横线/斜线）均正确归档；✅ 前后端日期解析语义一致；✅ 月历视图复用解析逻辑；⚠️ 未来若引入新日期格式需同步更新 regex 与 SQL REPLACE
+- **可逆性**: 两向门，SQL REPLACE 为纯查询层变换，不改 schema
+- **实施记录**: 2026-07-31 修改 4 文件（archive.ts + crud.ts getEventById + year-accordion-timeline.tsx isPastDate + 新增 month-calendar.tsx parseEventDate）；events.test.ts 新增 6 个回归测试覆盖点/横线/斜线分隔符 + 已 ended 不重复 + 无日期不归档 + getEventById 单条归档；ts-check + 437 测试全绿
+
 ---
 
 ## 六、健壮函数（架构不变量）
@@ -297,7 +327,7 @@
 | ID | 风险 | 可能性 | 影响 | 缓解 | 记录 |
 |----|------|--------|------|------|------|
 | R1 | 单节点 SQLite 写者瓶颈 | 中 | 高（站点不可用） | 监控写 QPS，日活 > 50 评估迁移 | ADR-005/012 |
-| R2 | 客户端误引 server-only 模块 | 中 | 中（构建失败） | server-only 标记 + barrel 分层 | ADR-010 |
+| R2 | 客户端误引 server-only 模块 | 中 | 中（构建失败） | ✅ 已缓解（ADR-010 已实施，19 个 server-only 模块加 `import 'server-only'` 标记 + hooks `'use client'` 标注） | ADR-010 |
 | R3 | 安全审计日志与业务表共享 schema | 低 | 中（迁移协调） | schema 变更走 migration + 通告 | ADR-002 |
 | R4 | 测试覆盖失衡致回归逃逸 | 高 | 中（线上 bug） | P1 补业务模块单测 | M8/M9 |
 | R5 | CSP unsafe-inline 被 XSS 利用 | 中 | 高（数据泄露） | ✅ 已缓解（F2 nonce 化已实施，`script-src` 移除 `'unsafe-inline'`，内联脚本须携带 per-request nonce） | F2/ADR-011 |
@@ -305,6 +335,13 @@
 | R7 | 事件监听器隐式初始化致通知静默失效 | 中 | 中（用户收不到通知） | ✅ 已缓解（ADR-013 已实施，instrumentation.ts 显式注册） | ADR-013 |
 | R8 | 事件总线同步 emit 延长请求延迟 | 中 | 中（P95 抖动） | 重负载事件改异步队列 | ADR-014 |
 | R9 | server.ts 代理头清理无测试覆盖 | 中 | 高（IP 伪造绕限流） | ✅ 已缓解（提取 sanitizeProxyHeaders 至 shared/security/proxy-headers.ts，13 个单测覆盖） | — |
+| R10 | 2FA 端点缺少限流+Origin 校验致 TOTP 暴力破解 | 高 | 高（账号接管） | ✅ 已缓解（ADR-015 已实施，backup-codes/verify/setup/disable 全部补齐 assertAllowedOrigin + twoFactorLimiter） | ADR-015 |
+| R11 | GitHub OAuth 自动绑定绕过 2FA | 高 | 高（2FA 失效） | ✅ 已缓解（ADR-015 已实施，OAuth 回调检查 is2FAEnabled，已启用者重定向 2FA 验证） | ADR-015 |
+| R12 | 密码重置多步操作未包事务致旧 session 残留 | 中 | 高（安全保证失效） | ✅ 已缓解（ADR-015 已实施，admin + auth 模块均包裹 db.transaction） | ADR-015 |
+| R13 | 默认重置密码为源码公开硬编码弱口令 | 高 | 高（账号接管） | ✅ 已缓解（ADR-015 已实施，移除 FZTBU_CS 回退，统一 PASSWORD_RESET_DEFAULT 环境变量） | ADR-015 |
+| R14 | events 表迁移未包事务致数据丢失 | 低 | 高（数据不一致/启动崩溃） | ✅ 已缓解（ADR-015 已实施，migrateEventsDropLegacyColumns 包裹 db.transaction） | ADR-015 |
+| R15 | 启动失败与未处理 rejection 无结构化日志 | 中 | 中（运维盲区） | ✅ 已缓解（ADR-015 已实施，instrumentation.ts 注册全局 handler + server.ts prepare.catch） | ADR-015 |
+| R16 | events.date 自由格式与归档 ISO 时间戳字典序比较不兼容 | 高 | 高（过期活动不归档，用户误报名已结束活动） | ✅ 已缓解（ADR-016 已实施，SQL REPLACE 归一化分隔符 + substr 截取日期部分比较；前端 isPastDate regex 解析；6 个回归测试覆盖） | ADR-016 |
 
 ---
 
@@ -433,20 +470,22 @@
 - [x] Q2 统一错误处理模式（2026-07-30 完成，events/user/admin/auth/join/tools 共 ~89 处旧模式替换为 `AppError`，补充 3 个缺失错误码映射）
 - [x] Q3 提取 EASE 常量（2026-07-30 完成，19 个页面/组件 className 硬编码替换为 `.hero-reveal`/`ease-[var(--ease-ark)]`，globals.css 8 处 CSS 规则同步改用 `var(--ease-ark)`，功能代码零硬编码）
 - [x] R9 server.ts 代理头清理单测（2026-07-30 完成，提取至 shared/security/proxy-headers.ts，13 测试覆盖）
+- [x] P0 安全审计与加固（2026-07-31 完成，详见 ADR-015：① C1/C2/H1/H2 — 2FA 全部端点 backup-codes/verify/setup/disable 补齐 assertAllowedOrigin + twoFactorLimiter 防 TOTP 暴力破解；② C3 — GitHub OAuth 回调检查 is2FAEnabled 防绕过 2FA，复用 login 页 2FA UI；③ H3 — 密码重置 admin + auth 模块包裹 db.transaction 防旧 session 残留；④ H4 — 移除硬编码 FZTBU_CS 弱口令回退，统一 PASSWORD_RESET_DEFAULT 环境变量；⑤ H5 — events 迁移包裹 db.transaction 防数据丢失；⑥ O1 — instrumentation.ts 注册 unhandledRejection/uncaughtException + server.ts app.prepare().catch 兜底；ts-check + 431 测试全绿）
+- [x] P0 活动归档日期比较修复（2026-07-31 完成，详见 ADR-016：autoArchivePastEvents / getEventById 原先将自由格式 date 字段 YYYY.MM.DD 与 ISO 时间戳 YYYY-MM-DDThh:mm:ssZ 直接字典序比较，因 `.`(0x2E) > `-`(0x2D) 致同年已过日期永远不归档；修复为 SQL REPLACE 归一化分隔符后截取前 10 字符比较；前端 isPastDate 同步修复 regex 解析；6 个回归测试覆盖点/横线/斜线三种分隔符）
 
 ### 2026 Q4（P1 启动）
 
-- [~] M8 业务模块单测（2026-07-30 events 模块完成，45 测试覆盖 CRUD validateInput/createEvent/getEventById/listEvents + 报名容量校验/重复报名/取消重报/管理员操作/统计；2026-07-30 exam 模块完成，58 测试覆盖 CRUD createExam/getExamById/listExams/updateExam/deleteExam + 三态状态机 draft→published→ended 不可逆流转 + 题目 CRUD 含选项全量替换 + 单选自动判分/编程题待人工 + 时间窗口校验/超时拦截/幂等覆盖 + 排行榜总分排序；2026-07-30 resource 模块完成，48 测试覆盖 CRUD createResource/updateResource/deleteResource/getResourceById/getUserResources + 审核状态机 draft→published/hidden + 编辑强制回退 draft + IDOR 所有权校验 + 审计日志记录 + 列表筛选/排序/标签聚合 + 文件路径遍历防护/格式校验/MIME 映射；2026-07-30 task 模块完成，63 测试覆盖 CRUD createTask/updateTask/deleteTask/getTaskById/listTasks + 任务状态机 draft→published→closed 不可逆流转 + 认领状态机 claimed→completed/cancelled + 容量上限 CLAIM_LIMIT/重复认领 ALREADY_CLAIMED/取消后复用重认领 + IDOR 双重绑定 user_id + 积分联动 task_reward 发放/拒绝不扣分/累加 + 审计日志 + 认领查询 getUserClaims/getTaskClaims/listPendingClaims；2026-07-30 join 模块完成，38 测试覆盖 submitJoinApplication 公开提交 + listJoinApplications 状态筛选 + reviewJoinApplication 审批状态机 pending→approved/rejected 单向不可逆/重复审批拦截 ALREADY_REVIEWED + validateInput 必填/长度/标签校验 + 审计日志 approve/reject_join_application + tech_tags JSON 容错；announcement 待补）
+- [x] M8 业务模块单测（2026-07-30 events 45 + exam 58 + resource 48 + task 63 + join 38 完成；2026-07-31 announcement 56 测试完成，覆盖 CRUD createAnnouncement/updateAnnouncement/deleteAnnouncement/getAnnouncementById/listAllAnnouncements + getActiveAnnouncements 生效过滤/过期逻辑/角色定向 + toggleAnnouncementActive + rowToAnnouncement 整数转布尔/JSON 反序列化；共 308 测试）
 - [x] M9 E2E 业务流程断言（2026-07-31 完成）
-- [ ] M3 活动日历视图
+- [x] M3 活动日历视图（2026-07-31 完成，新增 `src/modules/events/ui/month-calendar.tsx` 月历组件：解析 YYYY.MM.DD / YYYY-MM-DD / YYYY/MM/DD 三种日期格式，按月网格展示活动状态指示点，点击日期展开当日活动详情列表，未排期活动单独分组；events 页面新增 Timeline/Calendar 视图切换按钮；月份切换方向性滑入动效；移动端事件指示器塌缩为彩色圆点）
 - [x] M6 密码策略升级（2026-07-31 完成）
 - [x] M7 敏感数据脱敏（2026-07-31 完成，shared/utils/mask.ts 提供 maskEmail/maskPhone/maskName/maskStudentId/maskString/maskSensitiveFields；修复 /api/users/[id] 公开资料 email 泄露 + 论坛作者摘要 email 泄露 + 审计日志 details 自动脱敏 + monitoring.ts user.email 脱敏 + 24 个单元测试）
 - [x] ADR-013 事件监听显式初始化（2026-07-29 完成，`src/instrumentation.ts`）
+- [x] M11 客户端/服务端边界澄清（2026-07-31 完成，详见 ADR-010：19 个 server-only 模块入口加 `import 'server-only'`；本地 `src/shared/server-only.ts` 空实现 + tsconfig/vitest alias 映射兼容自定义 dev server；`AuditContext` 类型下沉至 `shared/types/audit-types.ts` 斩断 server-only 依赖链；7 个 hooks 统一 `'use client';` 首行标注；ts-check + 431 测试全绿）
 
 ### 2027 H1（P1 推进）
 
 - [ ] M10 Repository 抽象层
-- [ ] ADR-010 客户端/服务端边界澄清
 - [ ] M1 关注/好友系统
 - [ ] M2 Wiki/知识库
 

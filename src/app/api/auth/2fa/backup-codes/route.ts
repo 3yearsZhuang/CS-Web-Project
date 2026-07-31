@@ -5,11 +5,15 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
 import { regenerateBackupCodes, is2FAEnabled } from '@/modules/auth/server/totp';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
-import { getCookieValue } from '@/shared/security/security';
+import { getCookieValue, getClientIp, assertAllowedOrigin, twoFactorLimiter, jsonError } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  // CSRF 防御 + 限流：备用码重新生成需验证 TOTP，必须与 disable/verify 一致收紧
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
   const session = getSession(token);
@@ -17,6 +21,16 @@ export async function POST(req: Request) {
 
   if (!is2FAEnabled(session.user.id)) {
     return NextResponse.json({ error: '未启用 2FA' }, { status: 400 });
+  }
+
+  const ip = getClientIp(req);
+  const rateKey = `${ip}:${session.user.id}`;
+  if (!twoFactorLimiter.check(rateKey)) {
+    const retryAfter = twoFactorLimiter.retryAfterSeconds(rateKey);
+    return jsonError('验证尝试过于频繁，请稍后再试', 429, {
+      'Retry-After': String(retryAfter),
+      'X-RateLimit-Remaining': '0',
+    });
   }
 
   const body = await req.json().catch(() => ({}));

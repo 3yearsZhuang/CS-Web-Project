@@ -1,9 +1,10 @@
+'use client';
+
 /**
  * @file useDebounce — 防抖 hook
  *
  * 延迟更新值，适用于搜索输入等高频触发场景。
  */
-'use client';
 
 import { useEffect, useState } from 'react';
 

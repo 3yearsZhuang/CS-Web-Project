@@ -2,6 +2,8 @@
  * @file 活动模块服务层统一导出
  */
 
+import 'server-only';
+
 export {
   toEventItem,
   toEventRegistration,

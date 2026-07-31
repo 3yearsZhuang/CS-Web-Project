@@ -13,10 +13,12 @@
 
 ## 风险总览
 
+> **更新（2026-07-31）**: 发现 1/2/20 及 Section 10 所列 2FA 流程加固项已全部修复，详见 ADR-015。下表为原始审计时的风险计数。
+
 | 风险等级 | 数量 | 说明 |
 |---------|------|------|
 | 🔴 严重  | 0    | 无已知严重漏洞 |
-| 🟠 高    | 4    | 需尽快修复 |
+| 🟠 高    | 4    | ✅ 已全部修复（2026-07-31，ADR-015） |
 | 🟡 中    | 7    | 建议在下一迭代修复 |
 | 🟢 低    | 5    | 加固建议 |
 
@@ -26,13 +28,14 @@
 
 ### A01: 访问控制失效
 
-#### 发现 1 — 2FA 相关端点缺少 Origin 校验 🟠高
+#### 发现 1 — 2FA 相关端点缺少 Origin 校验 🟠高 ✅ 已修复（2026-07-31，ADR-015）
 - **位置**: [src/app/api/auth/2fa/verify/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/verify/route.ts#L15-L69)
 - **描述**: 2FA 验证（登录模式）和 2FA 禁用端点未执行 `assertAllowedOrigin()` 校验。登录 API (`/api/auth/login`) 有 Origin 白名单校验，但 2FA 验证作为登录流程的第二步，缺少同等防护。
 - **影响**: 攻击者可能通过 CSRF 诱使已输入正确密码的用户完成 2FA 验证，劫持登录流程。
 - **修复建议**: 在 `POST /api/auth/2fa/verify` 的 `mode='login'` 分支和 `POST /api/auth/2fa/disable` 中添加 `assertAllowedOrigin(req)` 调用。
+- **修复状态**: ✅ 已实施 — verify（setup+login 双模式）/disable/setup/backup-codes 全部补齐 `assertAllowedOrigin(req)`
 
-#### 发现 2 — 2FA 设置端点缺少速率限制 🟡中
+#### 发现 2 — 2FA 设置端点缺少速率限制 🟡中 ✅ 已修复（2026-07-31，ADR-015）
 - **位置**: [src/app/api/auth/2fa/setup/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/setup/route.ts#L15-L34), [src/app/api/auth/2fa/disable/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/disable/route.ts#L12-L31)
 - **描述**: 2FA 设置、禁用、备用码重新生成端点未实施速率限制。攻击者可频繁调用这些接口进行资源消耗攻击。
 - **修复建议**: 对 2FA 相关敏感端点添加 `authRateLimiter` 限制。
@@ -151,10 +154,11 @@
 - **影响**: 密码在前端存储/传输次数增加，扩大了密码泄露面。
 - **修复建议**: 登录成功但未完成 2FA 时，发放一个短有效期（如 5 分钟）的一次性 2FA token（加密签名），2FA 验证接口只需 token + code，不再需要密码。
 
-#### 发现 20 — 2FA 验证码无速率限制 🟠高
+#### 发现 20 — 2FA 验证码无速率限制 🟠高 ✅ 已修复（2026-07-31，ADR-015）
 - **位置**: [src/app/api/auth/2fa/verify/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/verify/route.ts#L15-L69)
 - **描述**: 2FA 验证端点没有速率限制。攻击者获取到用户的临时凭据后，可在窗口期内暴力尝试 6 位 TOTP 码。虽然 TOTP 码每 30 秒变化且有 ±1 窗口（共 90 秒内 3 个有效码），但无限制尝试增加了暴力破解风险。
 - **修复建议**: 对 2FA 验证端点添加严格的速率限制（如 5 次/分钟/IP+用户），并在连续失败后实施递增延迟。
+- **修复状态**: ✅ 已实施 — verify（setup+login 双模式）/disable/backup-codes 全部补齐 `twoFactorLimiter.check(${ip}:${userId})`
 
 #### 发现 21 — Cookie 安全属性 🟢低
 - **位置**: [src/app/api/auth/login/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/login/route.ts#L76-L82), [src/lib/shared/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/auth-constants.ts#L45)
@@ -557,14 +561,18 @@ export async function register() {
 
 ## 10. 2FA 流程加固
 
+> **状态**: ✅ 已实施（2026-07-31，ADR-015）— 下表所有缺陷均已修复
+
 ### 10.1 当前缺陷回顾
 
-| 发现 | 等级 | 位置 |
-|------|------|------|
-| 2FA 验证端点缺少 Origin 校验 | 🟠高 | `/api/auth/2fa/verify`（login 模式）|
-| 2FA 验证无速率限制 | 🟠高 | `/api/auth/2fa/verify` |
-| 2FA 登录模式重复传密码 | 🟠高 | `/api/auth/2fa/verify`（login 模式）|
-| 2FA 设置/禁用端点缺少速率限制 | 🟡中 | `/api/auth/2fa/setup`、`/api/auth/2fa/disable` |
+| 发现 | 等级 | 位置 | 状态 |
+|------|------|------|------|
+| 2FA 验证端点缺少 Origin 校验 | 🟠高 | `/api/auth/2fa/verify`（setup+login 模式） | ✅ 已修复 |
+| 2FA 验证无速率限制 | 🟠高 | `/api/auth/2fa/verify`（setup+login 模式） | ✅ 已修复 |
+| 2FA 登录模式重复传密码 | 🟠高 | `/api/auth/2fa/verify`（login 模式） | ✅ 已修复（twoFactorToken 方案已实施） |
+| 2FA 设置/禁用端点缺少速率限制 | 🟡中 | `/api/auth/2fa/setup`、`/api/auth/2fa/disable` | ✅ 已修复 |
+| 2FA 备用码重新生成缺少限流+Origin | 🟠高 | `/api/auth/2fa/backup-codes` | ✅ 已修复（ADR-015 新增） |
+| GitHub OAuth 绕过 2FA | 🔴严重 | `/api/auth/oauth/github/callback` | ✅ 已修复（ADR-015 新增） |
 
 ### 10.2 加固方案
 

@@ -1,29 +1,31 @@
 /**
- * @file 活动页（/events）— 统一时间轴
+ * @file 活动页（/events）— 统一时间轴 + 月历视图
  *
  * 设计原则：
  *   - 极简编辑式 — 数字章节标记 + 工业双斜杠
  *   - 统一铁路线 — 年度计划 + 往期回顾融合为单条时间轴（ABD 融合方案）
  *   - 年份手风琴 — 每个年份可展开/折叠，展开后显示当年全部活动
  *   - 终端日志节点 — 左右交替排列，带状态标记
+ *   - 月历视图 — M3 活动日历，按月网格展示活动，支持日期点击查看当日详情
  *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
  *
  * 视觉层次：
  *   [00] — Events           →  Hero（一年的节奏，由活动串联。）
  *   ─────────────────────────────────────────
- *   [01] — Timeline         →  统一时间轴（年份手风琴分组 + 铁路线终端日志节点）
+ *   [01] — Timeline         →  统一时间轴（年份手风琴分组 + 铁路线终端日志节点）/ 月历视图（可切换）
  *   [02] — Next             →  CTA「加入我们 →」
  *   [99] — Admin            →  活动管理（仅管理员可见）
  *
  * 数据流：
  *   - GET /api/events?search=&status=&year=  →  全部活动
  *   - 后端自动归档：status=ended 的 plan 自动移到 archive
- *   - 组件分工：EventCard（节点）/ EventFilterBar（筛选）/ YearAccordionTimeline（时间轴）
+ *   - 组件分工：EventCard（节点）/ EventFilterBar（筛选）/ YearAccordionTimeline（时间轴）/ MonthCalendar（月历）
  *
  * 移动端兼容：
  *   - clamp 字号自适应
  *   - 时间轴在小屏塌缩为单列
  *   - 筛选项小屏垂直堆叠
+ *   - 月历网格保持 7 列，事件指示器塌缩为彩色圆点
  */
 'use client';
 
@@ -32,6 +34,7 @@ import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
 import { EventFilterBar, type StatusFilter } from '@/modules/events/ui/event-filter-bar';
 import { YearAccordionTimeline, type YearGroup } from '@/modules/events/ui/year-accordion-timeline';
+import { MonthCalendar } from '@/modules/events/ui/month-calendar';
 import { AdminEventsPanel } from '@/modules/admin/ui/admin-events-panel';
 import { useCollapsingHero } from '@/shared/hooks/use-collapsing-hero';
 import { useDebounce } from '@/shared/hooks/use-debounce';
@@ -42,6 +45,9 @@ import { Button, SectionLoading } from '@/components';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type EventTab = 'timeline' | 'next' | 'admin';
+
+/** 时间轴子视图模式：时间轴 / 日历 */
+type TimelineViewMode = 'timeline' | 'calendar';
 
 /** 将活动列表按 year 降序分组 */
 function groupByYear(events: EventItem[]): YearGroup[] {
@@ -110,6 +116,9 @@ export default function EventsPage() {
   const [searchInput, setSearchInput] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
   const [tagFilter, setTagFilter] = useState('');
+
+  // 时间轴子视图模式：时间轴 / 日历（M3 活动日历视图）
+  const [viewMode, setViewMode] = useState<TimelineViewMode>('timeline');
 
   // 年份手风琴：展开的年份集合（默认全部展开）
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
@@ -267,12 +276,39 @@ export default function EventsPage() {
         <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
           {/* 内容区 */}
           <div>
-            {/* Tab 01 — 统一时间轴（年份手风琴 + 铁路线终端日志节点） */}
+            {/* Tab 01 — 统一时间轴（年份手风琴 + 铁路线终端日志节点）/ 日历视图 */}
             {activeTab === 'timeline' && (
               <div>
-                <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)] mb-10 sm:mb-16">
-                  活动<span className="text-[var(--primary)]">时间轴</span>
-                </h2>
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-16">
+                  <h2 className="display-serif text-[clamp(28px,5vw,56px)] text-[var(--foreground)]">
+                    活动<span className="text-[var(--primary)]">{viewMode === 'calendar' ? '日历' : '时间轴'}</span>
+                  </h2>
+                  {/* 视图切换 — 时间轴 / 日历 */}
+                  <div className="flex gap-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('timeline')}
+                      className={`meta-mono text-[11px] uppercase tracking-wider px-4 py-2.5 border transition-colors ${
+                        viewMode === 'timeline'
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                          : 'bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                      }`}
+                    >
+                      Timeline
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('calendar')}
+                      className={`meta-mono text-[11px] uppercase tracking-wider px-4 py-2.5 border-l-0 transition-colors ${
+                        viewMode === 'calendar'
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                          : 'bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)] hover:border-[var(--primary)]'
+                      }`}
+                    >
+                      Calendar
+                    </button>
+                  </div>
+                </div>
 
                 {/* 筛选区域 */}
                 <EventFilterBar
@@ -285,14 +321,18 @@ export default function EventsPage() {
                   onTagChange={setTagFilter}
                 />
 
-                {/* 年份手风琴时间轴 */}
-                <YearAccordionTimeline
-                  uncategorized={uncategorized}
-                  yearGroups={yearGroups}
-                  expandedYears={expandedYears}
-                  loading={loading}
-                  onToggleYear={toggleYear}
-                />
+                {/* 视图内容：时间轴（年份手风琴 + 铁路线）或日历 */}
+                {viewMode === 'timeline' ? (
+                  <YearAccordionTimeline
+                    uncategorized={uncategorized}
+                    yearGroups={yearGroups}
+                    expandedYears={expandedYears}
+                    loading={loading}
+                    onToggleYear={toggleYear}
+                  />
+                ) : (
+                  <MonthCalendar events={events} />
+                )}
               </div>
             )}
 

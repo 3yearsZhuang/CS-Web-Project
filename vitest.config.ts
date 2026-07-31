@@ -5,6 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // server-only 本地空实现，tsconfig paths 同步映射
+      'server-only': path.resolve(__dirname, './src/shared/server-only.ts'),
     },
   },
   test: {

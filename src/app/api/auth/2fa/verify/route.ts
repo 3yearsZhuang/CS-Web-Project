@@ -20,11 +20,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: '请输入验证码' }, { status: 400 });
   }
 
+  // CSRF 防御：setup 与 login 两种模式均需校验 Origin（POST /api/auth/* 统一契约）
+  const originErr = assertAllowedOrigin(req);
+  if (originErr) return originErr;
+
   if (mode === 'setup') {
     const token = getCookieValue(req, AUTH_COOKIE_NAME);
     if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
     const session = getSession(token);
     if (!session) return NextResponse.json({ error: '未登录' }, { status: 401 });
+
+    // 限流：setup 模式验证 TOTP 激活 2FA，需与 login 模式一致防暴力破解
+    const ip = getClientIp(req);
+    const rateKey = `${ip}:${session.user.id}`;
+    if (!twoFactorLimiter.check(rateKey)) {
+      const retryAfter = twoFactorLimiter.retryAfterSeconds(rateKey);
+      return jsonError('验证尝试过于频繁，请稍后再试', 429, {
+        'Retry-After': String(retryAfter),
+        'X-RateLimit-Remaining': '0',
+      });
+    }
 
     const result = confirm2FA(session.user.id, code);
     if (!result.ok) {
@@ -32,9 +47,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true });
   }
-
-  const originErr = assertAllowedOrigin(req);
-  if (originErr) return originErr;
 
   const { twoFactorToken } = body as { twoFactorToken?: string };
   if (!twoFactorToken) {

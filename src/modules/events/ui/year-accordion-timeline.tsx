@@ -175,14 +175,23 @@ export function YearAccordionTimeline({
   );
 }
 
-/** 判断活动日期是否已过 */
+/** 判断活动日期是否已过
+ *
+ * 兼容 admin 表单的多种日期格式：YYYY.MM.DD / YYYY-MM-DD / YYYY/MM/DD
+ * （new Date('2026.09.15') 在多数 JS 引擎返回 Invalid Date，需手动解析）
+ */
 function isPastDate(dateStr: string | null): boolean {
   if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return false;
-    return d < new Date();
-  } catch {
-    return false;
-  }
+  const match = dateStr.trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+  if (!match) return false;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10) - 1;
+  const day = parseInt(match[3], 10);
+  if (month < 0 || month > 11 || day < 1 || day > 31) return false;
+  const d = new Date(year, month, day);
+  if (isNaN(d.getTime())) return false;
+  // 同日比较：活动当日不算"已过"（与后端 autoArchive 的 < 语义一致，当日仍可见）
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return d < today;
 }

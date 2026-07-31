@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * @file src/shared/hooks/use-focus-trap.ts — 焦点陷阱 hook
  *

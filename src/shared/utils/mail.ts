@@ -10,6 +10,7 @@
  *   - 发件人地址由环境变量 SMTP_FROM 控制
  */
 import nodemailer from 'nodemailer';
+import 'server-only';
 
 /**
  * SMTP transporter

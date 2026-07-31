@@ -12,6 +12,7 @@
  *   - 规范化 IPv4-mapped IPv6 前缀（::ffff:）
  */
 import type { IncomingMessage } from 'http';
+import 'server-only';
 
 /** 需要清除的代理相关头名（小写） */
 const PROXY_HEADERS = ['x-forwarded-for', 'x-real-ip'];

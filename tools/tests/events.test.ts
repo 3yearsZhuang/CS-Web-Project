@@ -61,6 +61,7 @@ import {
   getEventRegistrationStats,
   getUserRegisteredEvents,
 } from '@/modules/events/server/registration';
+import { autoArchivePastEvents } from '@/modules/events/server/archive';
 import { EVENT_LIMITS } from '@/modules/events/types';
 
 const ADMIN_ID = 'admin-001';
@@ -214,6 +215,56 @@ describe('events 模块 — CRUD 服务', () => {
       registerEvent(USER_ID, event.id);
       const fetched = getEventById(event.id, { withRegisteredCount: true });
       expect(fetched!.registeredCount).toBe(1);
+    });
+  });
+
+  describe('autoArchivePastEvents — 日期格式兼容（P0 回归）', () => {
+    /**
+     * 历史 P0：date 字段为 YYYY.MM.DD（点分隔），原先直接与 ISO 时间戳比较
+     * 因 `.`(0x2E) > `-`(0x2D)，同年已过日期永远不归档。修复后用 REPLACE 归一化分隔符。
+     */
+    it('点分隔日期 YYYY.MM.DD — 同年已过日期被归档', () => {
+      createEvent(ADMIN_ID, makeValidInput({ title: '过去-点分隔', date: '2020.01.15', status: 'upcoming' }));
+      createEvent(ADMIN_ID, makeValidInput({ title: '未来-点分隔', date: '2099.12.31', status: 'upcoming' }));
+      const archived = autoArchivePastEvents(inMemoryDb);
+      expect(archived).toBe(1);
+      const events = listEvents() as unknown as { title: string; status: string | null }[];
+      const past = events.find((e) => e.title === '过去-点分隔');
+      const future = events.find((e) => e.title === '未来-点分隔');
+      expect(past!.status).toBe('ended');
+      expect(future!.status).toBe('upcoming');
+    });
+
+    it('横线分隔日期 YYYY-MM-DD — 同年已过日期被归档', () => {
+      createEvent(ADMIN_ID, makeValidInput({ title: '过去-横线', date: '2020-01-15', status: 'ongoing' }));
+      const archived = autoArchivePastEvents(inMemoryDb);
+      expect(archived).toBe(1);
+      const events = listEvents() as unknown as { title: string; status: string | null }[];
+      expect(events[0].status).toBe('ended');
+    });
+
+    it('斜线分隔日期 YYYY/MM/DD — 同年已过日期被归档', () => {
+      createEvent(ADMIN_ID, makeValidInput({ title: '过去-斜线', date: '2020/01/15', status: 'upcoming' }));
+      const archived = autoArchivePastEvents(inMemoryDb);
+      expect(archived).toBe(1);
+    });
+
+    it('已 ended 的活动不重复归档', () => {
+      createEvent(ADMIN_ID, makeValidInput({ title: '已结束', date: '2020.01.15', status: 'ended' }));
+      const archived = autoArchivePastEvents(inMemoryDb);
+      expect(archived).toBe(0);
+    });
+
+    it('无日期的活动不归档', () => {
+      createEvent(ADMIN_ID, makeValidInput({ title: '无日期', date: '', status: 'upcoming' }));
+      const archived = autoArchivePastEvents(inMemoryDb);
+      expect(archived).toBe(0);
+    });
+
+    it('getEventById 触发单条归档 — 点分隔同年已过', () => {
+      const event = createEvent(ADMIN_ID, makeValidInput({ title: '过去', date: '2020.03.15', status: 'upcoming' }));
+      const fetched = getEventById(event.id);
+      expect(fetched!.status).toBe('ended');
     });
   });
 

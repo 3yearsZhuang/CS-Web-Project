@@ -1,4 +1,5 @@
-'use client'
+'use client';
+
 /**
  * @file use-auth Hook
  */

@@ -135,6 +135,11 @@ function LoginContent() {
     if (oauthError && OAUTH_ERROR_MESSAGES[oauthError]) {
       setError(OAUTH_ERROR_MESSAGES[oauthError]);
     }
+    // OAuth 登录但目标账号已启用 2FA — 复用密码登录的 2FA 验证 UI
+    const oauth2faToken = searchParams.get('oauth_2fa');
+    if (oauth2faToken) {
+      setTwoFactorToken(oauth2faToken);
+    }
   }, [searchParams]);
 
   // 密码强度

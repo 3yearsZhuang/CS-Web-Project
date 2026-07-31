@@ -17,6 +17,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import type { DB } from '@/shared/db';
 
+// 设置测试用默认重置密码（服务层已移除硬编码回退，需环境变量）
+process.env.PASSWORD_RESET_DEFAULT = 'TEST_RESET_PWD';
+
 // 测试用内存 DB（每个 beforeEach 重建）
 let testDb: DB;
 
@@ -193,8 +196,8 @@ describe('V2: approveResetRequest 自我保护', () => {
     const result = approveResetRequest(admin.id, requestId);
 
     expect(result.id).toBe(user.id);
-    // 验证密码已重置为默认密码 FZTBU_CS
-    const authed = authenticateUser(user.email, 'FZTBU_CS');
+    // 验证密码已重置为默认密码（由 PASSWORD_RESET_DEFAULT 环境变量指定）
+    const authed = authenticateUser(user.email, 'TEST_RESET_PWD');
     expect(authed).not.toBeNull();
   });
 });

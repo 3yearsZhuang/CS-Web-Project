@@ -7,6 +7,8 @@
  * 被 profile.ts（头像上传）与 forum/uploads.ts（论坛图片上传）共用。
  */
 
+import 'server-only';
+
 /**
  * 验证图片文件的魔数（前几个字节）
  *

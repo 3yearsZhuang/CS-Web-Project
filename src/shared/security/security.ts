@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import 'server-only';
 import { logger } from '@/shared/logger';
 import { ALLOWED_ORIGINS } from '@/shared/config/auth-constants';
 

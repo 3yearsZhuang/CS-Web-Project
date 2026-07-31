@@ -224,11 +224,13 @@ export function getEventById(
 ): EventItem | null {
   const db = getDb();
 
-  const now = new Date().toISOString();
+  // 归档过期活动 — 日期格式兼容（详见 archive.ts 注释）
+  const nowDate = new Date().toISOString().slice(0, 10);
   db.prepare(
     `UPDATE events SET status = 'ended', updated_at = datetime('now')
-     WHERE id = ? AND status != 'ended' AND date IS NOT NULL AND date != '' AND date < ?`,
-  ).run(eventId, now);
+     WHERE id = ? AND status != 'ended' AND date IS NOT NULL AND date != ''
+       AND substr(REPLACE(REPLACE(date, '.', '-'), '/', '-'), 1, 10) < ?`,
+  ).run(eventId, nowDate);
 
   const row = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId) as
     | EventRow

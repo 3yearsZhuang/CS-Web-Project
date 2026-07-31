@@ -5,6 +5,7 @@
  * 支持系统通知、管理员通知和活动通知三种类型。
  */
 import crypto from 'node:crypto';
+import 'server-only';
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';
 import { computePagination, computeTotalPages } from '@/shared/utils/pagination';

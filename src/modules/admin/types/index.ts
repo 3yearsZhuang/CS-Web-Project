@@ -46,8 +46,8 @@ export interface AdminAction {
   createdAt: string;
 }
 
-/** 审计上下文 — 从 shared/audit re-export，保持向后兼容 */
-export type { AuditContext } from '@/shared/security/audit';
+/** 审计上下文 — 从 shared/types re-export（同构安全，不依赖 server-only 模块） */
+export type { AuditContext } from '@/shared/types';
 
 /** 用户列表查询结果 — 包含分页信息与用户列表 */
 export interface UserListResult {

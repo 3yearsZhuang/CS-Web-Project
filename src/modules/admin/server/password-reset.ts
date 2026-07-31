@@ -52,13 +52,22 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string, 
     throw new AppError('普通管理员不可重置其他管理员的密码', 'FORBIDDEN');
   }
 
-  const defaultPassword = process.env.DEFAULT_RESET_PASSWORD || 'FZTBU_CS';
+  // 统一读取 PASSWORD_RESET_DEFAULT 环境变量（与 auth 模块一致），移除源码公开的硬编码弱口令回退
+  const defaultPassword = process.env.PASSWORD_RESET_DEFAULT;
+  if (!defaultPassword) {
+    throw new AppError(
+      '未配置 PASSWORD_RESET_DEFAULT 环境变量，无法执行默认密码重置',
+      'VALIDATION_ERROR',
+    );
+  }
   const passwordHash = hashPassword(defaultPassword);
-  db.prepare(
-    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
-  ).run(passwordHash, targetUserId);
-
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+  // 事务包裹：密码更新 + session 失效必须原子，避免进程崩溃致旧 session 残留
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+    ).run(passwordHash, targetUserId);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+  })();
 
   logAdminAction(adminId, 'reset_password_default', targetUserId, { email: target.email }, auditCtx?.ip, auditCtx?.userAgent);
 }
@@ -103,11 +112,13 @@ export function resetUserPasswordCustom(
   }
 
   const passwordHash = hashPassword(newPassword);
-  db.prepare(
-    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
-  ).run(passwordHash, targetUserId);
-
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+  // 事务包裹：密码更新 + session 失效必须原子（与 resetUserPasswordDefault 一致）
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+    ).run(passwordHash, targetUserId);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetUserId);
+  })();
 
   logAdminAction(adminId, 'reset_password_custom', targetUserId, { email: target.email }, auditCtx?.ip, auditCtx?.userAgent);
 }

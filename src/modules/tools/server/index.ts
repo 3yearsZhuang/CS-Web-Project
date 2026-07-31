@@ -2,6 +2,8 @@
  * @file 工具模块服务层统一导出
  */
 
+import 'server-only';
+
 export * from './exam';
 export * from './resource';
 export * from './agent';

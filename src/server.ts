@@ -92,4 +92,8 @@ app.prepare().then(() => {
       `Server 监听: http://${hostname}:${port}`,
     );
   });
+}).catch(err => {
+  // 启动失败兜底：app.prepare() reject 时进入结构化日志，而非成为 silent unhandledRejection
+  logger.fatal({ err }, 'Next.js prepare 失败，服务器无法启动');
+  process.exit(1);
 });
