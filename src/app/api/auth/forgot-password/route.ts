@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
   const result = forgotPasswordSchema.safeParse(parsed.body);
   if (!result.success) {
-    return NextResponse.json({ error: '邮箱格式不正确' }, { status: 400 });
+    return NextResponse.json({ error: '邮箱格式不正确', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
   const { email } = result.data;
 
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   const rateKey = `forgotpwd:${ip}`;
   if (!forgotPasswordLimiter.check(rateKey)) {
     const retryAfter = forgotPasswordLimiter.retryAfterSeconds(rateKey);
-    return jsonError('请求过于频繁，请稍后再试', 429, {
+    return jsonError('请求过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
     });
   }

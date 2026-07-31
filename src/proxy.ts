@@ -84,14 +84,23 @@ const BASE_SECURITY_HEADERS: Record<string, string> = {
  * script-src:
  *   - 'self'              同源脚本
  *   - 'nonce-<random>'   本次请求的内联脚本凭证
- *   - 'unsafe-eval'      开发热重载依赖（生产可移除）
+ *   - 'unsafe-eval'      仅开发环境保留（热重载依赖）；生产环境已移除
  *   移除了 'unsafe-inline' — nonce 存在时浏览器忽略 'unsafe-inline'，
  *   内联脚本必须携带 nonce 才能执行，收紧 XSS 防护。
+ *
+ * style-src:
+ *   - 'unsafe-inline'     保留 — Next.js 运行时大量内联样式依赖此指令，
+ *     移除会导致样式全面崩溃。Next.js 官方也建议保留 style-src unsafe-inline。
  */
 function buildCsp(nonce: string): string {
+  const isDev = process.env.NODE_ENV !== 'production';
+  // 开发环境保留 unsafe-eval（热重载依赖）；生产环境移除收紧 XSS 防护
+  const scriptSrc = isDev
+    ? `script-src 'self' 'nonce-${nonce}' 'unsafe-eval'`
+    : `script-src 'self' 'nonce-${nonce}'`;
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'unsafe-eval'`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://q1.qlogo.cn https://q2.qlogo.cn https://q.qlogo.cn",

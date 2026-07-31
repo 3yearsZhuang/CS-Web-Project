@@ -17,7 +17,7 @@ export async function GET() {
   const authUrl = getGitHubAuthUrl();
 
   if (!authUrl) {
-    return NextResponse.json({ error: 'GitHub 登录未启用' }, { status: 404 });
+    return NextResponse.json({ error: 'GitHub 登录未启用', code: 'NOT_FOUND' }, { status: 404 });
   }
 
   return NextResponse.redirect(authUrl, { status: 302 });

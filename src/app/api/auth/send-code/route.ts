@@ -11,8 +11,7 @@
  *   - 开发环境（SMTP_HOST 为空）验证码输出到服务器控制台
  */
 import { NextResponse } from 'next/server';
-import { generateCode } from '@/modules/auth/server';
-import { getDb } from '@/shared/db';
+import { generateCode, isEmailRegistered } from '@/modules/auth/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -34,7 +33,7 @@ export async function POST(req: Request) {
 
   const result = sendCodeSchema.safeParse(parsed.body);
   if (!result.success) {
-    return NextResponse.json({ error: '邮箱格式不正确' }, { status: 400 });
+    return NextResponse.json({ error: '邮箱格式不正确', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
   const { email } = result.data;
 
@@ -42,16 +41,14 @@ export async function POST(req: Request) {
   const rateKey = `sendcode:${ip}:${email.toLowerCase()}`;
   if (!sendCodeLimiter.check(rateKey)) {
     const retryAfter = sendCodeLimiter.retryAfterSeconds(rateKey);
-    return jsonError('请求过于频繁，请稍后再试', 429, {
+    return jsonError('请求过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
     });
   }
 
-  const db = getDb();
-  const existing = db
-    .prepare('SELECT id FROM users WHERE email = ?')
-    .get(email.toLowerCase()) as { id: string } | undefined;
-  if (existing) {
+  // 邮箱已注册检查下沉至 auth/server 层（避免路由直接 getDb）。
+  // 验证码生成与 DB 写入由 generateCode 封装。
+  if (isEmailRegistered(email)) {
     return NextResponse.json(
       { error: '该邮箱已注册，请直接登录或使用忘记密码功能' },
       { status: 409 },

@@ -26,7 +26,7 @@ import {
   updateEventSetting,
   resetEventSetting,
   type EventSettings,
-} from '@/modules/events/server/setting';
+} from '@/modules/events/server';
 
 export const runtime = 'nodejs';
 

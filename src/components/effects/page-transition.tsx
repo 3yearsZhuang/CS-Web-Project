@@ -175,46 +175,67 @@ export function PageTransition({ children }: PageTransitionProps) {
   const [isTransitioning, setIsTransitioning] = useState(true);
   const isFirstMountRef = useRef(true);
   const prevPathRef = useRef<string | null>(null);
+  // 当前动画最大持续时间（秒）— 供 fallback effect 使用
+  const maxDurationRef = useRef(FIRST_LOAD_DURATION + 0.5);
+  // animate() 返回的控制器 — cleanup 时停止避免动画泄漏
+  const controlsRef = useRef<ReturnType<typeof animate> | null>(null);
 
+  // 主 effect：根据 pathname 变化启动动画
   useEffect(() => {
     // 首次挂载（整页加载）— 播放完整动画
     if (isFirstMountRef.current) {
       isFirstMountRef.current = false;
       prevPathRef.current = pathname;
+      maxDurationRef.current = FIRST_LOAD_DURATION + 0.5;
       progress.set(0);
       setIsTransitioning(true);
 
-      animate(progress, 100, {
+      controlsRef.current = animate(progress, 100, {
         duration: FIRST_LOAD_DURATION,
         ease: EASE,
         onComplete: () => {
           setTimeout(() => setIsTransitioning(false), 80);
         },
       });
-      // 首次加载动画不随 cleanup 停止 — React Strict Mode 开发模式下会双调用 effect，
-      // 若在首次 cleanup 中停止动画，onComplete 永不触发，z-70 遮罩将永久覆盖页面，
-      // 导致移动端汉堡菜单展开后被遮罩遮挡不可见。
+      // 注意：不在此 cleanup 中 stop animate
+      // Strict Mode 下双执行会 stop 掉首次动画导致百分比不播放（"动画丢失"）
+      // animate 在组件未卸载时会继续运行并正常触发 onComplete
+      // fallback effect 作为兜底确保遮罩最终关闭
       return;
     }
 
     // SPA 路由切换 — 播放 0.2s 加速版
     if (pathname === prevPathRef.current) return;
     prevPathRef.current = pathname;
-
+    maxDurationRef.current = ROUTE_CHANGE_DURATION + 0.5;
     progress.set(0);
     setIsTransitioning(true);
 
-    animate(progress, 100, {
+    controlsRef.current = animate(progress, 100, {
       duration: ROUTE_CHANGE_DURATION,
       ease: EASE,
       onComplete: () => {
         setTimeout(() => setIsTransitioning(false), 30);
       },
     });
-    // 不返回 cleanup — React Strict Mode 开发模式下会双调用 effect，
-    // 若 cleanup 停止动画，onComplete 永不触发，z-70 遮罩将永久覆盖页面。
     return;
   }, [pathname, progress]);
+
+  // 独立的 fallback effect — 只要 isTransitioning 为 true，就设置超时强制关闭遮罩
+  //
+  // 为什么独立出来：React Strict Mode 开发模式下主 effect 会双执行（执行→cleanup→再执行）。
+  // 若 fallback 放在主 effect 内，第一次的 cleanup 会清除 fallback，第二次执行因
+  // prevPathRef 已被设置而直接 return，导致没有任何 fallback 保护遮罩关闭。
+  // 独立 effect 只依赖 isTransitioning，Strict Mode 下它自己也会双执行，
+  // 第二次设置的 timeout 会保留，确保遮罩最终被关闭。
+  useEffect(() => {
+    if (!isTransitioning) return;
+    const fallback = setTimeout(
+      () => setIsTransitioning(false),
+      maxDurationRef.current * 1000,
+    );
+    return () => clearTimeout(fallback);
+  }, [isTransitioning]);
 
   const percentDisplay = useTransform(progress, (v) => `${Math.round(v)}%`);
   const barLeftWidth = useTransform(progress, (v) => `${50 - v * 0.5}%`);

@@ -8,6 +8,7 @@ import 'server-only';
 export {
   requireAdmin,
   requireRoot,
+  requireModuleAdmin,
   requirePasswordConfirmation,
 } from './require';
 

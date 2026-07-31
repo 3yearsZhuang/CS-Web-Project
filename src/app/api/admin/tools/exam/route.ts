@@ -12,7 +12,7 @@
  */
 import { NextResponse } from 'next/server';
 import { listExams, createExam, type ExamInput } from '@/modules/tools/server';
-import { requireAdmin } from '@/modules/admin/server';
+import { requireModuleAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -26,7 +26,7 @@ import { createExamSchema } from '@/shared/security/schemas';
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);

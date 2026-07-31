@@ -16,7 +16,8 @@
  */
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
-import { hashPassword, isAdminRole } from '@/modules/auth/server';
+import { hashPassword } from '@/shared/security';
+import { isAdminRole } from '@/shared/types';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
 import { logAdminAction } from './audit';
 import type { AuditContext } from '../types';

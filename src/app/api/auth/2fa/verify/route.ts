@@ -12,8 +12,7 @@
  *     jti 消费集合封堵重放攻击
  */
 import { NextResponse } from 'next/server';
-import { getSession, createSession, verify2FAToken } from '@/modules/auth/server';
-import { confirm2FA, verify2FA, is2FAEnabled } from '@/modules/auth/server/totp';
+import { getSession, createSession, verify2FAToken, confirm2FA, verify2FA, is2FAEnabled } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, OAUTH_2FA_COOKIE_NAME, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { getCookieValue, getClientIp, assertAllowedOrigin, twoFactorLimiter, jsonError } from '@/shared/security/security';
 
@@ -29,14 +28,14 @@ export async function POST(req: Request) {
   const { code, mode } = body as { code?: string; mode?: 'setup' | 'login' };
 
   if (!code) {
-    return NextResponse.json({ error: '请输入验证码' }, { status: 400 });
+    return NextResponse.json({ error: '请输入验证码', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
 
   if (mode === 'setup') {
     const token = getCookieValue(req, AUTH_COOKIE_NAME);
-    if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
+    if (!token) return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
     const session = getSession(token);
-    if (!session) return NextResponse.json({ error: '未登录' }, { status: 401 });
+    if (!session) return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
 
     // 限流：setup 模式验证 TOTP 激活 2FA，需与 login 模式一致防暴力破解
     const ip = getClientIp(req);
@@ -51,7 +50,7 @@ export async function POST(req: Request) {
 
     const result = confirm2FA(session.user.id, code);
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      return NextResponse.json({ error: result.error, code: '2FA_FAILED' }, { status: 400 });
     }
     return NextResponse.json({ ok: true });
   }
@@ -62,36 +61,36 @@ export async function POST(req: Request) {
   const bodyTwoFactorToken = (body as { twoFactorToken?: string }).twoFactorToken;
   const twoFactorToken = oauthTwoFactorToken || bodyTwoFactorToken;
   if (!twoFactorToken) {
-    return NextResponse.json({ error: '缺少认证 token' }, { status: 400 });
+    return NextResponse.json({ error: '缺少认证 token', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
 
   const userId = verify2FAToken(twoFactorToken);
   if (!userId) {
     // token 无效或已消费 — 若存在 OAuth 2FA cookie，清除以避免前端反复提交
     if (oauthTwoFactorToken) {
-      const res = NextResponse.json({ error: '认证 token 无效或已过期，请重新登录' }, { status: 401 });
+      const res = NextResponse.json({ error: '认证 token 无效或已过期，请重新登录', code: 'UNAUTHORIZED' }, { status: 401 });
       res.cookies.delete(OAUTH_2FA_COOKIE_NAME);
       return res;
     }
-    return NextResponse.json({ error: '认证 token 无效或已过期，请重新登录' }, { status: 401 });
+    return NextResponse.json({ error: '认证 token 无效或已过期，请重新登录', code: 'UNAUTHORIZED' }, { status: 401 });
   }
 
   const ip = getClientIp(req);
   const rateKey = `${ip}:${userId}`;
   if (!twoFactorLimiter.check(rateKey)) {
     const retryAfter = twoFactorLimiter.retryAfterSeconds(rateKey);
-    return jsonError('验证尝试过于频繁，请稍后再试', 429, {
+    return jsonError('验证尝试过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
       'X-RateLimit-Remaining': '0',
     });
   }
 
   if (!is2FAEnabled(userId)) {
-    return NextResponse.json({ error: '未启用 2FA' }, { status: 400 });
+    return NextResponse.json({ error: '未启用 2FA', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
 
   if (!verify2FA(userId, code)) {
-    return NextResponse.json({ error: '验证码错误' }, { status: 401 });
+    return NextResponse.json({ error: '验证码错误', code: '2FA_FAILED' }, { status: 401 });
   }
 
   // createSession 内部会校验 is_active — 2FA token 签发后 5 分钟内用户可能被管理员禁用
@@ -100,7 +99,7 @@ export async function POST(req: Request) {
     sessionToken = createSession(userId, ip, req.headers.get('user-agent') || undefined);
   } catch (err) {
     if (err instanceof Error && err.name === 'ACCOUNT_DISABLED') {
-      return NextResponse.json({ error: '账号已被禁用' }, { status: 403 });
+      return NextResponse.json({ error: '账号已被禁用', code: 'ACCOUNT_DISABLED' }, { status: 403 });
     }
     throw err;
   }

@@ -21,7 +21,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
-import { hashPassword, verifyPassword } from './identity';
+import { hashPassword, verifyPassword } from '@/shared/security/password';
 
 // ============ TOTP 核心算法 ============
 
@@ -125,18 +125,45 @@ export function verifyTOTPCode(secret: string, code: string): boolean {
 
 // ============ Secret 加密存储 ============
 
-const ENCRYPTION_KEY = process.env.TOTP_ENCRYPTION_KEY || process.env.AUTH_SESSION_SECRET || '';
+/**
+ * TOTP secret 加密密钥
+ *
+ * 来源优先级：
+ *   1. process.env.TOTP_ENCRYPTION_KEY（生产环境必须设置，与 session 密钥解耦）
+ *   2. 开发环境回退：进程级随机密钥，缓存于 globalThis
+ *      （解决 Next.js dev mode 重新加载模块导致密钥不一致的问题）
+ *
+ * 安全：生产环境必须通过环境变量提供独立的随机密钥（≥ 32 字节），
+ * 与 AUTH_SESSION_SECRET 解耦 — 两个安全域各自独立，单点泄漏不扩散。
+ */
+const TOTP_KEY_MATERIAL = process.env.TOTP_ENCRYPTION_KEY || (() => {
+  const key = '__FZTBU_TOTP_KEY__';
+  const g = globalThis as Record<string, unknown>;
+  if (typeof g[key] === 'string') return g[key] as string;
+  const secret = crypto.randomBytes(32).toString('hex');
+  g[key] = secret;
+  return secret;
+})();
 
-/** 获取加密密钥缓冲区（生产环境缺失时抛错） */
+if (!process.env.TOTP_ENCRYPTION_KEY && process.env.NODE_ENV === 'production') {
+  console.error(
+    '[FATAL] TOTP_ENCRYPTION_KEY 环境变量未设置。生产环境必须设置此变量作为 TOTP secret 加密密钥。\n' +
+    '  缺失将导致：进程重启后已加密的 TOTP secret 无法解密，2FA 全部失效。\n' +
+    '  示例: TOTP_ENCRYPTION_KEY=<32+ 字节随机字符串>'
+  );
+  process.exit(1);
+}
+
+/**
+ * 使用 HKDF-SHA256 从主密钥派生 AES-256 加密密钥
+ *
+ * 相比裸 SHA-256，HKDF 提供：
+ *   - salt 随机化（固定 info 串绑定用途，防止跨域密钥复用）
+ *   - 标准化的密钥扩展（RFC 5869）
+ */
 function getKeyBuffer(): Buffer {
-  const key = ENCRYPTION_KEY || (process.env.NODE_ENV === 'production' ? '' : 'dev-only-insecure-key-do-not-use-in-production');
-  if (!key) {
-    throw new Error('TOTP_ENCRYPTION_KEY 或 AUTH_SESSION_SECRET 必须在生产环境中设置');
-  }
-  if (!ENCRYPTION_KEY && process.env.NODE_ENV !== 'production') {
-    logger.warn('开发环境未设置加密密钥，使用不安全的默认值');
-  }
-  return crypto.createHash('sha256').update(key).digest();
+  const derived = crypto.hkdfSync('sha256', TOTP_KEY_MATERIAL, '', 'fztbucs-totp-encryption', 32);
+  return Buffer.from(derived);
 }
 
 function encryptSecret(secret: string): string {

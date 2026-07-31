@@ -18,8 +18,8 @@
 import crypto from 'node:crypto';
 import { AppError } from '@/shared/app-error';
 import { getDb, cleanupExpiredData } from '@/shared/db';
-import { hashPassword, toSafeUser } from './identity';
-import { type SafeUser, type UserRow } from '../types';
+import { hashPassword } from '@/shared/security/password';
+import { toSafeUser, type SafeUser, type UserRow } from '@/shared/types';
 import { logAdminAction } from '@/shared/security/audit';
 
 /** 密码重置申请状态 */

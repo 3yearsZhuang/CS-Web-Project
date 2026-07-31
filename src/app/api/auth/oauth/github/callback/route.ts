@@ -12,8 +12,7 @@
  *   - 所有错误统一重定向到登录页，不泄露具体错误细节
  */
 import { NextResponse } from 'next/server';
-import { verifyGitHubCallback, createSession, create2FAToken } from '@/modules/auth/server';
-import { is2FAEnabled } from '@/modules/auth/server/totp';
+import { verifyGitHubCallback, createSession, create2FAToken, is2FAEnabled } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, OAUTH_2FA_COOKIE_NAME, OAUTH_2FA_COOKIE_MAX_AGE, COOKIE_SECURE } from '@/modules/auth/types/constants';
 import { appBus } from '@/shared/events/event-bus';
 
@@ -79,6 +78,9 @@ export async function GET(req: Request) {
     } else if (errorName === 'ACCOUNT_DISABLED') {
       // createSession 校验到目标账号已被禁用 — 与登录页 error 参数约定一致
       errorParam = 'disabled';
+    } else if (errorName === 'GITHUB_EMAIL_CONFLICT') {
+      // 邮箱已注册 — 引导用户用密码登录后手动绑定 GitHub
+      errorParam = 'github_email_conflict';
     }
 
     const redirectUrl = new URL('/login', req.url);

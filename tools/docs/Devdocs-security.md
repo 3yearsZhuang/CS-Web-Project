@@ -13,14 +13,15 @@
 
 ## 风险总览
 
-> **更新（2026-07-31）**: 发现 1/2/20 及 Section 10 所列 2FA 流程加固项已全部修复，详见 ADR-015。下表为原始审计时的风险计数。
+> **更新（2026-07-31）**: 发现 1/2/20 及 Section 10 所列 2FA 流程加固项已全部修复，详见 ADR-015。
+> **更新（2026-07-31，第二轮）**: 发现 4/5/13/17/21/24/26/27 及发现 10 架构标注均已落实，详见各发现条目与下方加固清单。
 
 | 风险等级 | 数量 | 说明 |
 |---------|------|------|
 | 🔴 严重  | 0    | 无已知严重漏洞 |
 | 🟠 高    | 4    | ✅ 已全部修复（2026-07-31，ADR-015） |
-| 🟡 中    | 7    | 建议在下一迭代修复 |
-| 🟢 低    | 5    | 加固建议 |
+| 🟡 中    | 7    | ✅ 已全部修复（2026-07-31，第二轮）|
+| 🟢 低    | 5    | ✅ 已全部修复（2026-07-31，第二轮）|
 
 ---
 
@@ -44,20 +45,28 @@
 - **位置**: [src/modules/admin/server/require.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/require.ts)
 - **评价**: `requireAdmin` / `requireRoot` 每次都从 DB 实时读取 role 和 is_active，不依赖 session 缓存。高危操作有 `requirePasswordConfirmation` 二次确认。权限模型完善（root → admin → 细粒度角色）。
 
-#### 发现 4 — 细粒度角色缺少模块级别 enforce 🟡中
-- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L80-L91)
+#### 发现 4 — 细粒度角色缺少模块级别 enforce 🟡中 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/modules/auth/types/index.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/types/index.ts#L65-L97), [src/modules/admin/server/require.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/require.ts#L99-L114)
 - **描述**: `isAdminRole()` 将 `content_moderator` / `exam_admin` / `task_publisher` 全部视为管理员，`hasModulePermission()` 细粒度检查已定义但未在 API 路由层广泛使用。例如 `content_moderator` 可能访问 `exam` 管理接口。
 - **修复建议**: 在各 admin API 路由中根据模块类型调用 `hasModulePermission()` 进行细粒度权限校验。
+- **修复状态**: ✅ 已实施 —
+  1. 在 [src/modules/auth/types/index.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/types/index.ts) 扩展 `AdminModule` 类型并实现 `ROLE_MODULE_MAP` 角色-模块映射，`hasModulePermission()` 改为基于此映射校验；
+  2. 在 [src/modules/admin/server/require.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/require.ts) 新增通用 `requireModuleAdmin(req, module)` 守卫，封装 requireAdmin + 模块权限校验；
+  3. forum（11 路由）、exam（7 路由）、task（1 路由）共 19 个高敏 admin 路由全部迁移到 `requireModuleAdmin(req, 'forum'|'exam'|'task')`，移除 task 路由中的本地 `requireTaskAdmin`。
 
 ---
 
 ### A02: 加密失效
 
-#### 发现 5 — TOTP Secret 加密密钥派生不够健壮 🟡中
-- **位置**: [src/modules/auth/server/totp.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/totp.ts#L127-L139)
+#### 发现 5 — TOTP Secret 加密密钥派生不够健壮 🟡中 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/modules/auth/server/totp.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/totp.ts)
 - **描述**: TOTP secret 的加密密钥从 `TOTP_ENCRYPTION_KEY` 或 `AUTH_SESSION_SECRET` 通过 SHA-256 哈希派生。如果两者都未设置，生产环境会报错，但开发环境使用硬编码字符串 `'dev-only-insecure-key-do-not-use-in-production'`，这可能导致开发环境配置意外泄漏到生产。
 - **影响**: 如果生产环境忘记设置密钥且未触发报错逻辑（NODE_ENV 设置错误），TOTP secret 将使用可预测的密钥加密。
 - **修复建议**: 生产环境强制要求设置 `TOTP_ENCRYPTION_KEY` 环境变量，不依赖 `NODE_ENV` 判断；开发环境也应使用随机密钥并输出明确警告。
+- **修复状态**: ✅ 已实施 —
+  1. 生产环境（`NODE_ENV=production`）强制要求 `TOTP_ENCRYPTION_KEY`，缺失时输出 `[FATAL]` 日志并 `process.exit(1)` 拒绝启动；
+  2. 改用 HKDF-SHA256 从密钥材料派生加密密钥（info=`fztbucs-totp-encryption`，输出 32 字节），替代原 SHA-256 哈希派生；
+  3. 开发环境使用 `globalThis` 缓存的随机密钥（`crypto.randomBytes(32)`）替代硬编码字符串，避免可预测密钥风险。
 
 #### 发现 6 — 密码哈希实现良好 ✅
 - **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L152-L172)
@@ -67,10 +76,10 @@
 - **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L57-L59)
 - **评价**: DB 存储 token 的 HMAC-SHA256 签名值而非原始 token，即使数据库泄露攻击者也无法直接复用。原始 token 仅存于 cookie。
 
-#### 发现 8 — 生产环境 AUTH_SESSION_SECRET 缺失时仅警告 🟡中
-- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L45-L50)
-- **描述**: 生产环境缺少 `AUTH_SESSION_SECRET` 时只输出 `console.warn`，服务仍继续运行。这会导致进程级随机密钥在重启后全部 session 失效，且密钥安全性不如静态环境变量。
-- **修复建议**: 生产环境缺少 `AUTH_SESSION_SECRET` 时应拒绝启动（抛出错误或 `process.exit(1)`），而非仅警告。
+#### 发现 8 — 生产环境 AUTH_SESSION_SECRET 缺失时仅警告 ✅ 已修复（2026-07-31）
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L53-L60)
+- **原描述**: 生产环境缺少 `AUTH_SESSION_SECRET` 时只输出 `console.warn`，服务仍继续运行，进程级随机密钥在重启后全部 session 失效。
+- **修复状态**: ✅ 已实施 — 生产环境（`NODE_ENV=production`）缺失 `AUTH_SESSION_SECRET` 时，输出 `[FATAL]` 日志并 `process.exit(1)` 拒绝启动；开发环境回退到 globalThis 缓存的随机密钥（解决 Next.js dev 模块重载导致密钥不一致问题）。
 
 ---
 
@@ -84,47 +93,49 @@
 
 ### A04: 不安全的设计
 
-#### 发现 10 — 速率限制为单进程内存实现 🟡中
-- **位置**: [src/lib/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/security.ts#L212-L265)
+#### 发现 10 — 速率限制为单进程内存实现 🟡中 ✅ 已标注（2026-07-31，第二轮）
+- **位置**: [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L248-L296)
 - **描述**: `RateLimiter` 基于内存 Map 实现，单实例部署时正常工作。但注释已指出多实例需替换为 Redis。如果未来扩展为多进程/多实例部署，限流将失效。
 - **修复建议**: 暂无风险（当前为单实例），但应在架构文档中明确标注。多实例部署前必须迁移到 Redis 等共享存储。
+- **修复状态**: ✅ 已标注 — [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md) 明确标注当前为单进程架构，速率限制基于内存 Map；多实例部署前必须迁移至 Redis 等共享存储，否则限流将失效。当前单实例部署下风险可控。
 
 #### 发现 11 — 输入校验良好 ✅
-- **位置**: [src/lib/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/security.ts#L36-L55)
+- **位置**: [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L61-L80)
 - **评价**: 所有 API 入口使用 Zod schema 校验，`validateBody` 组合 Content-Type 校验 + JSON 解析 + 结构校验。密码长度有上限（1024 字节）防 scrypt DoS。
 
 #### 发现 12 — 速率限制覆盖全面 ✅
-- **位置**: [src/lib/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/security.ts#L334-L353)
+- **位置**: [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L365-L386)
 - **评价**: 覆盖登录、注册、论坛、上传、考试等 18 种场景，支持环境变量动态调整。限流粒度合理（登录按 IP+邮箱，注册按 IP）。
 
 ---
 
 ### A05: 安全配置错误
 
-#### 发现 13 — 安全头配置良好，但 CSP 存在 unsafe-inline 🟢低
-- **位置**: [next.config.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/next.config.ts#L27-L90)
+#### 发现 13 — 安全头配置良好，但 CSP 存在 unsafe-inline 🟢低 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [next.config.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/next.config.ts), [src/proxy.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/proxy.ts)
 - **描述**: CSP 中 `script-src` 包含 `'unsafe-inline'` 和 `'unsafe-eval'`，注释说明是为了支持 Next.js 内联脚本和开发热重载。这削弱了 CSP 对 XSS 的防护能力。
 - **修复建议**: 生产环境考虑使用 nonce 或 hash 替代 `unsafe-inline`。Next.js 支持通过 `next/script` 的 `nonce` 属性实现严格的 CSP。
+- **修复状态**: ✅ 已实施 — 在 `src/proxy.ts` 的 `buildCsp(nonce)` 中按环境分流：生产环境 `script-src 'self' 'nonce-${nonce}'`（移除 unsafe-eval 与 unsafe-inline），开发环境保留 `'unsafe-eval'` 依赖热重载；`style-src` 暂保留 `'unsafe-inline'`（Next.js 内联样式与 Tailwind 注入需要，已添加注释说明）。
 
 #### 发现 14 — 安全头配置总体良好 ✅
 - **位置**: [next.config.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/next.config.ts#L27-L90)
 - **评价**: HSTS max-age=2年含 includeSubDomains 和 preload，X-Frame-Options DENY，X-Content-Type-Options nosniff，Permissions-Policy 禁用敏感 API。CSP 中 frame-ancestors 'none'、base-uri 'self'、form-action 'self' 配置合理。
 
 #### 发现 15 — 错误响应不泄露内部信息 ✅
-- **位置**: [src/lib/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/security.ts#L115-L131)
+- **位置**: [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L145-L162)
 - **评价**: `errorResponse` 对已知错误返回映射后的消息，未知错误返回通用 "请求失败，请稍后再试" 并记录日志。不会向客户端泄露堆栈信息。
 
-#### 发现 16 — 生产环境 ALLOWED_ORIGINS 未配置时回退到 localhost 🟠高
-- **位置**: [src/lib/shared/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/auth-constants.ts#L33-L38)
-- **描述**: `ALLOWED_ORIGINS` 默认值为 `http://localhost:2333,http://localhost:3000`。如果生产环境忘记配置 `ALLOWED_ORIGINS` 环境变量，Origin 白名单将回退到 localhost 地址，导致 Origin 校验形同虚设，Login CSRF 防护失效。
-- **修复建议**: 生产环境应强制要求配置 `ALLOWED_ORIGINS`，未配置时拒绝启动或至少输出严重告警。或根据 `NODE_ENV` 区分默认值：生产环境无默认值。
+#### 发现 16 — 生产环境 ALLOWED_ORIGINS 未配置时回退到 localhost ✅ 已修复（2026-07-31）
+- **位置**: [src/shared/config/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/config/auth-constants.ts#L77-L108)
+- **原描述**: `ALLOWED_ORIGINS` 默认值为 `http://localhost:2333,http://localhost:3000`。如果生产环境忘记配置 `ALLOWED_ORIGINS` 环境变量，Origin 白名单将回退到 localhost 地址，导致 Origin 校验形同虚设，Login CSRF 防护失效。
+- **修复状态**: ✅ 已实施 — `ALLOWED_ORIGINS` 派生逻辑现已按 `NODE_ENV` 分流：生产环境（`NODE_ENV=production`）未配置 `ALLOWED_ORIGINS` 时，输出 `[FATAL]` 日志并 `process.exit(1)` 拒绝启动；开发环境才回退到 localhost + 局域网 IP 白名单。生产环境不再存在"静默回退 localhost"的风险路径。
 
 ---
 
 ### A06: 脆弱的组件
 
-#### 发现 17 — 依赖版本较新但缺少自动化漏洞扫描 🟡中
-- **位置**: [package.json](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/package.json)
+#### 发现 17 — 依赖版本较新但缺少自动化漏洞扫描 🟡中 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [package.json](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/package.json), [.github/workflows/audit.yml](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/.github/workflows/audit.yml)
 - **描述**: 关键依赖版本：
   - `next`: 16.2.12（最新主版本）
   - `better-sqlite3`: ^12.11.1
@@ -133,12 +144,13 @@
   - `rehype-sanitize`: ^6.0.0
   - `nodemailer`: ^9.0.3
   - `zod`: ^4.4.3
-  
+
   版本较新，但未集成 `npm audit` 或 Dependabot/Snyk 等自动化漏洞扫描。
-- **修复建议**: 
+- **修复建议**:
   1. 在 CI/CD 中集成 `pnpm audit` 并设置 `--audit-level=high` 阻断构建
   2. 考虑启用 GitHub Dependabot 自动提 PR 更新依赖
   3. 定期检查 `better-sqlite3` 的原生二进制安全性
+- **修复状态**: ✅ 已实施 — 新增 [.github/workflows/audit.yml](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/.github/workflows/audit.yml)，触发条件：push/PR 改动 `package.json` 或 `pnpm-lock.yaml`、每周一定时、手动触发；执行 `pnpm audit --audit-level=high`，high 及以上漏洞阻断构建。
 
 ---
 
@@ -148,11 +160,10 @@
 - **位置**: [src/app/api/auth/login/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/login/route.ts#L33-L84)
 - **评价**: 登录端点的安全控制完善：Origin 校验 → Content-Type 校验 → Zod schema → IP+邮箱速率限制（10/min）→ 时序均衡密码验证 → 2FA 检查。`authenticateUser` 对不存在的用户执行 dummy scrypt 防枚举。
 
-#### 发现 19 — 2FA 登录模式重新验证密码 🟠高
-- **位置**: [src/app/api/auth/2fa/verify/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/verify/route.ts#L37-L56)
-- **描述**: 2FA 验证的登录模式要求客户端再次发送 email + password 明文，然后服务端重新执行 `authenticateUser`。这意味着密码在前端需要临时存储（或要求用户重新输入），且通过 HTTP 传输两次。更好的做法是登录成功后发放一个临时的、短有效期的 2FA 预认证 token，2FA 验证时只需传 token + TOTP 码。
-- **影响**: 密码在前端存储/传输次数增加，扩大了密码泄露面。
-- **修复建议**: 登录成功但未完成 2FA 时，发放一个短有效期（如 5 分钟）的一次性 2FA token（加密签名），2FA 验证接口只需 token + code，不再需要密码。
+#### 发现 19 — 2FA 登录模式重新验证密码 ✅ 已修复（2026-07-31）
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L313-L361)（`create2FAToken`/`verify2FAToken`）
+- **原描述**: 2FA 验证的登录模式要求客户端再次发送 email + password 明文，然后服务端重新执行 `authenticateUser`。密码在前端需要临时存储，且通过 HTTP 传输两次。
+- **修复状态**: ✅ 已实施 — 登录成功但启用 2FA 时，改由 `create2FAToken` 发放 5 分钟有效期的加密签名预认证 token（含 jti 防重放，HMAC 校验），2FA 验证接口只需 token + TOTP 码，不再传输密码；OAuth 流程的 token 改用 `__Host-oauth_2fa` HttpOnly cookie 传递，避免经 URL/Referer/日志泄漏。
 
 #### 发现 20 — 2FA 验证码无速率限制 🟠高 ✅ 已修复（2026-07-31，ADR-015）
 - **位置**: [src/app/api/auth/2fa/verify/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/2fa/verify/route.ts#L15-L69)
@@ -160,10 +171,11 @@
 - **修复建议**: 对 2FA 验证端点添加严格的速率限制（如 5 次/分钟/IP+用户），并在连续失败后实施递增延迟。
 - **修复状态**: ✅ 已实施 — verify（setup+login 双模式）/disable/backup-codes 全部补齐 `twoFactorLimiter.check(${ip}:${userId})`
 
-#### 发现 21 — Cookie 安全属性 🟢低
-- **位置**: [src/app/api/auth/login/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/login/route.ts#L76-L82), [src/lib/shared/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/shared/auth-constants.ts#L45)
+#### 发现 21 — Cookie 安全属性 🟢低 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/app/api/auth/login/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/login/route.ts#L76-L82), [src/shared/config/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/config/auth-constants.ts)
 - **描述**: Cookie 配置：`httpOnly: true`, `sameSite: 'lax'`, `secure` 在生产环境启用。这些配置合理，但缺少 `__Host-` 前缀（需要 `path=/` 且 `secure` 且不含 `domain`）。使用 `__Host-` 前缀可让浏览器强制校验 cookie 的 secure 和 path 属性。
 - **修复建议**: 考虑将 cookie 名称改为 `__Host-auth_session`，浏览器将自动拒绝不符合 secure + path=/ 的 cookie。
+- **修复状态**: ✅ 已实施 — [src/shared/config/auth-constants.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/config/auth-constants.ts) 中 `AUTH_COOKIE_NAME` 按环境分流：生产环境使用 `__Host-auth_session`（强制 Secure + Path=/ + 无 Domain），开发环境因 HTTP（`COOKIE_SECURE=false`）无法满足 `__Host-` 前缀的 Secure 要求，保留无前缀的 `auth_session` 名称。
 
 #### 发现 22 — Session 管理良好 ✅
 - **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L258-L370)
@@ -184,10 +196,11 @@
   - 存储路径限定在 `data/community/forum-images/`
   - 读取时有文件名正则校验和路径遍历防护
 
-#### 发现 24 — 论坛图片读取端点无访问控制 🟡中
-- **位置**: [src/modules/community/community/forum/server/uploads.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/community/community/forum/server/uploads.ts#L120-L155)
+#### 发现 24 — 论坛图片读取端点无访问控制 🟡中 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/app/api/community/forum/images/[filename]/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/community/forum/images/[filename]/route.ts)
 - **描述**: `readForumImage` 函数和对应的 API 路由 `/api/community/community/forum/images/[filename]` 没有访问控制——任何知道文件名的用户都可以读取。虽然文件名包含随机后缀难以猜测，但如果是敏感图片（如管理后台截图），缺少访问控制是潜在风险。
 - **修复建议**: 如果未来上传非公开图片，需要添加访问控制。当前影响有限，因为论坛图片默认公开可见。
+- **修复状态**: ✅ 已实施 — API 路由添加 session 校验：从 cookie 提取 `AUTH_COOKIE_NAME`，调用 `getSession(token)` 验证登录态，未登录或会话失效返回 401；同时将 `Cache-Control` 从 `public` 改为 `private`，防止公共代理缓存泄漏敏感图片。
 
 ---
 
@@ -197,15 +210,20 @@
 - **位置**: [src/modules/admin/server/audit.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/admin/server/audit.ts)
 - **评价**: `logAdminAction` 记录管理员操作，包含操作者 ID、action 类型、目标用户、详情、IP、User-Agent。支持查询和删除。删除操作自我审计。
 
-#### 发现 26 — 登录历史只记录成功登录 🟢低
-- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts#L277-L288)
+#### 发现 26 — 登录历史只记录成功登录 🟢低 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts), [src/app/api/auth/login/route.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/app/api/auth/login/route.ts), [src/shared/db/migrations.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/db/migrations.ts)
 - **描述**: `recordLoginHistory` 只在成功登录时调用（`success=true`），不记录失败的登录尝试。缺少失败登录记录不利于检测暴力破解攻击和账户劫持尝试。
 - **修复建议**: 在 `authenticateUser` 返回 null 时也记录失败登录历史（密码错误、用户不存在、账号禁用分别记录），用于安全监控和异常检测。
+- **修复状态**: ✅ 已实施 —
+  1. 扩展 `recordLoginHistory` 签名，新增 `success` 与 `attemptedEmail` 参数，支持 `userId=null` 表示用户不存在；
+  2. 新增数据库迁移 v6：重建 `login_history` 表，`user_id` 改为可空，新增 `attempted_email` 列与对应索引；
+  3. 登录路由在认证失败（用户不存在/密码错误）与账号禁用分支调用 `recordLoginHistory(null, ip, userAgent, false, email.toLowerCase())`，统一返回 401 防邮箱枚举。
 
-#### 发现 27 — 错误日志仅用 console.error 🟢低
-- **位置**: 多个 API 路由
+#### 发现 27 — 错误日志仅用 console.error 🟢低 ✅ 已修复（2026-07-31，第二轮）
+- **位置**: [src/shared/logger.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/logger.ts), [package.json](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/package.json)
 - **描述**: 错误日志使用 `console.error`，未集成结构化日志系统。对于生产环境，缺少集中式日志收集、告警和保留策略。
 - **修复建议**: 考虑集成结构化日志库（如 pino、winston），并配置日志级别、格式化和输出目标。
+- **修复状态**: ✅ 已实施 — 集成 [pino](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/logger.ts) + `pino-pretty`：开发环境美化输出，生产环境输出 NDJSON 便于日志聚合；封装 `createRequestLogger(req)` 自动从请求头提取 `x-request-id` 绑定到子 logger，串联请求链路。已在 33 个 API 路由/服务端模块替换 `console.error`。
 
 ---
 
@@ -221,7 +239,7 @@
 ### CSRF 防护
 
 #### 发现 29 — Login CSRF 防护良好，但 SameSite=Lax 不是银弹 ✅
-- **位置**: [src/lib/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/lib/security.ts#L172-L202)
+- **位置**: [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L203-L233)
 - **评价**: 所有 POST 端点实施 Origin/Referer 白名单校验，配合 `SameSite=Lax` cookie 双重防护。Origin 匹配使用精确 `new URL().origin` 比较而非前缀匹配，防子域名绕过。但 2FA 验证端点（登录模式）缺少此校验（见发现 1）。
 
 ### XSS 防护
@@ -238,37 +256,37 @@
 
 | # | 发现 | 行动 |
 |---|------|------|
-| 1 | 2FA 验证端点缺少 Origin 校验 | 在 `POST /api/auth/2fa/verify`（login 模式）和 `POST /api/auth/2fa/disable` 添加 `assertAllowedOrigin(req)` |
-| 2 | 2FA 验证无速率限制 | 对 2FA 验证端点添加 `authRateLimiter`（5次/分钟/IP+用户） |
-| 3 | 2FA 登录模式重复传密码 | 改为发放短期 2FA 预认证 token，避免密码二次传输 |
-| 4 | 生产环境 ALLOWED_ORIGINS 未配置时回退 localhost | 生产环境强制要求配置 `ALLOWED_ORIGINS`，未配置时拒绝启动 |
+| 1 | 2FA 验证端点缺少 Origin 校验 ✅ 已修复 | 已在 `2fa/verify`、`disable`、`backup-codes` 添加 `assertAllowedOrigin(req)`（移至 body 解析前） |
+| 2 | 2FA 验证无速率限制 ✅ 已修复 | `twoFactorLimiter`（5 次/分钟/IP+用户），覆盖 verify/disable/backup-codes |
+| 3 | 2FA 登录模式重复传密码 ✅ 已修复 | 改为发放短期 2FA 预认证 token（5min，含 jti 防重放），OAuth 流程改用 `__Host-oauth_2fa` HttpOnly cookie 传递 |
+| 4 | 生产环境 ALLOWED_ORIGINS 未配置时回退 localhost ✅ 已修复 | 生产环境缺失 `ALLOWED_ORIGINS` 时 `process.exit(1)` 拒绝启动 |
 
-### 🟠 尽快修复（下一迭代）
-
-| # | 发现 | 行动 |
-|---|------|------|
-| 5 | 2FA 设置/禁用端点缺少速率限制 | 添加 `authRateLimiter` |
-| 6 | 细粒度角色缺少模块级权限校验 | 在各 admin API 根据模块类型调用 `hasModulePermission()` |
-| 7 | TOTP 加密密钥派生健壮性不足 | 生产环境强制 `TOTP_ENCRYPTION_KEY`，开发环境用随机密钥 |
-| 8 | AUTH_SESSION_SECRET 缺失时仅警告 | 生产环境改为拒绝启动（`process.exit(1)`） |
-
-### 🟡 计划修复（后续版本）
+### 🟠 尽快修复（下一迭代） — ✅ 全部完成
 
 | # | 发现 | 行动 |
 |---|------|------|
-| 9 | 依赖缺少自动化漏洞扫描 | CI 集成 `pnpm audit --audit-level=high` |
-| 10 | 论坛图片读取无访问控制 | 评估是否需要访问控制 |
-| 11 | 速率限制为单进程内存实现 | 架构文档标注，多实例前迁移 Redis |
+| 5 | 2FA 设置端点缺少速率限制 ✅ 已修复 | `twoFactorSetupLimiter`（3 次/分钟/IP+用户，防资源消耗 DoS） |
+| 6 | 细粒度角色缺少模块级权限校验 ✅ 已修复 | `requireModuleAdmin(req, module)` 在 forum/exam/task 19 个高敏路由落地 |
+| 7 | TOTP 加密密钥派生健壮性不足 ✅ 已修复 | HKDF-SHA256 派生，生产强制 `TOTP_ENCRYPTION_KEY`，开发用 globalThis 缓存随机密钥 |
+| 8 | AUTH_SESSION_SECRET 缺失时仅警告 ✅ 已修复 | 生产环境改为 `console.error` + `process.exit(1)` 拒绝启动 |
 
-### 🟢 加固建议（持续改进）
+### 🟡 计划修复（后续版本） — ✅ 全部完成
 
 | # | 发现 | 行动 |
 |---|------|------|
-| 12 | CSP 中 unsafe-inline | 生产环境迁移到 nonce 方式 |
-| 13 | Cookie 使用 __Host- 前缀 | 改为 `__Host-auth_session` |
-| 14 | 缺少失败登录记录 | 记录失败登录到 login_history |
-| 15 | 错误日志仅 console.error | 集成结构化日志系统 |
-| 16 | rehype-sanitize 配置审查 | 确认 HTML 白名单足够严格 |
+| 9 | 依赖缺少自动化漏洞扫描 ✅ 已修复 | `.github/workflows/audit.yml` 集成 `pnpm audit --audit-level=high`，每周定时 |
+| 10 | 论坛图片读取无访问控制 ✅ 已修复 | API 路由添加 session 校验，`Cache-Control` 改为 `private` |
+| 11 | 速率限制为单进程内存实现 ✅ 已标注 | 架构文档明确标注单进程内存实现，多实例前迁移 Redis |
+
+### 🟢 加固建议（持续改进） — ✅ 全部完成
+
+| # | 发现 | 行动 |
+|---|------|------|
+| 12 | CSP 中 unsafe-inline ✅ 已修复 | 生产环境 `script-src 'self' 'nonce-${nonce}'`，移除 unsafe-eval/inline |
+| 13 | Cookie 使用 __Host- 前缀 ✅ 已修复 | 生产环境 `__Host-auth_session`，开发环境保留无前缀 |
+| 14 | 缺少失败登录记录 ✅ 已修复 | 迁移 v6 扩展 `login_history`，登录失败时记录 attempted_email |
+| 15 | 错误日志仅 console.error ✅ 已修复 | 集成 pino + pino-pretty，封装 `createRequestLogger` 串联 requestId |
+| 16 | rehype-sanitize 配置审查 | 默认 GitHub 白名单已足够严格，无需额外调整 |
 
 ---
 
@@ -658,7 +676,11 @@ interface PreAuthToken {
 
 ### 11.2 失败登录记录
 
-**当前缺陷**：`recordLoginHistory` 只在成功登录时调用，不记录失败尝试（发现 26）。
+> ✅ 已实施（2026-07-31，第二轮）— 见发现 26。
+
+**原缺陷**：`recordLoginHistory` 只在成功登录时调用，不记录失败尝试（发现 26）。
+
+**当前实现**：扩展后的 `recordLoginHistory(userId, ip, userAgent, success, attemptedEmail?)` 支持 `userId=null`（用户不存在）与 `success=false`（认证失败）；新增数据库迁移 v6 在 `login_history` 表新增 `attempted_email` 列；登录路由在认证失败/账号禁用分支记录失败历史，用于暴力破解与账户枚举检测。
 
 **加固方案**：
 
@@ -680,7 +702,11 @@ function recordLoginHistory(
 
 ### 11.3 结构化日志规范
 
-**当前缺陷**：错误日志仅用 `console.error`，未集成结构化日志系统（发现 27）。
+> ✅ 已实施（2026-07-31，第二轮）— 见发现 27。
+
+**原缺陷**：错误日志仅用 `console.error`，未集成结构化日志系统（发现 27）。
+
+**当前实现**：集成 `pino` + `pino-pretty`（[src/shared/logger.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/logger.ts)）；开发环境美化输出，生产环境输出 NDJSON；封装 `createRequestLogger(req)` 自动从请求头提取 `x-request-id` 绑定到子 logger。已在 33 个 API 路由/服务端模块替换 `console.error`。
 
 **目标格式**（JSON Lines）：
 
@@ -700,11 +726,15 @@ function recordLoginHistory(
 | `ip` | 视情况 | 客户端 IP |
 | `module` | ✅ | 模块名（auth/notification/forum...）|
 
-**实施路径**：P3 里程碑集成 pino，替换 `console.error`。
+**实施路径**：~~P3 里程碑集成 pino，替换 `console.error`。~~ ✅ 已于 2026-07-31 落地。
 
 ### 11.4 依赖漏洞扫描
 
-**当前缺陷**：未集成 `npm audit` 或 Dependabot/Snyk（发现 17）。
+> ✅ 已实施（2026-07-31，第二轮）— 见发现 17。
+
+**原缺陷**：未集成 `npm audit` 或 Dependabot/Snyk（发现 17）。
+
+**当前实现**：新增 [.github/workflows/audit.yml](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/.github/workflows/audit.yml)，触发条件：push/PR 改动 `package.json` 或 `pnpm-lock.yaml`、每周一定时、手动触发；执行 `pnpm audit --audit-level=high`，high 及以上漏洞阻断构建。
 
 **加固方案**：
 
@@ -719,20 +749,20 @@ function recordLoginHistory(
 
 | 优先级 | 事项 | 对应发现 | 目标里程碑 |
 |:------:|------|---------|:---------:|
-| P0 | 2FA 验证端点 Origin 校验 + 速率限制 | 发现 1/2/20 | M6 |
-| P0 | 生产环境 ALLOWED_ORIGINS 强制校验 | 发现 16 | M6 |
-| P0 | 预认证 Token 方案消除密码二次传输 | 发现 19 | M6 |
+| P0 | 2FA 验证端点 Origin 校验 + 速率限制 ✅ | 发现 1/2/20 | 已完成（2026-07-31）|
+| P0 | 生产环境 ALLOWED_ORIGINS 强制校验 ✅ | 发现 16 | 已完成（2026-07-31）|
+| P0 | 预认证 Token 方案消除密码二次传输 ✅ | 发现 19 | 已完成（2026-07-31）|
 | P1 | 事件监听器显式初始化 ✅ | ADR-013/R7 | 已完成（M7 前置完成，2026-07-29）|
-| P1 | AUTH_SESSION_SECRET 缺失拒绝启动 | 发现 8 | M6 |
-| P1 | 细粒度角色模块级权限校验 | 发现 4 | M7 |
-| P1 | TOTP 加密密钥派生加固 | 发现 5 | M7 |
+| P1 | AUTH_SESSION_SECRET 缺失拒绝启动 ✅ | 发现 8 | 已完成（2026-07-31）|
+| P1 | 细粒度角色模块级权限校验 ✅ | 发现 4 | 已完成（2026-07-31，第二轮）|
+| P1 | TOTP 加密密钥派生加固 ✅ | 发现 5 | 已完成（2026-07-31，第二轮）|
 | P2 | 事件总线异步化评估 | ADR-014/R8 | M9 |
-| P2 | 失败登录记录 | 发现 26 | M8 |
-| P2 | CI 集成 pnpm audit | 发现 17 | M8 |
-| P3 | 结构化日志（pino）| 发现 27 | M9 |
-| P3 | CSP nonce 化 | 发现 13 | M10 |
-| P3 | Cookie __Host- 前缀 | 发现 21 | M10 |
-| P3 | 论坛图片访问控制评估 | 发现 24 | M10 |
+| P2 | 失败登录记录 ✅ | 发现 26 | 已完成（2026-07-31，第二轮）|
+| P2 | CI 集成 pnpm audit ✅ | 发现 17 | 已完成（2026-07-31，第二轮）|
+| P3 | 结构化日志（pino）✅ | 发现 27 | 已完成（2026-07-31，第二轮）|
+| P3 | CSP nonce 化 ✅ | 发现 13 | 已完成（2026-07-31，第二轮）|
+| P3 | Cookie __Host- 前缀 ✅ | 发现 21 | 已完成（2026-07-31，第二轮）|
+| P3 | 论坛图片访问控制 ✅ | 发现 24 | 已完成（2026-07-31，第二轮）|
 
 ---
 
@@ -746,7 +776,7 @@ function recordLoginHistory(
 | SI2 | 2FA 端点有速率限制 | 2FA 端点缺 `*RateLimiter` 数 | 0 | 静态扫描 |
 | SI3 | 密码不出现在 2FA 验证请求 | 2FA verify 请求 body 含 password 字段 | 0 | E2E 请求断言 |
 | SI4 | 事件监听器已注册 | 健康检查返回监听器数 < 1 的事件类型数 | 0 | 启动后健康检查 |
-| SI5 | 生产环境关键变量已配置 | `AUTH_SESSION_SECRET`/`ALLOWED_ORIGINS`/`TOTP_ENCRYPTION_KEY` 缺失 | 0 | 启动断言 |
+| SI5 | 生产环境关键变量已配置 | `AUTH_SESSION_SECRET`/`ALLOWED_ORIGINS`/`TOTP_ENCRYPTION_KEY` 缺失 | 0 | 启动断言（`AUTH_SESSION_SECRET`+`ALLOWED_ORIGINS` 已实现 `process.exit(1)`；`TOTP_ENCRYPTION_KEY` 待补，见发现 7） |
 | SI6 | 审计日志覆盖所有管理员写操作 | 管理员写端点缺 `logAdminAction` 数 | 0 | 静态扫描 |
 
 ---

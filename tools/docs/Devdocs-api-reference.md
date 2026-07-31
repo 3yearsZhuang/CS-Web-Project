@@ -357,17 +357,32 @@
 
 ## 十二、速率限制参考
 
-| 路由范围 | 限制 |
-|---------|------|
-| `/api/auth/login` | 5 次/分钟/IP |
-| `/api/auth/send-code` | 1 次/分钟/IP |
-| `/api/auth/2fa/verify` | 5 次/分钟/IP |
-| `/api/community/community/forum/topics` (POST) | 5 次/分钟/IP |
-| `/api/tools/exam/[id]/submit` | 5 次/分钟/IP |
-| `/api/tools/resource/upload` | 5 次/分钟/IP |
-| `/api/community/blog` (POST) | 5 次/分钟/IP |
-| 其他写操作 | 10 次/分钟/IP |
-| 读操作 | 无硬限制 |
+所有限制器集中定义于 [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts) 的 `RATE_LIMIT_CONFIG`。默认值均可通过环境变量覆盖：`RATE_LIMIT_<NAME>_MAX`（窗口内最大次数）与 `RATE_LIMIT_<NAME>_WINDOW_MS`（窗口时长毫秒），`<NAME>` 为下表「限制器」列的大写形式（如 `RATE_LIMIT_LOGIN_MAX=20`）。
+
+| 限制器 | 默认值 | 窗口 | key 维度 | 主要路由 |
+|--------|:------:|:----:|---------|---------|
+| `login` | 10 | 60s | IP+邮箱 | `POST /api/auth/login` |
+| `register` | 5 | 60s | IP | `POST /api/auth/register` |
+| `sendCode` | 3 | 60s | IP+email | `POST /api/auth/send-code` |
+| `forgotPassword` | 3 | 60s | IP | `POST /api/auth/forgot-password` |
+| `twoFactor` | 5 | 60s | IP+用户 | `POST /api/auth/2fa/verify`、`/disable`、`/backup-codes` |
+| `twoFactorSetup` | 3 | 60s | IP+用户 | `POST /api/auth/2fa/setup`（防资源消耗 DoS） |
+| `auth` | 20 | 60s | IP | `/api/auth/oauth/*` |
+| `profileUpdate` | 10 | 60s | IP | `PATCH /api/profile`、`/api/profile/password`、`/api/sessions` |
+| `avatarPreset` | 10 | 60s | IP | `POST /api/profile/avatar/preset` |
+| `avatarUpload` | 5 | 60s | IP | `POST /api/profile/avatar/upload` |
+| `adminActions` | 30 | 60s | IP | `/api/admin/*`、`/api/tools/component-registry/*` |
+| `forumPost` | 5 | 60s | IP | `POST /api/community/forum/topics` |
+| `forumReply` | 10 | 60s | IP | `POST /api/community/forum/topics/[id]/replies`、`/api/tools/exam/[id]/submit` |
+| `forumLike` | 30 | 60s | IP | `POST /api/community/forum/like`、`/favorite` |
+| `forumUpload` | 10 | 60s | IP | `POST /api/community/forum/upload`、`/api/tools/resource/upload` |
+| `eventCheckin` | 10 | 60s | IP | `POST /api/admin/events/[id]/checkin` |
+| `resourceSubmit` | 5 | 60s | IP | 已定义预留（当前路由复用 `forumUpload`/`forumReply`） |
+| `resourceUpload` | 5 | 60s | IP | 已定义预留（当前路由复用 `forumUpload`） |
+| `joinApplication` | 3 | 60s | IP | 已定义预留（入社申请审核走 `adminActions`） |
+| 读操作 | — | — | — | 无硬限制 |
+
+> 限制器为单进程内存实现（`Map`），适合单实例部署；多实例部署前必须迁移到 Redis 等共享存储。响应头 `Retry-After` 与 `X-RateLimit-Remaining` 标识剩余配额。
 
 ---
 

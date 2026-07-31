@@ -9,17 +9,21 @@
  *   import { assertAllowedOrigin, loginSchema, loginRateLimiter, logAdminAction } from '@/shared/security';
  */
 
-// ---- HTTP 入口安全工具 ----
+// ---- HTTP 响应与请求体校验 ----
 export {
   jsonError,
   validateBody,
   formatZodErrors,
   errorResponse,
   parseJsonBody,
-  assertAllowedOrigin,
+} from './http-helpers';
+
+// ---- Origin / Referer 白名单校验 ----
+export { assertAllowedOrigin } from './origin-guard';
+
+// ---- 速率限制 ----
+export {
   RateLimiter,
-  getClientIp,
-  getCookieValue,
   loginRateLimiter,
   registerRateLimiter,
   profileUpdateLimiter,
@@ -39,77 +43,17 @@ export {
   joinApplicationLimiter,
   eventCheckinLimiter,
   twoFactorLimiter,
-} from './security';
+} from './rate-limiter';
+
+// ---- 请求工具 ----
+export { getClientIp, getCookieValue } from './request-utils';
 
 // ---- 输入校验 schema ----
-export {
-  emailSchema,
-  passwordSchema,
-  verificationCodeSchema,
-  loginSchema,
-  registerSchema,
-  sendCodeSchema,
-  forgotPasswordSchema,
-  changePasswordSchema,
-  updateProfileSchema,
-  createTopicSchema,
-  updateTopicSchema,
-  createReplySchema,
-  likeSchema,
-  favoriteSchema,
-  forumSearchSchema,
-  createEventSchema,
-  updateEventSchema,
-  manageRegistrationSchema,
-  updateRegistrationSchema,
-  pinTopicSchema,
-  featureTopicSchema,
-  resetPasswordSchema,
-  adminActionLogQuerySchema,
-  hideTopicSchema,
-  batchEventSchema,
-  createCategorySchema,
-  updateCategorySchema,
-  adminUpdateUserSchema,
-  broadcastNotificationSchema,
-  eventRegistrationSchema,
-  approveRejectResetSchema,
-  deleteActionLogSchema,
-  presetAvatarSchema,
-  createExamSchema,
-  updateExamSchema,
-  addQuestionSchema,
-  updateQuestionSchema,
-  submitAnswerSchema,
-  createAnnouncementSchema,
-  updateAnnouncementSchema,
-  createResourceSchema,
-  updateResourceSchema,
-  reviewResourceSchema,
-  resourceQuerySchema,
-  formatZodError,
-} from './schemas';
+export * from './schemas';
 
 // ---- 权限点定义与角色元数据 ----
-export {
-  PERMISSION_MODULES,
-  ALL_PERMISSIONS,
-  ALL_PERMISSION_KEYS,
-  ROOT_ONLY_PERMISSIONS,
-  isRootOnlyPermission,
-  isValidPermissionKey,
-  BUILTIN_ROLES,
-  BUILTIN_ROLE_KEYS,
-  isBuiltinRole,
-  PROTECTED_ROLE_KEYS,
-  isProtectedRole,
-  BUILTIN_ADMIN_ROLE_KEYS,
-} from './permissions';
-export type {
-  PermissionPoint,
-  PermissionModule,
-  RoleDefinition,
-} from './permissions';
+export * from './permission-points';
+export * from './builtin-roles';
 
 // ---- 管理员操作审计日志 ----
 export { logAdminAction } from './audit';
@@ -117,3 +61,12 @@ export type { AuditContext } from './audit';
 
 // ---- 反向代理头清理 ----
 export { sanitizeProxyHeaders } from './proxy-headers';
+
+// ---- 密码哈希原语（scrypt）----
+// 下沉自 modules/auth/server/identity，消除 admin → auth 的密码哈希依赖
+export {
+  hashPassword,
+  verifyPassword,
+  SCRYPT_KEYLEN,
+  SCRYPT_SALT_LEN,
+} from './password';

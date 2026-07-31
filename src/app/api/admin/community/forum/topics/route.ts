@@ -4,7 +4,7 @@
 
 import { NextResponse } from 'next/server';
 import { listTopics, type ListTopicsFilters } from '@/modules/community/server';
-import { requireAdmin } from '@/modules/admin/server';
+import { requireModuleAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,
   getClientIp,
@@ -16,7 +16,7 @@ import { createRequestLogger } from '@/shared/logger';
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'forum');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);

@@ -21,18 +21,12 @@
  */
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
-import {
-  toSafeUser,
-  isAdminRole,
-  type SafeUser,
-  type UserRow,
-} from '@/modules/auth/server';
+import { toSafeUser, isAdminRole, type SafeUser, type UserRow } from '@/shared/types';
 import { validateProfileFields, type ProfileFields } from '@/modules/user/types';
 import { computePagination, computeTotalPages } from '@/shared/utils/pagination';
 import { validateTechTags } from '@/shared/utils/tech-tags';
 import { logAdminAction } from './audit';
 import type { AuditContext } from '../types';
-import type { UserRole } from '@/modules/auth/types';
 import type { AdminUserUpdate, ListUsersParams, UserListResult } from '../types';
 
 export type { AdminUserUpdate, ListUsersParams, UserListResult };

@@ -2,8 +2,7 @@
  * @file 2FA 禁用 API — POST /api/auth/2fa/disable
  */
 import { NextResponse } from 'next/server';
-import { getSession } from '@/modules/auth/server';
-import { disable2FA } from '@/modules/auth/server/totp';
+import { getSession, disable2FA } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, getClientIp, assertAllowedOrigin, twoFactorLimiter, jsonError } from '@/shared/security/security';
 
@@ -15,22 +14,22 @@ export async function POST(req: Request) {
   if (originErr) return originErr;
 
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
-  if (!token) return NextResponse.json({ error: '未登录' }, { status: 401 });
+  if (!token) return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
   const session = getSession(token);
-  if (!session) return NextResponse.json({ error: '未登录' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
   const { code } = body as { code?: string };
 
   if (!code) {
-    return NextResponse.json({ error: '请输入验证码' }, { status: 400 });
+    return NextResponse.json({ error: '请输入验证码', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
 
   const ip = getClientIp(req);
   const rateKey = `${ip}:${session.user.id}`;
   if (!twoFactorLimiter.check(rateKey)) {
     const retryAfter = twoFactorLimiter.retryAfterSeconds(rateKey);
-    return jsonError('验证尝试过于频繁，请稍后再试', 429, {
+    return jsonError('验证尝试过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
       'X-RateLimit-Remaining': '0',
     });
@@ -38,7 +37,7 @@ export async function POST(req: Request) {
 
   const result = disable2FA(session.user.id, code);
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json({ error: result.error, code: '2FA_FAILED' }, { status: 400 });
   }
 
   return NextResponse.json({ ok: true });

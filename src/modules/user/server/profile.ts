@@ -14,12 +14,18 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
-import { toSafeUser, type SafeUser, type UserRow } from '@/modules/auth/server';
+import { toSafeUser, type SafeUser, type UserRow } from '@/shared/types';
 import { AppError } from '@/shared/app-error';
 import { isValidPresetId, getPresetById } from '@/shared/config/avatar-presets';
 import { validateProfileFields, type ProfileFields } from '../types';
 import { validateTechTags } from '@/shared/utils/tech-tags';
 import { validateImageMagicBytes } from '@/shared/utils/image-utils';
+import {
+  verifyPassword,
+  hashPassword,
+  isPasswordInHistory,
+  recordPasswordHistory,
+} from '@/modules/auth/server';
 
 /**
  * 个人资料可编辑字段
@@ -264,4 +270,194 @@ export function readUploadedAvatar(filename: string): {
   } catch {
     return null;
   }
+}
+
+/** 修改密码结果 */
+export type ChangePasswordResult =
+  | { ok: true }
+  | { ok: false; reason: 'INVALID_CURRENT_PASSWORD' | 'PASSWORD_IN_HISTORY' };
+
+/**
+ * 修改用户密码
+ *
+ * 流程：
+ *   1. 读取当前密码哈希，用 verifyPassword 验证旧密码
+ *   2. 历史密码复用检测（新密码不能与最近 N 次历史密码相同）
+ *   3. 记录旧密码哈希到历史表（在更新前获取当前哈希）
+ *   4. 用 hashPassword 生成新哈希并更新
+ *   5. 删除该用户的其他 session（保留当前 session，若提供 keepSessionId）
+ *
+ * 安全：
+ *   - userId 始终从 session 获取，不接受客户端传入
+ *   - 旧密码校验失败返回 INVALID_CURRENT_PASSWORD，不泄露具体原因
+ *
+ * @returns ok=true 成功；ok=false 时 reason 标识失败原因
+ */
+export function changeUserPassword(
+  userId: string,
+  oldPassword: string,
+  newPassword: string,
+  options?: { keepSessionId?: string },
+): ChangePasswordResult {
+  const db = getDb();
+
+  // 验证旧密码（用户来自 session，必定存在）
+  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as
+    | { password_hash: string }
+    | undefined;
+  if (!row?.password_hash || !verifyPassword(oldPassword, row.password_hash)) {
+    return { ok: false, reason: 'INVALID_CURRENT_PASSWORD' };
+  }
+
+  // 历史密码复用检测：新密码不能与最近 N 次历史密码相同
+  if (isPasswordInHistory(userId, newPassword)) {
+    return { ok: false, reason: 'PASSWORD_IN_HISTORY' };
+  }
+
+  // 记录旧密码到历史表（在更新前获取当前哈希）
+  recordPasswordHistory(userId, row.password_hash);
+
+  const passwordHash = hashPassword(newPassword);
+  db.prepare(
+    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+  ).run(passwordHash, userId);
+
+  // 修改后删除所有其他 session（保留当前 session）
+  if (options?.keepSessionId) {
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(
+      userId,
+      options.keepSessionId,
+    );
+  } else {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  }
+
+  return { ok: true };
+}
+
+/** 公开用户资料（含论坛/考试统计） */
+export interface PublicUserProfile {
+  user: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    bio: string | null;
+    avatarUrl: string | null;
+    avatarType: string;
+    githubUrl: string | null;
+    websiteUrl: string | null;
+    techTags: string[];
+    role: string;
+    createdAt: string;
+  };
+  stats: {
+    topicCount: number;
+    replyCount: number;
+    examCount: number;
+    examPassedCount: number;
+  };
+}
+
+/**
+ * 获取用户公开资料（无需登录即可调用）
+ *
+ * 返回基本信息 + 论坛/考试统计。不含 password_hash 等敏感字段。
+ * email 字段为原始值，调用方按需 maskEmail 或省略（基于是否登录）。
+ *
+ * @returns 用户公开资料；用户不存在或未激活时返回 null
+ */
+export function getPublicUserProfile(userId: string): PublicUserProfile | null {
+  const db = getDb();
+
+  const row = db.prepare(
+    `SELECT id, email, display_name, bio, avatar_url, avatar_type, github_url, website_url, tech_tags, role, created_at
+     FROM users WHERE id = ? AND is_active = 1`,
+  ).get(userId) as {
+    id: string;
+    email: string;
+    display_name: string | null;
+    bio: string | null;
+    avatar_url: string | null;
+    avatar_type: string | null;
+    github_url: string | null;
+    website_url: string | null;
+    tech_tags: string | null;
+    role: string;
+    created_at: string;
+  } | undefined;
+
+  if (!row) return null;
+
+  let techTags: string[] = [];
+  if (row.tech_tags) {
+    try {
+      techTags = JSON.parse(row.tech_tags);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const topicCount = (
+    db
+      .prepare(
+        "SELECT COUNT(*) as cnt FROM forum_topics WHERE author_id = ? AND status = 'published'",
+      )
+      .get(userId) as { cnt: number }
+  ).cnt;
+
+  const replyCount = (
+    db
+      .prepare(
+        "SELECT COUNT(*) as cnt FROM forum_replies WHERE author_id = ? AND status = 'published'",
+      )
+      .get(userId) as { cnt: number }
+  ).cnt;
+
+  const examCount = (
+    db
+      .prepare(
+        `SELECT COUNT(DISTINCT ea.exam_id) as cnt
+         FROM exam_attempts ea
+         JOIN exams e ON ea.exam_id = e.id
+         WHERE ea.user_id = ? AND e.status = 'ended'`,
+      )
+      .get(userId) as { cnt: number }
+  ).cnt;
+
+  const examPassedCount = (
+    db
+      .prepare(
+        `SELECT COUNT(DISTINCT ea.exam_id) as cnt
+         FROM exam_attempts ea
+         JOIN exams e ON ea.exam_id = e.id
+         WHERE ea.user_id = ? AND e.status = 'ended'
+         GROUP BY ea.exam_id
+         HAVING SUM(ea.score) >= (
+           SELECT SUM(eq.score) FROM exam_questions eq WHERE eq.exam_id = ea.exam_id
+         ) * 0.6`,
+      )
+      .get(userId) as { cnt: number } | undefined
+  )?.cnt ?? 0;
+
+  return {
+    user: {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      bio: row.bio,
+      avatarUrl: row.avatar_url,
+      avatarType: row.avatar_type ?? 'initial',
+      githubUrl: row.github_url,
+      websiteUrl: row.website_url,
+      techTags,
+      role: row.role,
+      createdAt: row.created_at,
+    },
+    stats: {
+      topicCount,
+      replyCount,
+      examCount,
+      examPassedCount,
+    },
+  };
 }

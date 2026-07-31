@@ -4,7 +4,7 @@
 
 import { NextResponse } from 'next/server';
 import { hardDeleteReply } from '@/modules/community/server';
-import { requireAdmin } from '@/modules/admin/server';
+import { requireModuleAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,
   getClientIp,
@@ -19,7 +19,7 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'forum');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);

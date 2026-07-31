@@ -11,7 +11,7 @@ import {
   getEventCheckins,
   getCheckinStats,
   checkinByCode,
-} from '@/modules/events/server/checkin';
+} from '@/modules/events/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,

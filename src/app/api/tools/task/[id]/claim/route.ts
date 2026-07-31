@@ -3,8 +3,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';
-import { claimTask, cancelClaim } from '@/modules/tools/server';
-import { getDb } from '@/shared/db';
+import { claimTask, cancelClaimByTask } from '@/modules/tools/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue, assertAllowedOrigin, errorResponse } from '@/shared/security/security';
 
@@ -54,12 +53,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const { id } = await params;
 
   try {
-    const db = getDb();
-    const claimRow = db.prepare('SELECT id FROM task_claims WHERE task_id = ? AND user_id = ? AND status = ?').get(id, session.user.id, 'claimed') as { id: string } | undefined;
-    if (!claimRow) {
-      return NextResponse.json({ error: '认领不存在' }, { status: 404 });
-    }
-    cancelClaim(session.user.id, claimRow.id);
+    cancelClaimByTask(session.user.id, id);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
     return errorResponse(e);

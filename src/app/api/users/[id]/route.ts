@@ -7,8 +7,8 @@
  *   - 考试统计：参加考试数、通过数
  */
 import { NextResponse } from 'next/server';
-import { getDb } from '@/shared/db';
 import { getSession } from '@/modules/auth/server';
+import { getPublicUserProfile } from '@/modules/user/server';
 import { getCookieValue } from '@/shared/security/security';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { maskEmail } from '@/shared/utils';
@@ -25,79 +25,27 @@ export async function GET(
   const session = token ? getSession(token) : null;
   const isLoggedIn = session !== null;
 
-  const db = getDb();
-
-  const row = db.prepare(
-    `SELECT id, email, display_name, bio, avatar_url, avatar_type, github_url, website_url, tech_tags, role, created_at
-     FROM users WHERE id = ? AND is_active = 1`,
-  ).get(id) as {
-    id: string;
-    email: string;
-    display_name: string | null;
-    bio: string | null;
-    avatar_url: string | null;
-    avatar_type: string | null;
-    github_url: string | null;
-    website_url: string | null;
-    tech_tags: string | null;
-    role: string;
-    created_at: string;
-  } | undefined;
-
-  if (!row) {
+  // DB 查询下沉至 user/server 层，返回不含敏感字段的公开资料 + 统计。
+  const profile = getPublicUserProfile(id);
+  if (!profile) {
     return NextResponse.json({ error: '用户不存在' }, { status: 404 });
   }
 
-  let techTags: string[] = [];
-  if (row.tech_tags) {
-    try { techTags = JSON.parse(row.tech_tags); } catch { /* ignore */ }
-  }
-
-  const topicCount = (db.prepare(
-    "SELECT COUNT(*) as cnt FROM forum_topics WHERE author_id = ? AND status = 'published'",
-  ).get(id) as { cnt: number }).cnt;
-
-  const replyCount = (db.prepare(
-    "SELECT COUNT(*) as cnt FROM forum_replies WHERE author_id = ? AND status = 'published'",
-  ).get(id) as { cnt: number }).cnt;
-
-  const examCount = (db.prepare(
-    `SELECT COUNT(DISTINCT ea.exam_id) as cnt
-     FROM exam_attempts ea
-     JOIN exams e ON ea.exam_id = e.id
-     WHERE ea.user_id = ? AND e.status = 'ended'`,
-  ).get(id) as { cnt: number }).cnt;
-
-  const examPassedCount = (db.prepare(
-    `SELECT COUNT(DISTINCT ea.exam_id) as cnt
-     FROM exam_attempts ea
-     JOIN exams e ON ea.exam_id = e.id
-     WHERE ea.user_id = ? AND e.status = 'ended'
-     GROUP BY ea.exam_id
-     HAVING SUM(ea.score) >= (
-       SELECT SUM(eq.score) FROM exam_questions eq WHERE eq.exam_id = ea.exam_id
-     ) * 0.6`,
-  ).get(id) as { cnt: number } | undefined)?.cnt ?? 0;
-
+  // email 仅在登录时返回（并脱敏），未登录时不暴露。
   return NextResponse.json({
     user: {
-      id: row.id,
-      email: isLoggedIn ? maskEmail(row.email) ?? undefined : undefined,
-      displayName: row.display_name,
-      bio: row.bio,
-      avatarUrl: row.avatar_url,
-      avatarType: row.avatar_type ?? 'initial',
-      githubUrl: row.github_url,
-      websiteUrl: row.website_url,
-      techTags,
-      role: row.role,
-      createdAt: row.created_at,
+      id: profile.user.id,
+      email: isLoggedIn ? maskEmail(profile.user.email) ?? undefined : undefined,
+      displayName: profile.user.displayName,
+      bio: profile.user.bio,
+      avatarUrl: profile.user.avatarUrl,
+      avatarType: profile.user.avatarType,
+      githubUrl: profile.user.githubUrl,
+      websiteUrl: profile.user.websiteUrl,
+      techTags: profile.user.techTags,
+      role: profile.user.role,
+      createdAt: profile.user.createdAt,
     },
-    stats: {
-      topicCount,
-      replyCount,
-      examCount,
-      examPassedCount,
-    },
+    stats: profile.stats,
   });
 }

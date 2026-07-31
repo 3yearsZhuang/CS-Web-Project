@@ -37,6 +37,21 @@ export {
   getCheckinStats,
 } from './checkin';
 
+export {
+  getEventSettings,
+  updateEventSetting,
+  resetEventSetting,
+  DEFAULT_EVENT_SETTINGS,
+  type EventSettings,
+} from './setting';
+
+export { getEventStats, type EventStat } from './stats';
+
+export {
+  listRegistrations,
+  type AdminEventRegistration,
+} from './registrations';
+
 export { getDb } from '@/shared/db';
 
 export type {

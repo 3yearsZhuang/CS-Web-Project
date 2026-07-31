@@ -14,12 +14,12 @@ export const runtime = 'nodejs';
 export async function GET(req: Request) {
   const token = getCookieValue(req, AUTH_COOKIE_NAME);
   if (!token) {
-    return NextResponse.json({ error: '未登录' }, { status: 401 });
+    return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
   }
 
   const data = getSession(token);
   if (!data) {
-    return NextResponse.json({ error: '未登录' }, { status: 401 });
+    return NextResponse.json({ error: '未登录', code: 'UNAUTHORIZED' }, { status: 401 });
   }
 
   return NextResponse.json({ user: data.user });

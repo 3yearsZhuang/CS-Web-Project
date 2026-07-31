@@ -118,14 +118,15 @@ export function Navbar() {
             <UserMenu />
           </div>
 
-          {/* 移动端右侧 — 主题切换 + 通知 + 汉堡按钮 */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* 移动端右侧 — 主题切换 + 通知 + 汉堡按钮
+           *  所有按钮 min-w/min-h 44px 以满足 WCAG 2.5.5 触摸目标要求 */}
+          <div className="flex md:hidden items-center gap-1">
             <ThemeToggle />
             <NotificationBell />
             <button
               ref={hamburgerRef}
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex flex-col gap-[5px] p-2 focus-amber"
+              className="flex flex-col gap-[5px] p-2 min-w-[44px] min-h-[44px] items-center justify-center focus-amber"
               aria-label="切换菜单"
               aria-expanded={mobileOpen}
             >
@@ -179,7 +180,11 @@ export function Navbar() {
               );
             })}
           </nav>
-          <div className="mt-8">
+          {/* 抽屉底部 — 主题切换 + 用户菜单
+             *  ThemeToggle 使用 size='lg' 大号变体，更易触摸
+             *  border-t 分隔线区分导航区与操作区 */}
+          <div className="mt-8 flex items-center justify-between border-t border-[var(--border)] pt-6">
+            <ThemeToggle size="lg" />
             <UserMenu size={56} />
           </div>
         </div>

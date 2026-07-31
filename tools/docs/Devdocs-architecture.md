@@ -255,6 +255,25 @@ Docker + Caddy + Litestream 方案，详见 [Devdocs-deployment-guide.md](file:/
 
 数据库文件位于 `data/app.db`（gitignored），首次启动自动创建并初始化 schema 和 seed 数据。用户上传的头像和论坛图片也存储在 `data/`（avatars/、forum-images/）。
 
+### 部署模型与单进程假设
+
+> **重要约束**：当前为单进程部署模型，多个安全机制依赖此前提。
+
+| 组件 | 实现位置 | 单进程依赖 |
+|------|---------|-----------|
+| 速率限制（`RateLimiter`） | [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts#L248-L296) | ✅ 基于内存 Map |
+| Session 存储 | SQLite `sessions` 表 | ❌（共享存储，无单进程依赖） |
+| 2FA 预认证 token 防重放（`consumed jti` 集合） | [src/modules/auth/server/identity.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/modules/auth/server/identity.ts) | ✅ 进程内 Set |
+| 事件总线（`appBus`） | [src/shared/events/event-bus.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/events/event-bus.ts) | ✅ Node.js EventEmitter |
+
+**多实例部署前的迁移清单**（必须完成才能横向扩展）：
+
+1. 速率限制迁移到 Redis（替换 `RateLimiter` 的 Map 实现）
+2. 2FA 预认证 token 的 `consumed jti` 集合迁移到 Redis SET（带 5min TTL）
+3. 事件总线评估是否需要跨实例广播（参见 [Devdocs-security.md §9.3](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) ADR-014）
+
+> 在未完成上述迁移前，**禁止多实例部署**，否则速率限制与防重放将失效。
+
 ---
 
 ## 二、模块化分析

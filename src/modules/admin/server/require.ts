@@ -11,13 +11,12 @@
  * 拆分自 src/server/admin.ts。
  */
 import { getDb } from '@/shared/db';
+import { toSafeUser, isAdminRole, type SafeUser, type UserRow } from '@/shared/types';
+import { verifyPassword } from '@/shared/security';
 import {
-  toSafeUser,
   getSession,
-  verifyPassword,
-  isAdminRole,
-  type SafeUser,
-  type UserRow,
+  hasModulePermission,
+  type AdminModule,
 } from '@/modules/auth/server';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/shared/security/security';
@@ -78,6 +77,35 @@ export function requireRoot(req: Request):
   if (!admin.ok) return admin;
   if (admin.user.role !== 'root') {
     return { ok: false, response: NextResponse.json({ error: '需要超级管理员权限' }, { status: 403 }) };
+  }
+  return { ok: true, user: admin.user };
+}
+
+/**
+ * 从请求中提取具有指定模块权限的管理员身份
+ *
+ * 在 requireAdmin 基础上增加模块级细粒度校验：
+ *   - admin/root 全放行
+ *   - content_moderator 仅 'forum' 模块放行
+ *   - exam_admin 仅 'exam' 模块放行
+ *   - task_publisher 仅 'task' 模块放行
+ *
+ * 用法：const admin = requireModuleAdmin(req, 'exam');
+ * 替代在各路由内重复定义本地 requireXxxAdmin 函数。
+ */
+export function requireModuleAdmin(req: Request, module: AdminModule):
+  | { ok: true; user: SafeUser }
+  | { ok: false; response: NextResponse } {
+  const admin = requireAdmin(req);
+  if (!admin.ok) return admin;
+  if (!hasModulePermission(admin.user.role, module)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: `无权限：此操作需要 ${module} 模块管理权限`, code: 'MODULE_FORBIDDEN' },
+        { status: 403 },
+      ),
+    };
   }
   return { ok: true, user: admin.user };
 }

@@ -7,8 +7,7 @@
  * DELETE: 删除任务
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, requirePasswordConfirmation } from '@/modules/admin/server';
-import { hasModulePermission } from '@/modules/auth/server';
+import { requireModuleAdmin, requirePasswordConfirmation } from '@/modules/admin/server';
 import {
   createTask,
   updateTask,
@@ -24,17 +23,8 @@ import { assertAllowedOrigin, errorResponse } from '@/shared/security/security';
 
 export const runtime = 'nodejs';
 
-function requireTaskAdmin(req: Request) {
-  const result = requireAdmin(req);
-  if (!result.ok) return result;
-  if (!hasModulePermission(result.user.role, 'task')) {
-    return { ok: false as const, response: NextResponse.json({ error: '无权限：仅 task_publisher / admin / root 可管理任务' }, { status: 403 }) };
-  }
-  return result;
-}
-
 export async function GET(req: NextRequest) {
-  const admin = requireTaskAdmin(req);
+  const admin = requireModuleAdmin(req, 'task');
   if (!admin.ok) return admin.response;
 
   const params = req.nextUrl.searchParams;
@@ -71,7 +61,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
-  const admin = requireTaskAdmin(req);
+  const admin = requireModuleAdmin(req, 'task');
   if (!admin.ok) return admin.response;
 
   const params = req.nextUrl.searchParams;
@@ -136,7 +126,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
-  const admin = requireTaskAdmin(req);
+  const admin = requireModuleAdmin(req, 'task');
   if (!admin.ok) return admin.response;
 
   const body = await req.json();
@@ -163,7 +153,7 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const originErr = assertAllowedOrigin(req);
   if (originErr) return originErr;
-  const admin = requireTaskAdmin(req);
+  const admin = requireModuleAdmin(req, 'task');
   if (!admin.ok) return admin.response;
 
   const body = await req.json();

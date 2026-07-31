@@ -80,6 +80,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   oauth_failed: 'GitHub 登录失败，请稍后重试',
   oauth_unknown: '登录失败，请稍后重试',
   disabled: '该账号已被禁用，请联系管理员',
+  github_email_conflict: '该邮箱已注册，请用密码登录后在个人设置中绑定 GitHub',
 };
 
 /**

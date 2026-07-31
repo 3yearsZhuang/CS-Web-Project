@@ -13,7 +13,7 @@
  */
 import { NextResponse } from 'next/server';
 import { getExamById, updateExam, deleteExam, type ExamInput } from '@/modules/tools/server';
-import { requireAdmin } from '@/modules/admin/server';
+import { requireModuleAdmin } from '@/modules/admin/server';
 import {
   parseJsonBody,
   assertAllowedOrigin,
@@ -30,7 +30,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);
@@ -53,7 +53,7 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);
@@ -90,7 +90,7 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);

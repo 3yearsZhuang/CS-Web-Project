@@ -10,7 +10,7 @@
  */
 import { NextResponse } from 'next/server';
 import { publishExam } from '@/modules/tools/server';
-import { requireAdmin } from '@/modules/admin/server';
+import { requireModuleAdmin } from '@/modules/admin/server';
 import {
   assertAllowedOrigin,
   getClientIp,
@@ -25,7 +25,7 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const admin = requireAdmin(req);
+  const admin = requireModuleAdmin(req, 'exam');
   if (!admin.ok) return admin.response;
 
   const originErr = assertAllowedOrigin(req);

@@ -29,3 +29,13 @@ export type AdminRole =
   | 'content_moderator'
   | 'exam_admin'
   | 'task_publisher';
+
+/**
+ * 判断角色是否为管理员或管理员等价角色
+ *
+ * 下沉自 modules/auth/types — 消除 admin/api/community/blog 等模块绕过 barrel
+ * 直接 import @/modules/auth/server/identity 的跨层依赖。
+ */
+export function isAdminRole(role: string): boolean {
+  return role === 'admin' || role === 'root' || role === 'content_moderator' || role === 'exam_admin' || role === 'task_publisher';
+}

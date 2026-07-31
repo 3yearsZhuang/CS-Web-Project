@@ -2,19 +2,18 @@
  * @file 认证模块 — 共享类型
  *
  * UserRole / AdminRole 已统一至 @/shared/types/role-types，此处 re-export 保持向后兼容。
+ * SafeUser / UserRow / isAdminRole 已下沉至 @/shared/types，此处 re-export 保持向后兼容。
  */
 
 import type { UserRole, AdminRole } from '@/shared/types/role-types';
 export type { UserRole, AdminRole };
 
-import type { User } from '@/shared/types/user-types';
-
-/**
- * 公开用户对象（不含 password_hash）
- *
- * 已统一至 @/modules/user/types 的 User 接口，此处仅保留别名以兼容现有引用。
- */
-export type SafeUser = User;
+// SafeUser / UserRow / isAdminRole 下沉至 @/shared/types，此处 re-export 保持向后兼容。
+// 消除 admin/user/community 等模块绕过 barrel 直接 import @/modules/auth/server/identity 的依赖。
+// 同时 import 本地类型供 SessionData 等接口引用。
+import type { SafeUser, UserRow } from '@/shared/types';
+export type { SafeUser, UserRow };
+export { isAdminRole } from '@/shared/types';
 
 /** Session 关联用户信息 */
 export interface SessionData {
@@ -29,24 +28,6 @@ export interface SessionData {
   user: SafeUser;
 }
 
-/** 数据库 users 行结构 */
-export interface UserRow {
-  id: string;
-  email: string;
-  password_hash: string;
-  display_name: string | null;
-  bio: string | null;
-  avatar_url: string | null;
-  avatar_type: string | null;
-  github_url: string | null;
-  website_url: string | null;
-  tech_tags: string | null;
-  role: string;
-  is_active: number;
-  created_at: string;
-  updated_at: string;
-}
-
 /** 登录历史记录 */
 export interface LoginHistoryEntry {
   id: string;
@@ -57,16 +38,36 @@ export interface LoginHistoryEntry {
   createdAt: string;
 }
 
-/** 判断角色是否为管理员或管理员等价角色 */
-export function isAdminRole(role: string): boolean {
-  return role === 'admin' || role === 'root' || role === 'content_moderator' || role === 'exam_admin' || role === 'task_publisher';
-}
+/**
+ * 管理模块类型 — 与 PERMISSION_MODULES 的 key 对齐
+ *
+ * 每个模块对应一组 admin API 路由，细粒度角色仅能访问其被授权的模块。
+ */
+export type AdminModule =
+  | 'forum' | 'exam' | 'task' | 'event' | 'blog'
+  | 'resource' | 'notification' | 'join' | 'user'
+  | 'audit' | 'role' | 'password';
 
-/** 判断角色是否具有指定模块的管理权限 */
-export function hasModulePermission(role: string, module: 'content' | 'exam' | 'task'): boolean {
+/**
+ * 细粒度角色 → 可访问模块映射
+ *
+ * content_moderator 仅可访问 forum 模块（与 BUILTIN_ROLES 默认权限一致）。
+ * 其他模块（event/blog/resource 等）无对应细粒度角色，仅 admin/root 可访问。
+ */
+const ROLE_MODULE_MAP: Record<string, readonly AdminModule[]> = {
+  content_moderator: ['forum'],
+  exam_admin: ['exam'],
+  task_publisher: ['task'],
+};
+
+/**
+ * 判断角色是否具有指定模块的管理权限
+ *
+ * admin/root 全放行；细粒度角色按 ROLE_MODULE_MAP 校验。
+ * 调用方在各 admin API 路由入口根据模块类型调用此函数。
+ */
+export function hasModulePermission(role: string, module: AdminModule): boolean {
   if (role === 'admin' || role === 'root') return true;
-  if (module === 'content' && role === 'content_moderator') return true;
-  if (module === 'exam' && role === 'exam_admin') return true;
-  if (module === 'task' && role === 'task_publisher') return true;
-  return false;
+  const allowed = ROLE_MODULE_MAP[role];
+  return allowed?.includes(module) ?? false;
 }

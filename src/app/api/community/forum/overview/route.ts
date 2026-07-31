@@ -3,8 +3,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { listCategories } from '@/modules/community/server/forum-categories';
-import { listTopics } from '@/modules/community/server/forum-topics';
+import { listCategories, listTopics } from '@/modules/community/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

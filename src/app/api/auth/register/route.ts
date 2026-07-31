@@ -52,13 +52,13 @@ export async function POST(req: Request) {
   const rateKey = `register:${ip}`;
   if (!registerRateLimiter.check(rateKey)) {
     const retryAfter = registerRateLimiter.retryAfterSeconds(rateKey);
-    return jsonError('注册请求过于频繁，请稍后再试', 429, {
+    return jsonError('注册请求过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
     });
   }
 
   if (!verifyCode(email, verificationCode)) {
-    return NextResponse.json({ error: '验证码错误或已过期' }, { status: 400 });
+    return NextResponse.json({ error: '验证码错误或已过期', code: 'VALIDATION_FAILED' }, { status: 400 });
   }
 
   let user;

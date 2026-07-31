@@ -11,8 +11,7 @@
  *   - Cookie 在生产环境启用 Secure 标志
  */
 import { NextResponse } from 'next/server';
-import { authenticateUser, createSession, create2FAToken } from '@/modules/auth/server';
-import { is2FAEnabled } from '@/modules/auth/server/totp';
+import { authenticateUser, createSession, create2FAToken, recordLoginHistory, is2FAEnabled } from '@/modules/auth/server';
 import {
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_MAX_AGE,
@@ -38,7 +37,7 @@ export async function POST(req: Request) {
 
   const result = loginSchema.safeParse(parsed.body);
   if (!result.success) {
-    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+    return NextResponse.json({ error: '邮箱或密码错误', code: 'AUTH_FAILED' }, { status: 401 });
   }
   const { email, password } = result.data;
 
@@ -46,15 +45,19 @@ export async function POST(req: Request) {
   const rateKey = `${ip}:${email.toLowerCase()}`;
   if (!loginRateLimiter.check(rateKey)) {
     const retryAfter = loginRateLimiter.retryAfterSeconds(rateKey);
-    return jsonError('尝试过于频繁，请稍后再试', 429, {
+    return jsonError('尝试过于频繁，请稍后再试', 429, 'RATE_LIMITED', {
       'Retry-After': String(retryAfter),
       'X-RateLimit-Remaining': '0',
     });
   }
 
   const user = authenticateUser(email, password);
+  const userAgent = req.headers.get('user-agent') || undefined;
   if (!user) {
-    return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+    // 安全：记录失败登录（user_id 为 null，仅记录邮箱用于暴力破解检测）
+    // 不区分"用户不存在"与"密码错误"的响应，防邮箱枚举
+    recordLoginHistory(null, ip, userAgent, false, email.toLowerCase());
+    return NextResponse.json({ error: '邮箱或密码错误', code: 'AUTH_FAILED' }, { status: 401 });
   }
 
   if (is2FAEnabled(user.id)) {
@@ -67,10 +70,12 @@ export async function POST(req: Request) {
   // 为防邮箱枚举，禁用账号返回与密码错误一致的 401
   let token: string;
   try {
-    token = createSession(user.id, ip, req.headers.get('user-agent') || undefined);
+    token = createSession(user.id, ip, userAgent);
   } catch (err) {
     if (err instanceof Error && (err.name === 'ACCOUNT_DISABLED' || err.name === 'USER_NOT_FOUND')) {
-      return NextResponse.json({ error: '邮箱或密码错误' }, { status: 401 });
+      // 安全：记录禁用账号的失败登录
+      recordLoginHistory(user.id, ip, userAgent, false, email.toLowerCase());
+      return NextResponse.json({ error: '邮箱或密码错误', code: 'AUTH_FAILED' }, { status: 401 });
     }
     throw err;
   }

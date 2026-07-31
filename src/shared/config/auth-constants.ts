@@ -6,8 +6,15 @@
  * modules/auth/types/constants.ts 从此文件 re-export 以保持向后兼容。
  */
 
-/** 认证 cookie 名称 */
-export const AUTH_COOKIE_NAME = 'auth_session';
+/**
+ * 认证 cookie 名称
+ *
+ * 安全：生产环境使用 `__Host-` 前缀，浏览器将强制要求 Secure + Path=/ + 无 Domain，
+ * 额外保障 cookie 属性不被篡改。开发环境因 HTTP（COOKIE_SECURE=false）无法满足
+ * `__Host-` 前缀的 Secure 要求，使用无前缀名称。
+ */
+export const AUTH_COOKIE_NAME =
+  process.env.NODE_ENV === 'production' ? '__Host-auth_session' : 'auth_session';
 
 /** Session cookie 有效期（秒）— 7 天 */
 export const AUTH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;

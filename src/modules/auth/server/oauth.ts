@@ -26,8 +26,8 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
-import { hashPassword, toSafeUser } from './identity';
-import { type UserRow } from '../types';
+import { hashPassword } from '@/shared/security/password';
+import { toSafeUser, type UserRow } from '@/shared/types';
 
 /** state 有效期（毫秒）— 10 分钟 */
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -378,18 +378,10 @@ export async function verifyGitHubCallback(
     .get(email.toLowerCase()) as UserRow | undefined;
 
   if (existingByEmail) {
-    db.prepare('UPDATE users SET github_id = ?, avatar_url = COALESCE(avatar_url, ?), github_url = ?, updated_at = datetime(\'now\') WHERE id = ?').run(
-      githubId,
-      githubUser.avatar_url,
-      githubUser.html_url,
-      existingByEmail.id,
-    );
-    return {
-      userId: existingByEmail.id,
-      isNewUser: false,
-      autoBound: true,
-      email: existingByEmail.email,
-    };
+    // 安全：不再自动绑定 — GitHub verified 邮箱只证明邮箱在 GitHub 侧受控，
+    // 不等于本地账号所有者本人。自动绑定存在账号接管风险。
+    // 引导用户用密码登录后在个人设置手动绑定 GitHub。
+    throw new AppError('GITHUB_EMAIL_CONFLICT', 'GITHUB_EMAIL_CONFLICT');
   }
 
   const randomPassword = crypto.randomBytes(16).toString('hex');

@@ -10,7 +10,7 @@ import {
   jsonError,
   adminActionsLimiter,
 } from '@/shared/security/security';
-import type { UserRole } from '@/modules/auth/server';
+import type { UserRole } from '@/shared/types';
 
 export const runtime = 'nodejs';
 

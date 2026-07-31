@@ -3,7 +3,7 @@
  */
 
 /** 用户角色 */
-import type { UserRole } from '@/modules/auth/types';
+import type { UserRole } from '@/shared/types';
 
 /** 管理员可编辑的用户字段 */
 export interface AdminUserUpdate {
