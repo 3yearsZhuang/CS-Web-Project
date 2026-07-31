@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
+import { PASSWORD_HISTORY_LIMIT } from '@/shared/config/auth-constants';
 import { type SafeUser, type UserRow, type UserRole, type LoginHistoryEntry, isAdminRole } from '../types';
 
 export { type SafeUser, type UserRow, type LoginHistoryEntry, isAdminRole };
@@ -108,6 +109,54 @@ export function verifyPassword(password: string, stored: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * 历史密码复用检测
+ *
+ * 检查新密码是否与用户最近 N 次历史密码中的任意一个相同。
+ * N 由 PASSWORD_HISTORY_LIMIT 控制，设为 0 则禁用检测。
+ *
+ * @returns 如果新密码与历史密码重复则返回 true
+ */
+export function isPasswordInHistory(userId: string, newPassword: string): boolean {
+  if (PASSWORD_HISTORY_LIMIT <= 0) return false;
+  const db = getDb();
+  const rows = db
+    .prepare(
+      'SELECT password_hash FROM password_history WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+    )
+    .all(userId, PASSWORD_HISTORY_LIMIT) as { password_hash: string }[];
+
+  return rows.some((row) => verifyPassword(newPassword, row.password_hash));
+}
+
+/**
+ * 记录密码到历史表
+ *
+ * 在密码变更成功后调用，将旧密码哈希存入 password_history。
+ * 超出保留上限的历史记录自动清理。
+ */
+export function recordPasswordHistory(userId: string, passwordHash: string): void {
+  if (PASSWORD_HISTORY_LIMIT <= 0) return;
+  const db = getDb();
+  const id = crypto.randomUUID();
+  db.prepare(
+    'INSERT INTO password_history (id, user_id, password_hash) VALUES (?, ?, ?)',
+  ).run(id, userId, passwordHash);
+
+  // 清理超出保留上限 2 倍的旧记录，避免表无限膨胀
+  const keepCount = PASSWORD_HISTORY_LIMIT * 2;
+  db.prepare(
+    `DELETE FROM password_history
+     WHERE user_id = ?
+       AND id NOT IN (
+         SELECT id FROM password_history
+         WHERE user_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?
+       )`,
+  ).run(userId, userId, keepCount);
 }
 
 /** 将数据库行转换为安全用户对象（剔除 password_hash） */

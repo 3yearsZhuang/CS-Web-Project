@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
 import { logger } from '@/shared/logger';
 import { computePagination, computeTotalPages } from '@/shared/utils/pagination';
+import { maskEmail } from '@/shared/utils/mask';
 import {
   type ForumStatus,
   type ForumCategory,
@@ -149,12 +150,12 @@ export function toCategory(row: ForumCategoryRow): ForumCategory {
   };
 }
 
-/** 将用户数据库行转换为作者摘要对象 */
+/** 将用户数据库行转换为作者摘要对象（email 脱敏） */
 export function toAuthorSummary(row: UserSummaryRow | null | undefined): ForumAuthorSummary | null {
   if (!row) return null;
   return {
     id: row.id,
-    email: row.email,
+    email: maskEmail(row.email) ?? '',
     displayName: row.display_name ?? null,
     avatarUrl: row.avatar_url ?? null,
     avatarType: row.avatar_type ?? 'initial',

@@ -48,7 +48,7 @@ export function useTopicActions({
       likeCount: topic.likeCount + (wasLiked ? -1 : 1),
     });
     try {
-      const res = await fetch('/api/community/community/forum/like', {
+      const res = await fetch('/api/community/forum/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetType: 'topic', targetId: topic.id }),
@@ -70,7 +70,7 @@ export function useTopicActions({
       favoriteCount: topic.favoriteCount + (wasFav ? -1 : 1),
     });
     try {
-      const res = await fetch('/api/community/community/forum/favorite', {
+      const res = await fetch('/api/community/forum/favorite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topicId: topic.id }),
@@ -86,7 +86,7 @@ export function useTopicActions({
   const handleDeleteTopic = useCallback(async () => {
     if (!topic) return;
     try {
-      const res = await fetch(`/api/community/community/forum/topics/${topic.id}`, {
+      const res = await fetch(`/api/community/forum/topics/${topic.id}`, {
         method: 'DELETE',
       });
       if (!res.ok) {

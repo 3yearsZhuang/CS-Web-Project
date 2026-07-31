@@ -53,7 +53,7 @@ export default function ForumPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/community/community/forum/overview', { cache: 'no-store' });
+        const res = await fetch('/api/community/forum/overview', { cache: 'no-store' });
         if (!res.ok) throw new Error('加载失败');
         const json = (await res.json()) as ForumOverview;
         if (!cancelled) {

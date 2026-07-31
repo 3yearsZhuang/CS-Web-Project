@@ -12,56 +12,55 @@ test.describe('Core User Flows', () => {
 
   test('Home page loads', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Login page loads', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('button', { name: /登录|Login/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Sign In/i })).toBeVisible();
   });
 
-  test('Register page accessible from login', async ({ page }) => {
+  test('Register toggle accessible from login', async ({ page }) => {
     await page.goto('/login');
-    const registerLink = page.getByRole('link', { name: /注册|Register/i });
-    if (await registerLink.isVisible()) {
-      await registerLink.click();
-      await expect(page).toHaveURL(/register/);
+    const registerToggle = page.getByRole('button', { name: /Register/i });
+    if (await registerToggle.isVisible()) {
+      await registerToggle.click();
+      await expect(page.getByRole('button', { name: /Create Account/i })).toBeVisible();
     }
   });
 
   test('Events page loads with timeline', async ({ page }) => {
     await page.goto('/events');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Forum page loads', async ({ page }) => {
-    await page.goto('/forum');
-    await expect(page.locator('main')).toBeVisible();
+    await page.goto('/community/forum');
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Tools page loads with tool cards', async ({ page }) => {
     await page.goto('/tools');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Members page loads', async ({ page }) => {
     await page.goto('/members');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Join page loads with form', async ({ page }) => {
     await page.goto('/join');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('About page loads', async ({ page }) => {
     await page.goto('/about');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').first()).toBeVisible();
   });
 
   test('Navigation works', async ({ page }) => {
     await page.goto('/');
-    // 桌面端 Navbar 链接应该可见
     await expect(page.locator('nav').first()).toBeVisible();
   });
 
@@ -70,7 +69,6 @@ test.describe('Core User Flows', () => {
     const themeButton = page.locator('[aria-label="切换主题"]');
     if (await themeButton.isVisible()) {
       await themeButton.click();
-      // 验证 body 仍然可见（主题切换不破坏页面）
       await expect(page.locator('body')).toBeVisible();
     }
   });

@@ -18,11 +18,36 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * 密码长度边界
  *
- * - MIN：最低长度，NIST SP 800-63B 推荐 ≥ 8，本项目沿用 6 以兼容历史用户
+ * - MIN：最低长度，NIST SP 800-63B 推荐 ≥ 8，已从 6 提升至 8
  * - MAX：上限，防止 scryptSync 同步阻塞 DoS；1024 字节远超任何合理密码长度
  */
-export const PASSWORD_MIN_LENGTH = 6;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 1024;
+
+/**
+ * 密码复杂度策略
+ *
+ * - REQUIRE_UPPER：是否要求至少 1 个大写字母
+ * - REQUIRE_LOWER：是否要求至少 1 个小写字母
+ * - REQUIRE_DIGIT：是否要求至少 1 个数字
+ * - REQUIRE_SYMBOL：是否要求至少 1 个特殊字符（非字母数字）
+ *
+ * 默认全部开启，符合 NIST SP 800-63B 附录 A 的基线建议。
+ */
+export const PASSWORD_COMPLEXITY = {
+  requireUpper: true,
+  requireLower: true,
+  requireDigit: true,
+  requireSymbol: true,
+} as const;
+
+/**
+ * 历史密码复用检测
+ *
+ * PASSWORD_HISTORY_LIMIT：检查最近 N 次历史密码，新密码不能与其中任意一个相同。
+ * 设为 0 可禁用历史检测。
+ */
+export const PASSWORD_HISTORY_LIMIT = 5;
 
 /**
  * 允许的请求来源（Origin / Referer 白名单）

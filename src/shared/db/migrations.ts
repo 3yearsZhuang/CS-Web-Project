@@ -211,6 +211,23 @@ const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 5,
+    description: '密码策略升级：创建 password_history 表用于历史密码复用检测',
+    up: (db: DB) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS password_history (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          created_at TEXT DEFAULT (datetime('now')),
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_password_history_user
+          ON password_history(user_id, created_at DESC);
+      `);
+    },
+  },
 ];
 
 /** 执行所有未应用的迁移 */

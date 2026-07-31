@@ -25,6 +25,7 @@
 
 import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { PASSWORD_MIN_LENGTH } from '@/shared/config/auth-constants';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { StaggerContainer, RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
@@ -338,8 +339,8 @@ function ProfileContent() {
       setPasswordMessage({ type: 'error', text: '请输入当前密码' });
       return;
     }
-    if (passwordForm.newPassword.length < 6) {
-      setPasswordMessage({ type: 'error', text: '新密码至少 6 位' });
+    if (passwordForm.newPassword.length < PASSWORD_MIN_LENGTH) {
+      setPasswordMessage({ type: 'error', text: `新密码至少 ${PASSWORD_MIN_LENGTH} 位` });
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -909,7 +910,7 @@ function ProfileContent() {
                     className="meta-mono mb-2 flex items-center justify-between text-[var(--muted-foreground)]"
                   >
                     <span>[ 02 ] New Password</span>
-                    <span>≥ 6</span>
+                    <span>≥ {PASSWORD_MIN_LENGTH}</span>
                   </label>
                   <input
                     id="newPassword"
@@ -919,7 +920,7 @@ function ProfileContent() {
                       setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))
                     }
                     className={`${INPUT_CLASS} px-4 py-3 text-[14px]`}
-                    placeholder="至少 6 位"
+                    placeholder="至少 8 位，含大小写+数字+符号"
                     autoComplete="new-password"
                   />
                 </div>

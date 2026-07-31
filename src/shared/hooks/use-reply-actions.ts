@@ -69,7 +69,7 @@ export function useReplyActions({
         }),
       );
       try {
-        const res = await fetch('/api/community/community/forum/like', {
+        const res = await fetch('/api/community/forum/like', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ targetType, targetId }),
@@ -101,7 +101,7 @@ export function useReplyActions({
   const handleDeleteReply = useCallback(
     async (replyId: string) => {
       try {
-        const res = await fetch(`/api/community/community/forum/replies/${replyId}`, {
+        const res = await fetch(`/api/community/forum/replies/${replyId}`, {
           method: 'DELETE',
         });
         if (!res.ok) {
@@ -132,7 +132,7 @@ export function useReplyActions({
 
     try {
       if (editingReplyId) {
-        const res = await fetch(`/api/community/community/forum/replies/${editingReplyId}`, {
+        const res = await fetch(`/api/community/forum/replies/${editingReplyId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contentMarkdown: replyContent }),
@@ -143,7 +143,7 @@ export function useReplyActions({
         }
         sessionStorage.removeItem('forum_editing_reply_id');
       } else {
-        const res = await fetch(`/api/community/community/forum/topics/${topic.id}/replies`, {
+        const res = await fetch(`/api/community/forum/topics/${topic.id}/replies`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

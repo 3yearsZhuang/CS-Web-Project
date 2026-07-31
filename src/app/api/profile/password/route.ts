@@ -13,7 +13,13 @@
  *   - 修改后删除所有其他 session（保留当前 session）
  */
 import { NextResponse } from 'next/server';
-import { getSession, authenticateUser, hashPassword } from '@/modules/auth/server';
+import {
+  getSession,
+  authenticateUser,
+  hashPassword,
+  isPasswordInHistory,
+  recordPasswordHistory,
+} from '@/modules/auth/server';
 import { getDb } from '@/shared/db';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { PASSWORD_MAX_LENGTH } from '@/modules/auth/types/constants';
@@ -73,6 +79,23 @@ export async function POST(req: Request) {
   }
 
   const db = getDb();
+
+  // 历史密码复用检测：新密码不能与最近 N 次历史密码相同
+  if (isPasswordInHistory(session.user.id, newPassword)) {
+    return NextResponse.json(
+      { error: '新密码不能与最近使用过的密码相同' },
+      { status: 400 },
+    );
+  }
+
+  // 记录旧密码到历史表（在更新前获取当前哈希）
+  const oldRow = db
+    .prepare('SELECT password_hash FROM users WHERE id = ?')
+    .get(session.user.id) as { password_hash: string } | undefined;
+  if (oldRow?.password_hash) {
+    recordPasswordHistory(session.user.id, oldRow.password_hash);
+  }
+
   const passwordHash = hashPassword(newPassword);
   db.prepare(
     "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",

@@ -18,8 +18,8 @@
  *   - GET /api/community/feed?kind=&tag=&search=&page=  →  聚合 Feed
  *   - GET /api/community/tags                              →  聚合标签
  *   - GET /api/community/feed?stats=1                      →  总览统计
- *   - GET /api/community/community/forum/categories                            →  版块列表
- *   - GET /api/community/community/forum/topics?sort=hot                       →  热榜
+ *   - GET /api/community/forum/categories                            →  版块列表
+ *   - GET /api/community/forum/topics?sort=hot                       →  热榜
  *
  * 移动端兼容：
  *   - 左右侧栏在 <md 时隐藏，仅显示中间 Feed
@@ -202,7 +202,7 @@ function CommunityPageContent() {
   /** 加载侧边栏数据（版块 + 热榜 + 活跃用户） */
   useEffect(() => {
     // 版块列表
-    fetch('/api/community/community/forum/categories')
+    fetch('/api/community/forum/categories')
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumCategory[] };
@@ -214,7 +214,7 @@ function CommunityPageContent() {
     const hotParams = new URLSearchParams();
     hotParams.set('sort', 'hot');
     hotParams.set('page_size', '8');
-    fetch(`/api/community/community/forum/topics?${hotParams.toString()}`)
+    fetch(`/api/community/forum/topics?${hotParams.toString()}`)
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumTopic[] };
@@ -235,7 +235,7 @@ function CommunityPageContent() {
     const featParams = new URLSearchParams();
     featParams.set('page_size', '8');
     featParams.set('sort', 'latest');
-    fetch(`/api/community/community/forum/topics?${featParams.toString()}`)
+    fetch(`/api/community/forum/topics?${featParams.toString()}`)
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as { items: ForumTopic[] };

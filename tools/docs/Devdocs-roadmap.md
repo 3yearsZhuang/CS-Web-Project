@@ -51,6 +51,9 @@
 - [x] 组件扁平化（`components/ui/` → `components/`）
 - [x] 组件子目录拆分（primitives/layout/effects/feedback）
 - [x] shared 子目录 barrel 统一导出（types/security/events/config/hooks/utils/db）
+- [x] 业务模块单元测试全覆盖（M8 完成：events 45 + exam 58 + resource 48 + task 63 + join 38 + announcement 56 = 308 测试，覆盖 CRUD / 状态机 / IDOR 防护 / 输入校验 / 审计日志 / 角色定向 / 过期逻辑）
+- [x] E2E 业务流程断言（M9 完成：25 个 Playwright 测试覆盖认证登录/活动报名/论坛发帖/考试答题 + globalSetup 自动建号登录 + storageState 复用；修复 core-flows strict mode + forum API 双层 community 路径 bug 32 处 + .env ALLOWED_ORIGINS 缺失 localhost:2333）
+- [x] 密码策略升级（M6 完成：PASSWORD_MIN_LENGTH 6→8 + 复杂度校验大小写/数字/符号 + 常见弱密码黑名单 18 项 + password_history 表 v5 迁移 + 历史密码复用检测最近 5 次 + 修改密码 API 集成 + 前端硬编码 6 替换为常量 + 15 个单元测试）
 
 ---
 
@@ -102,15 +105,13 @@
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
-| M6 | 密码策略升级 | 密码强度检测 + 历史密码复用检测 | 历史密码需新增 `password_history` 表 |
-| M7 | 敏感数据脱敏 | 管理员列表中手机号/邮箱部分脱敏 | 脱敏函数下沉 shared/utils |
+| M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
+| M11 | 客户端/服务端边界澄清 | 'use client' 滥用 + 客户端 import 服务端模块 | 影响打包体积与安全边界 |
 
 ### 工程质量
 
 | # | 方向 | 说明 | 风险/约束 |
 |---|------|------|----------|
-| M8 | 业务模块单元测试 🔄 | events ✅（45 测试覆盖 CRUD + 报名 + 状态机）；exam ✅（58 测试覆盖 CRUD + 三态状态机 + 题目 CRUD + 单选自动判分/编程题待人工 + 时间窗口校验 + 排行榜）；resource ✅（48 测试覆盖 CRUD + 审核状态机 draft→published/hidden + 编辑回退 draft + IDOR 所有权校验 + 列表筛选/排序/聚合 + 文件路径遍历防护）；task/join/announcement 待补 | 优先覆盖状态机与权限校验 |
-| M9 | E2E 业务流程断言 | 现仅"页面能加载"，补登录发帖/考试提交/活动报名 | Playwright 已就绪，补断言即可 |
 | M10 | Repository 抽象层 | 服务层直接持 better-sqlite3 | 抽象后便于未来换库与单测 mock |
 | M11 | 客户端/服务端边界澄清 | `shared/` 混 server-only 与同构；hooks 在 shared 下 | 详见 ADR-010 |
 
@@ -435,10 +436,11 @@
 
 ### 2026 Q4（P1 启动）
 
-- [~] M8 业务模块单测（2026-07-30 events 模块完成，45 测试覆盖 CRUD validateInput/createEvent/getEventById/listEvents + 报名容量校验/重复报名/取消重报/管理员操作/统计；2026-07-30 exam 模块完成，58 测试覆盖 CRUD createExam/getExamById/listExams/updateExam/deleteExam + 三态状态机 draft→published→ended 不可逆流转 + 题目 CRUD 含选项全量替换 + 单选自动判分/编程题待人工 + 时间窗口校验/超时拦截/幂等覆盖 + 排行榜总分排序；2026-07-30 resource 模块完成，48 测试覆盖 CRUD createResource/updateResource/deleteResource/getResourceById/getUserResources + 审核状态机 draft→published/hidden + 编辑强制回退 draft + IDOR 所有权校验 + 审计日志记录 + 列表筛选/排序/标签聚合 + 文件路径遍历防护/格式校验/MIME 映射；task/join/announcement 待补）
-- [ ] M9 E2E 业务流程断言
+- [~] M8 业务模块单测（2026-07-30 events 模块完成，45 测试覆盖 CRUD validateInput/createEvent/getEventById/listEvents + 报名容量校验/重复报名/取消重报/管理员操作/统计；2026-07-30 exam 模块完成，58 测试覆盖 CRUD createExam/getExamById/listExams/updateExam/deleteExam + 三态状态机 draft→published→ended 不可逆流转 + 题目 CRUD 含选项全量替换 + 单选自动判分/编程题待人工 + 时间窗口校验/超时拦截/幂等覆盖 + 排行榜总分排序；2026-07-30 resource 模块完成，48 测试覆盖 CRUD createResource/updateResource/deleteResource/getResourceById/getUserResources + 审核状态机 draft→published/hidden + 编辑强制回退 draft + IDOR 所有权校验 + 审计日志记录 + 列表筛选/排序/标签聚合 + 文件路径遍历防护/格式校验/MIME 映射；2026-07-30 task 模块完成，63 测试覆盖 CRUD createTask/updateTask/deleteTask/getTaskById/listTasks + 任务状态机 draft→published→closed 不可逆流转 + 认领状态机 claimed→completed/cancelled + 容量上限 CLAIM_LIMIT/重复认领 ALREADY_CLAIMED/取消后复用重认领 + IDOR 双重绑定 user_id + 积分联动 task_reward 发放/拒绝不扣分/累加 + 审计日志 + 认领查询 getUserClaims/getTaskClaims/listPendingClaims；2026-07-30 join 模块完成，38 测试覆盖 submitJoinApplication 公开提交 + listJoinApplications 状态筛选 + reviewJoinApplication 审批状态机 pending→approved/rejected 单向不可逆/重复审批拦截 ALREADY_REVIEWED + validateInput 必填/长度/标签校验 + 审计日志 approve/reject_join_application + tech_tags JSON 容错；announcement 待补）
+- [x] M9 E2E 业务流程断言（2026-07-31 完成）
 - [ ] M3 活动日历视图
-- [ ] M6 密码策略升级
+- [x] M6 密码策略升级（2026-07-31 完成）
+- [x] M7 敏感数据脱敏（2026-07-31 完成，shared/utils/mask.ts 提供 maskEmail/maskPhone/maskName/maskStudentId/maskString/maskSensitiveFields；修复 /api/users/[id] 公开资料 email 泄露 + 论坛作者摘要 email 泄露 + 审计日志 details 自动脱敏 + monitoring.ts user.email 脱敏 + 24 个单元测试）
 - [x] ADR-013 事件监听显式初始化（2026-07-29 完成，`src/instrumentation.ts`）
 
 ### 2027 H1（P1 推进）

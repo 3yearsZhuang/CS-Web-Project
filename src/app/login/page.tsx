@@ -41,6 +41,7 @@ import { Button } from '@/components';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { EMAIL_REGEX } from '@/modules/auth/types/constants';
+import { PASSWORD_MIN_LENGTH } from '@/shared/config/auth-constants';
 import { Github } from 'lucide-react';
 
 /** 密码强度等级 */
@@ -54,8 +55,8 @@ type PasswordStrength = {
 function getPasswordStrength(password: string): PasswordStrength {
   if (!password) return { score: 0, label: '', color: 'transparent' };
   let score = 0;
-  if (password.length >= 6) score++;
-  if (password.length >= 10) score++;
+  if (password.length >= PASSWORD_MIN_LENGTH) score++;
+  if (password.length >= 12) score++;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
   if (/\d/.test(password) && /[^a-zA-Z\d]/.test(password)) score++;
 
@@ -241,8 +242,8 @@ function LoginContent() {
       setError('邮箱格式不正确');
       return;
     }
-    if (password.length < 6) {
-      setError('密码长度至少为 6 位');
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      setError(`密码长度至少为 ${PASSWORD_MIN_LENGTH} 位`);
       return;
     }
 
@@ -503,7 +504,7 @@ function LoginContent() {
                 required
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 className="w-full px-4 py-3 pr-16 bg-transparent border border-[var(--border)] text-[var(--foreground)] text-[14px] font-mono placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)] focus-amber transition-colors"
-                placeholder="至少 6 位密码"
+                placeholder="至少 8 位，含大小写+数字+符号"
               />
               <button
                 type="button"

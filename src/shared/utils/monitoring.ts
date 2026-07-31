@@ -6,6 +6,7 @@
  */
 
 import { logger } from '@/shared/logger';
+import { maskEmail } from '@/shared/utils/mask';
 
 type Severity = 'fatal' | 'error' | 'warning' | 'info' | 'debug';
 
@@ -31,7 +32,12 @@ function contextToFields(context?: CaptureContext): Record<string, unknown> {
   const fields: Record<string, unknown> = {};
   if (context.tags) fields.tags = context.tags;
   if (context.extra) fields.extra = context.extra;
-  if (context.user) fields.user = context.user;
+  if (context.user) {
+    fields.user = {
+      id: context.user.id,
+      email: context.user.email ? maskEmail(context.user.email) : undefined,
+    };
+  }
   return fields;
 }
 

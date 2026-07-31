@@ -111,7 +111,7 @@ export default function UserPublicPage({ params }: { params: Promise<{ id: strin
       try {
         const [userRes, topicsRes] = await Promise.all([
           fetch(`/api/users/${id}`),
-          fetch(`/api/community/community/forum/users/${id}/topics?page=1&page_size=5`),
+          fetch(`/api/community/forum/users/${id}/topics?page=1&page_size=5`),
         ]);
         if (!userRes.ok) {
           const data = await userRes.json();

@@ -43,3 +43,12 @@ export {
 } from './monitoring';
 
 export { sendVerificationCode } from './mail';
+
+export {
+  maskEmail,
+  maskPhone,
+  maskName,
+  maskStudentId,
+  maskString,
+  maskSensitiveFields,
+} from './mask';

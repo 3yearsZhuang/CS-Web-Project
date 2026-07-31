@@ -147,7 +147,7 @@ export function useTopicDetail(topicId: string): TopicDetailState {
     params.set('category', topic.category.slug);
     params.set('sort', 'hot');
     params.set('page_size', '6');
-    fetch(`/api/community/community/forum/topics?${params.toString()}`)
+    fetch(`/api/community/forum/topics?${params.toString()}`)
       .then(async (res) => {
         if (!res.ok) return null;
         const data = (await res.json()) as { items: ForumTopic[] };

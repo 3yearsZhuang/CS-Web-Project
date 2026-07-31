@@ -15,8 +15,8 @@
  *
  * 数据流：
  *   - GET  /api/auth/me              →  当前登录用户（未登录重定向 /login）
- *   - GET  /api/community/community/forum/categories     →  版块下拉选项
- *   - POST /api/community/community/forum/topics         →  提交新主题，成功后跳转主题详情
+ *   - GET  /api/community/forum/categories     →  版块下拉选项
+ *   - POST /api/community/forum/topics         →  提交新主题，成功后跳转主题详情
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -115,7 +115,7 @@ function ComposePageContent() {
     try {
       const [meRes, catRes] = await Promise.all([
         fetch('/api/auth/me'),
-        fetch('/api/community/community/forum/categories'),
+        fetch('/api/community/forum/categories'),
       ]);
 
       // 鉴权
@@ -191,7 +191,7 @@ function ComposePageContent() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/community/community/forum/topics', {
+      const res = await fetch('/api/community/forum/topics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

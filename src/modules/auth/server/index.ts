@@ -13,6 +13,8 @@
 export {
   hashPassword,
   verifyPassword,
+  isPasswordInHistory,
+  recordPasswordHistory,
   toSafeUser,
   createUser,
   authenticateUser,

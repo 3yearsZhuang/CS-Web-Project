@@ -15,8 +15,8 @@
  *   [ 03 ] — CTA              →  Tab：发新主题 CTA
  *
  * 数据流：
- *   - GET /api/community/community/forum/categories  →  找到 slug 对应的版块
- *   - GET /api/community/community/forum/topics?category=<slug>&sort=&page=&page_size=  →  主题列表
+ *   - GET /api/community/forum/categories  →  找到 slug 对应的版块
+ *   - GET /api/community/forum/topics?category=<slug>&sort=&page=&page_size=  →  主题列表
  *
  * 移动端兼容：
  *   - clamp 字号自适应
@@ -95,7 +95,7 @@ export default function CategoryPage() {
   /** 加载版块信息 */
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/community/community/forum/categories')
+    fetch('/api/community/forum/categories')
       .then(async (res) => {
         if (!res.ok) throw new Error('加载失败');
         const data = (await res.json()) as CategoriesResponse;
@@ -132,7 +132,7 @@ export default function CategoryPage() {
       params.set('page', String(page));
       params.set('page_size', String(PAGE_SIZE));
       params.set('sort', sort);
-      const res = await fetch(`/api/community/community/forum/topics?${params.toString()}`);
+      const res = await fetch(`/api/community/forum/topics?${params.toString()}`);
       if (!res.ok) throw new Error('加载失败');
       const data = (await res.json()) as PaginatedTopics;
       let items = data.items ?? [];

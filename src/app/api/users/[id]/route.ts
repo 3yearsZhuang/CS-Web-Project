@@ -11,6 +11,7 @@ import { getDb } from '@/shared/db';
 import { getSession } from '@/modules/auth/server';
 import { getCookieValue } from '@/shared/security/security';
 import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
+import { maskEmail } from '@/shared/utils';
 
 export const runtime = 'nodejs';
 
@@ -81,7 +82,7 @@ export async function GET(
   return NextResponse.json({
     user: {
       id: row.id,
-      email: isLoggedIn ? row.email : undefined,
+      email: isLoggedIn ? maskEmail(row.email) ?? undefined : undefined,
       displayName: row.display_name,
       bio: row.bio,
       avatarUrl: row.avatar_url,

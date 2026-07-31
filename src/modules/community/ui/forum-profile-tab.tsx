@@ -14,9 +14,9 @@
  *   [ 03 ] Favorites  →  我收藏的主题列表
  *
  * 数据流：
- *   - GET /api/community/community/forum/users/[id]/topics?page=&page_size=  →  我的主题
- *   - GET /api/community/community/forum/users/[id]/replies?page=&page_size= →  我的回复（含 topic 摘要）
- *   - GET /api/community/community/forum/favorites?page=&page_size=          →  我的收藏
+ *   - GET /api/community/forum/users/[id]/topics?page=&page_size=  →  我的主题
+ *   - GET /api/community/forum/users/[id]/replies?page=&page_size= →  我的回复（含 topic 摘要）
+ *   - GET /api/community/forum/favorites?page=&page_size=          →  我的收藏
  *
  * 移动端兼容：
  *   - sub-tab 在小屏横向滚动
@@ -85,11 +85,11 @@ export function ProfileForumTab({ userId }: ProfileForumTabProps) {
     try {
       let url: string;
       if (activeSubTab === 'topics') {
-        url = `/api/community/community/forum/users/${userId}/topics?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/forum/users/${userId}/topics?page=${page}&page_size=${PAGE_SIZE}`;
       } else if (activeSubTab === 'replies') {
-        url = `/api/community/community/forum/users/${userId}/replies?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/forum/users/${userId}/replies?page=${page}&page_size=${PAGE_SIZE}`;
       } else {
-        url = `/api/community/community/forum/favorites?page=${page}&page_size=${PAGE_SIZE}`;
+        url = `/api/community/forum/favorites?page=${page}&page_size=${PAGE_SIZE}`;
       }
 
       const res = await fetch(url);

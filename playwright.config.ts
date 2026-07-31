@@ -7,6 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
+  globalSetup: './tools/tests/e2e/global-setup.ts',
   use: {
     baseURL: 'http://localhost:2333',
     trace: 'on-first-retry',
