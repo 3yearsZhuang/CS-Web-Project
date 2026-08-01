@@ -1,17 +1,10 @@
 /**
  * @file 共享工具函数 — 日期格式化、字符串工具等
  *
- * 原则：
- *   - 纯函数，无副作用
- *   - 前后端均可安全导入（不依赖浏览器 API）
- *   - 统一项目中所有重复的日期格式化逻辑
+ * 纯函数无副作用，前后端同构可导入。
  */
 
-/**
- * 格式化 ISO 日期为 YYYY.MM.DD
- *
- * 用法：formatDate('2025-01-15T12:00:00Z') → '2025.01.15'
- */
+/** 格式化 ISO 日期为 YYYY.MM.DD */
 export function formatDate(iso: string): string {
   try {
     const d = new Date(iso);
@@ -25,11 +18,7 @@ export function formatDate(iso: string): string {
   }
 }
 
-/**
- * 格式化 ISO 日期为 YYYY.MM.DD HH:MM
- *
- * 用法：formatDateTime('2025-01-15T12:30:00Z') → '2025.01.15 20:30'
- */
+/** 格式化 ISO 日期为 YYYY.MM.DD HH:MM */
 export function formatDateTime(iso: string): string {
   try {
     const d = new Date(iso);
@@ -45,12 +34,7 @@ export function formatDateTime(iso: string): string {
   }
 }
 
-/**
- * 格式化 ISO 日期为相对时间描述
- *
- * 用法：
- *   formatRelativeTime('2025-01-15T12:30:00Z') → '刚刚' / '5 分钟前' / '3 小时前' / '2 天前' / '2025/01/15'
- */
+/** 格式化 ISO 日期为相对时间描述（刚刚 / N 分钟前 / N 小时前 / N 天前 / 日期） */
 export function formatRelativeTime(dateStr: string): string {
   try {
     const now = Date.now();

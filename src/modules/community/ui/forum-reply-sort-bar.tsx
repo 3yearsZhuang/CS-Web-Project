@@ -1,12 +1,5 @@
 /**
- * @file 回复排序选择器 — 最新/最早/最热
- *
- * 设计原则：
- *   - 受控组件，由调用方传入 sortMode 与 onChange
- *   - 复用 InlineTabs 共享组件统一下划线 tab 视觉
- *
- * 视觉层次：
- *   - 水平排列，选中项有 primary 色下划线
+ * @file 回复排序选择器 — 最新/最早/最热（复用 InlineTabs）
  */
 'use client';
 

@@ -1,10 +1,5 @@
 /**
- * @file 管理员面板共享类型与常量 — 从 src/app/admin/page.tsx 提取
- *
- * 设计原则：
- *   - 跨子面板共享的领域类型集中于此（SafeUser / AdminAction / EventItem 等）
- *   - 跨子面板共享的常量（PAGE_SIZE / LIMITS）集中于此
- *   - 面板内部专属类型（如 EditForm、各面板的 Modal 联合）保留在各自面板文件内
+ * @file 管理员面板共享类型与常量（跨面板领域类型 + PAGE_SIZE/LIMITS，面板专属类型保留在各面板内）
  */
 
 import { USER_LIMITS } from '@/modules/user/types';

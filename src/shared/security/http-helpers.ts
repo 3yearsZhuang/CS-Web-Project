@@ -14,11 +14,7 @@ import type { ZodSchema, ZodError } from 'zod';
 /**
  * 构建通用 JSON 错误响应
  *
- * @param message - 错误消息文本
- * @param status - HTTP 状态码
- * @param codeOrHeaders - 机器可读错误码（string）或额外响应头（旧用法，向后兼容）
- * @param extraHeaders - 可选的额外响应头（当第三参数为 code 时生效）
- * @returns NextResponse JSON 错误响应
+ * 第三参数可为错误码（string）或额外响应头（旧用法，向后兼容）。
  */
 export function jsonError(
   message: string,

@@ -1,32 +1,5 @@
 /**
- * @file exam.schema.ts — 考试模块 Drizzle schema 定义
- *
- * 设计原则：
- *   - 同一表结构同时定义 SQLite 和 PG 两个 provider 的 schema
- *   - 字段语义、索引、唯一约束在两个 provider 间保持一致
- *
- * 视觉层次：
- *   [exams]                   考试主表（时间窗口 + 防作弊规则）
- *   [exam_questions]          题目表（单选 + 编程两种类型）
- *   [exam_question_options]   选项表（仅选择题有）
- *   [exam_attempts]           答题记录表
- *
- * 数据流：
- *   - 出题：INSERT INTO exams → INSERT INTO exam_questions → INSERT INTO exam_question_options
- *   - 答题：INSERT INTO exam_attempts (user_id, question_id, answer) UNIQUE(user_id, question_id)
- *   - 批改：UPDATE exam_attempts SET is_correct = ?, score = ? WHERE id = ?
- *
- * 特殊约束：
- *   - exam_attempts UNIQUE(user_id, question_id) — 每道题每人只能答一次
- *
- * 字段说明：
- *   - exams.status: draft | published | ended
- *   - exam_questions.type: single_choice | coding
- *   - exam_attempts.is_correct: NULL = 未批改（编程题待批改）
- *   - exam_attempts.score: NULL = 未批改
- *
- * 环境变量：
- * - DATABASE_PROVIDER — sqlite | pg
+ * @file exam.schema.ts — 考试模块 Drizzle schema 定义（exams / questions / options / attempts）
  */
 import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import {
@@ -39,18 +12,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-// ============================================================================
-// exams — 考试主表
-// ============================================================================
-
-/**
- * exams 表字段说明：
- *   - status: draft | published | ended
- *   - startTime / endTime: 考试时间窗口（ISO 8601）
- *   - durationMinutes: 答题时长限制（0 表示不限）
- *   - techTags: 关联技术标签（JSON 数组）
- *   - createdBy: 创建管理员 ID（ON DELETE CASCADE）
- */
 export const examsSqlite = sqliteTable(
   'exams',
   {
@@ -93,18 +54,6 @@ export const examsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// exam_questions — 题目表
-// ============================================================================
-
-/**
- * exam_questions 表字段说明：
- *   - type: single_choice | coding
- *   - title: 题目标题（简短描述）
- *   - contentMarkdown: 题目描述（Markdown，编程题必填）
- *   - score: 题目分值（默认 5 分）
- *   - sortOrder: 题目在考试中的排序
- */
 export const examQuestionsSqlite = sqliteTable(
   'exam_questions',
   {
@@ -141,17 +90,6 @@ export const examQuestionsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// exam_question_options — 选项表（仅选择题）
-// ============================================================================
-
-/**
- * exam_question_options 表字段说明：
- *   - label: A / B / C / D
- *   - content: 选项内容
- *   - isCorrect: 1 = 正确答案
- *   - sortOrder: 选项排序
- */
 export const examQuestionOptionsSqlite = sqliteTable(
   'exam_question_options',
   {
@@ -182,17 +120,7 @@ export const examQuestionOptionsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// exam_attempts — 答题记录表
-// ============================================================================
-
-/**
- * exam_attempts 表字段说明：
- *   - answer: 用户答案（选择题存 label，编程题存代码文本）
- *   - isCorrect: 是否正确（NULL = 未批改/编程题待批改）
- *   - score: 得分（NULL = 未批改）
- *   - UNIQUE(user_id, question_id) — 每道题每人只能答一次
- */
+// isCorrect / score 为 NULL 表示未批改（编程题待人工批改）
 export const examAttemptsSqlite = sqliteTable(
   'exam_attempts',
   {
@@ -240,11 +168,6 @@ export const examAttemptsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// Provider 工厂
-// ============================================================================
-
-/** 考试模块 schema 联合类型 — 由 provider 决定具体实例 */
 export interface ExamSchemaSet {
   exams: typeof examsSqlite | typeof examsPg;
   examQuestions: typeof examQuestionsSqlite | typeof examQuestionsPg;
@@ -252,11 +175,6 @@ export interface ExamSchemaSet {
   examAttempts: typeof examAttemptsSqlite | typeof examAttemptsPg;
 }
 
-/**
- * 获取当前 provider 对应的考试模块 schema 集合
- *
- * 调用方不需要关心是 SQLite 还是 PG，直接使用返回值的字段即可。
- */
 export function getExamSchema(): ExamSchemaSet {
   if (process.env.DATABASE_PROVIDER === 'pg') {
     return {

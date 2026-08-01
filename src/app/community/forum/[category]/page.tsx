@@ -1,28 +1,6 @@
 /**
  * @file 版块详情 /community/forum/[category] — Tab 切换主题列表与版规
- *
- * 设计原则：
- *   - 复用 /events 的 Tab 分模块结构 — 左侧竖向导航 + 右侧内容区
- *   - 12 栏栅格 + section-marker [ NN ] + ark-divider 工业双斜杠
- *   - 主题筛选 — 全部 / 置顶 / 精华；排序 — 最新 / 热门
- *   - StaggerContainer / RevealTitle / RevealItem 影院级入场
- *
- * 视觉层次：
- *   [ 00 ] — <CategoryName>    →  Hero（版块名 + 描述 + 统计）
- *   ─────────────────────────────────────────
- *   [ 01 ] — Topics           →  Tab：主题列表（筛选 + 排序 + 列表 + 分页）
- *   [ 02 ] — Rules            →  Tab：版块规则
- *   [ 03 ] — CTA              →  Tab：发新主题 CTA
- *
- * 数据流：
- *   - GET /api/community/forum/categories  →  找到 slug 对应的版块
- *   - GET /api/community/forum/topics?category=<slug>&sort=&page=&page_size=  →  主题列表
- *
- * 移动端兼容：
- *   - clamp 字号自适应
- *   - Tab 在小屏横向滚动
- *   - 主题列表项在小屏堆叠
- *   - 筛选/排序区在小屏垂直堆叠
+ * 主题筛选（全部/置顶/精华）+ 排序（最新/热门）
  */
 
 'use client';

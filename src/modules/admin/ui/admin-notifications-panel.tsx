@@ -1,14 +1,5 @@
 /**
- * @file 管理员通知管理面板 — 从 src/app/admin/page.tsx 提取
- *
- * 视觉层次：
- *   [03] — Notifications → 说明条（活跃用户提示 + 刷新）+ 群发表单 + 群发历史
- *
- * 自包含：自行管理 API 调用、加载态；仅依赖父级传入 onForbidden。
- *
- * 接口：
- *   - GET  /api/admin/notifications?limit=20  群发历史
- *   - POST /api/admin/notifications           群发通知（标题 / 正文 / 收件人计数）
+ * @file 管理员通知管理面板 — 群发通知 + 群发历史（自包含，仅依赖父级 onForbidden）
  */
 
 'use client';

@@ -2,36 +2,7 @@
 /**
  * @file tools/scripts/create-user.mjs — 创建或升级特权账号（root / admin）
  *
- * 功能：
- *   1. 创建超级管理员（root，系统唯一）或普通管理员（admin，可多个）
- *   2. 升级现有用户为 admin（可选重置密码）
- *   3. root 创建时强制建立 partial unique index 保证唯一性
- *   4. 凭据来源优先级：命令行参数 > 环境变量 > 交互式输入
- *
- * 安全设计（identity-and-secrets specialist）：
- *   - 永远不通过 HTTP 创建特权账号，仅通过此 CLI 脚本
- *   - 密码不在命令行回显，不写入日志
- *   - 邮箱归一化为小写
- *   - 密码长度限制 1024 字符上限，防止 scryptDoS
- *   - root 账号唯一性：系统最多 1 个 root，重复创建需 --force
- *   - 完成后立即退出，不持有任何长期凭证
- *
- * 环境变量：
- *   - BOOTSTRAP_EMAIL — 特权账号邮箱（通用）
- *   - BOOTSTRAP_PASSWORD — 特权账号密码（通用）
- *   - ROOT_BOOTSTRAP_EMAIL — root 邮箱（向后兼容，优先于 BOOTSTRAP_EMAIL）
- *   - ROOT_BOOTSTRAP_PASSWORD — root 密码（向后兼容，优先于 BOOTSTRAP_PASSWORD）
- *   - ADMIN_BOOTSTRAP_EMAIL — admin 邮箱（向后兼容，优先于 BOOTSTRAP_EMAIL）
- *   - ADMIN_BOOTSTRAP_PASSWORD — admin 密码（向后兼容，优先于 BOOTSTRAP_PASSWORD）
- *   - SQLITE_DB_PATH — 自定义 SQLite 数据库路径（默认 data/app.db）
- *
- * 用法：
- *   pnpm create-user --role root                                # 交互式创建 root
- *   pnpm create-user --role admin                               # 交互式创建 admin
- *   pnpm create-user --role root --email a@b.com --password xxx # 参数式创建 root
- *   pnpm create-user --role admin --email a@b.com               # 升级现有用户为 admin
- *   pnpm create-user --role admin --email a@b.com --reset-password  # 升级并重置密码
- *   pnpm create-user --role root --force                        # 强制重建 root（危险）
+ * root 系统唯一（partial unique index 保证）；凭据来源优先级：命令行 > 环境变量 > 交互式输入。
  */
 
 import readline from 'node:readline/promises';
@@ -44,24 +15,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
 
-/** 默认端口 2333 — 与 dev/start 脚本保持一致 */
+/** 与 dev/start 脚本保持一致的默认端口 */
 const DEFAULT_PORT = 2333;
 
-/**
- * 解析命令行参数
- *
- * 通用参数：
- *   --role <root|admin>        目标角色（必填）
- *   --email, -e <email>        账号邮箱
- *   --password, -p <password>  账号密码（不建议在命令行明文传入）
- *   --help, -h                 显示帮助
- *
- * root 专用：
- *   --force                    强制重建 root（删除现有 root 后重建，危险）
- *
- * admin 专用：
- *   --reset-password           对已存在的用户强制重置密码
- */
 function parseArgs(argv) {
   const args = { role: null, email: null, password: null, force: false, resetPassword: false };
   for (let i = 2; i < argv.length; i++) {
@@ -119,12 +75,6 @@ function printHelp() {
   - 推荐生产环境使用环境变量或交互式输入`);
 }
 
-/**
- * 交互式读取邮箱与密码
- *
- * 邮箱格式校验：允许标准邮箱格式，也允许纯用户名（如 3yearsZhuang）
- * 密码长度校验：6-1024 字符（下限保证可用性，上限防止 scryptDoS）
- */
 async function promptCredentials(fallbackEmail, roleLabel) {
   const rl = readline.createInstance({ input, output });
   try {
@@ -157,15 +107,7 @@ async function promptCredentials(fallbackEmail, roleLabel) {
   }
 }
 
-/**
- * 动态加载 better-sqlite3 并连接到项目数据库
- *
- * 数据库路径优先级：
- *   1. SQLITE_DB_PATH 环境变量
- *   2. data/app.db（相对于项目根目录）
- *
- * 启用 WAL 模式与外键约束，与 src/shared/db.ts 保持一致。
- */
+// 与 src/shared/db.ts 保持一致：启用 WAL 与外键约束
 async function loadDb() {
   const Database = (await import('better-sqlite3')).default;
 
@@ -182,30 +124,14 @@ async function loadDb() {
   return db;
 }
 
-/**
- * scryptSync 密码哈希
- *
- * 与 src/modules/auth/server/identity.ts 保持一致：
- *   salt = 16 bytes random
- *   hash = scrypt(password, salt, 64 bytes)
- *   存储格式：salt_hex:hash_hex
- */
+// 与 src/modules/auth/server/identity.ts 保持一致：salt(16B) + scrypt(64B)，存为 salt_hex:hash_hex
 function hashPassword(password) {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(password, salt, 64);
   return `${salt.toString('hex')}:${hash.toString('hex')}`;
 }
 
-/**
- * 确保 users 表 schema 已初始化
- *
- * 与 src/shared/db.ts 保持一致的最小列集：
- *   id, email, password_hash, created_at, updated_at（基础）
- *   display_name, bio, avatar_url, avatar_type, github_url, website_url（资料）
- *   role, is_active（权限）
- *
- * 增量添加缺失列（ALTER TABLE ADD COLUMN），兼容旧数据库。
- */
+// 增量补齐缺失列，兼容旧数据库
 function ensureSchema(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -235,28 +161,14 @@ function ensureSchema(db) {
   }
 }
 
-/**
- * 创建 root 唯一索引
- *
- * 使用 partial unique index 保证 root 角色唯一：
- *   CREATE UNIQUE INDEX ... WHERE role = 'root'
- *
- * SQLite 不支持 ALTER TABLE ADD CONSTRAINT，必须用 CREATE INDEX。
- */
+// SQLite 不支持 ALTER TABLE ADD CONSTRAINT，用 partial unique index 保证 root 唯一
 function ensureRootUniqueIndex(db) {
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_root_unique ON users(id) WHERE role = 'root';
   `);
 }
 
-/**
- * 凭据来源解析：命令行 > 角色专属环境变量 > 通用环境变量
- *
- * 向后兼容：
- *   - root 优先读取 ROOT_BOOTSTRAP_EMAIL / ROOT_BOOTSTRAP_PASSWORD
- *   - admin 优先读取 ADMIN_BOOTSTRAP_EMAIL / ADMIN_BOOTSTRAP_PASSWORD
- *   - 两者都回退到 BOOTSTRAP_EMAIL / BOOTSTRAP_PASSWORD
- */
+// 凭据来源优先级：命令行 > 角色专属环境变量 > 通用环境变量（向后兼容旧变量名）
 function resolveCredentials(args, role) {
   const rolePrefix = role.toUpperCase();
   const email =
@@ -272,14 +184,6 @@ function resolveCredentials(args, role) {
   return { email, password };
 }
 
-/**
- * 创建或升级 root 账号
- *
- * 安全约束：
- *   - root 唯一：已存在 root 时拒绝创建（除非 --force）
- *   - 邮箱独立：邮箱被任何用户占用时拒绝创建
- *   --force 流程：删除现有 root → 创建新 root（会触发审计日志缺失，仅应急使用）
- */
 async function createRoot(db, email, password, force) {
   const existingRoot = db
     .prepare("SELECT id, email FROM users WHERE role = 'root' LIMIT 1")
@@ -323,18 +227,10 @@ async function createRoot(db, email, password, force) {
   console.log(`[CreateUser] 当前启用普通管理员数量: ${adminCount}`);
 }
 
-/**
- * 创建或升级 admin 账号
- *
- * 三种路径：
- *   1. 用户已存在且为 admin：仅可选 --reset-password 重置密码
- *   2. 用户已存在但非 admin：升级为 admin，可选重置密码（否则保留原密码）
- *   3. 用户不存在：创建新 admin，必须提供密码
- */
 async function createAdmin(db, email, password, resetPassword) {
   const existing = db.prepare('SELECT id, email, role FROM users WHERE email = ?').get(email);
 
-  // 判断是否需要密码：新建用户必须；已存在用户仅在 --reset-password 或显式提供密码时重置
+  // 新建用户必须密码；已存在用户仅在 --reset-password 或显式提供密码时重置
   const needPassword = !existing || resetPassword || !!password;
 
   if (needPassword && !password) {
@@ -375,7 +271,6 @@ async function createAdmin(db, email, password, resetPassword) {
         console.log(`[CreateUser] 已重置密码`);
       }
     } else {
-      // 非 admin — 升级 role
       if (password && (resetPassword || !!password)) {
         const passwordHash = hashPassword(password);
         db.prepare(
@@ -390,7 +285,6 @@ async function createAdmin(db, email, password, resetPassword) {
       }
     }
   } else {
-    // 不存在 — 创建新管理员（必须密码）
     if (!password) {
       console.error('错误：新建用户必须提供密码');
       process.exit(1);
@@ -409,11 +303,9 @@ async function createAdmin(db, email, password, resetPassword) {
   console.log(`[CreateUser] 当前启用管理员数量: ${adminCount}`);
 }
 
-/** 主流程 */
 async function main() {
   const args = parseArgs(process.argv);
 
-  // 校验 --role 参数
   if (!args.role || !['root', 'admin'].includes(args.role)) {
     console.error('错误：必须指定 --role <root|admin>');
     console.error('使用 --help 查看完整用法');
@@ -423,10 +315,8 @@ async function main() {
   const role = args.role;
   const roleLabel = role === 'root' ? '超级管理员' : '管理员';
 
-  // 凭据来源：命令行 > 角色专属环境变量 > 通用环境变量
   let { email, password } = resolveCredentials(args, role);
 
-  // root 必须同时提供 email 和 password；admin 可先有 email，password 按需提示
   if (role === 'root') {
     if (!email || !password) {
       if (process.stdin.isTTY) {
@@ -441,7 +331,6 @@ async function main() {
       }
     }
   } else {
-    // admin：先确保 email 可用
     if (!email) {
       if (process.stdin.isTTY) {
         const creds = await promptCredentials(null, roleLabel);

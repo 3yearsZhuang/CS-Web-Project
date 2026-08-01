@@ -1,32 +1,8 @@
 /**
  * @file AuditRepository — 审计日志数据访问层
  *
- * 设计原则：
- *   - 第一个迁移到 DbEngine 抽象的 Repository，作为后续 7 模块的迁移模板
- *   - 通过 getDbEngine() 获取引擎，与底层 SQLite/PG 解耦
- *   - SQL 使用 ? 占位符（SQLite 风格），由 pg-driver 自动转换为 $1/$2
- *   - 类型安全：返回 AdminActionRow 类型，调用方无需断言
- *
- * 视觉层次：
- *   [insert]      记录审计日志（同步原 logAdminAction 的能力）
- *   [listByAdmin] 按管理员查询（同步原 listAdminActions 的能力）
- *   [delete]      按ID删除（同步原 deleteAdminAction 的能力）
- *
- * 数据流：
- *   logAdminAction() → AuditRepository.insert()
- *   listAdminActions() → AuditRepository.listByAdmin()
- *   deleteAdminAction() → AuditRepository.delete()
- *
- * 迁移策略：
- *   Phase 0：Repository 创建但不替换现有调用（双轨并存）
- *   Phase 2：逐步替换 src/shared/security/audit.ts 与 modules/admin/server/audit.ts
- *   Phase 4：删除 better-sqlite3 直连代码
- *
- * 用法：
- *   import { getAuditRepository } from '@/shared/db/repositories/audit.repo';
- *   const repo = getAuditRepository();
- *   await repo.insert({ id, adminId, action, ... });
- *   const logs = await repo.listByAdmin(adminId, { limit: 50, offset: 0 });
+ * 第一个迁移到 DbEngine 抽象的 Repository，作为后续模块迁移模板。
+ * SQL 使用 ? 占位符（SQLite 风格），由 pg-driver 自动转换为 $1/$2。
  */
 import 'server-only';
 import crypto from 'node:crypto';
@@ -91,11 +67,7 @@ function rowToAdminAction(row: QueryRow): AdminActionRow {
   };
 }
 
-/**
- * 创建 AuditRepository 实例
- *
- * 绑定到传入的 engine，便于在事务中复用同一 engine。
- */
+/** 创建 AuditRepository 实例（绑定到传入 engine，便于事务中复用同一 engine） */
 export function createAuditRepository(engine: Awaited<ReturnType<typeof getDbEngine>>): AuditRepository {
   return {
     async insert(params: InsertAuditParams): Promise<string> {
@@ -156,11 +128,7 @@ export function createAuditRepository(engine: Awaited<ReturnType<typeof getDbEng
 /** 单例缓存 */
 let auditRepo: AuditRepository | null = null;
 
-/**
- * 获取 AuditRepository 单例
- *
- * 首次调用初始化 DbEngine 并创建 Repository，后续直接返回缓存实例。
- */
+/** 获取 AuditRepository 单例（首次调用初始化 DbEngine 并创建 Repository） */
 export async function getAuditRepository(): Promise<AuditRepository> {
   if (auditRepo) return auditRepo;
   const engine = await getDbEngine();

@@ -1,18 +1,5 @@
 /**
- * @file 活动卡片 — 统一时间轴节点
- *
- * 设计原则：
- *   - 左右交替排列（桌面端），单列（移动端）
- *   - 状态标记 — UPCOMING/ONGOING/ARCHIVED，颜色区分
- *   - 置顶徽章 — PINNED 标识
- *   - 标签云 — topics + tags 合并展示
- *
- * 视觉层次：
- *   时间轴节点 → 状态行 → 标题 → 描述 → 标签云
- *
- * 移动端兼容：
- *   - 单列布局，节点位于左侧
- *   - clamp 字号自适应
+ * @file 活动卡片 — 时间轴节点（桌面端左右交替，移动端单列）
  */
 'use client';
 
@@ -24,15 +11,7 @@ interface EventCardProps {
   isLeft: boolean;
 }
 
-/**
- * 活动卡片组件
- *
- * 左右交替排列的时间轴节点，展示活动状态、标题、描述和标签云
- *
- * @param props.event - 活动数据
- * @param props.isLeft - 是否左对齐布局
- * @returns 时间轴活动卡片节点
- */
+/** 活动卡片组件 — 左右交替排列的时间轴节点 */
 export function EventCard({ event, isLeft }: EventCardProps) {
   const isArchived = event.status === 'ended';
   const statusLabel =

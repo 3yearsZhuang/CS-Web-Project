@@ -1,22 +1,9 @@
 /**
- * @file 内存速率限制器
- *
- * 按 key（建议为 `ip + ':' + identifier`，如 `127.0.0.1:email@x.com`）统计请求次数，
- * 超过阈值后返回 false。窗口结束后自动重置。
- *
- * 注意：单进程内存实现，适合单实例部署；多实例需替换为 Redis 等共享存储。
+ * @file 内存速率限制器 — 按 key 统计请求次数，超阈值返回 false（单进程，多实例需换 Redis）
  */
 
 import 'server-only';
 
-/**
- * 内存速率限制器
- *
- * 按 key（建议为 `ip + ':' + identifier`，如 `127.0.0.1:email@x.com`）统计请求次数，
- * 超过阈值后返回 false。窗口结束后自动重置。
- *
- * 注意：单进程内存实现，适合单实例部署；多实例需替换为 Redis 等共享存储。
- */
 interface RateBucket {
   count: number;
   resetAt: number;

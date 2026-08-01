@@ -1,18 +1,7 @@
 /**
- * @file 管理员重置用户密码
+ * @file 管理员重置用户密码 — 默认密码（admin/root）/ 自定义密码（仅 root）
  *
- * 提供两种密码重置方式：
- *   - resetUserPasswordDefault：重置为系统默认密码（admin / root 均可调用）
- *   - resetUserPasswordCustom：重置为自定义密码（仅 root 可调用）
- *
- * 安全设计：
- *   - 使用与注册相同的 scrypt 哈希
- *   - 重置后强制该用户所有 session 失效（强制重新登录）
- *   - 跨级保护：普通管理员不可重置其他管理员 / root 的密码
- *   - root 账号的密码仅 root 自己可改（通过个人中心），管理员不可代改
- *   - 审计日志不记录密码本身
- *
- * 拆分自 src/server/admin.ts。
+ * 重置后 session 全失效；普通管理员不可重置其他管理员/root 密码；审计不记密码本身。
  */
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
@@ -22,16 +11,7 @@ import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/modules/auth/types/c
 import { logAdminAction } from './audit';
 import type { AuditContext } from '../types';
 
-/**
- * 重置用户密码为默认密码（FZTBU_CS）— admin / root 均可调用
- *
- * 固定使用 DEFAULT_RESET_PASSWORD（默认 FZTBU_CS），不接收外部密码参数。
- * 重置后强制该用户所有 session 失效。
- *
- * 跨级保护：普通管理员不可重置其他管理员 / root 的密码（仅 root 可操作管理员目标）
- *
- * 校验失败抛 Error('NOT_FOUND' | 'FORBIDDEN')
- */
+/** 重置用户密码为默认密码 — admin/root 均可；普通管理员不可重置其他管理员密码；重置后 session 失效；抛 NOT_FOUND/FORBIDDEN */
 export function resetUserPasswordDefault(adminId: string, targetUserId: string, auditCtx?: AuditContext): void {
   const db = getDb();
   const admin = db.prepare('SELECT role FROM users WHERE id = ?').get(adminId) as
@@ -73,16 +53,7 @@ export function resetUserPasswordDefault(adminId: string, targetUserId: string, 
   logAdminAction(adminId, 'reset_password_default', targetUserId, { email: target.email }, auditCtx?.ip, auditCtx?.userAgent);
 }
 
-/**
- * 重置用户密码为自定义密码 — 仅 root 可调用（路由层用 requireRoot 守卫）
- *
- * 安全：
- *   - 新密码长度校验（与注册一致 6-1024）
- *   - 使用 scrypt 重新哈希
- *   - 重置后强制该用户所有 session 失效
- *
- * 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'ROOT_PROTECTED')
- */
+/** 重置用户密码为自定义密码 — 仅 root；root 账号不可被重置；密码长度 6-1024；重置后 session 失效；抛 VALIDATION_ERROR/NOT_FOUND/ROOT_PROTECTED */
 export function resetUserPasswordCustom(
   adminId: string,
   targetUserId: string,

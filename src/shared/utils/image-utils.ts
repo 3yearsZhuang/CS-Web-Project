@@ -1,20 +1,10 @@
 /**
- * @file 图片文件校验工具
- *
- * 提供基于魔数（magic bytes）的图片格式校验，防止攻击者上传恶意文件但伪造 MIME 类型。
- *
- * 运行时边界：server-only（需要 Buffer 类型）。
- * 被 profile.ts（头像上传）与 forum/uploads.ts（论坛图片上传）共用。
+ * @file 图片文件校验工具 — 基于魔数校验真实格式，防止伪造 MIME 类型上传恶意文件
  */
 
 import 'server-only';
 
-/**
- * 验证图片文件的魔数（前几个字节）
- *
- * 支持格式：JPEG、PNG、GIF、WebP。
- * 通过检查文件头字节判断真实格式，不信任客户端声明的 MIME 类型。
- */
+/** 验证图片文件魔数（前几个字节），支持 JPEG/PNG/GIF/WebP，不信任客户端声明的 MIME 类型 */
 export function validateImageMagicBytes(buf: Buffer): boolean {
   if (buf.length < 4) return false;
 

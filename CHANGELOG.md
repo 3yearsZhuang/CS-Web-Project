@@ -6,7 +6,7 @@
 
 ## [0.9.1] — 2026-07-31
 
-首个预发布版本（1.0 正式版候选）。面向 FZTBU CS 学生的全栈社区平台，功能已完整但运维与正式发布准备仍在进行中。
+首个预发布版本（1.0 候选）。面向 FZTBU CS 学生的全栈社区平台，功能完整，运维与发布准备进行中。
 
 ### Added
 
@@ -84,7 +84,7 @@
 - Devdocs-slo.md（0.9.1 SLO 定义与 error budget 管理）
 - Devdocs-runbook.md（运维操作手册 + 回滚流程 + 5 个故障场景）
 - Devdocs-project-rules.md 新增「反复出现的错误与防再犯清单」（7 类根因）
-- 完整 ADR 记录 18 条（ADR-001 ~ ADR-018）
+- ADR 记录 18 条（ADR-001 ~ ADR-018）
 - 风险登记表 R1-R20
 
 ### Known Limitations

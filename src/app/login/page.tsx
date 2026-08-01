@@ -1,37 +1,6 @@
 /**
- * @file 登录/注册页（/login）— 编辑式极简表单
- *
- * 设计原则：
- *   - 极简编辑式 — 数字章节标记 + 12 栏栅格 + 工业双斜杠
- *   - 单屏聚焦 — 居中表单 + 元数据标记，无滚动诱惑
- *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
- *
- * 视觉层次：
- *   [ Auth ]                      →  顶部元数据标记
- *   ─────────────────────────────────────────
- *   欢迎回来。/ 创建新账号。     ←  大标题（影院级焦点拉近）
- *   [01] Email                    ←  邮箱输入（实时格式校验）
- *   [02] Password                 ←  密码输入（SHOW/HIDE + 强度指示器）
- *   [03] Confirm                  ←  确认密码（仅注册模式）
- *   [04] Verify Code              ←  验证码（仅注册模式）
- *   [Sign In → / Create Account →]  ←  直角琥珀色按钮
- *   — OR —                        ←  分隔线
- *   [ 使用 GitHub 登录 ]          ←  GitHub OAuth 登录按钮
- *   Forgot Password?              ←  忘记密码入口（仅登录模式）
- *
- * 认证方案：
- *   - SQLite + better-sqlite3 自建认证
- *   - 登录：POST /api/auth/login
- *   - 注册：POST /api/auth/register（需验证码，409 时自动切回登录模式）
- *   - 发送验证码：POST /api/auth/send-code
- *   - 忘记密码：POST /api/auth/forgot-password（提交申请，管理员审批）
- *   - GitHub OAuth：GET /api/auth/oauth/github → 302 重定向到 GitHub 授权页
- *   - OAuth 错误：?error=oauth_state / oauth_failed / oauth_unknown
- *
- * 移动端兼容：
- *   - clamp 字号自适应
- *   - 表单最大宽度 max-w-md，居中适配
- *   - 按钮全宽 + spinner 状态
+ * @file 登录/注册页（/login）— 编辑式极简表单，单屏聚焦 + 影院级动效
+ * 认证：密码登录/注册（验证码）/ GitHub OAuth / 忘记密码申请，均支持 2FA
  */
 'use client';
 

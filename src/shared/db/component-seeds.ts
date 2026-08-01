@@ -1,8 +1,7 @@
 /**
- * @file 组件注册表 — 种子数据（shared 层）
+ * @file 组件注册表种子数据
  *
- * 从 modules/tools/server/component-registry/seeds.ts 提取，
- * 消除 shared/migrations.ts → modules/ 的跨层依赖。
+ * 从 modules/tools 提取到 shared 层，消除 migrations → modules 的跨层依赖。
  */
 
 /** 单条种子定义 */

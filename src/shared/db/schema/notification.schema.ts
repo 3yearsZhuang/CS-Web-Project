@@ -1,26 +1,5 @@
 /**
- * @file notification.schema.ts — 通知模块 Drizzle schema 定义
- *
- * 设计原则：
- *   - 同一表结构同时定义 SQLite 和 PG 两个 provider 的 schema
- *   - 字段语义、索引在两个 provider 间保持一致
- *
- * 视觉层次：
- *   [notifications]    站内通知（type: system | admin | activity）
- *   [announcements]    全站公告（Navbar 下方横幅展示）
- *
- * 数据流：
- *   - 触发通知：INSERT INTO notifications (user_id, type, title, content)
- *   - 已读标记：UPDATE notifications SET is_read = 1 WHERE id = ?
- *   - 公告：SELECT FROM announcements WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > now)
- *
- * 字段说明：
- *   - announcements.level: info | warning | success | error（影响横幅颜色）
- *   - announcements.targetRoles: JSON 数组（NULL 表示所有人可见）
- *   - announcements.priority: 排序权重（数字越大越靠前）
- *
- * 环境变量：
- * - DATABASE_PROVIDER — sqlite | pg
+ * @file notification.schema.ts — 通知模块 Drizzle schema 定义（notifications / announcements）
  */
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 import {
@@ -31,10 +10,6 @@ import {
   index as pgIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-// ============================================================================
-// notifications — 站内通知表
-// ============================================================================
 
 export const notificationsSqlite = sqliteTable(
   'notifications',
@@ -72,20 +47,7 @@ export const notificationsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// announcements — 全站公告表
-// ============================================================================
-
-/**
- * announcements 表字段说明：
- *   - level: info | warning | success | error — 影响横幅颜色
- *   - isActive: 1=当前生效 0=已关闭
- *   - isDismissible: 1=允许用户关闭 0=强制展示
- *   - priority: 排序权重（数字越大越靠前）
- *   - expiresAt: 过期时间（NULL 表示永不过期）
- *   - targetRoles: JSON 数组 — 可见角色，NULL 表示所有人可见
- *   - createdBy: 创建管理员 ID（ON DELETE SET NULL）
- */
+// targetRoles: JSON 数组，NULL 表示所有人可见
 export const announcementsSqlite = sqliteTable(
   'announcements',
   {
@@ -130,21 +92,11 @@ export const announcementsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// Provider 工厂
-// ============================================================================
-
-/** 通知模块 schema 联合类型 — 由 provider 决定具体实例 */
 export interface NotificationSchemaSet {
   notifications: typeof notificationsSqlite | typeof notificationsPg;
   announcements: typeof announcementsSqlite | typeof announcementsPg;
 }
 
-/**
- * 获取当前 provider 对应的通知模块 schema 集合
- *
- * 调用方不需要关心是 SQLite 还是 PG，直接使用返回值的字段即可。
- */
 export function getNotificationSchema(): NotificationSchemaSet {
   if (process.env.DATABASE_PROVIDER === 'pg') {
     return {

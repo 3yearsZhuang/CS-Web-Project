@@ -1,32 +1,5 @@
 /**
- * @file system.schema.ts — 系统/资源模块 Drizzle schema 定义
- *
- * 设计原则：
- *   - 同一表结构同时定义 SQLite 和 PG 两个 provider 的 schema
- *   - 字段语义、索引、唯一约束在两个 provider 间保持一致
- *
- * 视觉层次：
- *   [verification_codes]         注册验证码（哈希存储，10 分钟有效）
- *   [password_reset_requests]    忘记密码申请（管理员审批制）
- *   [component_registry_items]   组件条目
- *   [component_registry_variants] 组件变体（size × color × state）
- *   [component_registry_guides]  组件使用规范
- *   [resources]                  学习资源
- *   [join_applications]          入社申请
- *   [settings]                   系统设置（key-value）
- *
- * 数据流：
- *   - 注册：INSERT INTO verification_codes → 校验 → INSERT INTO users
- *   - 组件管理：INSERT INTO component_registry_items → variants → guides
- *   - 系统配置：SELECT FROM settings WHERE module = ? AND key = ?
- *
- * 特殊约束：
- *   - component_registry_variants UNIQUE(item_id, size, color, state)
- *   - component_registry_guides UNIQUE(item_id)（1:1 关系）
- *   - settings UNIQUE(module, key)
- *
- * 环境变量：
- * - DATABASE_PROVIDER — sqlite | pg
+ * @file system.schema.ts — 系统/资源模块 Drizzle schema 定义（verification_codes / reset_requests / component_registry / resources / join_applications / settings）
  */
 import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import {
@@ -38,10 +11,6 @@ import {
   uniqueIndex as pgUniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-// ============================================================================
-// verification_codes — 注册验证码表
-// ============================================================================
 
 export const verificationCodesSqlite = sqliteTable(
   'verification_codes',
@@ -75,10 +44,6 @@ export const verificationCodesPg = pgTable(
   }),
 );
 
-// ============================================================================
-// password_reset_requests — 忘记密码申请表
-// ============================================================================
-
 export const passwordResetRequestsSqlite = sqliteTable(
   'password_reset_requests',
   {
@@ -110,10 +75,6 @@ export const passwordResetRequestsPg = pgTable(
     statusIdx: pgIndex('idx_password_reset_requests_status').on(table.status),
   }),
 );
-
-// ============================================================================
-// component_registry_items — 组件条目表
-// ============================================================================
 
 export const componentRegistryItemsSqlite = sqliteTable(
   'component_registry_items',
@@ -157,10 +118,6 @@ export const componentRegistryItemsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// component_registry_variants — 组件变体表
-// ============================================================================
-
 export const componentRegistryVariantsSqlite = sqliteTable(
   'component_registry_variants',
   {
@@ -173,7 +130,7 @@ export const componentRegistryVariantsSqlite = sqliteTable(
   },
   (table) => ({
     itemIdIdx: index('idx_component_registry_variants_item_id').on(table.itemId),
-    // UNIQUE(item_id, size, color, state) — 通过唯一索引实现
+    // UNIQUE(item_id, size, color, state) — 防止变体重复
     variantUniqueIdx: uniqueIndex('idx_component_registry_variants_unique').on(
       table.itemId,
       table.size,
@@ -204,10 +161,7 @@ export const componentRegistryVariantsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// component_registry_guides — 组件使用规范表（1:1 与 items）
-// ============================================================================
-
+// guides 与 items 为 1:1 关系（itemId.unique()）
 export const componentRegistryGuidesSqlite = sqliteTable(
   'component_registry_guides',
   {
@@ -235,10 +189,6 @@ export const componentRegistryGuidesPg = pgTable(
     itemIdIdx: pgIndex('idx_component_registry_guides_item_id').on(table.itemId),
   }),
 );
-
-// ============================================================================
-// resources — 学习资源表
-// ============================================================================
 
 export const resourcesSqlite = sqliteTable(
   'resources',
@@ -294,10 +244,6 @@ export const resourcesPg = pgTable(
   }),
 );
 
-// ============================================================================
-// join_applications — 入社申请表
-// ============================================================================
-
 export const joinApplicationsSqlite = sqliteTable(
   'join_applications',
   {
@@ -344,10 +290,6 @@ export const joinApplicationsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// settings — 系统设置表（key-value）
-// ============================================================================
-
 export const settingsSqlite = sqliteTable(
   'settings',
   {
@@ -359,7 +301,7 @@ export const settingsSqlite = sqliteTable(
   },
   (table) => ({
     moduleIdx: index('idx_settings_module').on(table.module),
-    // UNIQUE(module, key) — 通过唯一索引实现
+    // UNIQUE(module, key) — 防止配置项重复
     moduleKeyUniqueIdx: uniqueIndex('idx_settings_module_key').on(table.module, table.key),
   }),
 );
@@ -379,11 +321,6 @@ export const settingsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// Provider 工厂
-// ============================================================================
-
-/** 系统模块 schema 联合类型 — 由 provider 决定具体实例 */
 export interface SystemSchemaSet {
   verificationCodes: typeof verificationCodesSqlite | typeof verificationCodesPg;
   passwordResetRequests:
@@ -403,11 +340,6 @@ export interface SystemSchemaSet {
   settings: typeof settingsSqlite | typeof settingsPg;
 }
 
-/**
- * 获取当前 provider 对应的系统模块 schema 集合
- *
- * 调用方不需要关心是 SQLite 还是 PG，直接使用返回值的字段即可。
- */
 export function getSystemSchema(): SystemSchemaSet {
   if (process.env.DATABASE_PROVIDER === 'pg') {
     return {

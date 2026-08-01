@@ -1,7 +1,5 @@
 /**
- * @file 论坛服务层 — 用户主页论坛数据
- *
- * 列出某用户发布的主题与回复（公开），用于个人主页 Profile > Forum 标签页。
+ * @file 论坛服务层 — 用户主页数据（个人主页 Profile > Forum 标签页）
  */
 import { getDb } from '@/shared/db';
 import {

@@ -1,8 +1,5 @@
 /**
- * @file 认证相关常量
- *
- * 所有常量定义下沉到 shared/config/auth-constants.ts，
- * 本文件仅 re-export 以保持向后兼容。
+ * @file 认证相关常量 — re-export 自 shared/config/auth-constants 保持向后兼容
  */
 
 export {

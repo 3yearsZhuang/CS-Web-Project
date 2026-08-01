@@ -1,25 +1,8 @@
 #!/usr/bin/env node
 /**
- * @file tools/scripts/cloudflare-tunnel.mjs — Cloudflare Tunnel 内网穿透一键启动脚本
+ * @file tools/scripts/cloudflare-tunnel.mjs — Cloudflare Tunnel 内网穿透启动脚本
  *
- * 功能：
- *   1. 检测 cloudflared 是否已安装，未安装则自动通过 Homebrew 安装
- *   2. 清理已有 tunnel 进程避免重复
- *   3. 检查本地服务器是否在目标端口运行
- *   4. 启动 Cloudflare Tunnel 并自动提取 trycloudflare.com 公网地址
- *   5. 自动更新 .env 中的 ALLOWED_ORIGINS 和 NEXT_PUBLIC_SITE_URL
- *   6. 提示是否重启 dev 服务器使 NEXT_PUBLIC_ 变量生效
- *
- * 环境变量：
- *   无（通过 --port 参数指定端口）
- *
- * 前置条件：
- *   - 本地服务器已在目标端口运行（默认 2333）
- *
- * 用法：
- *   pnpm tunnel                       # 默认端口 2333
- *   pnpm tunnel --port 3000           # 指定端口 3000
- *   pnpm tunnel --no-update-env       # 启动 tunnel 但不更新 .env
+ * 启动 cloudflared 将本地端口暴露为 trycloudflare.com 公网地址，并可选更新 .env 中的相关配置。
  */
 import { execSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,7 +15,6 @@ const projectRoot = resolve(__dirname, '..');
 
 const DEFAULT_PORT = 2333;
 
-// 解析命令行参数
 const args = process.argv.slice(2);
 let port = DEFAULT_PORT;
 let updateEnv = true;
@@ -46,9 +28,6 @@ for (let i = 0; i < args.length; i++) {
   }
 }
 
-/**
- * 检测 cloudflared 是否可用，不可用则尝试安装
- */
 function ensureCloudflared() {
   try {
     execSync('cloudflared --version', { stdio: 'ignore' });
@@ -69,9 +48,6 @@ function ensureCloudflared() {
   }
 }
 
-/**
- * 查找并杀死已有的 cloudflared tunnel 进程
- */
 function killExistingTunnels() {
   const platform = process.platform;
 
@@ -110,9 +86,6 @@ function killExistingTunnels() {
   return new Promise((r) => setTimeout(r, 500));
 }
 
-/**
- * 检查本地服务器是否在目标端口运行
- */
 function checkServerRunning(targetPort) {
   try {
     const platform = process.platform;
@@ -127,9 +100,6 @@ function checkServerRunning(targetPort) {
   }
 }
 
-/**
- * 更新 .env 文件中的 tunnel 相关配置
- */
 function updateEnvFile(tunnelUrl) {
   const envPath = resolve(projectRoot, '.env');
 
@@ -140,24 +110,21 @@ function updateEnvFile(tunnelUrl) {
 
   let content = readFileSync(envPath, 'utf8');
 
-  // 替换 NEXT_PUBLIC_SITE_URL
   const siteUrlRegex = /^NEXT_PUBLIC_SITE_URL=.*$/m;
   if (siteUrlRegex.test(content)) {
     content = content.replace(siteUrlRegex, `NEXT_PUBLIC_SITE_URL=${tunnelUrl}`);
   }
 
-  // 替换 ALLOWED_ORIGINS 中的旧 trycloudflare.com URL，追加新的
+  // 移除旧的 trycloudflare.com 地址后追加新的 tunnel 地址
   const originsRegex = /^ALLOWED_ORIGINS=(.*)$/m;
   const match = content.match(originsRegex);
   if (match) {
     let origins = match[1];
-    // 移除旧的 trycloudflare.com 地址
     origins = origins
       .split(',')
       .filter((o) => !o.includes('trycloudflare.com'))
       .map((o) => o.trim())
       .join(',');
-    // 追加新的 tunnel 地址
     origins += `,${tunnelUrl}`;
     content = content.replace(originsRegex, `ALLOWED_ORIGINS=${origins}`);
   }
@@ -168,9 +135,6 @@ function updateEnvFile(tunnelUrl) {
   console.log(`  ALLOWED_ORIGINS 已追加 ${tunnelUrl}`);
 }
 
-/**
- * 启动 cloudflared tunnel 并提取公网 URL
- */
 function startTunnel(targetPort) {
   return new Promise((resolve, reject) => {
     const child = spawn('cloudflared', ['tunnel', '--url', `http://localhost:${targetPort}`], {
@@ -182,8 +146,6 @@ function startTunnel(targetPort) {
     let allOutput = '';
 
     const tryExtractUrl = (line) => {
-      // 新版 cloudflared 输出多行框框格式，包含空格和 | 包围
-      // 例：|  https://xxx.trycloudflare.com                                |
       const match = line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
       if (match && !tunnelUrl) {
         tunnelUrl = match[0];
@@ -206,7 +168,6 @@ function startTunnel(targetPort) {
       text.split('\n').forEach(tryExtractUrl);
     });
 
-    // 超时处理（30 秒）
     const timeout = setTimeout(() => {
       if (!tunnelUrl) {
         child.kill();
@@ -230,23 +191,19 @@ function startTunnel(targetPort) {
   });
 }
 
-/** 主流程 */
 async function main() {
   console.log('═══════════════════════════════════════');
   console.log('  Cloudflare Tunnel — 一键内网穿透');
   console.log('═══════════════════════════════════════');
   console.log();
 
-  // 1. 检测 cloudflared
   console.log('▶ 检测 cloudflared...');
   ensureCloudflared();
 
-  // 2. 清理旧 tunnel 进程
   console.log('▶ 清理已有 tunnel 进程...');
   await killExistingTunnels();
   console.log('✓ 已清理');
 
-  // 3. 检查本地服务器
   console.log(`▶ 检查本地服务器 (port ${port})...`);
   if (!checkServerRunning(port)) {
     console.warn(`⚠ 端口 ${port} 上没有检测到服务器，请先启动项目（pnpm dev）`);
@@ -255,7 +212,6 @@ async function main() {
     console.log(`✓ 服务器正在端口 ${port} 运行`);
   }
 
-  // 4. 启动 tunnel
   console.log('▶ 启动 Cloudflare Tunnel...');
   console.log();
 
@@ -277,11 +233,10 @@ async function main() {
   console.log(`  本地服务: http://localhost:${port}`);
   console.log();
 
-  // 5. 更新 .env
   if (updateEnv) {
     updateEnvFile(tunnelUrl);
 
-    // 如果更新了 NEXT_PUBLIC_SITE_URL，提示需要重启
+    // NEXT_PUBLIC_ 变量需重启 dev 服务器才能生效
     if (checkServerRunning(port)) {
       console.log();
       console.warn('⚠ NEXT_PUBLIC_ 变量已更新，需要重启 dev 服务器才能生效：');

@@ -1,24 +1,5 @@
 /**
- * @file src/shared/ui/input.tsx — 统一输入框 / 文本域组件
- *
- * 设计原则：
- *   - 封装 ui-constants.ts 的 INPUT_CLASS，消除每个调用点的 className 拼接
- *   - label + error 提示作为可选 prop，统一 [ 01 ] 编号风格
- *   - textarea 通过 as="textarea" 切换，自动拼接 resize 类
- *   - select 通过 as="select" 切换，自动拼接 appearance-none
- *
- * 视觉层次：
- *   - 透明底 + var(--border) 发丝线边框 + focus 时边框变 primary
- *   - 等宽字体 monospace，placeholder muted
- *   - 可选 label（meta-mono 编号风格）
- *
- * 用法：
- *   <Input name="email" type="email" placeholder="请输入邮箱" />
- *   <Input name="bio" as="textarea" rows={4} />
- *   <Input name="category" as="select">
- *     <option>C 语言</option>
- *   </Input>
- *   <Input label="[ 01 ] Email" name="email" error="邮箱格式不正确" />
+ * @file Input — 统一输入框 / 文本域 / 下拉组件，封装 INPUT_CLASS
  */
 
 import { forwardRef, type ReactNode } from 'react';

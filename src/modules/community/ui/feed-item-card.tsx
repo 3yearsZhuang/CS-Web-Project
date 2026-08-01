@@ -1,19 +1,5 @@
 /**
- * @file FeedItemCard — 聚合 Feed 统一卡片组件
- *
- * 设计原则：
- *   - 判别联合：根据 kind 渲染三种不同布局（topic / post / member）
- *   - 统一视觉语言：左侧编号 + 中部内容 + 右侧统计，与 ForumTopicItem 风格一致
- *   - 类型徽章：每个 Feed 项左上角显示来源标签（FORUM / BLOG / MEMBER）
- *
- * 视觉层次：
- *   - 顶部 meta 行：[TYPE] 徽章 + 时间 + 分类
- *   - 中部主标题：display-serif
- *   - 底部 meta：作者 / 统计数字
- *
- * 移动端兼容：
- *   - 单列堆叠
- *   - 字号 clamp 自适应
+ * @file FeedItemCard — 聚合 Feed 统一卡片（判别联合，kind 区分 topic/post/member）
  */
 
 'use client';

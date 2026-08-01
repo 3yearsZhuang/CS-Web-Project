@@ -1,8 +1,5 @@
 /**
- * @file 组件注册表 — 服务层 CRUD
- *
- * 提供 component_registry_items / variants / guides 三张表的增删改查。
- * 所有写操作由管理员发起，路由层负责鉴权与限流。
+ * @file 组件注册表 — 服务层 CRUD（items / variants / guides 三表）
  */
 
 import { randomUUID } from 'crypto';

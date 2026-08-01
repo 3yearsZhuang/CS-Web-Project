@@ -1,24 +1,5 @@
 /**
- * @file Markdown 编辑器基础版 — 纯编辑/预览切换，无工具栏和图片上传
- *
- * 适用场景：
- *   - 活动编辑详情（admin page.tsx — 活动创建/编辑模态框）
- *   - 其它不需要工具栏和图片上传的 Markdown 编辑场景
- *
- * 设计原则：
- *   - 编辑/预览切换 — 顶部 Tab（与完整版风格一致）
- *   - 受控组件 — value/onChange 由父级管理
- *   - 无工具栏 — 精简体积，适合模态框内使用
- *   - 键盘快捷键 — Cmd/Ctrl+B 加粗、Cmd/Ctrl+I 斜体
- *
- * 视觉层次：
- *   - Tab：编辑 / 预览 + 字数统计
- *   - textarea：等宽字体，min-h-[200px]，focus-amber 焦点环
- *   - 预览：复用 MarkdownRenderer
- *
- * 移动端兼容：
- *   - textarea 字号 16px 防 iOS 缩放
- *   - 编辑/预览切换为单栏（移动端默认编辑，Tab 切换预览）
+ * @file Markdown 编辑器基础版 — 纯编辑/预览切换，无工具栏（适合模态框内使用）
  */
 
 'use client';

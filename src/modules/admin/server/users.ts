@@ -1,23 +1,8 @@
 /**
- * @file 用户管理
+ * @file 用户管理 — 列表/更新/禁用/删除
  *
- * 提供管理员对全体用户的管理能力：
- *   - 用户列表（分页 + 搜索）
- *   - 用户资料更新（角色、启用状态、显示名、简介、链接）— 仅 root
- *   - 用户禁用 / 启用 — admin / root
- *   - 用户删除（硬删除）— 仅 root
- *
- * 角色层级：root（超级管理员，唯一） > admin（普通管理员） > user
- *
- * 安全设计：
- *   - root 专属操作（编辑用户、硬删除）由 requireRoot 守卫
- *   - root 账号不可被降级 / 禁用 / 删除（唯一且永久）
- *   - 自我保护：管理员不能降级自己、删除自己、禁用自己（防止锁定）
- *   - 审计：所有写操作记录到 admin_actions 表（含 root 自身操作）
- *   - 删除用户时级联清理 sessions / activity_participations / admin_actions
- *   - 用户列表不返回 password_hash
- *
- * 拆分自 src/server/admin.ts。
+ * root 专属操作由 requireRoot 守卫；root 账号不可降级/禁用/删除；管理员不能操作自己；
+ * 删除用户级联清理 sessions 等；列表不返回 password_hash。
  */
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
@@ -31,12 +16,7 @@ import type { AdminUserUpdate, ListUsersParams, UserListResult } from '../types'
 
 export type { AdminUserUpdate, ListUsersParams, UserListResult };
 
-/**
- * 统计当前启用的管理员数量
- *
- * 用于"最后管理员保护"：禁止降级或删除最后一个 active admin，
- * 防止系统失去所有管理员导致无法管理。
- */
+/** 统计当前启用管理员数量 — 用于"最后管理员保护"，禁止降级/删除最后一个 active admin */
 function countActiveAdmins(): number {
   const db = getDb();
   const row = db
@@ -45,11 +25,7 @@ function countActiveAdmins(): number {
   return row.cnt;
 }
 
-/**
- * 列出所有用户（分页 + 搜索 + 筛选）
- *
- * 不返回 password_hash。
- */
+/** 列出所有用户（分页 + 搜索 + 筛选）— 不返回 password_hash */
 export function listUsers(params: ListUsersParams = {}): UserListResult {
   const db = getDb();
   const {
@@ -110,9 +86,7 @@ export function listUsers(params: ListUsersParams = {}): UserListResult {
   };
 }
 
-/**
- * 获取单个用户（管理员查看）
- */
+/** 获取单个用户（管理员查看） */
 export function getUserById(userId: string): SafeUser | null {
   const db = getDb();
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as
@@ -121,21 +95,7 @@ export function getUserById(userId: string): SafeUser | null {
   return row ? toSafeUser(row) : null;
 }
 
-/**
- * 管理员更新用户 — 校验失败抛 Error('VALIDATION_ERROR' | 'NOT_FOUND' | 'SELF_DEMOTE' | 'SELF_DISABLE' | 'LAST_ADMIN' | 'ROOT_PROTECTED')
- *
- * 仅 root 可调用（路由层用 requireRoot 守卫）。
- *
- * root 保护：target.role === 'root' 时拒绝任何字段变更（root 不可被任何角色修改）
- * 自我保护：
- *   - 不能降级自己（role user→admin 时跳过）
- *   - 不能禁用自己
- * 最后管理员保护：
- *   - 不能降级最后一个 active admin
- *   - 不能禁用最后一个 active admin
- *
- * 角色变更仅限 user ↔ admin；不允许将任何人提升为 root（root 仅通过 CLI 创建）。
- */
+/** 管理员更新用户 — 仅 root；root 不可被改、不可降级/禁用自己、不可动最后一个 admin；角色变更仅 user↔admin（不可提升为 root）；抛 VALIDATION_ERROR/NOT_FOUND/SELF_DEMOTE/SELF_DISABLE/LAST_ADMIN/ROOT_PROTECTED */
 export function updateUserByAdmin(
   adminId: string,
   targetUserId: string,
@@ -258,19 +218,7 @@ export function updateUserByAdmin(
   return toSafeUser(updated);
 }
 
-/**
- * 管理员禁用 / 启用用户 — admin / root 均可调用
- *
- * 与 updateUserByAdmin 的 isActive 分支功能等价，但作为独立接口暴露给普通管理员
- * （updateUserByAdmin 仅 root 可调用）。
- *
- * root 保护：target.role === 'root' 时拒绝（root 不可被禁用）
- * 跨级保护：普通管理员不可禁用 / 启用其他管理员（仅 root 可操作 admin 目标）
- * 自我保护：不能禁用自己
- * 最后管理员保护：不能禁用最后一个 active admin
- *
- * 校验失败抛 Error('NOT_FOUND' | 'ROOT_PROTECTED' | 'FORBIDDEN' | 'SELF_DISABLE' | 'LAST_ADMIN' | 'NO_CHANGE')
- */
+/** 管理员禁用/启用用户 — admin/root 均可；普通管理员不可操作其他管理员；抛 NOT_FOUND/ROOT_PROTECTED/FORBIDDEN/SELF_DISABLE/LAST_ADMIN/NO_CHANGE */
 export function setUserActiveByAdmin(
   adminId: string,
   targetUserId: string,
@@ -337,18 +285,7 @@ export function setUserActiveByAdmin(
   return toSafeUser(updated);
 }
 
-/**
- * 管理员删除用户（硬删除）— 校验失败抛 Error('NOT_FOUND' | 'SELF_DELETE' | 'LAST_ADMIN' | 'ROOT_PROTECTED')
- *
- * 仅 root 可调用（路由层用 requireRoot 守卫）。
- *
- * root 保护：target.role === 'root' 时拒绝（root 不可被删除）
- * 自我保护：不能删除自己
- * 最后管理员保护：不能删除最后一个 active admin
- * 级联清理：sessions / activity_participations（FK ON DELETE CASCADE）
- * 审计保留：admin_actions 的 admin_id FK 为 ON DELETE SET NULL，
- *           删除管理员后审计记录保留（admin_id 置 NULL），防销毁证据
- */
+/** 管理员删除用户（硬删除）— 仅 root；root 不可删、不可删自己、不可删最后一个 admin；审计保留（admin_id 置 NULL 防销毁证据）；抛 NOT_FOUND/SELF_DELETE/LAST_ADMIN/ROOT_PROTECTED */
 export function deleteUserByAdmin(adminId: string, targetUserId: string, auditCtx?: AuditContext): void {
   if (adminId === targetUserId) {
     throw new AppError('不能删除自己的账号', 'SELF_DELETE');

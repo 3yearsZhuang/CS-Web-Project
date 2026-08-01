@@ -1,10 +1,5 @@
 /**
- * @file shared/config 统一导出
- *
- * 集中导出全局配置项：认证常量、头像预设、管理员头像彩蛋、页首背景图。
- *
- * 使用：
- *   import { AUTH_COOKIE_NAME, AVATAR_PRESETS, getHeaderImage } from '@/shared/config';
+ * @file shared/config 统一导出 — 认证常量、头像预设、管理员头像、页首背景图
  */
 
 export {

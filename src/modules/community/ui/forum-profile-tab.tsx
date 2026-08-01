@@ -1,27 +1,5 @@
 /**
- * @file 个人主页论坛 Tab — 我的主题 / 我的回复 / 我的收藏
- *
- * 设计原则：
- *   - 三段 sub-tab 切换：topics / replies / favorites
- *   - section-marker [ NN ] 数字章节标记
- *   - 我的主题 / 我的收藏 — 复用 ForumTopicItem
- *   - 我的回复 — 自定义行布局（回复摘要 + 所属主题链接）
- *   - 分页器 — 与全站统一的 meta-mono 风格
- *
- * 视觉层次：
- *   [ 01 ] Topics     →  我发布的主题列表
- *   [ 02 ] Replies    →  我发布的回复列表（含所属主题）
- *   [ 03 ] Favorites  →  我收藏的主题列表
- *
- * 数据流：
- *   - GET /api/community/forum/users/[id]/topics?page=&page_size=  →  我的主题
- *   - GET /api/community/forum/users/[id]/replies?page=&page_size= →  我的回复（含 topic 摘要）
- *   - GET /api/community/forum/favorites?page=&page_size=          →  我的收藏
- *
- * 移动端兼容：
- *   - sub-tab 在小屏横向滚动
- *   - 列表项在小屏堆叠
- *   - 分页器自适应
+ * @file 个人主页论坛 Tab — 我的主题/回复/收藏（三段 sub-tab 切换）
  */
 
 'use client';

@@ -1,26 +1,5 @@
 /**
- * @file Markdown 渲染器 — 论坛主题/回复内容
- *
- * 设计原则：
- *   - 安全第一：rehype-sanitize 白名单标签与属性（与 GitHub sanitize 一致）
- *   - 代码高亮：rehype-highlight 引入 highlight.js 语法高亮
- *   - 主题适配：代码块使用 CSS 变量，浅/深色主题自动切换
- *   - 排版克制：正文 15px / 行高 1.8，与现有活动详情一致
- *
- * 视觉层次：
- *   - 正文：var(--foreground) + max-w-full + overflow-x-auto 防溢出
- *   - 代码块：bg-[var(--muted)] + 直角边框 + 等宽字体 + 横向滚动
- *   - 行内代码：bg-[var(--accent)] + 1px border + 小号等宽
- *   - 引用：左侧 2px 琥珀色竖条 + muted 文字
- *   - 链接：var(--primary) + ark-link 反向擦除下划线
- *   - 图片：max-w-full + 直角 + border
- *   - 表格：border-collapse + 发丝线分隔
- *
- * 移动端兼容：
- *   - 字号 clamp(14px, 1.2vw, 16px) 自适应
- *   - 代码块横向滚动 overflow-x-auto
- *   - 表格在小屏可横向滚动
- *   - 图片 max-w-full 防溢出
+ * @file Markdown 渲染器 — 论坛主题/回复内容（rehype-sanitize + highlight.js）
  */
 
 'use client';
@@ -71,15 +50,7 @@ const sanitizeSchema = {
   },
 };
 
-/**
- * Markdown 渲染器组件
- *
- * 用于论坛主题/回复内容的 Markdown 渲染。基于 react-markdown，
- * 集成 GFM 语法、代码高亮、安全 sanitize，并提供克制的排版样式。
- *
- * @param props.content - Markdown 原文
- * @param props.className - 额外 CSS 类名
- */
+/** Markdown 渲染器组件 — react-markdown + GFM + 代码高亮 + sanitize */
 export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
   const remarkPlugins = useMemo(() => [remarkGfm], []);
   const rehypePlugins = useMemo(
@@ -129,9 +100,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
               {children}
             </h6>
           ),
-          // 段落
           p: ({ children }) => <p className="my-4">{children}</p>,
-          // 强调
           strong: ({ children }) => (
             <strong className="font-semibold text-[var(--foreground)]">{children}</strong>
           ),
@@ -165,13 +134,11 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
               {children}
             </pre>
           ),
-          // 引用
           blockquote: ({ children }) => (
             <blockquote className="my-4 pl-4 border-l-2 border-[var(--primary)] text-[var(--muted-foreground)] italic">
               {children}
             </blockquote>
           ),
-          // 列表
           ul: ({ children }) => (
             <ul className="my-4 pl-6 list-disc space-y-1">{children}</ul>
           ),
@@ -221,7 +188,6 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
               {children}
             </td>
           ),
-          // 水平线
           hr: () => <hr className="my-6 border-0 h-px bg-[var(--border)]" />,
         }}
       >

@@ -1,19 +1,5 @@
 /**
- * @file 精选/置顶横滑卡片区 — 社区首页 Feed 流顶部的精选内容展示
- *
- * 设计原则：
- *   - 展示置顶和精选的主题（最多 6 个）
- *   - 横向滚动 + ScrollIndicator 边缘阴影提示
- *   - 每个卡片显示大图占位（或纯色背景）+ 标题 + 摘要
- *
- * 视觉层次：
- *   - display-serif 标题 + meta-mono 元信息
- *   - PIN / FEAT 标签
- *   - 悬停时边框变 primary
- *
- * 移动端兼容：
- *   - 卡片宽度自适应（min-w-[260px] sm:min-w-[300px]）
- *   - ScrollIndicator 提供滚动提示
+ * @file 精选/置顶横滑卡片区 — 社区首页 Feed 顶部（横向滚动 + ScrollIndicator）
  */
 'use client';
 

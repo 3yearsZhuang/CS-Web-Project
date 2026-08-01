@@ -1,11 +1,5 @@
 /**
- * @file src/shared/audit.ts — 审计日志基础设施
- *
- * logAdminAction 是全局基础设施能力，被 events / forum / auth / join / tools / admin
- * 等模块复用。下沉到 shared/ 层以消除跨模块耦合。
- *
- * 查询/删除函数（listAdminActions / deleteAdminAction）仍留在 modules/admin/server/audit.ts，
- * 因为它们是 admin 管理面板专属功能。
+ * @file 审计日志基础设施 — logAdminAction 供各业务模块复用
  */
 
 import crypto from 'node:crypto';
@@ -16,15 +10,7 @@ import type { AuditContext } from '@/shared/types';
 
 export type { AuditContext };
 
-/**
- * 记录管理员操作审计日志
- *
- * 导出供所有业务服务复用，确保审计格式统一。
- * details 中的敏感字段（email/phone/name/studentId/qq）会自动脱敏后存储。
- *
- * @param ip - 操作者客户端 IP（从请求头提取）
- * @param userAgent - 操作者客户端 User-Agent
- */
+/** 记录管理员操作审计日志 — details 中敏感字段自动脱敏后存储 */
 export function logAdminAction(
   adminId: string,
   action: string,

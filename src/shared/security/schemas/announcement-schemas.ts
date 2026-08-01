@@ -9,9 +9,7 @@ import { z } from 'zod';
 /**
  * 公告过期时间 schema — 可空、可选，但非空时必须是可解析的日期字符串
  *
- * R17 修复：原先仅 z.string() 接受任意字符串，导致自由格式日期与
- * datetime('now') 比较时产生同类缺陷。此处强制校验可解析性，
- * 配合 server 层 datetime(expires_at) 归一化双保险。
+ * 强制校验可解析性，配合 server 层 datetime(expires_at) 归一化双保险。
  */
 const announcementExpiresAtSchema = z
   .string()

@@ -1,25 +1,5 @@
 /**
- * @file 粒子莫比乌斯环 — Canvas 2D 静止显示 + 鼠标排斥
- *
- * 设计原则：
- *   - 莫比乌斯环上均匀分布的粒子，持续稳定显示（取消时隐时现的呼吸/闪烁）
- *   - 固定俯视角度
- *   - 鼠标靠近时投影到环平面上的粒子向外推开，弹簧物理回弹（lerp）
- *   - 尊重 prefers-reduced-motion
- *
- * 视觉层次：
- *   - 透视投影：远小近大、远暗近亮（depthRatio 控制透明度）
- *   - 大粒子附带辉光（size > 1.2 且 alpha > 0.6 时绘制 3x 半径光晕）
- *
- * 移动端兼容：
- *   - canvas pointer-events: none，触控通过 window touchmove 全局监听
- *   - 尺寸由父容器 className 控制
- *
- * 莫比乌斯环参数方程：
- *   x = (R + v * cos(u/2)) * cos(u)
- *   y = (R + v * cos(u/2)) * sin(u)
- *   z = v * sin(u/2)
- *   u ∈ [0, 2π]，v ∈ [-w, w]
+ * @file 粒子莫比乌斯环 — Canvas 2D 持续显示 + 鼠标排斥回弹
  */
 'use client';
 

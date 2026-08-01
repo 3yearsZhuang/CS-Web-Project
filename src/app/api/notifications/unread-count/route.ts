@@ -1,12 +1,5 @@
 /**
- * @file 未读通知数量 API 路由 — GET /api/notifications/unread-count
- *
- * 轻量级接口，专供导航栏铃铛图标使用。
- * 仅返回未读数量，响应快，避免拉取完整通知列表。
- *
- * 安全控制：
- *   - 必须登录（session cookie 校验）
- *   - userId 始终从 session 获取
+ * @file 未读通知数量 API — GET /api/notifications/unread-count，供导航栏铃铛使用
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';

@@ -1,11 +1,5 @@
 /**
- * @file UI 组件统一导出
- *
- * 按子目录分组聚合通用 UI 原子、布局结构、视觉特效与反馈组件。
- * 业务专用组件（如页面级 Hero 组合）不纳入此 barrel，由各页面直接引用。
- *
- * 使用：
- *   import { Button, Navbar, MobiusRing, useToast } from '@/components';
+ * @file UI 组件统一导出 — 按子目录聚合通用 UI 原子、布局、特效与反馈组件
  */
 
 // ---- primitives：通用 UI 原子（无业务语义） ----

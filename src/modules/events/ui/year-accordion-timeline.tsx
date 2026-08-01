@@ -1,18 +1,5 @@
 /**
- * @file 年份手风琴时间轴 — 按年份分组的活动展示
- *
- * 设计原则：
- *   - 垂直铁路线 — 桌面端居中，移动端左侧
- *   - 年份手风琴 — 点击展开/折叠
- *   - 未分类活动直接平铺在最上方
- *   - 菱形节点标记年份分割
- *
- * 视觉层次：
- *   铁路线 → (未分类活动) → 年份分割线 → 年份内活动卡片
- *
- * 移动端兼容：
- *   - 时间轴塌缩为单列
- *   - 节点位于左侧
+ * @file 年份手风琴时间轴 — 按年份分组的活动展示（桌面端铁路线居中，移动端单列左侧）
  */
 'use client';
 
@@ -36,18 +23,7 @@ interface YearAccordionTimelineProps {
   onToggleYear: (year: string) => void;
 }
 
-/**
- * 年份手风琴时间轴组件
- *
- * 按年份分组展示活动，支持手风琴展开/折叠
- *
- * @param props.uncategorized - 未分类活动列表
- * @param props.yearGroups - 按年份分组的活动
- * @param props.expandedYears - 当前展开的年份集合
- * @param props.loading - 是否加载中
- * @param props.onToggleYear - 切换年份展开/折叠回调
- * @returns 手风琴时间轴 UI
- */
+/** 年份手风琴时间轴组件 — 按年份分组展示活动，支持展开/折叠 */
 export function YearAccordionTimeline({
   uncategorized,
   yearGroups,

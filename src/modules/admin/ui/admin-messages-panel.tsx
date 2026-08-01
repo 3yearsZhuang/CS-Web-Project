@@ -1,17 +1,5 @@
 /**
- * @file src/modules/admin/ui/admin-messages-panel.tsx — 统一消息管理面板
- *
- * 合并原有的"通知管理"（Tab 02）和"公告管理"（Tab 04）为统一消息中心。
- *
- * 设计原则：
- *   - 内部子 Tab 切换：群发通知 / 公告管理 / 广播历史
- *   - 复用原有 AdminNotificationsPanel 和 AdminAnnouncementsPanel 的核心逻辑
- *   - 自包含：自行管理 API 调用、加载态
- *
- * 接口：
- *   - 群发通知：POST /api/admin/notifications
- *   - 广播历史：GET  /api/admin/notifications?limit=20
- *   - 公告 CRUD：GET/POST/PATCH/DELETE /api/admin/announcements
+ * @file 统一消息管理面板 — 群发通知 / 公告管理 / 广播历史（子 Tab 切换，自包含）
  */
 
 'use client';

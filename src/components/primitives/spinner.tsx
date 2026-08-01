@@ -1,13 +1,5 @@
 /**
- * @file src/shared/ui/spinner.tsx — 加载旋转指示器
- *
- * 设计原则：
- *   - 统一尺寸 w-3 h-3，通过 className 扩展
- *   - 颜色通过 border 语义化：primary（主题色）、inverted（反色，用于深色按钮背景）
- *
- * 用法：
- *   <Spinner />                     // 主题色 spinner（loading 容器用）
- *   <Spinner variant="inverted" />  // 反色 spinner（btn-primary 按钮内用）
+ * @file Spinner — 加载旋转指示器，primary / inverted 两种颜色变体
  */
 
 /** Spinner Props */

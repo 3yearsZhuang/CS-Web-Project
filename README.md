@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-**环境要求**：Node.js 20+ · pnpm 9+
+环境要求：Node.js 20+ · pnpm 9+
 
 ```bash
 pnpm install          # 安装依赖
@@ -19,9 +19,9 @@ pnpm dev              # 启动开发服务器 → http://localhost:2333
 ```bash
 pnpm build            # 构建生产版本
 pnpm start            # 启动生产服务器
-pnpm create-user --role admin   # CLI 创建/提升管理员
-pnpm create-user --role root    # CLI 创建超级管理员
 ```
+
+管理员账号通过 CLI 创建，详见「常用命令」。
 
 内网穿透（Cloudflare Tunnel）：
 
@@ -30,17 +30,17 @@ pnpm tunnel           # 一键启动内网穿透，自动更新 .env 中的公�
 pnpm tunnel --port 3000  # 指定端口（默认 2333）
 ```
 
-> 前置条件：需先启动本地服务器（`pnpm dev`），运行 `pnpm tunnel` 后会自动清理旧进程、启动 Cloudflare Tunnel、提取公网地址并更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`。
+> 前置条件：需先启动本地服务器（`pnpm dev`）。运行 `pnpm tunnel` 会自动清理旧进程、启动 Cloudflare Tunnel、提取公网地址并更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`。
 
 ---
 
 ## 项目架构
 
-基于 Next.js 16 App Router 的全栈应用，采用**模块化单体架构**：
+基于 Next.js 16 App Router 的全栈应用，采用模块化单体架构：
 
-- **业务模块**：9 个独立模块位于 `src/modules/`（admin / auth / community / events / join / notification / announcement / tools / user）
-- **共享基础设施**：`src/shared/`（数据库/邮件/安全/事件总线/配置/hooks）
-- **测试**：`tools/tests/`（Vitest 单元 + Playwright E2E）
+- 业务模块：9 个独立模块位于 `src/modules/`（admin / auth / community / events / join / notification / announcement / tools / user）
+- 共享基础设施：`src/shared/`（数据库/邮件/安全/事件总线/配置/hooks）
+- 测试：`tools/tests/`（Vitest 单元 + Playwright E2E）
 
 详细结构见 [架构文档](tools/docs/Devdocs-architecture.md)。
 
@@ -97,12 +97,12 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 
 ### 角色
 
-- **user** — 普通用户（默认）
-- **admin** — 标准管理员（用户/活动/论坛管理）
-- **root** — 超级管理员（唯一，不可删除，拥有审计日志和角色管理权限）
-- **content_moderator** — 内容审核员（论坛审核）
-- **exam_admin** — 考试管理员（题目/考试管理）
-- **task_publisher** — 任务发布员（任务管理）
+- `user` — 普通用户（默认）
+- `admin` — 标准管理员（用户/活动/论坛管理）
+- `root` — 超级管理员（唯一，不可删除，拥有审计日志和角色管理权限）
+- `content_moderator` — 内容审核员（论坛审核）
+- `exam_admin` — 考试管理员（题目/考试管理）
+- `task_publisher` — 任务发布员（任务管理）
 
 > 角色类型统一由 `src/shared/types/role-types.ts` 定义，确保单一来源。
 

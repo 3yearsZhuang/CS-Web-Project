@@ -1,27 +1,5 @@
 /**
- * @file event.schema.ts — 活动模块 Drizzle schema 定义
- *
- * 设计原则：
- *   - 同一表结构同时定义 SQLite 和 PG 两个 provider 的 schema
- *   - 字段语义、索引、唯一约束在两个 provider 间保持一致
- *
- * 视觉层次：
- *   [activity_participations]  活动参与记录（历史表）
- *   [events]                   活动主表
- *   [event_registrations]      活动报名（user × event 多对多）
- *   [event_checkins]           活动签到
- *
- * 数据流：
- *   - 创建活动：INSERT INTO events (id, title, capacity, content_markdown, ...)
- *   - 报名：INSERT INTO event_registrations (user_id, event_id) UNIQUE 防重
- *   - 签到：INSERT INTO event_checkins (event_id, checkin_code) UNIQUE(registration_id)
- *
- * 特殊约束：
- *   - event_registrations UNIQUE(user_id, event_id)
- *   - event_checkins UNIQUE(registration_id)
- *
- * 环境变量：
- * - DATABASE_PROVIDER — sqlite | pg
+ * @file event.schema.ts — 活动模块 Drizzle schema 定义（participations / events / registrations / checkins）
  */
 import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import {
@@ -33,10 +11,6 @@ import {
   uniqueIndex as pgUniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-// ============================================================================
-// activity_participations — 活动参与记录（历史表）
-// ============================================================================
 
 export const activityParticipationsSqlite = sqliteTable(
   'activity_participations',
@@ -68,20 +42,6 @@ export const activityParticipationsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// events — 活动主表
-// ============================================================================
-
-/**
- * events 表字段说明：
- *   - month/date/year/status: 冗余时间字段，用于活动列表筛选
- *   - topics/tags: JSON 数组字符串
- *   - capacity: 容量上限（0 表示不限）
- *   - isPinned: 1=置顶 0=普通
- *   - contentMarkdown: Markdown 详情
- *   - registrationFields: 报名表单字段定义（JSON）
- *   - createdBy: 创建管理员 ID（ON DELETE SET NULL）
- */
 export const eventsSqlite = sqliteTable(
   'events',
   {
@@ -136,10 +96,6 @@ export const eventsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// event_registrations — 活动报名表
-// ============================================================================
-
 export const eventRegistrationsSqlite = sqliteTable(
   'event_registrations',
   {
@@ -182,10 +138,6 @@ export const eventRegistrationsPg = pgTable(
     ),
   }),
 );
-
-// ============================================================================
-// event_checkins — 活动签到表
-// ============================================================================
 
 export const eventCheckinsSqlite = sqliteTable(
   'event_checkins',
@@ -230,11 +182,6 @@ export const eventCheckinsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// Provider 工厂
-// ============================================================================
-
-/** 活动模块 schema 联合类型 — 由 provider 决定具体实例 */
 export interface EventSchemaSet {
   activityParticipations:
     | typeof activityParticipationsSqlite
@@ -244,11 +191,6 @@ export interface EventSchemaSet {
   eventCheckins: typeof eventCheckinsSqlite | typeof eventCheckinsPg;
 }
 
-/**
- * 获取当前 provider 对应的活动模块 schema 集合
- *
- * 调用方不需要关心是 SQLite 还是 PG，直接使用返回值的字段即可。
- */
 export function getEventSchema(): EventSchemaSet {
   if (process.env.DATABASE_PROVIDER === 'pg') {
     return {

@@ -1,26 +1,23 @@
-# 设计规范 — 编辑式技术极简 & 悬浮胶囊导航
+# 设计规范 - 编辑式技术极简 & 悬浮胶囊导航
 
-> 本文档合并自 `sidebar-design.md` + `ui-guidelines.md`，是前端开发的唯一视觉与交互依据。
-> 所有新页面、组件、改动都必须遵循以下规范。
->
-> 最后更新：2026-08-01（同步组件目录重构 + 修复 community 路径重复）
-> 维护人：@3yearszhuang
+> 本文合并自 `sidebar-design.md` + `ui-guidelines.md`，是前端开发的唯一视觉与交互依据。所有新页面、组件、改动都必须遵循以下规范。
+> 最后更新：2026-08-01（同步组件目录重构 + 修复 community 路径重复）| 维护人：@3yearszhuang
 
 ---
 
 ## 0. 设计哲学
 
-**编辑式技术极简** — 把页面当成杂志版面 + 工业终端的混合体：
+编辑式技术极简 - 把页面当成杂志版面 + 工业终端的混合体：
 
-- **杂志感**：12 栏栅格、衬线大标题、数字章节标记、发丝线分割
-- **工业感**：等宽元数据、`//` 双斜杠、`[ NN ]` 角标、扫描线、毛玻璃
-- **克制**：直角无圆角（radius 0.25rem 仅用于输入）、动效慢出无弹跳、颜色低饱和
+- 杂志感：12 栏栅格、衬线大标题、数字章节标记、发丝线分割
+- 工业感：等宽元数据、`//` 双斜杠、`[ NN ]` 角标、扫描线、毛玻璃
+- 克制：直角无圆角（radius 0.25rem 仅用于输入）、动效慢出无弹跳、颜色低饱和
 
-**三条不可妥协的原则**：
+三条不可妥协的原则：
 
-1. 不发光、不浮起、不渐变背景 — 卡片只有边框色 + 微透明叠加
-2. 数字优先 — 章节用 `[ 00 ]` 标记，元数据用等宽小字
-3. 动效克制 — 统一 `cubic-bezier(0.16, 1, 0.3, 1)`，无 spring 弹跳
+1. 不发光、不浮起、不渐变背景 - 卡片只有边框色 + 微透明叠加
+2. 数字优先 - 章节用 `[ 00 ]` 标记，元数据用等宽小字
+3. 动效克制 - 统一 `cubic-bezier(0.16, 1, 0.3, 1)`，无 spring 弹跳
 
 ---
 
@@ -37,10 +34,10 @@
 | `--border` | `rgba(30,18,51,0.08)` | `rgba(255,255,255,0.06)` | 1px 发丝线 |
 | `--card` | `#ffffff` | `#0a0a0a` | 卡片背景 |
 
-**用色规则**：
+用色规则：
 - 强调色仅用于关键交互：active 状态、CTA 按钮、focus 描边、章节标记数字
 - 正文永远用 `--foreground`，次级信息用 `--muted-foreground`
-- 深色模式不是浅色反色 — 强调色从深蓝切到琥珀金，是两套独立设计
+- 深色模式不是浅色反色 - 强调色从深蓝切到琥珀金，是两套独立设计
 
 ---
 
@@ -108,9 +105,9 @@
 
 所有从上级页面进入的子页面（如 `/tools/exam`、`/tools/resource`、`/community/forum/[category]`），必须在 Hero 区域的 `[ 00 ]` section-marker 下方放置返回按键，链接回上级页面。
 
-**位置**：`[ 00 ]` section-marker 的正下方，12 栏栅格左侧 2 栏内
+位置：`[ 00 ]` section-marker 的正下方，12 栏栅格左侧 2 栏内
 
-**样式**：
+样式：
 
 ```tsx
 <Link
@@ -121,7 +118,7 @@
 </Link>
 ```
 
-**完整示例**：
+完整示例：
 
 ```tsx
 <div className="grid grid-cols-12 gap-0">
@@ -140,12 +137,12 @@
 </div>
 ```
 
-**适用场景**：
+适用场景：
 - 所有有明确上级页面的子页面
 - Hero 折叠时返回按键不隐藏，始终保持可见
 - 交互式页面（如考试答题页）可在 sticky header 中使用相同样式的返回按键
 
-**各页面返回映射**：
+各页面返回映射：
 
 | 子页面 | 返回路由 | 返回文字 |
 |--------|---------|---------|
@@ -163,12 +160,12 @@
 
 ### 4.1 概述
 
-项目中 [01] [02] … 编号式导航已从传统 12 栏栅格左侧竖向 Tab 方案，统一升级为**悬浮折叠胶囊（Floating Capsule Sidebar）**。该方案以独立的悬浮胶囊形态固定在内容区左侧，完全脱离文档流，折叠时仅显示编号 + active 圆点指示器，hover 时平滑展开显示完整标签。
+项目中 [01] [02] … 编号式导航统一升级为悬浮折叠胶囊（Floating Capsule Sidebar）。胶囊以独立形态固定在内容区左侧，完全脱离文档流，折叠时仅显示编号 + active 圆点指示器，hover 时平滑展开显示完整标签。
 
-**核心设计理念**：
-- **最大化内容宽度** — 胶囊脱离文档流，不占用 12 栏栅格中的任何一栏
-- **即时可达** — 始终悬浮可见，不受页面滚动影响
-- **极简美学** — 折叠态仅编号，展开态才显示完整标签
+核心设计理念：
+- 最大化内容宽度 - 胶囊脱离文档流，不占用 12 栏栅格中的任何一栏
+- 即时可达 - 始终悬浮可见，不受页面滚动影响
+- 极简美学 - 折叠态仅编号，展开态才显示完整标签
 
 ### 4.2 视觉规格
 
@@ -197,7 +194,7 @@
 
 ```tsx
 <div className="relative max-w-4xl mx-auto pb-32 md:pl-24">
-  {/* 内容区 — md:pl-24 为胶囊展开态预留空间 */}
+  {/* 内容区 - md:pl-24 为胶囊展开态预留空间 */}
 </div>
 ```
 
@@ -225,19 +222,19 @@ interface FloatingCapsuleSidebarProps {
 所有带 Hero 区域的页面中，胶囊的显示/隐藏与 Hero 折叠态联动：
 
 ```
-Hero 展开 → 胶囊不可见 → 用户向下滚动 → Hero 折叠为 sticky 悬浮态
-→ 800ms 后（CSS transition 结束）→ capsuleVisible=true → 胶囊淡入
+Hero 展开 -> 胶囊不可见 -> 用户向下滚动 -> Hero 折叠为 sticky 悬浮态
+-> 800ms 后（CSS transition 结束）-> capsuleVisible=true -> 胶囊淡入
 
-点击折叠态 Hero 标题 → capsuleVisible=false → 胶囊淡出
-→ 平滑回顶 → Hero 展开 → 重新挂载 scroll listener
+点击折叠态 Hero 标题 -> capsuleVisible=false -> 胶囊淡出
+-> 平滑回顶 -> Hero 展开 -> 重新挂载 scroll listener
 ```
 
 通过 `use-collapsing-hero.ts` hook 统一管理 `capsuleVisible` 状态，通过 `AnimatePresence` + `motion.div` 实现淡入/淡出动画。
 
 ### 4.7 移动端降级
 
-- **桌面端（`md+`）** — 悬浮胶囊固定在左侧
-- **移动端（`<md`）** — 自动退化为水平滚动的 section-marker 风格 Tab 条，固定在页面顶部
+- 桌面端（`md+`）：悬浮胶囊固定在左侧
+- 移动端（`<md`）：自动退化为水平滚动的 section-marker 风格 Tab 条，固定在页面顶部
 
 ### 4.8 各页面 Tab 配置
 
@@ -280,24 +277,24 @@ Hero 展开 → 胶囊不可见 → 用户向下滚动 → Hero 折叠为 sticky
 6 种统一按钮类，定义在 `src/app/globals.css`：
 
 ```css
-.btn-primary          /* 主按钮 — primary 纯色背景 */
-.btn-primary-sm       /* 主按钮（小号）— 行内操作 */
-.btn-danger           /* 危险操作 — destructive 纯色背景 */
-.btn-outline          /* 描边按钮 — 透明背景 + 边框 hover */
-.btn-outline-sm       /* 描边按钮（小号）— 行内次要操作 */
+.btn-primary          /* 主按钮 - primary 纯色背景 */
+.btn-primary-sm       /* 主按钮（小号）- 行内操作 */
+.btn-danger           /* 危险操作 - destructive 纯色背景 */
+.btn-outline          /* 描边按钮 - 透明背景 + 边框 hover */
+.btn-outline-sm       /* 描边按钮（小号）- 行内次要操作 */
 ```
 
 规格：`font-mono text-[12px] uppercase tracking-wider`，大按钮 `py-3 px-6`，小按钮 `py-1.5 px-3`，`transition-opacity/colors`，`disabled:opacity-30`，必须追加 `focus-amber`
 
 ```tsx
-<button className="btn-primary focus-amber">Save Changes →</button>
+<button className="btn-primary focus-amber">Save Changes -></button>
 <button className="btn-primary-sm focus-amber">+ New Event</button>
 <button className="btn-danger focus-amber">Delete</button>
 <button className="btn-outline focus-amber">Cancel</button>
 <button className="btn-outline-sm focus-amber">Pin</button>
 ```
 
-**不变的部分**：文字按钮（`underline-grow`、`meta-mono` 文字链接）、主题切换、通知铃铛、分页按钮、筛选标签、悬浮胶囊 Tab 保持原有设计。
+不变的部分：文字按钮（`underline-grow`、`meta-mono` 文字链接）、主题切换、通知铃铛、分页按钮、筛选标签、悬浮胶囊 Tab 保持原有设计。
 
 ### 5.3 输入框
 
@@ -315,7 +312,7 @@ const INPUT_CLASS =
 ### 5.5 下拉菜单
 
 - 暗色背景 + 发丝线边框 + 交错展开动画
-- 菜单项格式：`[序号] 标签 → 英文`
+- 菜单项格式：`[序号] 标签 -> 英文`
 
 ---
 
@@ -342,11 +339,11 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 
 ```
 挂载 + 锁滚
-  → LOAD_DELAY 500ms 缓冲
-  → 字体浮现（StaggerContainer 子项逐个完成）
-  → onComplete → 解锁滚动 + 挂载 scroll listener
-  → 用户首次滚动（scrollY > 4px）→ 折叠为 sticky 悬浮态
-  → 用户点击标题 → 平滑回顶 → 展开
+  -> LOAD_DELAY 500ms 缓冲
+  -> 字体浮现（StaggerContainer 子项逐个完成）
+  -> onComplete -> 解锁滚动 + 挂载 scroll listener
+  -> 用户首次滚动（scrollY > 4px）-> 折叠为 sticky 悬浮态
+  -> 用户点击标题 -> 平滑回顶 -> 展开
 ```
 
 ### 6.3 动画原语
@@ -372,11 +369,11 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 
 ## 7. 视觉装饰
 
-- **章节标记**：`<div className="section-marker">[ 00 ]</div>`，从 00 递增
-- **工业双斜杠**：`<span className="ark-divider">3yearsZ Design</span>`
-- **角标**：`<div className="ark-corner-bracket">内容</div>`
-- **扫描线**：`.ark-scanline` — `opacity 0.04`，`z-9998`
-- **噪点**：`.noise-overlay` — `opacity 0.008`，`z-9999`
+- 章节标记：`<div className="section-marker">[ 00 ]</div>`，从 00 递增
+- 工业双斜杠：`<span className="ark-divider">3yearsZ Design</span>`
+- 角标：`<div className="ark-corner-bracket">内容</div>`
+- 扫描线：`.ark-scanline` - `opacity 0.04`，`z-9998`
+- 噪点：`.noise-overlay` - `opacity 0.008`，`z-9999`
 
 ---
 
@@ -411,18 +408,18 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 
 ```tsx
 /**
- * @file 组件/页面名称 — 一句话描述
+ * @file 组件/页面名称 - 一句话描述
  *
  * 设计原则：
  *   - 原则 1
  *   - 原则 2
  *
  * 视觉层次：
- *   [ 00 ] — SectionName → 描述
- *   [ 01 ] — SectionName → 描述
+ *   [ 00 ] - SectionName -> 描述
+ *   [ 01 ] - SectionName -> 描述
  *
  * 数据流：
- *   - GET /api/xxx → 数据
+ *   - GET /api/xxx -> 数据
  *
  * 移动端兼容：
  *   - 适配说明
@@ -499,20 +496,20 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 | `src/components/layout/navbar.tsx` | 全局导航 |
 | `src/app/page.tsx` | 首页（Hero 折叠参考实现） |
 | `src/app/about/page.tsx` | 关于页（章节标记参考） |
-| `tools/docs/Devdocs-design-spec.md` | 本文档 — 完整设计规范 |
+| `tools/docs/Devdocs-design-spec.md` | 本文档 - 完整设计规范 |
 
 ---
 
 ## 附录 A：侧边栏备选方案（未采用）
 
-### A.1 Scheme A — 可伸缩抽屉式（Sliding Drawer）
+### A.1 Scheme A - 可伸缩抽屉式（Sliding Drawer）
 
 折叠态 56px 仅显示编号，hover 展开至 200px。
 - 优点：实现极简，直觉性强，不破坏 12 栏栅格
 - 缺点：仍占用布局空间，hover 触发展开在移动端无效
 - 适用：Tab 较多（≥5 项）、需要快速识别当前区域
 
-### A.2 Scheme C — 磁吸边缘标签（Magnetic Edge Tabs）
+### A.2 Scheme C - 磁吸边缘标签（Magnetic Edge Tabs）
 
 标签吸附在左边缘，仅露出半截编号 pill（~28px），hover 时标签向外弹出。
 - 优点：极致节省空间
@@ -529,5 +526,5 @@ const { collapsed, onRevealComplete, onTitleClick } = useCollapsingHero();
 | 2026-07-26 | 添加亚克力材质（`hero-acrylic`）作为胶囊背景 |
 | 2026-07-26 | 接入 `/about`、`/community/forum`、`/community/forum/[category]`、`/community/forum/[category]/[topicId]` 页面 |
 | 2026-07-26 | 实现与 `use-collapsing-hero` 的联动淡入/淡出动画 |
-| 2026-07-26 | 合并 sidebar-design.md + ui-guidelines.md → design-spec.md |
+| 2026-07-26 | 合并 sidebar-design.md + ui-guidelines.md -> design-spec.md |
 | 2026-07-26 | 新增 §3.4 子页面返回按键规范；为 `/tools/exam`、`/tools/resource` 添加 `← 返回` 按键 |

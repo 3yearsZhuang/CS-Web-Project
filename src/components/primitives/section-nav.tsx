@@ -1,24 +1,5 @@
 /**
- * @file SectionNav — section-marker 导航风格 Tab 共享组件
- *
- * 设计原则：
- *   - 统一项目中所有"编号 + 标签"章节式导航 tab
- *   - 受控组件，由调用方维护选中状态
- *   - opacity 渐变指示 active/inactive（非填充背景）
- *
- * 视觉语言：
- *   - 每项由 section-marker `[ NN ]` 编号 + meta-mono 标签组成
- *   - active: opacity-100
- *   - inactive: opacity-40 + hover:opacity-70
- *   - text-left，编号在上、标签在下
- *
- * 布局：
- *   - 通过 layoutClassName 由调用方控制 flex 方向、gap、换行
- *   - 例：移动端换行 "flex flex-wrap gap-x-5 gap-y-3"
- *   - 例：桌面竖排 "flex md:flex-col gap-4 md:gap-5"
- *
- * 移动端兼容：
- *   - 调用方通过 layoutClassName 自适应横排/竖排/换行
+ * @file SectionNav — section-marker 编号风格导航 Tab 共享组件
  */
 
 'use client';

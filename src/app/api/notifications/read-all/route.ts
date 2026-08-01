@@ -1,13 +1,5 @@
 /**
- * @file 全部标记已读 API 路由 — POST /api/notifications/read-all
- *
- * 将当前用户的所有未读通知标记为已读。
- * 返回成功标记的数量。
- *
- * 安全控制：
- *   - 必须登录（session cookie 校验）
- *   - Origin / Referer 必须命中白名单（CSRF 防护）
- *   - userId 始终从 session 获取，不接受请求参数传入
+ * @file 全部标记已读 API — POST /api/notifications/read-all
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';

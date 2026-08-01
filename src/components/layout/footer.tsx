@@ -1,16 +1,5 @@
 /**
- * @file 全局页脚
- *
- * 设计原则：
- *   - 左侧 Logo + 版权，右侧导航链接（关于/活动/加入）
- *   - 极简发丝线分隔（border-t），无强调色
- *   - 所有颜色走 CSS 变量，深色/浅色模式自动适配
- *
- * 视觉层次：
- *   - 主信息 13px，副标语 11px，层级靠字号与 muted 色阶区分
- *
- * 移动端兼容：
- *   - flex-col md:flex-row，小屏垂直堆叠居中
+ * @file 全局页脚 — 左侧 Logo + 版权，右侧导航链接
  */
 import Link from 'next/link';
 import Image from 'next/image';

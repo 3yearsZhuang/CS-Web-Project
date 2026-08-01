@@ -1,20 +1,20 @@
 # PostgreSQL 迁移进度文档
 
-> 最后更新：2026-07-31（Phase 0 + Phase 1 完成 — Drizzle 双引擎 schema 全量补齐）
+> 最后更新：2026-07-31（Phase 0 + Phase 1 完成 - Drizzle 双引擎 schema 全量补齐）
 > 验证 cadence：每个 Phase 结束时 | stale 信号：schema 与 initSchema DDL 不一致、Repository 未同步迁移
 
 ---
 
 ## 一、迁移目标
 
-将现有 SQLite 单数据库架构升级为 **SQLite ↔ PostgreSQL 双引擎可切换** 架构，为生产环境部署到飞牛 NAS 提供更可靠的关系型数据库支持。
+将现有 SQLite 单数据库架构升级为 SQLite ↔ PostgreSQL 双引擎可切换架构，为生产环境部署到飞牛 NAS 提供更可靠的关系型数据库支持。
 
 ### 核心原则
 
-1. **渐进式迁移** — 分阶段推进，每个 Phase 可独立验收，不破坏现有功能
-2. **双引擎并行** — 同一份 schema 代码同时支持 SQLite 和 PG，由 `DATABASE_PROVIDER` 环境变量切换
-3. **零数据丢失** — 迁移过程保留 SQLite fallback，数据迁移通过 SQL 脚本完成
-4. **类型安全** — 全程 TypeScript 类型检查，Repository 层抽象数据库操作
+1. 渐进式迁移 - 分阶段推进，每个 Phase 可独立验收，不破坏现有功能
+2. 双引擎并行 - 同一份 schema 代码同时支持 SQLite 和 PG，由 `DATABASE_PROVIDER` 环境变量切换
+3. 零数据丢失 - 迁移过程保留 SQLite fallback，数据迁移通过 SQL 脚本完成
+4. 类型安全 - 全程 TypeScript 类型检查，Repository 层抽象数据库操作
 
 ---
 
@@ -46,13 +46,13 @@
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
 | `DATABASE_PROVIDER` | `sqlite` | 数据库引擎（`sqlite` \| `pg`） |
-| `DATABASE_URL` | — | PostgreSQL 连接字符串（provider=pg 时必填） |
+| `DATABASE_URL` | - | PostgreSQL 连接字符串（provider=pg 时必填） |
 | `SQLITE_DB_PATH` | `data/app.db` | SQLite 数据库文件路径 |
 | `MULTI_TENANT_ENABLED` | `false` | 多租户开关（预留） |
 
 ---
 
-## 三、Phase 0 — 基础设施搭建（已完成）
+## 三、Phase 0 - 基础设施搭建（已完成）
 
 ### 交付物
 
@@ -91,7 +91,7 @@ SQLite 使用 `?` 占位符，PG 使用 `$1, $2, ...` 占位符。PG Driver 内�
 
 ---
 
-## 四、Phase 1 — Drizzle schema 全量补齐（已完成）
+## 四、Phase 1 - Drizzle schema 全量补齐（已完成）
 
 ### 交付物
 
@@ -114,12 +114,12 @@ SQLite 使用 `?` 占位符，PG 使用 `$1, $2, ...` 占位符。PG Driver 内�
 
 每个 schema 文件统一遵循以下模式：
 
-1. **双 provider 并行** — 同一表结构同时定义 SQLite 和 PG 两套 schema
-2. **类型映射策略**：
+1. 双 provider 并行 - 同一表结构同时定义 SQLite 和 PG 两套 schema
+2. 类型映射策略：
    - SQLite：`text()` + `datetime('now')` 默认值
    - PG：`text()` + `timestamp with time zone` + `defaultNow()`
-3. **Provider 工厂** — 每个模块导出 `getXxxSchema()` 工厂函数
-4. **约束完整保留** — UNIQUE 约束、partial unique index 全部通过 Drizzle API 表达
+3. Provider 工厂 - 每个模块导出 `getXxxSchema()` 工厂函数
+4. 约束完整保留 - UNIQUE 约束、partial unique index 全部通过 Drizzle API 表达
 
 ### 字段类型映射
 
@@ -133,9 +133,9 @@ SQLite 使用 `?` 占位符，PG 使用 `$1, $2, ...` 占位符。PG Driver 内�
 
 #### Partial Unique Index
 
-- `idx_users_root_unique` — root 角色全局唯一（`WHERE role = 'root'`）
-- `idx_forum_topic_views_unique_user` — 登录用户浏览去重（`WHERE user_id IS NOT NULL`）
-- `idx_forum_topic_views_unique_ip` — 匿名用户浏览去重（`WHERE user_id IS NULL`）
+- `idx_users_root_unique` - root 角色全局唯一（`WHERE role = 'root'`）
+- `idx_forum_topic_views_unique_user` - 登录用户浏览去重（`WHERE user_id IS NOT NULL`）
+- `idx_forum_topic_views_unique_ip` - 匿名用户浏览去重（`WHERE user_id IS NULL`）
 
 ```typescript
 // Drizzle 表达方式
@@ -180,9 +180,9 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
 
 > 以下为未完成项，按优先级排序，后续逐项处理。每完成一项请勾选并补充完成日期与验证记录。
 
-### 🔴 Phase 2 — 迁移 SQL 生成与比对
+### 🔴 Phase 2 - 迁移 SQL 生成与比对
 
-**状态**：待处理 | **优先级**：高 | **前置依赖**：Phase 1（已完成）
+状态：待处理 | 优先级：高 | 前置依赖：Phase 1（已完成）
 
 - [ ] 执行 `drizzle-kit generate` 生成 SQLite 迁移 SQL（输出到 `drizzle/sqlite/`）
 - [ ] 执行 `drizzle-kit generate` 生成 PG 迁移 SQL（输出到 `drizzle/pg/`，需切换 `DATABASE_PROVIDER=pg`）
@@ -204,9 +204,9 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
 - [ ] FTS5 全文索引单独处理（SQLite 保留 initSchema 中的 DDL，PG 在迁移 SQL 中新增 GIN tsvector）
 - [ ] 外键 ON DELETE 行为（CASCADE / SET NULL）在迁移 SQL 中显式声明
 
-### 🟡 Phase 3 — 集成测试
+### 🟡 Phase 3 - 集成测试
 
-**状态**：待处理 | **优先级**：中 | **前置依赖**：Phase 2
+状态：待处理 | 优先级：中 | 前置依赖：Phase 2
 
 - [ ] 调研 `testcontainers` 在 Node.js 环境的可用性（或选替代方案如 docker-compose 临时 PG）
 - [ ] 编写集成测试脚本启动临时 PG 实例
@@ -214,13 +214,13 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
 - [ ] 验证所有 UNIQUE 约束生效（插入重复数据应报错）
 - [ ] 验证 partial unique index（root 唯一、登录/匿名浏览去重）
 - [ ] 验证事务回滚行为
-- [ ] 验证占位符转换（`?` → `$1`）正确性
+- [ ] 验证占位符转换（`?` -> `$1`）正确性
 - [ ] 编写 Repository 层集成测试（audit.repo 已有单元测试作为模板）
 - [ ] 跨数据库一致性测试（同一数据在 SQLite 与 PG 上行为一致）
 
-### 🟡 Phase 4 — Repository 层迁移
+### 🟡 Phase 4 - Repository 层迁移
 
-**状态**：待处理 | **优先级**：中 | **前置依赖**：Phase 3
+状态：待处理 | 优先级：中 | 前置依赖：Phase 3
 
 按 `audit.repo.ts` 模式，逐步为各模块创建 Repository（每个 Repository 含接口定义 + 实现 + 单元测试）：
 
@@ -258,13 +258,13 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
   - [ ] 单元测试
   - [ ] 替换现有 `src/modules/blog/server/*.ts` 中的直接 SQL 调用
 
-### 🟢 Phase 5 — 数据迁移与生产切换
+### 🟢 Phase 5 - 数据迁移与生产切换
 
-**状态**：待处理 | **优先级**：低（依赖飞牛 NAS 部署进度）| **前置依赖**：Phase 4
+状态：待处理 | 优先级：低（依赖飞牛 NAS 部署进度）| 前置依赖：Phase 4
 
-- [ ] 编写 SQLite → PG 数据迁移脚本（`tools/scripts/migrate-sqlite-to-pg.mjs`）
+- [ ] 编写 SQLite -> PG 数据迁移脚本（`tools/scripts/migrate-sqlite-to-pg.mjs`）
   - [ ] 按表导出 SQLite 数据
-  - [ ] 处理日期格式转换（ISO 字符串 → timestamp）
+  - [ ] 处理日期格式转换（ISO 字符串 -> timestamp）
   - [ ] 处理自增 ID 冲突
   - [ ] 验证记录数一致性
 - [ ] 在飞牛 NAS 部署 PostgreSQL（Docker 或系统包）
@@ -272,16 +272,16 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
 - [ ] 配置生产环境变量（`DATABASE_PROVIDER=pg` + `DATABASE_URL=...`）
 - [ ] 部署应用到飞牛 NAS
 - [ ] 灰度验证（功能 / 性能 / 数据一致性）
-- [ ] 验收并归档 SQLite 数据库文件（`data/app.db` → 备份存储）
+- [ ] 验收并归档 SQLite 数据库文件（`data/app.db` -> 备份存储）
 
 ### ⚙️ 横向待办（贯穿各阶段）
 
-- [ ] **文档同步**：每个 Phase 完成后更新本文档对应章节，勾选完成项并补充验证记录
-- [ ] **架构文档同步**：Phase 4 完成后更新 `Devdocs-architecture.md` 的数据库章节
-- [ ] **README 更新**：Phase 5 完成后更新 `README.md` 的部署章节，补充 PG 配置说明
-- [ ] **环境变量模板**：`.env.example` 增加 `DATABASE_PROVIDER` / `DATABASE_URL` 示例
-- [ ] **drizzle-kit 命令文档化**：在 `package.json` 增加 `db:generate:sqlite` / `db:generate:pg` / `db:migrate` 脚本
-- [ ] **CI 集成**：GitHub Actions 增加 PG 集成测试 job（Phase 3 完成后）
+- [ ] 文档同步：每个 Phase 完成后更新本文档对应章节，勾选完成项并补充验证记录
+- [ ] 架构文档同步：Phase 4 完成后更新 `Devdocs-architecture.md` 的数据库章节
+- [ ] README 更新：Phase 5 完成后更新 `README.md` 的部署章节，补充 PG 配置说明
+- [ ] 环境变量模板：`.env.example` 增加 `DATABASE_PROVIDER` / `DATABASE_URL` 示例
+- [ ] drizzle-kit 命令文档化：在 `package.json` 增加 `db:generate:sqlite` / `db:generate:pg` / `db:migrate` 脚本
+- [ ] CI 集成：GitHub Actions 增加 PG 集成测试 job（Phase 3 完成后）
 
 ---
 
@@ -289,15 +289,15 @@ Drizzle schema 不直接声明外键 ON DELETE 行为（CASCADE / SET NULL），
 
 ### 已知风险
 
-1. **FTS5 → GIN 迁移** — 全文搜索语法不同，需要重写查询语句
-2. **日期格式差异** — SQLite 存储为 ISO 字符串，PG 使用 timestamp，Repository 层需处理
-3. **事务隔离级别** — SQLite 默认 SERIALIZABLE，PG 默认 READ COMMITTED，需确认业务一致性
+1. FTS5 -> GIN 迁移 - 全文搜索语法不同，需要重写查询语句
+2. 日期格式差异 - SQLite 存储为 ISO 字符串，PG 使用 timestamp，Repository 层需处理
+3. 事务隔离级别 - SQLite 默认 SERIALIZABLE，PG 默认 READ COMMITTED，需确认业务一致性
 
 ### 注意事项
 
-1. **不要删除 `src/shared/db/schemas/`** — 保留作为 SQLite fallback，`initSchema` 继续生效
-2. **DATABASE_PROVIDER 切换需重启** — 进程级缓存（globalThis）在首次调用后固化
-3. **密码哈希兼容性** — scrypt 哈希与 provider 无关，可直接迁移
+1. 不要删除 `src/shared/db/schemas/` - 保留作为 SQLite fallback，`initSchema` 继续生效
+2. DATABASE_PROVIDER 切换需重启 - 进程级缓存（globalThis）在首次调用后固化
+3. 密码哈希兼容性 - scrypt 哈希与 provider 无关，可直接迁移
 
 ---
 
@@ -353,5 +353,5 @@ src/shared/db/
 
 ### 配置
 
-- [drizzle.config.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/drizzle.config.ts) — Drizzle Kit 双引擎配置
-- [src/shared/security/tenant-context.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/tenant-context.ts) — 多租户上下文（预留）
+- [drizzle.config.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/drizzle.config.ts) - Drizzle Kit 双引擎配置
+- [src/shared/security/tenant-context.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/tenant-context.ts) - 多租户上下文（预留）

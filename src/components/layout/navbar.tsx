@@ -1,19 +1,7 @@
 'use client';
 
 /**
- * @file 全局导航 — 编辑式极简
- *
- * 设计原则：
- *   - 左侧 logo + 文字标识，中间导航链接（当前路由琥珀下划线）
- *   - 右侧主题切换 + 用户菜单（未登录显示登录按钮，已登录显示头像下拉）
- *
- * 视觉层次：
- *   - fixed top-0 全宽，bg-background + border-b 发丝线
- *   - 导航链接 13px tracking-tight，active 时 primary 色加 1px 下划线
- *
- * 移动端兼容：
- *   - <md 断点隐藏桌面导航，显示汉堡按钮 + 全屏抽屉菜单
- *   - 抽屉菜单大号 44px display-serif 链接，body overflow 锁定
+ * @file 全局导航 — 左侧 logo + 导航链接，右侧主题切换/通知/用户菜单
  */
 
 import Link from 'next/link';
@@ -60,7 +48,7 @@ export function Navbar() {
     <>
       <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--background)] border-b border-[var(--border)]">
         <div className="max-w-[1600px] mx-auto px-6 md:px-8 h-16 flex items-center justify-between">
-          {/* Logo — 图片 + 文字标识 */}
+          {/* Logo */}
           <Link href="/" className="group flex items-center gap-3">
             <Image
               src="/logo.png"
@@ -79,7 +67,7 @@ export function Navbar() {
             </span>
           </Link>
 
-          {/* 桌面端右侧 — 导航 + 主题切换 + 登录 */}
+          {/* 桌面端右侧 */}
           <div className="hidden md:flex items-center gap-1">
             <nav className="flex items-center gap-1">
               {visibleLinks.map((link) => {
@@ -105,21 +93,13 @@ export function Navbar() {
               })}
             </nav>
 
-            {/* 主题切换按钮 */}
             <ThemeToggle />
-
-            {/* 通知铃铛 */}
             <NotificationBell />
-
-            {/* 分隔发丝线 */}
             <span className="h-4 w-px bg-[var(--border)] mx-2" />
-
-            {/* 用户菜单 — 未登录显示登录按钮，已登录显示头像下拉 */}
             <UserMenu />
           </div>
 
-          {/* 移动端右侧 — 主题切换 + 通知 + 汉堡按钮
-           *  所有按钮 min-w/min-h 44px 以满足 WCAG 2.5.5 触摸目标要求 */}
+          {/* 移动端右侧 — 按钮需 min 44x44 触摸目标（WCAG 2.5.5） */}
           <div className="flex md:hidden items-center gap-1">
             <ThemeToggle />
             <NotificationBell />
@@ -180,9 +160,7 @@ export function Navbar() {
               );
             })}
           </nav>
-          {/* 抽屉底部 — 主题切换 + 用户菜单
-             *  ThemeToggle 使用 size='lg' 大号变体，更易触摸
-             *  border-t 分隔线区分导航区与操作区 */}
+          {/* 抽屉底部 — ThemeToggle 用 lg 大号变体更易触摸 */}
           <div className="mt-8 flex items-center justify-between border-t border-[var(--border)] pt-6">
             <ThemeToggle size="lg" />
             <UserMenu size={56} />

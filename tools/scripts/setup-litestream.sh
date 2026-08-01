@@ -1,23 +1,7 @@
 #!/bin/bash
 # @file tools/scripts/setup-litestream.sh — Litestream 安装脚本（裸机部署）
 #
-# 功能：
-#   1. 自动检测架构（amd64 / arm64），下载并安装 Litestream
-#   2. 部署配置文件到 /etc/litestream.yml
-#   3. 创建 systemd 服务，启用开机自启 + 进程守护
-#
-# 环境变量：
-#   无
-#
-# 前置条件：
-#   - 仅支持 Linux (amd64 / arm64)
-#   - 必须以 root 权限运行
-#   - 必须已存在 tools/deploy/litestream.yml 配置文件
-#
-# 用法：
-#   chmod +x tools/scripts/setup-litestream.sh
-#   sudo ./tools/scripts/setup-litestream.sh
-# ============================================================
+# 检测架构下载安装 Litestream，部署配置到 /etc/litestream.yml 并创建 systemd 服务。
 
 set -e
 
@@ -25,7 +9,6 @@ LITESTREAM_VERSION="0.3.13"
 ARCH=$(uname -m)
 OS=$(uname -s)
 
-# 架构映射
 case "$ARCH" in
   x86_64)  LITESTREAM_ARCH="amd64" ;;
   aarch64) LITESTREAM_ARCH="arm64" ;;
@@ -38,7 +21,6 @@ esac
 echo "▶ 检测到架构: $LITESTREAM_ARCH"
 echo "▶ Litestream 版本: v${LITESTREAM_VERSION}"
 
-# ---------- 下载并安装 ----------
 TARBALL="litestream-v${LITESTREAM_VERSION}-linux-${LITESTREAM_ARCH}.tar.gz"
 DOWNLOAD_URL="https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/${TARBALL}"
 
@@ -53,23 +35,19 @@ rm "/tmp/${TARBALL}"
 
 echo "▶ Litestream 已安装: $(litestream version)"
 
-# ---------- 创建配置目录 ----------
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 
 mkdir -p "$PROJECT_ROOT/tools/deploy"
 mkdir -p "$PROJECT_ROOT/backups"
 
-# ---------- 复制配置文件 ----------
 if [ ! -f "$PROJECT_ROOT/tools/deploy/litestream.yml" ]; then
   echo "✗ 未找到 tools/deploy/litestream.yml，请先创建配置文件。"
   exit 1
 fi
 
-# 部署配置文件到 /etc/
 cp "$PROJECT_ROOT/tools/deploy/litestream.yml" /etc/litestream.yml
 
-# ---------- 创建 systemd 服务 ----------
 cat > /etc/systemd/system/litestream.service << SERVICE
 [Unit]
 Description=Litestream — SQLite 流式备份
@@ -97,7 +75,6 @@ SERVICE
 
 echo "▶ systemd 服务已创建: /etc/systemd/system/litestream.service"
 
-# ---------- 启用并启动服务 ----------
 systemctl daemon-reload
 systemctl enable litestream
 systemctl start litestream

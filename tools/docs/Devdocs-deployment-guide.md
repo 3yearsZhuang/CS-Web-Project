@@ -54,12 +54,12 @@ cp .env.example .env          # 编辑 .env 填写生产环境变量
 docker compose up -d
 ```
 
-**架构说明**：
+架构说明：
 - Caddy 容器：自动申请和管理 HTTPS 证书，反向代理到应用容器
 - 应用容器：运行 `pnpm start`
 - 数据卷：`data/` 目录挂载以持久化 SQLite 数据库
 
-**首次部署后创建管理员**：
+首次部署后创建管理员：
 
 ```bash
 docker compose exec app node tools/scripts/create-user.mjs --role root
@@ -95,14 +95,14 @@ pnpm tunnel
 3. 启动 Cloudflare Tunnel 并提取 `*.trycloudflare.com` 公网地址
 4. 自动更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`
 
-**命令行选项**：
+命令行选项：
 
 ```bash
 pnpm tunnel --port 3000      # 指定本地端口（默认 2333）
 pnpm tunnel --no-update-env  # 不更新 .env 文件
 ```
 
-> **注意**：`NEXT_PUBLIC_*` 变量在 Next.js 构建时嵌入，修改 `.env` 后需要重启 `pnpm dev` 才能生效。
+> 注意：`NEXT_PUBLIC_*` 变量在 Next.js 构建时嵌入，修改 `.env` 后需要重启 `pnpm dev` 才能生效。
 
 ### 方式四：静态导出 + 独立后端（不推荐）
 
@@ -149,10 +149,10 @@ Caddy 会自动处理 HTTPS 证书。
 
 ### 必须修改的默认值
 
-1. **`AUTH_SESSION_SECRET`** — 必须使用随机生成的强密钥，绝对不能使用默认值
-2. **`PASSWORD_RESET_DEFAULT`** — 建议修改为更复杂的默认密码
-3. **`ALLOWED_ORIGINS`** — 必须设置为实际的生产域名
-4. **`NEXT_PUBLIC_SITE_URL`** — 必须设置为实际的 HTTPS URL
+1. `AUTH_SESSION_SECRET` - 必须使用随机生成的强密钥，绝对不能使用默认值
+2. `PASSWORD_RESET_DEFAULT` - 建议修改为更复杂的默认密码
+3. `ALLOWED_ORIGINS` - 必须设置为实际的生产域名
+4. `NEXT_PUBLIC_SITE_URL` - 必须设置为实际的 HTTPS URL
 
 ### 反向代理安全
 
@@ -162,7 +162,7 @@ Caddy 会自动处理 HTTPS 证书。
 
 ### 数据库备份（Litestream 流式备份）
 
-本项目使用 **Litestream** 实现 SQLite 实时流式备份。Litestream 监控 WAL 文件变更，将增量数据实时复制到备份目标，支持 **Point-in-Time Recovery (PITR)**，数据丢失窗口通常 < 1 秒。
+本项目使用 Litestream 实现 SQLite 实时流式备份。Litestream 监控 WAL 文件变更，将增量数据实时复制到备份目标，支持 Point-in-Time Recovery (PITR)，数据丢失窗口通常 < 1 秒。
 
 #### Docker 部署（自动启用）
 

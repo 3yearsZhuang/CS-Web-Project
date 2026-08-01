@@ -1,17 +1,5 @@
 /**
- * @file src/shared/ui/loading.tsx — 统一加载模块
- *
- * 组件体系：
- *   LoadingOverlay — 全屏遮罩（入场→保持→退场动画序列）
- *   SectionLoading — 区域加载指示器（inline，替代 24 处内联 "Loading..." 文本）
- *   Skeleton — 骨架屏系列（SkeletonLine / SkeletonCard / SkeletonBlock）
- *   Loading         — 保持向后兼容的简单全屏加载（路由 loading.tsx 使用）
- *
- * 设计原则：
- *   - 终端工业风：[ LOADING ] meta-mono 编号 + 动画
- *   - LoadingOverlay：三阶段动画序列 enter → hold → exit
- *   - SectionLoading：轻量内联，带 Spinner + 可选 label
- *   - Skeleton：animate-pulse 灰色占位，支持 line/card/block 三种形状
+ * @file 加载模块 — LoadingOverlay / SectionLoading / Skeleton 系列 / Loading
  */
 
 'use client';

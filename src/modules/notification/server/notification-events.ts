@@ -1,13 +1,5 @@
 /**
- * @file 通知模块 — 事件订阅
- *
- * 订阅全局事件总线中的事件，将业务事件转换为站内通知。
- * 此文件在模块首次加载时自动注册所有事件监听器。
- *
- * 设计原则：
- *   - 通知模块不直接依赖其他业务模块的 server 代码
- *   - 其他模块 emit 事件，通知模块 subscribe 并消费
- *   - 通知发送失败不影响事件源的业务操作
+ * @file 通知模块 — 事件订阅（业务事件 → 站内通知，发送失败不影响业务操作）
  */
 import { appBus } from '@/shared/events/event-bus';
 import { logger } from '@/shared/logger';

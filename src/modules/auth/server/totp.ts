@@ -1,21 +1,5 @@
 /**
- * @file TOTP 双因素认证服务层
- *
- * 基于 RFC 6238 自实现 TOTP，使用 Node.js crypto 模块。
- * 支持 Google Authenticator / Authy / Microsoft Authenticator 等标准 TOTP 应用。
- *
- * 设计：
- *   - secret: base32 编码的 20 字节随机密钥
- *   - 时间窗口: 30 秒
- *   - 数字位数: 6 位
- *   - 哈希算法: SHA-1
- *   - 验证窗口: ±1 个时间步（容忍时钟偏差）
- *
- * 安全：
- *   - secret 加密存储（AES-256-GCM）
- *   - backup codes 哈希存储（scrypt）
- *   - 启用 2FA 后需要验证码才能完成设置
- *   - 管理员角色强制启用
+ * @file TOTP 双因素认证服务层 — 基于 RFC 6238 自实现，secret 加密存储
  */
 
 import crypto from 'node:crypto';
@@ -126,15 +110,8 @@ export function verifyTOTPCode(secret: string, code: string): boolean {
 // ============ Secret 加密存储 ============
 
 /**
- * TOTP secret 加密密钥
- *
- * 来源优先级：
- *   1. process.env.TOTP_ENCRYPTION_KEY（生产环境必须设置，与 session 密钥解耦）
- *   2. 开发环境回退：进程级随机密钥，缓存于 globalThis
- *      （解决 Next.js dev mode 重新加载模块导致密钥不一致的问题）
- *
- * 安全：生产环境必须通过环境变量提供独立的随机密钥（≥ 32 字节），
- * 与 AUTH_SESSION_SECRET 解耦 — 两个安全域各自独立，单点泄漏不扩散。
+ * TOTP secret 加密密钥 — 优先 TOTP_ENCRYPTION_KEY；开发环境回退到 globalThis 缓存的随机密钥，
+ * 避免 Next.js dev 热重载导致密钥不一致。生产环境必须独立设置（≥32 字节），与 session 密钥解耦。
  */
 const TOTP_KEY_MATERIAL = process.env.TOTP_ENCRYPTION_KEY || (() => {
   const key = '__FZTBU_TOTP_KEY__';
@@ -154,13 +131,7 @@ if (!process.env.TOTP_ENCRYPTION_KEY && process.env.NODE_ENV === 'production') {
   process.exit(1);
 }
 
-/**
- * 使用 HKDF-SHA256 从主密钥派生 AES-256 加密密钥
- *
- * 相比裸 SHA-256，HKDF 提供：
- *   - salt 随机化（固定 info 串绑定用途，防止跨域密钥复用）
- *   - 标准化的密钥扩展（RFC 5869）
- */
+/** 使用 HKDF-SHA256 从主密钥派生 AES-256 密钥（固定 info 串绑定用途，防跨域复用） */
 function getKeyBuffer(): Buffer {
   const derived = crypto.hkdfSync('sha256', TOTP_KEY_MATERIAL, '', 'fztbucs-totp-encryption', 32);
   return Buffer.from(derived);
@@ -309,13 +280,11 @@ export function verify2FA(userId: string, code: string): boolean {
   const row = db.prepare('SELECT * FROM two_factor_auth WHERE user_id = ? AND enabled = 1').get(userId) as TwoFactorRow | undefined;
   if (!row) return true; // 未启用 2FA，直接放行
 
-  // 尝试 TOTP 验证
   const secret = decryptSecret(row.secret_encrypted);
   if (verifyTOTPCode(secret, code)) {
     return true;
   }
 
-  // 尝试备用码验证
   let backupCodes: string[] = [];
   try {
     backupCodes = JSON.parse(row.backup_codes) as string[];

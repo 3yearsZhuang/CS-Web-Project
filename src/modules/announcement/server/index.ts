@@ -1,8 +1,5 @@
 /**
- * @file 全站公告服务层
- *
- * 公告在 Navbar 下方以横幅形式展示，管理员可创建/编辑/关闭/删除。
- * 前端通过 GET /api/announcements 获取当前生效的公告列表。
+ * @file 全站公告服务层 — 管理员管理，前端通过 API 获取生效公告
  */
 import crypto from 'node:crypto';
 import 'server-only';

@@ -1,16 +1,8 @@
 /**
  * @file 轻量数据库迁移系统
  *
- * 设计原则：
- *   - 不破坏现有 initSchema 机制，在其之上叠加版本化迁移
- *   - 每个迁移有唯一版本号 + 描述，幂等执行
- *   - 迁移记录存储在 _migrations 表中
- *   - 新迁移通过 MIGRATIONS 数组注册，runner 自动按序执行未应用的
- *
- * 使用方式：
- *   1. 在 MIGRATIONS 数组中添加新迁移
- *   2. 每个迁移提供 version（递增整数）、description、up(db) 函数
- *   3. runner 在 getDb() 初始化后自动调用
+ * 在 initSchema 之上叠加版本化迁移，每个迁移有唯一版本号 + 描述，幂等执行，记录存储在 _migrations 表。
+ * 新迁移在 MIGRATIONS 数组追加，runner 自动按序执行未应用的。
  */
 
 import type { Database as DB } from 'better-sqlite3';
@@ -28,9 +20,7 @@ interface Migration {
 /**
  * 迁移注册表 — 新迁移在此追加
  *
- * 版本号规则：
- *   - 递增整数，不复用、不跳过
- *   - 已发布的迁移不可修改（只能新增补偿迁移）
+ * 版本号递增整数不复用不跳过；已发布的迁移不可修改，只能新增补偿迁移。
  */
 const MIGRATIONS: Migration[] = [
   {
@@ -50,7 +40,6 @@ const MIGRATIONS: Migration[] = [
     version: 2,
     description: '角色权限管理：创建 roles + role_permissions 表并种子内置角色',
     up: (db: DB) => {
-      // 角色注册表
       db.exec(`
         CREATE TABLE IF NOT EXISTS roles (
           key TEXT PRIMARY KEY,
@@ -64,9 +53,8 @@ const MIGRATIONS: Migration[] = [
         );
       `);
 
-      // 角色→权限映射表
-      // granted=1 表示授权；granted=0 表示显式拒绝（覆盖默认）
-      // 对于内置角色：granted=1 表示该角色拥有的权限（root 除外，root 永远全权限不存 DB）
+      // granted=1 授权；granted=0 显式拒绝（覆盖默认）
+      // root 永远全权限不存 DB，user 永远无管理权限
       db.exec(`
         CREATE TABLE IF NOT EXISTS role_permissions (
           id TEXT PRIMARY KEY,
@@ -80,7 +68,7 @@ const MIGRATIONS: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_key);
       `);
 
-      // 种子内置角色（idempotent：使用 INSERT OR IGNORE 避免重复插入）
+      // 种子内置角色（INSERT OR IGNORE 保证幂等）
       const insertRole = db.prepare(
         `INSERT OR IGNORE INTO roles (key, display_name, description, is_system, is_protected, sort_order)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -105,7 +93,7 @@ const MIGRATIONS: Migration[] = [
           // root_only 权限不写入 DB（仅 root 可用，硬编码在 hasPermission 中）
           if (isRootOnlyPermission(perm)) continue;
           insertPerm.run(
-            // 使用确定性 ID 便于幂等：role_key:permission
+            // 确定性 ID 便于幂等：role_key:permission
             `${role.key}:${perm}`,
             role.key,
             perm,
@@ -154,7 +142,6 @@ const MIGRATIONS: Migration[] = [
           }
         }
 
-        // 插入使用规范
         insertGuide.run(
           `guide:${s.id}`,
           s.id,
@@ -168,12 +155,10 @@ const MIGRATIONS: Migration[] = [
     version: 4,
     description: '组件注册表：清空旧种子（6 个），用完整盘点数据（54 个）重新种子',
     up: (db: DB) => {
-      // 清空旧数据
       db.prepare('DELETE FROM component_registry_guides').run();
       db.prepare('DELETE FROM component_registry_variants').run();
       db.prepare('DELETE FROM component_registry_items').run();
 
-      // 重新种子
       const insertItem = db.prepare(
         `INSERT INTO component_registry_items (id, name, slug, category, description, migration_status, sort_order)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -233,8 +218,8 @@ const MIGRATIONS: Migration[] = [
     description: '安全监控：login_history 支持 user_id 可空 + attempted_email 列（记录失败登录）',
     up: (db: DB) => {
       // SQLite 不支持 ALTER TABLE 修改列约束，通过重建表实现
-      // user_id 改为可空（用户不存在的失败登录也要记录，用于暴力破解检测）
-      // 新增 attempted_email 列记录尝试的邮箱（user_id 为空时用于关联用户）
+      // user_id 改为可空：用户不存在的失败登录也要记录（用于暴力破解检测）
+      // 新增 attempted_email 列：user_id 为空时用于关联用户
       db.exec(`
         CREATE TABLE IF NOT EXISTS login_history_new (
           id TEXT PRIMARY KEY,
@@ -254,7 +239,7 @@ const MIGRATIONS: Migration[] = [
         .get() as { name: string } | undefined;
 
       if (tableExists) {
-        // 复制现有记录，attempted_email 设为 NULL（旧记录无此信息）
+        // attempted_email 设为 NULL（旧记录无此信息）
         db.exec(`
           INSERT INTO login_history_new (id, user_id, ip, user_agent, success, attempted_email, created_at)
           SELECT id, user_id, ip, user_agent, success, NULL, created_at FROM login_history;
@@ -275,7 +260,6 @@ const MIGRATIONS: Migration[] = [
 
 /** 执行所有未应用的迁移 */
 export function runMigrations(db: DB): void {
-  // 确保迁移记录表存在
   db.exec(`
     CREATE TABLE IF NOT EXISTS _migrations (
       version INTEGER PRIMARY KEY,
@@ -284,14 +268,12 @@ export function runMigrations(db: DB): void {
     );
   `);
 
-  // 查询已应用的版本
   const applied = new Set(
     (db.prepare('SELECT version FROM _migrations').all() as Array<{ version: number }>).map(
       (r) => r.version,
     ),
   );
 
-  // 按版本号顺序执行未应用的迁移
   for (const migration of MIGRATIONS) {
     if (applied.has(migration.version)) continue;
 
@@ -312,12 +294,7 @@ export function runMigrations(db: DB): void {
   }
 }
 
-/**
- * 获取已应用的迁移列表（供管理后台展示）
- *
- * @param db - SQLite 数据库实例
- * @returns 已应用的迁移列表，按版本号升序排列
- */
+/** 获取已应用的迁移列表（按版本号升序，供管理后台展示） */
 export function getAppliedMigrations(db: DB): Array<{
   version: number;
   description: string;

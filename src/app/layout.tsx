@@ -1,26 +1,7 @@
 /**
- * @file 根布局
- *
- * 设计原则：
- *   - 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer 挂载点
- *   - 主题通过 next-themes 管理 .dark 类切换，localStorage 持久化
- *   - 防闪烁：SSR 硬编码 <html className="dark">，首帧即深色；next-themes
- *     hydrate 后按 localStorage 切换主题。深色用户零闪烁，浅色用户首帧深色、
- *     hydrate 后切浅色（可接受边界）。不使用内联防闪烁脚本——原生 <script nonce>
- *     在客户端 hydrate 时 nonce 为空导致水合错误，而 <html className="dark"> 硬编码
- *     已从根源消除深色用户的闪烁，脚本收益不足以抵消水合错误成本。
- *
- * 安全（F2 CSP nonce 化）：
- *   - proxy.ts 每请求生成随机 nonce，经 x-nonce 请求头传入
- *   - 本组件通过 next/headers 读取 nonce，注入到内联 script 标签
- *   - CSP script-src 不再含 'unsafe-inline'，内联脚本须携带 nonce 方可执行
- *
- * 视觉层次：
- *   - ark-scanline 全局扫描线纹理叠加，增添工业终端质感
- *   - bg-background + text-foreground 由 CSS 变量驱动双主题
- *
- * 移动端兼容：
- *   - 布局结构本身无断点差异；导航栏与页脚各自处理移动端适配
+ * @file 根布局 — 全局 HTML 结构 + SEO metadata + ThemeProvider + Navbar + Footer
+ * 防闪烁：SSR 硬编码 <html className="dark">，深色用户零闪烁（不用内联脚本，避免 nonce 水合错误）
+ * 安全：proxy.ts 每请求生成 CSP nonce，经 x-nonce 头传入并注入内联 script
  */
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';

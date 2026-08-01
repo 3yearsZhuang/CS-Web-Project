@@ -1,17 +1,5 @@
 /**
- * @file 管理员审计日志面板 — 从 src/app/admin/page.tsx 提取
- *
- * 视觉层次：
- *   [06] — Logs（仅 root 可访问）→ 工具栏（操作类型筛选 + 批量删除）+ 列表
- *   桌面表格（md+）/ 移动端卡片（< md）双视图
- *   模态框：删除单条 / 批量删除（保留最近 N 天）
- *
- * 自包含：自行管理 API 调用、加载态、模态框；仅依赖父级传入 onForbidden。
- *
- * 接口：
- *   - GET    /api/admin/actions           列表（?action=xxx&limit=100）
- *   - DELETE /api/admin/actions/:id       删除单条
- *   - DELETE /api/admin/actions           批量删除（body: { before: ISO })
+ * @file 管理员审计日志面板 — 仅 root 可访问，支持筛选/删除单条/批量删除
  */
 
 'use client';

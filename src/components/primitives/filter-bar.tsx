@@ -1,20 +1,5 @@
 /**
  * @file FilterBar — 直角 segmented 筛选栏共享组件
- *
- * 设计原则：
- *   - 统一项目中所有"直角实心 segmented control"风格的切换栏
- *   - 受控组件，由调用方维护选中状态
- *   - 移动端自动横滚，桌面端紧贴排列
- *
- * 视觉语言：
- *   - gap-0 紧贴直角边框
- *   - active: bg-primary 实心填充
- *   - inactive: 透明背景 + hover 边框变 primary
- *   - 11px 等宽字体 uppercase tracking-wider
- *
- * 移动端兼容：
- *   - 按钮组横向滚动（-mx-4 px-4 偏移补偿）
- *   - 桌面端取消偏移（md:mx-0 md:px-0）
  */
 
 'use client';

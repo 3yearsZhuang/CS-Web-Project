@@ -1,15 +1,5 @@
 /**
- * @file 组件注册表 — 变体渲染器
- *
- * 设计原则：
- *   - 每个变体单元真正渲染对应组件的对应变体（非占位文字）
- *   - size/color/state 映射到组件真实 props 或样式
- *   - 对于 overlay/layout 类组件，渲染微缩可视化预览
- *
- * 映射规则：
- *   size:    sm → 小尺寸 / md → 默认 / lg → 大尺寸
- *   color:   primary → 主色 / muted → 次要(outline) / danger → 危险色
- *   state:   default → 正常 / hover → 悬停态 / disabled → 禁用态
+ * @file 组件注册表 — 变体渲染器（size/color/state 映射到组件真实 props）
  */
 
 'use client';

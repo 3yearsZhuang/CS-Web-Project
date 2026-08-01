@@ -1,17 +1,8 @@
 # 安全加固变更记录（Engineering Control Evidence）
 
-> **文档定位**: 跨表面工程控制记录包 — 把分散在代码、审计文档、架构文档、CI 工作流中的安全加固改动收敛为一份可审计的变更记录。
->
-> **范围**: 2026-07-31 两轮安全加固（4 高 + 7 中 + 5 低 = 16 项发现 + ADR-015 新增 4 项 = 共 20 项已落地变更）。
->
-> **状态**: ✅ 全部已落地并通过验证（tsc 0 errors / ESLint 0 warnings / 441 tests passed）
->
-> **创建日期**: 2026-07-31
->
-> **关联文档**:
-> - [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) — 安全审计与权限设计（原始发现条目）
-> - [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md) — 部署模型与单进程假设
-> - [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) — ADR-015 / R7 / R8 决策上下文
+> 文档定位：跨表面工程控制记录包，收敛代码/审计/架构/CI 中的安全加固改动为可审计变更记录
+> 范围：2026-07-31 两轮加固（4 高 + 7 中 + 5 低 = 16 项 + ADR-015 新增 4 项 = 20 项已落地）| 状态：✅ 全部通过验证（tsc 0 errors / 441 tests passed）| 创建：2026-07-31
+> 关联文档：[Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 安全审计 | [Devdocs-architecture.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-architecture.md) 部署模型 | [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) ADR-015 / R7 / R8
 
 ---
 
@@ -146,10 +137,10 @@
 
 ## 8. 文档维护
 
-- **真相源**: 本文档为变更记录的聚合视图，原始发现条目与详细描述以 [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 为准。
-- **刷新触发**: 每次安全加固迭代完成后，追加新的「已完成变更记录包」章节，并更新 §4 记分卡与 §5 例外登记。
-- **保留期**: 本文档长期保留，作为安全审计的可追溯证据。
-- **归档条件**: 当项目进入维护期且无新安全加固时，本文档转为归档状态，不再追加新章节。
+- 真相源：本文档为变更记录的聚合视图，原始发现条目与详细描述以 [Devdocs-security.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-security.md) 为准。
+- 刷新触发：每次安全加固迭代完成后，追加新的「已完成变更记录包」章节，并更新 §4 记分卡与 §5 例外登记。
+- 保留期：本文档长期保留，作为安全审计的可追溯证据。
+- 归档条件：当项目进入维护期且无新安全加固时，本文档转为归档状态，不再追加新章节。
 
 ---
 

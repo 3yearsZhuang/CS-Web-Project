@@ -126,7 +126,6 @@ export function useTopicDetail(topicId: string): TopicDetailState {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 首次加载依赖 topicId 即可
   }, [topicId]);
 
-  // 楼中楼加载器
   const nestedRepliesLoader = useCallback(
     async (parentId: string): Promise<NestedRepliesResult | null> => {
       try {

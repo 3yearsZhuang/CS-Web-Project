@@ -1,21 +1,5 @@
 /**
  * @file 主题列表项 — 版块详情页与首页最近主题流共用
- *
- * 设计原则：
- *   - 横向 12 栏栅格 — 左侧状态标记 + 中部标题作者 + 右侧统计
- *   - 克制 hover — card-minimal 仅边框/背景变化
- *   - 置顶/精华状态用 section-marker 风格小标签
- *   - 统计数字使用 meta-mono tabular-nums 等宽对齐
- *
- * 视觉层次：
- *   - 左侧 [PIN]/[FEAT] 状态标签（可选）+ 编号
- *   - 中部标题 display-serif + 作者/时间/版块 meta-mono
- *   - 右侧回复数 / 浏览数 / 点赞数（meta-mono 三列）
- *
- * 移动端兼容：
- *   - 单列堆叠 — 标题在上，作者信息在中，统计在下
- *   - 统计区在移动端横向 flex，gap 收紧
- *   - 标题字号 clamp(16px, 2vw, 20px)
  */
 
 'use client';

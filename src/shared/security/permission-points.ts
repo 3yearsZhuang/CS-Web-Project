@@ -1,14 +1,5 @@
 /**
- * @file 权限点定义
- *
- * 设计原则：
- *   - 权限点采用三段式 `module.resource.action`（如 `forum.topic.hide`）
- *   - 权限点本身为代码常量，不进 DB（与应用逻辑强绑定）
- *   - 角色元数据与角色→权限映射存 DB（roles / role_permissions 表）
- *   - root 角色永远拥有所有权限（硬编码，不查 DB）；user 角色永远无管理权限
- *   - root_only 权限（如 user.delete / audit.view / role.manage）不存 DB，仅 root 可用
- *
- * 运行时边界：client + server（纯常量与类型定义，不依赖 Node API）
+ * @file 权限点定义 — 三段式 module.resource.action，代码常量不进 DB；client + server 纯常量
  */
 
 /**

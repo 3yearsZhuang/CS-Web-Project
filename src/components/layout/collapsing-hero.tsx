@@ -1,32 +1,5 @@
 /**
- * @file src/components/collapsing-hero.tsx — Hero 折叠外壳组件
- *
- * 设计原则：
- *   - 封装全站 15 个页面中重复的 Hero 折叠模式
- *   - 处理 heroCollapsed CSS 切换 / PageHeaderBackground / StaggerContainer / FloatingCapsuleSidebar
- *   - 标题和描述通过 children 传入（render props 模式，不约束内容结构）
- *
- * 视觉层次：
- *   - 折叠前：py-20 sm:py-32 min-h-[60vh] 大 Hero
- *   - 折叠后：sticky top-16 z-30 py-3 hero-acrylic 悬浮条
- *   - 过渡：hero-reveal（duration-[var(--duration-cinematic)] ease-[var(--ease-ark)]）
- *
- * 用法：
- *   const hero = useCollapsingHero();
- *   <CollapsingHero
- *     index="00"
- *     label="Community"
- *     hero={hero}
- *     pageKey="forum"
- *     capsule={capsuleTabs}
- *   >
- *     <RevealTitle>
- *       <h1 onClick={hero.collapsed ? hero.onTitleClick : undefined}>标题</h1>
- *     </RevealTitle>
- *     <RevealItem>
- *       <p>描述文本</p>
- *     </RevealItem>
- *   </CollapsingHero>
+ * @file CollapsingHero — Hero 折叠外壳，滚动时折叠为顶部胶囊导航栏
  */
 
 'use client';

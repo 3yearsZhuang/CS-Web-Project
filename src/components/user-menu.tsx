@@ -1,25 +1,5 @@
 /**
- * @file UserMenu 用户菜单组件
- *
- * 设计原则：
- *   - 未登录：显示"登录"按钮（与原有样式一致）
- *   - 已登录：显示头像，点击展开下拉菜单
- *   - 下拉菜单：更多 / 切换 / 退出
- *   - 使用 motion 实现交错展开动画（与面包屑动画风格一致）
- *
- * 视觉层次：
- *   - 头像 32×32 直角方形
- *   - 下拉菜单：暗色背景 + 发丝线边框 + 交错展开
- *   - 每项：[序号] 标签 → 操作
- *
- * 交互逻辑：
- *   - 更多 → 跳转 /profile（个人页）
- *   - 切换 → 登出并跳转 /login（切换账号）
- *   - 退出 → 登出并跳转首页（/）
- *
- * 移动端兼容：
- *   - 头像尺寸不变，下拉菜单全宽适配
- *   - 点击外部关闭
+ * @file UserMenu 用户菜单组件 — 未登录显示登录按钮，已登录显示头像与下拉菜单（更多/切换/退出）
  */
 
 'use client';
@@ -128,8 +108,7 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
     lockScroll: false,
   });
 
-  // 获取当前用户 — 首次挂载 + 每次路由变化都重新获取
-  // 解决登录后从 /login 跳回时 Navbar（持久化在 layout）未更新的问题
+  // 路由变化时重新获取用户，解决登录跳回后 Navbar（持久化在 layout）未更新的问题
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -185,7 +164,6 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
     }
   };
 
-  // 加载中：显示与 Avatar 同尺寸的直角占位
   if (loading) {
     return (
       <div
@@ -195,7 +173,7 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
     );
   }
 
-  // 未登录：显示登录按钮（与原有样式一致）
+  // 未登录
   if (!user) {
     return (
       <Button
@@ -207,7 +185,6 @@ export function UserMenu({ size = 32 }: UserMenuProps = {}) {
     );
   }
 
-  // 已登录：显示头像 + 下拉菜单
   return (
     <div ref={avatarRef} className="relative">
       <Avatar

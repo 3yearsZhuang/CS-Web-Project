@@ -1,14 +1,6 @@
 /**
- * @file 发送验证码 API 路由 — POST /api/auth/send-code
- *
- * 接收 { email }，生成 6 位验证码并通过邮件发送。
- *
- * 安全控制（服务端强制）：
- *   - Content-Type 必须为 application/json
- *   - Origin / Referer 必须命中白名单
- *   - 每个 IP+邮箱每分钟最多 3 次（防邮件轰炸）
- *   - 邮箱格式严格校验
- *   - 开发环境（SMTP_HOST 为空）验证码输出到服务器控制台
+ * @file 发送验证码 API — POST /api/auth/send-code，生成 6 位验证码并邮件发送
+ * 安全：Content-Type + Origin 白名单 + IP/邮箱限流（3 次/分钟防轰炸）；开发环境验证码输出到控制台
  */
 import { NextResponse } from 'next/server';
 import { generateCode, isEmailRegistered } from '@/modules/auth/server';

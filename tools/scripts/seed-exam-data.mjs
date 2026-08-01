@@ -2,21 +2,7 @@
 /**
  * @file tools/scripts/seed-exam-data.mjs — 生成测试用考试和资源数据
  *
- * 功能：
- *   1. 生成一场测试考试（5 道选择题 + 1 道编程题，共 100 分）
- *   2. 生成 5 条已发布 + 1 条待审核的测试资源
- *   3. 可选清空旧测试数据（--clear）
- *
- * 环境变量：
- *   - SQLITE_DB_PATH — 自定义数据库路径（默认 data/app.db）
- *
- * 前置条件：
- *   - 必须先运行 pnpm create-user --role admin 创建管理员账号
- *   - 必须已有至少一个普通用户（role='user'）
- *
- * 用法：
- *   pnpm seed                       # 生成测试数据
- *   pnpm seed --clear               # 先清空旧数据再生成
+ * 生成一场测试考试（5 选择题 + 1 编程题）与若干测试资源；可选 --clear 清空旧测试数据。
  */
 
 import crypto from 'node:crypto';
@@ -73,9 +59,6 @@ async function main() {
     const adminId = getFirstAdminId(db);
     const userId = getFirstUserId(db);
 
-    // -----------------------------------------------------------------------
-    // 清空旧数据（可选）
-    // -----------------------------------------------------------------------
     if (clearFirst) {
       console.log('[SeedTools] 清空旧的测试数据...');
       db.exec(`
@@ -88,9 +71,6 @@ async function main() {
       db.run(adminId, adminId, adminId, adminId, adminId);
     }
 
-    // -----------------------------------------------------------------------
-    // 生成测试考试
-    // -----------------------------------------------------------------------
     console.log('[SeedTools] 生成测试考试...');
 
     const examId = crypto.randomUUID();
@@ -211,9 +191,6 @@ async function main() {
 
     console.log('  ✓ 考试数据已生成（6 道题）');
 
-    // -----------------------------------------------------------------------
-    // 生成测试资源
-    // -----------------------------------------------------------------------
     console.log('[SeedTools] 生成测试资源...');
 
     const resources = [
@@ -293,9 +270,6 @@ async function main() {
 
     console.log(`  ✓ 资源数据已生成（5 条已发布 + 1 条待审核）`);
 
-    // -----------------------------------------------------------------------
-    // 汇总
-    // -----------------------------------------------------------------------
     console.log('\n[SeedTools] ✅ 完成！');
     console.log(`  考试: ${examId}`);
     console.log(`  资源: ${resourceIds.join(', ')}`);

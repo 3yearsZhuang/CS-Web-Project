@@ -1,8 +1,5 @@
 /**
- * @file 论坛服务层 — @ 提及扫描与通知
- *
- * 从 Markdown 内容中扫描 @ 提及的用户名，匹配用户后发送站内通知。
- * 上限 FORUM_LIMITS.MENTIONS_MAX，超出截断。
+ * @file 论坛服务层 — @ 提及扫描与通知（Markdown 解析 + 站内通知）
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';
@@ -33,13 +30,7 @@ export function scanMentions(content: string): string[] {
 /**
  * 扫描内容中的 @ 提及并发送通知
  *
- * 匹配规则：按 displayName 精确匹配（大小写敏感）。
- * 通知内容含来源链接，由前端 NotificationBell 渲染。
- *
- * @param content         Markdown 内容
- * @param sourceType      'topic' | 'reply'
- * @param sourceId        主题/回复 ID
- * @param sourceAuthorId  提及者（不通知自己）
+ * 按 displayName 精确匹配（大小写敏感），不通知提及者自己。
  */
 export function notifyMentionsForContent(
   content: string,

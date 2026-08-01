@@ -1,12 +1,5 @@
 /**
- * @file 入社申请服务层
- *
- * 提供入社申请的提交、查询、审批功能。
- *
- * 安全设计：
- *   - 公开提交：任何人可提交申请（无需登录）
- *   - 审批操作：仅管理员（通过 requireAdmin 守卫在路由层校验）
- *   - 审计：审批操作记录到 admin_actions
+ * @file 入社申请服务层 — 公开提交，管理员审批（路由层 requireAdmin 守卫）
  */
 import crypto from 'node:crypto';
 import 'server-only';

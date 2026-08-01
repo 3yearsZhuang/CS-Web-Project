@@ -1,12 +1,5 @@
 /**
- * @file shared/security 统一导出
- *
- * 集中导出 HTTP 入口安全工具、输入校验 schema、权限点定义与审计日志。
- *
- * 运行时边界：server-only（含 NextResponse / crypto / DB 依赖）。
- *
- * 使用：
- *   import { assertAllowedOrigin, loginSchema, loginRateLimiter, logAdminAction } from '@/shared/security';
+ * @file shared/security 统一导出 — HTTP 安全工具、校验 schema、权限点与审计日志（server-only）
  */
 
 // ---- HTTP 响应与请求体校验 ----

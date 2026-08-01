@@ -1,13 +1,5 @@
 /**
- * @file 会话管理 API 路由 — GET / DELETE /api/sessions
- *
- * GET: 获取当前用户所有活跃会话（用于展示登录设备列表）
- * DELETE: 远程登出指定会话（需传入 sessionId）
- *
- * 安全控制：
- *   - 必须登录（session cookie 校验）
- *   - 只能操作自己的会话
- *   - DELETE 需 Origin 白名单 + JSON Content-Type
+ * @file 会话管理 API — GET/DELETE /api/sessions，列出与远程登出活跃会话
  */
 import { NextResponse } from 'next/server';
 import { getSession, listUserSessions, deleteSessionById } from '@/modules/auth/server';

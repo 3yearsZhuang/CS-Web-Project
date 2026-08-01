@@ -1,14 +1,7 @@
 /**
- * @file 登录历史记录
+ * @file 登录历史记录 — 成功/失败均记录，用于安全监控
  *
- * 拆分自 identity.ts。成功与失败登录均记录，用于会话管理页面展示与
- * 安全监控（暴力破解检测、邮箱扫描攻击检测）。
- *
- * 设计：
- *   - 用户存在但密码错误/账号禁用：记录真实 user_id + attempted_email
- *   - 用户不存在：user_id 为 null，仅记录 attempted_email（用于检测邮箱扫描攻击）
- *   - 时序抗性：本函数在 authenticateUser 返回后调用，不影响其内部 dummy scrypt
- *     均衡逻辑。失败记录的 DB 写入发生在认证判定之后，不引入可观测的时序差异。
+ * 用户不存在时 user_id 为 null 仅记 attempted_email，在认证判定后调用不影响时序均衡。
  */
 
 import crypto from 'node:crypto';
@@ -18,24 +11,7 @@ import type { LoginHistoryEntry } from '../types';
 // 向本文件消费方 re-export，保持 './login-history' 引用便利
 export type { LoginHistoryEntry };
 
-/**
- * 记录登录历史
- *
- * 成功与失败登录均记录，用于会话管理页面展示与安全监控（暴力破解检测）。
- *
- * 失败登录场景：
- *   - 用户存在但密码错误/账号禁用：记录真实 user_id + attempted_email
- *   - 用户不存在：user_id 为 null，仅记录 attempted_email（用于检测邮箱扫描攻击）
- *
- * 时序抗性：本函数在 authenticateUser 返回后调用，不影响其内部 dummy scrypt
- * 均衡逻辑。失败记录的 DB 写入发生在认证判定之后，不引入可观测的时序差异。
- *
- * @param userId - 用户 ID（失败且用户不存在时传 null/undefined）
- * @param ip - 客户端 IP
- * @param userAgent - 客户端 User-Agent
- * @param success - 是否登录成功
- * @param attemptedEmail - 尝试登录的邮箱（失败时记录，用于安全监控）
- */
+/** 记录登录历史 — 用户不存在时 user_id 为 null 仅记 attempted_email；在认证判定后调用不影响时序均衡 */
 export function recordLoginHistory(
   userId: string | null,
   ip?: string,

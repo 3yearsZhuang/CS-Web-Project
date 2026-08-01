@@ -1,19 +1,5 @@
 /**
- * @file 月历视图 — 活动日历
- *
- * 设计原则：
- *   - 极简编辑式 — 工业终端网格，meta-mono 标记 + display-serif 月份
- *   - 状态色编码 — upcoming 描边 / ongoing 实心 / ended 弱化
- *   - 双层交互 — 网格点标记 + 选中日详情面板
- *   - 影院级动效 — 月份切换方向性滑入（motion）
- *
- * 视觉层次：
- *   月份导航 → 周首行 → 日期网格 → 选中日事件列表
- *
- * 移动端兼容：
- *   - 网格保持 7 列，单元格内边距与字号 clamp 自适应
- *   - 事件指示器塌缩为彩色圆点（不显示文字）
- *   - 选中日事件列表从右侧抽屉改为下方堆叠
+ * @file 月历视图 — 活动日历（网格点标记 + 选中日详情面板，移动端塌缩为圆点）
  */
 'use client';
 
@@ -95,14 +81,7 @@ function statusLabel(status: EventItem['status']): string {
   return '—';
 }
 
-/**
- * 月历视图组件
- *
- * 解析活动 date 字段，按月渲染网格，点击日期查看当日活动详情
- *
- * @param props.events - 全部活动列表
- * @returns 月历网格 + 选中日事件列表 + 未排期事件列表
- */
+/** 月历视图组件 — 按月渲染网格，点击日期查看当日活动详情 */
 export function MonthCalendar({ events }: MonthCalendarProps) {
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());

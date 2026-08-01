@@ -1,22 +1,5 @@
 /**
- * @file src/shared/ui/button.tsx — 统一按钮组件
- *
- * 设计原则：
- *   - 封装 globals.css 中 btn-primary / btn-outline / btn-danger 三套 CSS 类
- *   - 内置 focus-amber 可访问性焦点环（始终启用）
- *   - loading 态自动禁用点击 + 显示 Spinner
- *   - 原生 <button> / <a> 属性透传（通过 as 属性）
- *
- * 视觉层次：
- *   - primary：实色背景，用于主要 CTAs
- *   - outline：透明 + 边框，用于次要操作 / 表单取消
- *   - danger：实色 destructive，用于删除/禁用等破坏性操作
- *
- * 用法：
- *   <Button>保存</Button>
- *   <Button variant="outline" size="sm">取消</Button>
- *   <Button variant="danger" loading>删除中...</Button>
- *   <Button as="a" href="/login">登录</Button>
+ * @file Button — 统一按钮组件，封装 primary / outline / danger 三套样式
  */
 
 import { forwardRef } from 'react';

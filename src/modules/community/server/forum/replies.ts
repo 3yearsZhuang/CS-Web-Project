@@ -1,8 +1,5 @@
 /**
- * @file 论坛服务层 — 回复
- *
- * 回复 CRUD + 楼中楼（两层回复结构）。
- * 楼中楼约束：parent_reply_id 必须指向同主题下的主回复（parent_reply_id IS NULL）。
+ * @file 论坛服务层 — 回复（CRUD + 楼中楼，两层结构）
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';

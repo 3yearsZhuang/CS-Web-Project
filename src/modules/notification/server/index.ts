@@ -1,11 +1,5 @@
 /**
- * @file 站内通知服务
- *
- * 提供站内通知的创建、查询、标记已读等功能。
- * 支持系统通知、管理员通知和活动通知三种类型。
- *
- * 核心写入函数（createNotification / createNotificationForAll）已提取到
- * ./notification-core，此文件作为公开 API 入口再导出，并保留查询与业务封装逻辑。
+ * @file 站内通知服务 — 创建、查询、标记已读（核心写入函数在 notification-core.ts）
  */
 import 'server-only';
 import { getDb } from '@/shared/db';

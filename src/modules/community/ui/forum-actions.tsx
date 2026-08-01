@@ -1,22 +1,5 @@
 /**
- * @file 论坛操作栏 — 点赞 / 收藏 / 编辑 / 删除 / 回复
- *
- * 设计原则：
- *   - 单一职责 — 仅负责操作按钮渲染与回调触发，不处理业务逻辑
- *   - 操作鉴权 — isAuthor / isCurrentUserAdmin 控制编辑/删除显隐
- *   - 乐观更新 — 点赞/收藏按钮由父级通过 props 控制 active 状态
- *   - 紧凑模式 compact — 楼中楼用更小尺寸
- *
- * 视觉层次：
- *   - meta-mono 11px + 直角边框 + 1px 发丝线
- *   - 激活态 primary 边框 + primary 文字
- *   - 危险操作（删除）hover 时变 destructive 色
- *   - 中间分割线分隔点赞与编辑操作
- *
- * 移动端兼容：
- *   - flex-wrap 自动换行
- *   - 按钮间距 gap-2 收紧
- *   - 文字按钮在小屏保持可点击（48px 高度足够）
+ * @file 论坛操作栏 — 点赞/收藏/编辑/删除/回复（紧凑模式供楼中楼使用）
  */
 
 'use client';
@@ -65,30 +48,7 @@ interface ForumActionsProps {
   className?: string;
 }
 
-/**
- * 论坛操作栏组件
- *
- * 渲染主题/回复的交互按钮组：点赞、收藏、回复、编辑、删除。
- * 支持紧凑模式（楼中楼用），乐观更新由父级控制 active 状态。
- *
- * @param props.targetType - 操作目标类型（topic/reply）
- * @param props.targetId - 操作目标 ID
- * @param props.likeCount - 点赞数
- * @param props.isLikedByMe - 当前用户是否已点赞
- * @param props.isAuthor - 是否为作者
- * @param props.isLoggedIn - 是否已登录
- * @param props.isCurrentUserAdmin - 是否为管理员
- * @param props.showFavorite - 是否显示收藏按钮
- * @param props.favoriteCount - 收藏数
- * @param props.isFavoritedByMe - 当前用户是否已收藏
- * @param props.compact - 紧凑模式
- * @param props.onLike - 点赞回调
- * @param props.onFavorite - 收藏回调
- * @param props.onReply - 回复回调
- * @param props.onEdit - 编辑回调
- * @param props.onDelete - 删除回调
- * @param props.className - 额外 CSS 类名
- */
+/** 论坛操作栏组件 — 点赞/收藏/回复/编辑/删除按钮组，紧凑模式供楼中楼使用 */
 export function ForumActions({
   targetType,
   targetId,

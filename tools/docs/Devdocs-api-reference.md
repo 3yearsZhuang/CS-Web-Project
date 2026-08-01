@@ -1,8 +1,7 @@
 # API 接口参考
 
-> **最后更新**: 2026-08-01（修复 community 路径重复 + instrumentation 代码片段同步）
-> **验证 cadence**: API 契约变更时
-> **Stale 信号**: API 端点清单与实际路由不一致
+> 最后更新：2026-08-01（修复 community 路径重复 + instrumentation 代码片段同步）
+> 验证 cadence：API 契约变更时 | Stale 信号：API 端点清单与实际路由不一致
 
 ---
 
@@ -19,16 +18,16 @@
 
 | 鉴权级别 | 标识 | 说明 |
 |---------|------|------|
-| **公开** | — | 无需登录，任何人可访问 |
-| **登录** | `requireAuth` | 需携带有效 Session Cookie |
-| **管理员** | `requireAdmin` | 需登录 + 角色为 `admin` 或 `root` |
-| **超级管理员** | `requireRoot` | 需登录 + 角色为 `root` |
+| 公开 | - | 无需登录，任何人可访问 |
+| 登录 | `requireAuth` | 需携带有效 Session Cookie |
+| 管理员 | `requireAdmin` | 需登录 + 角色为 `admin` 或 `root` |
+| 超级管理员 | `requireRoot` | 需登录 + 角色为 `root` |
 
 ### 1.3 请求/响应格式
 
-- **Content-Type**：`application/json`
-- **成功响应**：`{ success: true, data?: ... }`
-- **错误响应**：`{ error: string }` + 对应 HTTP 状态码
+- Content-Type：`application/json`
+- 成功响应：`{ success: true, data?: ... }`
+- 错误响应：`{ error: string }` + 对应 HTTP 状态码
 
 ### 1.4 安全措施
 
@@ -363,7 +362,7 @@
 
 ## 十二、速率限制参考
 
-所有限制器集中定义于 [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts) 的 `RATE_LIMIT_CONFIG`。默认值均可通过环境变量覆盖：`RATE_LIMIT_<NAME>_MAX`（窗口内最大次数）与 `RATE_LIMIT_<NAME>_WINDOW_MS`（窗口时长毫秒），`<NAME>` 为下表「限制器」列的大写形式（如 `RATE_LIMIT_LOGIN_MAX=20`）。
+限制器集中定义于 [src/shared/security/security.ts](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/src/shared/security/security.ts) 的 `RATE_LIMIT_CONFIG`。默认值可通过环境变量覆盖：`RATE_LIMIT_<NAME>_MAX`（窗口内最大次数）与 `RATE_LIMIT_<NAME>_WINDOW_MS`（窗口时长毫秒），`<NAME>` 为下表「限制器」列的大写形式（如 `RATE_LIMIT_LOGIN_MAX=20`）。
 
 | 限制器 | 默认值 | 窗口 | key 维度 | 主要路由 |
 |--------|:------:|:----:|---------|---------|
@@ -386,7 +385,7 @@
 | `resourceSubmit` | 5 | 60s | IP | 已定义预留（当前路由复用 `forumUpload`/`forumReply`） |
 | `resourceUpload` | 5 | 60s | IP | 已定义预留（当前路由复用 `forumUpload`） |
 | `joinApplication` | 3 | 60s | IP | 已定义预留（入社申请审核走 `adminActions`） |
-| 读操作 | — | — | — | 无硬限制 |
+| 读操作 | - | - | - | 无硬限制 |
 
 > 限制器为单进程内存实现（`Map`），适合单实例部署；多实例部署前必须迁移到 Redis 等共享存储。响应头 `Retry-After` 与 `X-RateLimit-Remaining` 标识剩余配额。
 
@@ -400,9 +399,9 @@
 | 201 | 创建成功 |
 | 302 | 重定向（OAuth） |
 | 400 | 请求参数错误 |
+| 403 | 401 |
 | 401 | 未登录 / Session 过期 |
-| 403 | 权限不足 |
-| 404 | 资源不存在 |
+| 404 | 403 |
 | 409 | 冲突（如重复注册、重复报名） |
 | 413 | 上传文件过大 |
 | 429 | 速率限制 |
@@ -489,10 +488,10 @@ appBus.on('reply.created', (data) => { ... });
 appBus.off('reply.created', handler);
 ```
 
-**运行时特性**：
-- **同步 emit**：Node.js EventEmitter 默认同步执行所有监听器（对应 ADR-014）
-- **类型安全**：通过 `AppEventMap` 约束事件名和 payload
-- **单例**：模块级导出 `appBus`，全进程共享
+运行时特性：
+- 同步 emit：Node.js EventEmitter 默认同步执行所有监听器（对应 ADR-014）
+- 类型安全：通过 `AppEventMap` 约束事件名和 payload
+- 单例：模块级导出 `appBus`，全进程共享
 
 ### 15.2 事件清单
 
@@ -521,7 +520,7 @@ appBus.off('reply.created', handler);
 
 > 对应 [ADR-013](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md#adr-013-事件监听器显式初始化)（已实施 2026-07-29）。
 
-通知模块的事件监听器已迁移至 `src/instrumentation.ts` 显式初始化（实际逻辑委托给 `src/instrumentation-node.ts`，server-only，使用 pino logger），不再依赖模块加载副作用：
+通知模块事件监听器迁移至 `src/instrumentation.ts` 显式初始化（逻辑委托给 `src/instrumentation-node.ts`，server-only，使用 pino logger），不再依赖模块加载副作用：
 
 ```typescript
 // src/instrumentation.ts - Next.js instrumentation 入口
@@ -533,7 +532,7 @@ export async function register() {
 }
 ```
 
-`instrumentation-node.ts` 中显式调用 `initNotificationEvents()` 注册通知事件监听器，注册 `unhandledRejection`/`uncaughtException` 全局处理器写入 pino 结构化日志（ADR-013 + ADR-015）。`initNotificationEvents()` 内部有幂等保护（`initialized` 标志），重复调用安全。基础健康检查 `/api/health` 已就绪；事件监听器状态探活端点 `/api/health/events` 规划中。
+`instrumentation-node.ts` 显式调用 `initNotificationEvents()` 注册通知事件监听器，并注册 `unhandledRejection`/`uncaughtException` 全局处理器写入 pino 结构化日志（ADR-013 + ADR-015）。`initNotificationEvents()` 内部有幂等保护（`initialized` 标志），重复调用安全。基础健康检查 `/api/health` 已就绪；事件监听器状态探活端点 `/api/health/events` 规划中。
 
 ---
 
@@ -541,7 +540,7 @@ export async function register() {
 
 ### 16.1 API 版本策略
 
-当前 API 无版本前缀（如 `/api/v1/...`），采用**向后兼容演进**策略：
+当前 API 无版本前缀（如 `/api/v1/...`），采用向后兼容演进策略：
 
 | 变更类型 | 策略 |
 |---------|------|
@@ -556,19 +555,19 @@ export async function register() {
 
 当必须引入破坏性变更时：
 
-1. **评估必要性**：能否通过新增字段避免？对应 [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) FF2（公开契约兼容）
-2. **记录 ADR**：在 roadmap 新增 ADR 说明变更原因和影响
-3. **双写过渡**：新旧字段同时返回，旧字段标记 `@deprecated`
-4. **客户端迁移**：通告所有已知客户端，提供迁移窗口
-5. **移除旧字段**：确认无客户端依赖后移除
+1. 评估必要性：能否通过新增字段避免？对应 [Devdocs-roadmap.md](file:///Users/3yearszhuang/Documents/Zhuang's_Projects/fztbucs-projects/tools/docs/Devdocs-roadmap.md) FF2（公开契约兼容）
+2. 记录 ADR：在 roadmap 新增 ADR 说明变更原因和影响
+3. 双写过渡：新旧字段同时返回，旧字段标记 `@deprecated`
+4. 客户端迁移：通告所有已知客户端，提供迁移窗口
+5. 移除旧字段：确认无客户端依赖后移除
 
 ### 16.3 响应字段稳定性
 
-以下字段为**稳定契约**，客户端可依赖：
+以下字段为稳定契约，客户端可依赖：
 
-- `success: boolean` — 成功响应固定字段
-- `error: string` — 错误响应固定字段
-- `code: string` — 错误响应机器可读码（见第十四章）
+- `success: boolean` - 成功响应固定字段
+- `error: string` - 错误响应固定字段
+- `code: string` - 错误响应机器可读码（见第十四章）
 - 分页响应的 `items` / `total` / `page` / `pageSize` 字段
 
 其他业务字段（如 `displayName`、`bio`）可能随业务演进调整，客户端应做容错处理。
@@ -583,7 +582,7 @@ export async function register() {
 |------|------|------|------|
 | GET | `/api/health` | 公开 | 基础存活检查，返回 `{ status, timestamp, version, runtime, checks: { database, disk } }`；DB 异常时返回 503 |
 
-**响应示例（200）**：
+响应示例（200）：
 
 ```json
 {

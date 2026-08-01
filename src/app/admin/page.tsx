@@ -1,24 +1,6 @@
 /**
- * @file 管理员控制台页面（/admin）— 精简容器
- *
- * 设计原则：
- *   - 容器只负责：身份校验、Tab 路由、Hero/侧栏布局
- *   - 每个 Tab 的领域逻辑（列表 / 模态框 / API 调用）下沉到对应的子面板
- *   - 子面板位于 @/modules/admin/ui/* 与 @/components/{forum,tools}/*
- *
- * 视觉层次：
- *   [Hero] — display-serif 大标题 + 当前管理员邮箱
- *   [Side] — FloatingCapsuleSidebar 数字章节标记
- *   [Body] — 按 activeTab 渲染对应子面板
- *
- * 访问控制：
- *   - 客户端组件，未登录（401）重定向到 /login
- *   - 非 admin / root 或被禁用 → 显示无权限提示
- *   - logs Tab 仅 root 可见（侧栏配置过滤）
- *
- * 移动端兼容：
- *   - clamp 字号自适应；12 栏栅格在小屏塌缩为单列
- *   - 表格 / 模态框由各子面板自行处理小屏适配
+ * @file 管理员控制台（/admin）— 容器只负责身份校验、Tab 路由、Hero/侧栏布局
+ * 领域逻辑下沉到 @/modules/admin/ui/* 子面板；logs Tab 仅 root 可见
  */
 'use client';
 

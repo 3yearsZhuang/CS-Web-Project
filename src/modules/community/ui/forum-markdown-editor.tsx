@@ -1,25 +1,5 @@
 /**
- * @file Markdown 编辑器完整版 — 论坛发主题/回复
- *
- * 设计原则：
- *   - 基于 MarkdownEditorBase，额外提供工具栏和图片上传
- *   - 工具栏 — meta-mono 风格图标按钮，插入 Markdown 语法到光标位置
- *   - 图片上传 — 调用 /api/forum/upload，返回 URL 后插入 ![](url)
- *   - 受控组件 — value/onChange 由父级管理
- *
- * 视觉层次：
- *   - 工具栏：border-b 发丝线 + meta-mono 按钮 + 横向滚动（移动端）
- *   - 编辑/预览区：由 MarkdownEditorBase 负责
- *   - 上传中：按钮 disabled + "Uploading..." 文案
- *
- * 适用场景：
- *   - /forum/new 发新帖
- *   - /forum/[category]/[topicId] 编辑主题
- *   - /forum/[category]/[topicId] 回复
- *
- * 移动端兼容：
- *   - 工具栏 overflow-x-auto 横向滚动
- *   - textarea 字号 16px 防 iOS 缩放
+ * @file Markdown 编辑器完整版 — 论坛发主题/回复（工具栏 + 图片上传，基于 MarkdownEditorBase）
  */
 
 'use client';

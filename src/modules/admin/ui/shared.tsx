@@ -1,11 +1,5 @@
 /**
- * @file 管理员面板共享 UI 外壳 — ModalShell + Field 通用组件
- *
- * ModalShell 特性：
- *   - focus trap：打开时聚焦内容区首个可聚焦元素，关闭时恢复焦点到触发按钮
- *   - Escape 关闭 + body 滚动锁定
- *   - 点击遮罩关闭 + ✕ 按钮关闭
- *   - meta-mono 标题栏 + bg-black/70 遮罩
+ * @file 管理员面板共享 UI — ModalShell（focus trap）+ Field 通用组件
  */
 
 'use client';

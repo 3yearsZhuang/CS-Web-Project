@@ -1,16 +1,7 @@
 /**
- * @file 角色权限管理服务层
+ * @file 角色权限管理服务层 — 角色注册表与权限映射 CRUD + 权限查询
  *
- * 提供角色注册表与权限映射的 CRUD 操作，以及权限查询能力。
- *
- * 设计原则：
- *   - root 角色永远拥有所有权限（含 root_only），不查 DB
- *   - user 角色永远无管理权限，不查 DB
- *   - root_only 权限不存 DB，仅 root 可用
- *   - hasPermission(role, perm) 作为统一权限判断入口，供路由层使用
- *   - 内置角色（is_system=1）不可删除；受保护角色（is_protected=1）权限不可修改
- *
- * 调用方：API 路由 /api/admin/roles/* （仅 root 可访问）
+ * root 永远拥有所有权限、user 永远无管理权限（均不查 DB）；root_only 权限仅 root 可用。
  */
 
 import { AppError } from '@/shared/app-error';
@@ -64,17 +55,7 @@ export interface UpdateRolePermissionsInput {
 
 /* ============= 权限查询 ============= */
 
-/**
- * 权限缓存（进程级，仅缓存非内置角色的权限）
- *
- * 缓存策略：
- *   - root / user 不缓存（硬编码）
- *   - 内置角色（admin/content_moderator/exam_admin/task_publisher）缓存 60 秒
- *   - 自定义角色缓存 60 秒
- *   - 角色权限变更时主动清除对应缓存
- *
- * 缓存原因：避免每次 API 请求都查询 role_permissions 表。
- */
+/** 权限缓存（进程级）— root/user 不缓存，其余角色缓存 60 秒，变更时主动清除 */
 interface PermissionCacheEntry {
   permissions: Set<string>;
   expiresAt: number;
@@ -92,15 +73,7 @@ export function invalidateAllPermissionCache(): void {
   permissionCache.clear();
 }
 
-/**
- * 获取角色被授予的权限点 key 集合
- *
- * - root：返回所有权限点（含 root_only）
- * - user：返回空集
- * - 其他角色：查询 DB role_permissions 表（granted=1）
- *
- * 结果会被进程级缓存（60 秒 TTL），权限变更时主动清除。
- */
+/** 获取角色权限点集合 — root 返回全部、user 返回空、其他查 DB（60 秒缓存） */
 function getRolePermissions(roleKey: string): Set<string> {
   // root 永远拥有所有权限
   if (roleKey === 'root') {
@@ -136,19 +109,7 @@ function getRolePermissions(roleKey: string): Set<string> {
   return permissions;
 }
 
-/**
- * 判断角色是否拥有指定权限
- *
- * 统一权限判断入口，供路由层调用：
- *   - root 永远返回 true（含 root_only 权限）
- *   - user 永远返回 false
- *   - root_only 权限仅 root 可用
- *   - 其他角色查询 DB 中的 role_permissions
- *
- * @example
- *   hasPermission(req.user.role, 'forum.topic.hide')
- *   hasPermission(req.user.role, 'user.delete')  // 仅 root 返回 true
- */
+/** 判断角色是否拥有指定权限 — 统一入口，root 全放行、user 全拒绝、root_only 仅 root */
 export function hasPermission(role: string, permission: string): boolean {
   // root 永远拥有所有权限
   if (role === 'root') return true;
@@ -184,11 +145,7 @@ export function isAdminRoleDynamic(role: string): boolean {
 
 /* ============= 角色 CRUD ============= */
 
-/**
- * 列出所有角色（含权限点与用户数）
- *
- * 返回结果按 sortOrder 升序排列，内置角色在前。
- */
+/** 列出所有角色（含权限点与用户数）— 按 sortOrder 升序，内置在前 */
 export function listRoles(): RoleRecord[] {
   const db = getDb();
   const roleRows = db
@@ -236,11 +193,7 @@ export function listRoles(): RoleRecord[] {
   });
 }
 
-/**
- * 获取单个角色详情
- *
- * 校验失败抛 Error('NOT_FOUND')。
- */
+/** 获取单个角色详情 — 不存在抛 NOT_FOUND */
 export function getRole(roleKey: string): RoleRecord {
   const db = getDb();
   const row = db
@@ -384,12 +337,7 @@ export function createRole(
   return getRole(key);
 }
 
-/**
- * 更新角色元数据（displayName / description）
- *
- * 受保护角色（root/user）不允许修改元数据。
- * 校验失败抛 Error('VALIDATION_ERROR')，不存在抛 Error('NOT_FOUND')。
- */
+/** 更新角色元数据（displayName/description）— 受保护角色不可改；抛 VALIDATION_ERROR / NOT_FOUND */
 export function updateRole(
   adminId: string,
   roleKey: string,
@@ -453,15 +401,7 @@ export function updateRole(
   return getRole(roleKey);
 }
 
-/**
- * 全量更新角色权限
- *
- * - 传入的 permissions 列表将完全替换该角色现有权限
- * - root_only 权限不允许授予非 root 角色（自动过滤并审计）
- * - 受保护角色不允许修改权限
- *
- * 校验失败抛 Error('VALIDATION_ERROR')，不存在抛 Error('NOT_FOUND')。
- */
+/** 全量更新角色权限 — root_only 自动过滤并审计；受保护角色不可改；抛 VALIDATION_ERROR / NOT_FOUND */
 export function updateRolePermissions(
   adminId: string,
   roleKey: string,
@@ -556,11 +496,7 @@ export function deleteRole(
 
 /* ============= 权限点查询 ============= */
 
-/**
- * 获取所有权限点定义（扁平列表）
- *
- * 供前端 [ 00 ] 面板渲染权限矩阵。
- */
+/** 获取所有权限点定义（扁平列表）— 供前端权限矩阵渲染 */
 export function listPermissionModules() {
   return ALL_PERMISSIONS.map((p) => ({
     key: p.key,

@@ -20,8 +20,6 @@ import { jsonError } from './http-helpers';
  * 安全：使用精确 origin 匹配（scheme + host + port），而非 `startsWith` 前缀匹配。
  * 前缀匹配会被形如 `https://example.com.evil.com` 的同形子域名绕过 ——
  * 攻击者注册 `example.com.evil.com` 即可伪装成受信来源。
- *
- * 返回 null 表示通过；NextResponse 表示拒绝。
  */
 export function assertAllowedOrigin(req: Request): NextResponse | null {
   const origin = req.headers.get('origin');

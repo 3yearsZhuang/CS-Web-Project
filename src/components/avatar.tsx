@@ -1,19 +1,5 @@
 /**
- * @file Avatar 头像组件
- *
- * 设计原则：
- *   - 直角方形（无 border-radius），匹配工业美学
- *   - 上传/预设头像：显示图片
- *   - 默认（initial）：显示邮箱首字母，琥珀色背景
- *   - 加载失败时回退到 initial
- *
- * 视觉层次：
- *   - 细发丝线边框（1px var(--border)）
- *   - 悬停时边框变琥珀色
- *   - 可点击时有 cursor-pointer
- *
- * 移动端兼容：
- *   - size 通过 prop 控制，自适应不同场景（navbar 32px / profile 128px）
+ * @file Avatar 头像组件 — 直角方形，支持上传/预设图片与首字母回退
  */
 
 'use client';

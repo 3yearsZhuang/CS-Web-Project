@@ -1,20 +1,8 @@
 #!/usr/bin/env node
 /**
- * @file tools/scripts/dev-server.mjs — 跨平台开发服务器启动脚本
+ * @file tools/scripts/dev-server.mjs — 开发服务器启动脚本
  *
- * 功能：
- *   1. 释放目标端口（lsof / netstat 自动适配）
- *   2. 设置默认端口（2333，可被 DEPLOY_RUN_PORT 覆盖）
- *   3. 通过 pnpm tsx watch 启动 src/server.ts，文件变更自动重启
- *   4. 自动创建 data/ 目录（SQLite DB 父目录）
- *
- * 环境变量：
- *   - DEPLOY_RUN_PORT — 自定义端口（默认 2333）
- *   - PORT — 自定义端口（与 DEPLOY_RUN_PORT 同义，优先级较低）
- *
- * 用法：
- *   pnpm dev                          # 默认端口 2333
- *   DEPLOY_RUN_PORT=3000 pnpm dev     # 指定端口 3000
+ * 释放目标端口后通过 pnpm tsx watch 启动 src/server.ts，文件变更自动重启；默认端口 2333。
  */
 import { execSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -24,24 +12,16 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = resolve(__dirname, '..');
 
-/** 默认端口 2333 — 自定义端口，避开 macOS AirPlay 占用的 5000 */
+/** 默认端口 2333，避开 macOS AirPlay 占用的 5000 */
 const DEFAULT_PORT = 2333;
 const port = process.env.DEPLOY_RUN_PORT || process.env.PORT || DEFAULT_PORT;
 
-/**
- * 查找并杀死占用指定端口的进程
- *
- * 跨平台策略：
- *   - macOS / Linux: 使用 lsof
- *   - Windows: 使用 netstat + taskkill
- */
 function killPortIfListening(targetPort) {
   const platform = process.platform;
   let pids = [];
 
   try {
     if (platform === 'win32') {
-      // Windows: netstat -ano | findstr :PORT
       const out = execSync(`netstat -ano | findstr :${targetPort}`, {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -55,7 +35,6 @@ function killPortIfListening(targetPort) {
         ),
       ];
     } else {
-      // macOS / Linux: lsof -ti :PORT
       const out = execSync(`lsof -ti :${targetPort}`, {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -91,12 +70,11 @@ function killPortIfListening(targetPort) {
   return new Promise((r) => setTimeout(r, 1000));
 }
 
-/** 主流程 */
 async function main() {
   console.log(`▶ Clearing port ${port} before start...`);
   await killPortIfListening(port);
 
-  // 确保数据目录存在（SQLite DB 父目录）
+  // SQLite DB 父目录
   const dataDir = resolve(projectRoot, 'data');
   if (!existsSync(dataDir)) {
     console.log(`▶ Creating data directory: ${dataDir}`);

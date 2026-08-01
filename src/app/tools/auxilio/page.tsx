@@ -1,22 +1,5 @@
 /**
- * @file Auxilio 学习成长 Agent（/tools/auxilio）
- *
- * 设计原则：
- *   - 严格遵循设计规范：12 栏栅格 + Hero 折叠 + section-marker
- *   - 规则引擎 MVP：考试薄弱点 → 资源推荐
- *   - 需要登录才能使用
- *
- * 视觉层次：
- *   [ 00 ] — Auxilio / Agent      →  Hero + 返回
- *   ─────────────────────────────────────────
- *   [ 01 ] — 学习分析             →  总览统计 + 薄弱标签
- *   [ 02 ] — 推荐资源             →  匹配的资源卡片列表
- *
- * 数据流：
- *   - GET /api/tools/auxilio → { analysis: AuxilioAnalysis }
- *
- * 移动端兼容：
- *   - 统计卡片小屏堆叠
+ * @file Auxilio 学习成长 Agent（/tools/auxilio）— 规则引擎 MVP：考试薄弱点 → 资源推荐
  */
 
 'use client';

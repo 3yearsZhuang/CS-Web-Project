@@ -1,16 +1,7 @@
 /**
- * @file 社区模块 — 统一共享类型
+ * @file 社区模块 — 统一共享类型（forum + blog + members + Feed 聚合）
  *
- * 合并自原 forum / blog / members 三个模块的公开类型，以及 community 自身的 Feed 聚合类型。
- *
- * 设计原则：
- *   - Feed Item 是 forum topics / blog posts / members 的统一展示层抽象
- *   - 保留原始类型字段（不裁剪），通过 kind 判别渲染分支
- *   - 聚合 API 返回 FeedItem[]，前端按 kind 选择对应组件渲染
- *
- * 类型边界：
- *   - ForumTopic / BlogPost / MemberItem 在此处统一定义
- *   - FeedItem 是判别联合（discriminated union），kind 字段区分来源
+ * FeedItem 是判别联合，kind 字段区分来源（topic/post/member）。
  */
 
 // ============= 论坛类型（原 forum/types） =============

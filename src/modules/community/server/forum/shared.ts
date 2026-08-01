@@ -1,9 +1,5 @@
 /**
  * @file 论坛服务层 — 共享基础（内部类型与工具函数）
- *
- * 内部 DB 行类型（ForumCategoryRow、ForumTopicRow、ForumReplyRow、UserSummaryRow）
- * 和转换函数保留在此，不对外公开。
- * 公开类型已迁移到 @/modules/community/types。
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';

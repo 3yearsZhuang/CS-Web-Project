@@ -1,33 +1,14 @@
 'use client';
 
 /**
- * @file useCollapsingHero — Hero 区域折叠 hook（首次滚动触发，点击标题回顶展开）
- *
- * 时序链路（事件驱动先后排序）：
- *   页面挂载(≈初始加载就绪)
- *     → LOAD_DELAY 缓冲（由 StaggerContainer delayChildren 承载，字体不立即浮现）
- *     → 字体浮现（StaggerContainer 子项逐个完成）—— 期间不锁滚，用户可自由滚动
- *     → StaggerContainer 触发 onRevealComplete
- *     → 用户首次向下滚动（scrollY > 阈值）→ 折叠为 sticky 悬浮态
- *     → 胶囊（FloatingCapsuleSidebar）在折叠后淡入（capsuleVisible = true）
- *     → 移除 scroll listener（一次性）
- *
- * 闭环交互：折叠后点击标题文字 → 胶囊淡出（capsuleVisible = false）→ 平滑回顶 → 展开还原 → 重新挂载 scroll listener
+ * @file useCollapsingHero — Hero 区域折叠 hook（首次滚动触发折叠，点击标题回顶展开）
  *
  * 设计要点：
  *   - 折叠由"用户首次滚动"触发，而非固定延时，让用户掌控节奏
- *   - 不再锁定滚动 — 字体浮现期间用户可自由滚动
- *   - 折叠后延迟 800ms（CSS transition 结束）设 capsuleVisible = true，胶囊才淡入
- *   - 点击标题展开时立即 capsuleVisible = false，胶囊淡出
- *   - 折叠后立即移除 scroll listener，避免持续监听
- *   - 点击展开不重播动画，仅用 CSS transition 平滑还原
+ *   - 字体浮现期间不锁滚动，用户可自由滚动
+ *   - 折叠后延迟 800ms（CSS transition 结束）胶囊才淡入；展开时立即淡出
+ *   - 折叠后立即移除 scroll listener；展开不重播动画，仅用 CSS transition 还原
  *   - 兜底：SAFETY_MAX 内未收到 onRevealComplete 则强制推进（防永久无 scroll listener）
- *
- * 用法：
- *   const { collapsed, capsuleVisible, onRevealComplete, onTitleClick } = useCollapsingHero();
- *   <StaggerContainer onComplete={onRevealComplete}>...</StaggerContainer>
- *   <h1 onClick={collapsed ? onTitleClick : undefined} className={collapsed ? 'cursor-pointer' : ''}>...</h1>
- *   <AnimatePresence>{capsuleVisible && <FloatingCapsuleSidebar ... />}</AnimatePresence>
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HERO_TIMING } from '@/components/effects/motion-primitives';

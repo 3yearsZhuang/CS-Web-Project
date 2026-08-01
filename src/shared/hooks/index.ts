@@ -1,12 +1,5 @@
 /**
- * @file shared/hooks 统一导出
- *
- * 集中导出全局可复用的客户端 hooks。所有 hook 均为 'use client' 模块，
- * 消费方组件需自身标记 'use client'。
- *
- * 使用：
- *   import { useAuth, useDebounce, useFocusTrap, useCollapsingHero,
- *            useTopicDetail, useTopicActions, useReplyActions } from '@/shared/hooks';
+ * @file shared/hooks 统一导出 — 全局可复用客户端 hooks（均为 'use client'）
  */
 
 export { useAuth } from './use-auth';

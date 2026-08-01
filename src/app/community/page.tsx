@@ -1,30 +1,6 @@
 /**
  * @file 社区聚合首页 /community — 三栏布局：版块导航 + Feed 流 + 热榜/活跃用户
- *
- * 设计原则：
- *   - 复用论坛页面的 Hero + StaggerContainer + FloatingCapsuleSidebar 视觉语言
- *   - 用判别联合 FeedItem 统一渲染三种内容（topic / post / member）
- *   - 类型 Tab 切换 + 关键词搜索 + 标签筛选三维度过滤
- *   - 三栏布局：左侧版块导航 + 中间 Feed 流 + 右侧热榜/活跃用户
- *
- * 视觉层次：
- *   [ 00 ] — Community    →  Hero（汇聚热爱技术的每一份声音）
- *   ─────────────────────────────────────────
- *   左侧栏  — 版块导航 + 快速入口
- *   中间栏  — Feed 筛选 + 聚合信息流
- *   右侧栏  — 仪表盘 + 热榜 + 活跃用户
- *
- * 数据流：
- *   - GET /api/community/feed?kind=&tag=&search=&page=  →  聚合 Feed
- *   - GET /api/community/tags                              →  聚合标签
- *   - GET /api/community/feed?stats=1                      →  总览统计
- *   - GET /api/community/forum/categories                            →  版块列表
- *   - GET /api/community/forum/topics?sort=hot                       →  热榜
- *
- * 移动端兼容：
- *   - 左右侧栏在 <md 时隐藏，仅显示中间 Feed
- *   - clamp 字号自适应
- *   - Feed 卡片在小屏堆叠
+ * 用判别联合 FeedItem 统一渲染 topic/post/member，支持类型/搜索/标签三维度过滤
  */
 
 'use client';

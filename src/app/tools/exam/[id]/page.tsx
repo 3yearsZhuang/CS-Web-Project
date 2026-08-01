@@ -1,16 +1,5 @@
 /**
- * @file 考试答题页（/tools/exam/[id]）
- *
- * 设计原则：
- *   - 终端风格答题界面 — 题目列表侧边栏 + 答题区域
- *   - 自动判分 — 选择题提交后即时显示结果
- *   - 计时器 — 显示剩余时间
- *   - 移动端自适应 — 题目列表抽屉式
- *
- * 数据流：
- *   - GET /api/tools/exam/[id] → 考试详情 + 题目（不暴露答案）
- *   - POST /api/tools/exam/[id]/submit → 提交答案
- *   - GET /api/tools/exam/[id]/my-results → 已提交结果
+ * @file 考试答题页（/tools/exam/[id]）— 题目列表侧边栏 + 答题区 + 计时器 + 自动判分
  */
 'use client';
 

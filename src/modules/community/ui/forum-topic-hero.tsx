@@ -1,19 +1,5 @@
 /**
- * @file 帖子详情 Hero — 标题 + 面包屑 + 徽章 + 元信息（收缩/展开两态）
- *
- * 设计原则：
- *   - 展示态组件，由调用方传入 topic 数据与 hero 收缩状态
- *   - 复用 CollapsingHero 外壳，内含面包屑/徽章/标题/元信息四段
- *   - 收缩态仅显示标题（可点击展开），展开态显示全部
- *
- * 视觉层次：
- *   - hero-reveal 动画统一走 var(--ease-ark)
- *   - clamp 字号自适应（展开 56px / 收缩 36px）
- *   - meta-mono 元信息，Avatar 28px 头像
- *
- * 移动端兼容：
- *   - flex-wrap 元信息自动换行
- *   - clamp 字号适配小屏
+ * @file 帖子详情 Hero — 标题 + 面包屑 + 徽章 + 元信息（收缩/展开两态，复用 CollapsingHero）
  */
 'use client';
 

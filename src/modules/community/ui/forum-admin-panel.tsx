@@ -1,33 +1,5 @@
 /**
- * @file 管理员论坛面板 — 版块管理 + 主题审核
- *
- * 设计原则：
- *   - 子视图切换：categories / topics — 与 /admin 用户管理的子视图风格一致
- *   - section-marker [ NN ] 数字章节标记
- *   - 工业终端表格 — 直角边框 + 等宽元数据 + 发丝线分隔
- *   - 就地管控 — 搜索 / 筛选 / 分页 / 行内操作，无跳转
- *   - 审计操作 — 隐藏 / 恢复 / 置顶 / 加精 / 硬删除均带二次确认
- *
- * 视觉层次：
- *   [ 01 ] Categories  →  版块列表 + 新建表单 + 行内编辑 + 删除
- *   [ 02 ] Topics      →  主题审核（状态筛选 + 搜索 + 行内操作）
- *
- * 数据流：
- *   - GET    /api/admin/community/community/forum/categories        →  版块列表
- *   - POST   /api/admin/community/community/forum/categories        →  新建版块
- *   - PUT    /api/admin/community/community/forum/categories/[id]   →  更新版块
- *   - DELETE /api/admin/community/community/forum/categories/[id]   →  删除版块
- *   - GET    /api/admin/community/community/forum/topics            →  主题列表（含 hidden）
- *   - POST   /api/admin/community/community/forum/topics/[id]/hide  →  隐藏
- *   - POST   /api/admin/community/community/forum/topics/[id]/restore → 恢复
- *   - POST   /api/admin/community/community/forum/topics/[id]/pin   →  置顶/取消置顶
- *   - POST   /api/admin/community/community/forum/topics/[id]/feature → 加精/取消加精
- *   - DELETE /api/admin/community/community/forum/topics/[id]       →  硬删除
- *
- * 移动端兼容：
- *   - 表格在小屏退化为卡片列表
- *   - 子视图 tab 横向滚动
- *   - 表单单列
+ * @file 管理员论坛面板 — 版块管理 + 主题审核（categories/topics 子视图切换）
  */
 
 'use client';

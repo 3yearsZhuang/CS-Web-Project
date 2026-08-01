@@ -1,17 +1,8 @@
 /**
- * @file SQLite Driver — 把 better-sqlite3 包装为 DbEngine 接口
+ * @file SQLite Driver — better-sqlite3 包装为 DbEngine 接口
  *
- * 设计原则：
- *   - 完全复用现有 getDb() 单例，不新建连接
- *   - better-sqlite3 是同步 API，本 driver 用 await 包装为 Promise（统一接口）
- *   - 事务通过 db.transaction() 实现，嵌套通过 SAVEPOINT 自动支持
- *
- * 迁移意义：
- *   现有 641 处 db.prepare/get/run 调用保持不变（仍走 getDb()）；
- *   新 Repository 层通过本 driver 走 DbEngine 接口，未来切 PG 不改 Repository 代码。
- *
- * 环境变量：
- * - SQLITE_DB_PATH — SQLite 文件路径（透传给 getDb）
+ * 复用 getDb() 单例；better-sqlite3 同步 API 用 await 包装为 Promise 统一接口；事务通过 BEGIN/COMMIT 手动控制以支持 async fn。
+ * 新 Repository 层走 DbEngine 接口，未来切 PG 不改 Repository 代码。
  */
 import 'server-only';
 import { getDb, type DB } from '@/shared/db';
@@ -24,11 +15,7 @@ export interface SqliteEngine extends DbEngine {
   readonly raw: DB;
 }
 
-/**
- * 创建 SQLite engine 实例
- *
- * 内部调用 getDb() 复用单例，schema 初始化由 getDb() 负责。
- */
+/** 创建 SQLite engine 实例（内部调用 getDb() 复用单例，schema 初始化由 getDb() 负责） */
 export function createSqliteEngine(): SqliteEngine {
   const db = getDb();
 
@@ -60,8 +47,7 @@ export function createSqliteEngine(): SqliteEngine {
     },
 
     async transaction<T>(fn: (tx: DbEngine) => Promise<T>): Promise<T> {
-      // better-sqlite3 的 transaction 是同步的；我们用 BEGIN/COMMIT 手动控制
-      // 以便在 async fn 中正确工作
+      // better-sqlite3 的 transaction 是同步的，用 BEGIN/COMMIT 手动控制以便在 async fn 中工作
       const txEngine: DbEngine = {
         provider: 'sqlite',
         execute: (s, p = []) => engine.execute(s, p),

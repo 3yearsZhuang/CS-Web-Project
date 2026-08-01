@@ -1,10 +1,5 @@
 /**
- * @file 头像预设配置
- *
- * 6 个内置预设头像，SVG 文件存放于 public/avatars/presets/。
- * 用户可从中选择，也可上传自定义图片。
- *
- * presetId 从 1 开始，与文件名 preset-<id>.svg 一一对应。
+ * @file 头像预设配置 — 6 个内置预设头像（preset-<id>.svg）
  */
 
 export interface AvatarPreset {

@@ -1,15 +1,5 @@
 /**
- * @file 密码哈希原语 — scrypt + 随机 salt
- *
- * 下沉自 modules/auth/server/identity — admin/password-reset、auth/totp、
- * auth/oauth、auth/password-reset、api/profile/password 等多处需要密码哈希，
- * 下沉后消除 admin 模块对 auth/server 的密码哈希直接依赖。
- *
- * 设计：
- *   - scryptSync + 随机 16 字节 salt，格式 `salt:hash`（均为 hex）
- *   - 仅含纯 crypto 原语，不依赖 DB / 模块状态，可被任意 server-only 模块复用
- *
- * 运行时边界：server-only（依赖 node:crypto 的 scryptSync）。
+ * @file 密码哈希原语 — scrypt + 随机 salt（server-only，纯 crypto 原语不依赖 DB）
  */
 
 import 'server-only';

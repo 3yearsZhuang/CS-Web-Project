@@ -1,14 +1,7 @@
 /**
  * @file shared/utils 统一导出
  *
- * 集中导出全局工具函数、UI 常量与服务封装。
- *
- * 注意：
- *   - image-utils / mail 为 server-only 模块，仅可在服务端代码中导入
- *   - utils / ui-constants / tech-tags / pagination / monitoring 为同构模块，前后端均可安全导入
- *
- * 使用：
- *   import { formatDate, EASE, INPUT_CLASS, computePagination } from '@/shared/utils';
+ * image-utils/mail 为 server-only 模块；utils/ui-constants/tech-tags/pagination/monitoring 为同构模块。
  */
 
 export { formatDate, formatDateTime, formatRelativeTime } from './utils';

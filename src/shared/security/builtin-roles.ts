@@ -1,10 +1,5 @@
 /**
- * @file 系统内置角色定义
- *
- * 角色元数据与角色→权限映射存 DB（roles / role_permissions 表）。
- * root 角色永远拥有所有权限（硬编码，不查 DB）；user 角色永远无管理权限。
- *
- * 运行时边界：client + server（纯常量与类型定义，不依赖 Node API）
+ * @file 系统内置角色定义（root 全权限硬编码，user 无管理权限；client + server 纯常量）
  */
 
 import { ALL_PERMISSIONS } from './permission-points';
@@ -36,17 +31,7 @@ export interface RoleDefinition {
 /* ============= 系统内置角色定义 ============= */
 
 /**
- * 系统内置角色清单
- *
- * - root：超级管理员，永远拥有所有权限（含 root_only），权限不可修改
- * - admin：普通管理员，拥有除 root_only 外的全部权限
- * - content_moderator：内容管理员，仅论坛相关权限
- * - exam_admin：考试管理员，仅考试相关权限
- * - task_publisher：任务发布者，仅任务相关权限
- * - user：普通用户，无任何管理权限
- *
- * 这些定义在迁移 v2 中写入 DB 的 roles 表，作为初始数据。
- * 后续可在 [ 00 ] 面板创建自定义角色（非 system）。
+ * 系统内置角色清单（迁移 v2 写入 DB roles 表，可在 [ 00 ] 面板创建自定义角色）
  */
 export const BUILTIN_ROLES: RoleDefinition[] = [
   {

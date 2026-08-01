@@ -1,32 +1,15 @@
 /**
- * @file 注册验证码服务
+ * @file 注册验证码服务 — 6 位数字，HMAC-SHA256 哈希存储，10 分钟有效
  *
- * 安全设计（identity-and-secrets specialist）：
- *   - 验证码为 6 位数字
- *   - 哈希存储（HMAC-SHA256），不存明文
- *   - 有效期 10 分钟
- *   - 使用后立即标记为 used（撤销）
- *   - 同一邮箱的未使用验证码在发送新验证码时自动失效
- *   - 过期验证码在查询/生成时自动清理
- *
- * 性能考量：
- *   使用 HMAC-SHA256（而非 scrypt）哈希验证码。验证码为 6 位数字（1M 种可能），
- *   有效期仅 10 分钟，且 send-code 接口有速率限制（3/min/IP+email），
- *   暴力破解不可行。HMAC-SHA256 是 O(1) 运算，避免 scrypt 的 CPU 密集特性
- *   被用于 DoS 放大攻击。
+ * 用 HMAC 而非 scrypt 避免 DoS 放大（验证码空间小 + 速率限制已足够）。
  */
 import crypto from 'node:crypto';
 import { getDb, cleanupExpiredData } from '@/shared/db';
 import { sendVerificationCode } from '@/shared/utils/mail';
 
 /**
- * HMAC 签名密钥
- *
- * 复用 AUTH_SESSION_SECRET（与 session 签名同一密钥），未设置时使用进程级随机密钥。
- * 数据库泄露时，攻击者无法从 HMAC 值反推验证码（需密钥）。
- *
- * 使用 globalThis 缓存随机密钥，确保同一进程中所有模块实例使用同一密钥
- * （解决 Next.js dev mode 重新加载模块导致密钥不一致的问题）。
+ * HMAC 签名密钥 — 复用 AUTH_SESSION_SECRET，未设置时用 globalThis 缓存的随机密钥；
+ * DB 泄露也无法从 HMAC 反推验证码。
  */
 const CODE_HMAC_SECRET = process.env.AUTH_SESSION_SECRET || (() => {
   const key = '__FZTBU_CODE_HMAC_SECRET__';
@@ -47,16 +30,12 @@ interface VerificationCodeRow {
   created_at: string;
 }
 
-/**
- * 使用 HMAC-SHA256 哈希验证码，返回 HMAC hex 字符串
- */
+/** 使用 HMAC-SHA256 哈希验证码，返回 HMAC hex */
 function hashCode(code: string): string {
   return crypto.createHmac('sha256', CODE_HMAC_SECRET).update(code).digest('hex');
 }
 
-/**
- * 校验验证码是否匹配哈希（恒定时间比较）
- */
+/** 校验验证码是否匹配哈希（恒定时间比较） */
 function verifyHashCode(code: string, stored: string): boolean {
   const actual = hashCode(code);
   if (actual.length !== stored.length) return false;
@@ -67,16 +46,7 @@ function verifyHashCode(code: string, stored: string): boolean {
   }
 }
 
-/**
- * 生成 6 位随机数字验证码，返回明文验证码（仅用于日志，开发环境会输出到控制台）
- *
- * 流程：
- *   1. 清理过期验证码（控制表膨胀）
- *   2. 将该邮箱所有未使用验证码标记为 used（旧码失效）
- *   3. 生成 6 位随机数字
- *   4. 哈希后存 DB，有效期 10 分钟
- *   5. 调用 sendVerificationCode 发送邮件
- */
+/** 生成 6 位随机数字验证码 — 旧码失效、哈希存储 10 分钟有效、发送邮件；返回明文仅用于日志 */
 export async function generateCode(email: string): Promise<string> {
   const db = getDb();
   const normalizedEmail = email.toLowerCase();
@@ -101,17 +71,7 @@ export async function generateCode(email: string): Promise<string> {
   return code;
 }
 
-/**
- * 校验验证码
- *
- * 流程：
- *   1. 自动清理过期验证码
- *   2. 查询最新未使用且未过期的验证码
- *   3. 对比哈希
- *   4. 校验成功后标记为 used（撤销，防重放）
- *
- * 返回 true 表示校验成功。
- */
+/** 校验验证码 — 自动清理过期码，成功后标记 used 防重放 */
 export function verifyCode(email: string, code: string): boolean {
   const db = getDb();
   const normalizedEmail = email.toLowerCase();

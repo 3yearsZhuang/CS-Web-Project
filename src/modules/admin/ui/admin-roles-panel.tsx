@@ -1,27 +1,5 @@
 /**
- * @file 管理员角色权限管理面板 — [ 00 ] Tab
- *
- * 视觉层次：
- *   [00] — Roles & Permissions（仅 root 可访问）
- *   左侧：角色列表（含内置与自定义）
- *   右侧：权限矩阵（行=权限点，列=模块分组，开关切换）
- *
- * 功能：
- *   - 查看所有角色与权限点
- *   - 修改非保护角色的权限组合（root/user 不可改）
- *   - 创建自定义角色
- *   - 编辑角色元数据（displayName/description）
- *   - 删除自定义角色（无用户使用时）
- *
- * 自包含：自行管理 API 调用、加载态、模态框；仅依赖父级传入 onForbidden。
- *
- * 接口：
- *   - GET    /api/admin/roles              角色列表
- *   - POST   /api/admin/roles              创建角色
- *   - PATCH  /api/admin/roles/:key         更新角色元数据
- *   - DELETE /api/admin/roles/:key         删除角色
- *   - PUT    /api/admin/roles/:key/permissions  更新角色权限
- *   - GET    /api/admin/permissions        权限点定义
+ * @file 管理员角色权限管理面板 — 角色列表 + 权限矩阵（仅 root 可访问）
  */
 
 'use client';

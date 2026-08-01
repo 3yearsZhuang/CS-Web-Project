@@ -1,12 +1,5 @@
 /**
- * @file 通知模块 — 核心写入函数
- *
- * 从 index.ts 提取通知创建的核心实现，供：
- *   - index.ts 作为公开 API 再导出
- *   - notification-events.ts 作为事件订阅处理器直接调用
- *
- * 提取目的：打破 index.ts ↔ notification-events.ts 的循环依赖。
- * 依赖方向：notification-events.ts → notification-core.ts ← index.ts（单向，无环）
+ * @file 通知模块 — 核心写入函数（提取自 index.ts 以打破循环依赖）
  */
 import crypto from 'node:crypto';
 import 'server-only';

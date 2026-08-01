@@ -1,8 +1,5 @@
 /**
- * @file 组件注册表 — 种子数据
- *
- * 种子数据定义下沉到 shared/db/component-seeds.ts，
- * 本文件仅 re-export 以保持向后兼容。
+ * @file 组件注册表 — 种子数据 re-export（实际定义在 shared/db/component-seeds.ts）
  */
 
 export type { ComponentSeed } from '@/shared/db/component-seeds';

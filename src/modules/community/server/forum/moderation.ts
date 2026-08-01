@@ -1,11 +1,5 @@
 /**
- * @file 论坛服务层 — 管理员审核
- *
- * 主题：hide/restore/pin/feature/hardDelete
- * 回复：hide/restore/hardDelete
- *
- * 反范式计数同步维护：隐藏 -1、恢复 +1、硬删除按原状态判断。
- * 审计日志通过 logAdminAction 记录。
+ * @file 论坛服务层 — 管理员审核（hide/restore/pin/feature/hardDelete）
  */
 import { getDb } from '@/shared/db';
 import { AppError } from '@/shared/app-error';

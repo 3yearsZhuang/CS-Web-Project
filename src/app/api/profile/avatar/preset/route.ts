@@ -1,12 +1,5 @@
 /**
- * @file 预设头像选择 API 路由 — POST /api/profile/avatar/preset
- *
- * 接收 { presetId: number }，设置用户头像为指定预设。
- *
- * 安全控制：
- *   - 必须登录
- *   - Origin 白名单 + JSON Content-Type
- *   - presetId 必须在 1-6 范围内
+ * @file 预设头像选择 API — POST /api/profile/avatar/preset，设置用户头像为指定预设
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';

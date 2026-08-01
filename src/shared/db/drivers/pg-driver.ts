@@ -1,17 +1,8 @@
 /**
- * @file PostgreSQL Driver — 把 postgres.js 包装为 DbEngine 接口
+ * @file PostgreSQL Driver — postgres.js 包装为 DbEngine 接口
  *
- * 设计原则：
- *   - 使用 postgres 3.x 驱动（轻量、Edge 兼容、性能优于 pg）
- *   - 占位符统一：调用方传 ? 占位符，本 driver 内部转换为 $1/$2/...
- *   - 事务通过 BEGIN/COMMIT/ROLLBACK 显式控制，支持嵌套 SAVEPOINT
- *
- * 当前状态：Phase 0 骨架，方法实现完整但未在真实 PG 实例验证
- * Phase 1 任务：补全连接池参数、错误处理、类型映射
- *
- * 环境变量：
- * - DATABASE_URL — PostgreSQL 连接串（如 postgres://user:pass@host:5432/db）
- * - PG_POOL_MAX  — 连接池上限（默认 10）
+ * 占位符统一：调用方传 ? 占位符，driver 内部转换为 $1/$2；事务通过 BEGIN/COMMIT/ROLLBACK 显式控制，支持嵌套 SAVEPOINT。
+ * DATABASE_URL 指定连接串，PG_POOL_MAX 控制连接池上限（默认 10）。
  */
 import 'server-only';
 import postgres from 'postgres';
@@ -20,16 +11,11 @@ import type { DbEngine, QueryParams, QueryRow } from './index';
 /** PG engine 实现 */
 export interface PgEngine extends DbEngine {
   readonly provider: 'pg';
-  /** 暴露底层 postgres client，供高级用法（如 COPY、LISTEN）使用 */
+  /** 暴露底层 postgres client，供高级用法（COPY/LISTEN）使用 */
   readonly raw: ReturnType<typeof postgres>;
 }
 
-/**
- * 将 SQL 中的 ? 占位符转换为 PG 的 $1, $2, ... 占位符
- *
- * 兼容 SQLite 风格的 SQL，调用方无需关心 provider 差异。
- * 注意：不处理字符串字面量内的 ?（约定：业务 SQL 不含字面量 ?）
- */
+/** 将 SQL 中的 ? 占位符转换为 PG 的 $1, $2...（兼容 SQLite 风格 SQL，不处理字符串字面量内的 ?） */
 function convertPlaceholders(sql: string): string {
   let i = 0;
   return sql.replace(/\?/g, () => `$${++i}`);
@@ -38,12 +24,7 @@ function convertPlaceholders(sql: string): string {
 /** 全局 postgres client 单例（进程级） */
 let pgClient: ReturnType<typeof postgres> | null = null;
 
-/**
- * 获取 postgres client 单例
- *
- * 首次调用创建连接池，后续直接返回缓存实例。
- * 测试环境可通过 _setPgClientForTest 注入 mock。
- */
+/** 获取 postgres client 单例（首次创建连接池，测试可经 _setPgClientForTest 注入 mock） */
 function getPgClient(): ReturnType<typeof postgres> {
   if (pgClient) return pgClient;
 
@@ -59,18 +40,13 @@ function getPgClient(): ReturnType<typeof postgres> {
     max: maxConnections,
     idle_timeout: 20,
     connect_timeout: 10,
-    // 注意：Edge Runtime 不支持 ssl 'require'，由调用方通过 DATABASE_URL 控制
+    // Edge Runtime 不支持 ssl 'require'，由调用方通过 DATABASE_URL 控制
   });
 
   return pgClient;
 }
 
-/**
- * 创建 PG engine 实例
- *
- * Phase 0：实现完整逻辑但未在真实 PG 验证
- * Phase 1：通过 testcontainers 集成测试覆盖
- */
+/** 创建 PG engine 实例 */
 export async function createPgEngine(): Promise<PgEngine> {
   const client = getPgClient();
 

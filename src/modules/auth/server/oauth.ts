@@ -1,25 +1,5 @@
 /**
- * @file GitHub OAuth 登录服务
- *
- * 基于 Node.js 内置 crypto 与 https 模块实现 GitHub OAuth 2.0 登录流程，
- * 不依赖任何第三方 OAuth 库。
- *
- * 流程概览：
- *   1. 生成防 CSRF 的 state 参数，存入内存 Map，10 分钟有效
- *   2. 构造 GitHub 授权 URL，引导用户跳转授权
- *   3. GitHub 回调后校验 state，用 code 换取 access_token
- *   4. 用 access_token 获取用户信息与邮箱
- *   5. 根据 github_id 或邮箱查找/创建本地用户，完成绑定
- *
- * 环境变量：
- *   - GITHUB_CLIENT_ID：GitHub OAuth App 的 Client ID
- *   - GITHUB_CLIENT_SECRET：GitHub OAuth App 的 Client Secret
- *   - GITHUB_CALLBACK_URL：回调地址，默认 http://localhost:2333/api/auth/oauth/github/callback
- *
- * 安全要点：
- *   - state 参数防 CSRF，一次性使用，10 分钟过期
- *   - 所有 HTTP 请求使用 Node.js 内置 https 模块
- *   - 新用户随机生成 16 字节 hex 密码，用户可后续自行修改
+ * @file GitHub OAuth 登录服务 — 基于 Node.js 内置 crypto/https，不依赖第三方库
  */
 
 import crypto from 'node:crypto';
@@ -38,11 +18,7 @@ const DEFAULT_CALLBACK_URL = 'http://localhost:2333/api/auth/oauth/github/callba
 /** 内存存储 state — Map<state, expiresAt> */
 const stateStore = new Map<string, number>();
 
-/**
- * 定期清理过期的 state，防止内存泄漏。
- *
- * 每 5 分钟扫描一次，删除所有已过期的 state。
- */
+/** 定期清理过期 state，防内存泄漏（每 5 分钟扫描） */
 setInterval(() => {
   const now = Date.now();
   for (const [state, expiresAt] of stateStore) {
@@ -52,14 +28,7 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000).unref();
 
-/**
- * 生成 OAuth state 参数，用于防止 CSRF 攻击。
- *
- * 使用 32 字节随机 hex 字符串，确保足够熵值。
- * state 存入内存 Map，10 分钟后自动过期。
- *
- * @returns 包含 state 字符串和过期时间戳的对象
- */
+/** 生成 OAuth state（32 字节随机 hex）防 CSRF，存入内存 Map，10 分钟过期 */
 export function generateOAuthState(): { state: string; expiresAt: number } {
   const state = crypto.randomBytes(32).toString('hex');
   const expiresAt = Date.now() + STATE_TTL_MS;
@@ -67,14 +36,7 @@ export function generateOAuthState(): { state: string; expiresAt: number } {
   return { state, expiresAt };
 }
 
-/**
- * 构造 GitHub 授权 URL。
- *
- * 包含 client_id、redirect_uri、scope（user:email）和 state 参数。
- * 若 GITHUB_CLIENT_ID 环境变量未配置，则返回 null。
- *
- * @returns GitHub 授权 URL，或 null（环境变量未配置时）
- */
+/** 构造 GitHub 授权 URL — GITHUB_CLIENT_ID 未配置时返回 null */
 export function getGitHubAuthUrl(): string | null {
   const clientId = process.env.GITHUB_CLIENT_ID;
   if (!clientId) return null;
@@ -92,17 +54,7 @@ export function getGitHubAuthUrl(): string | null {
   return `https://github.com/login/oauth/authorize?${params.toString()}`;
 }
 
-/**
- * 发送 HTTPS POST 请求，返回 JSON 响应。
- *
- * 使用 Node.js 内置 https 模块，不依赖第三方 HTTP 库。
- *
- * @param hostname 请求主机名
- * @param path 请求路径
- * @param data 请求体数据（对象）
- * @param headers 请求头
- * @returns 解析后的 JSON 对象
- */
+/** HTTPS POST 请求，返回解析后的 JSON（基于 Node.js 内置 https） */
 function httpsPost<T = unknown>(
   hostname: string,
   path: string,
@@ -144,16 +96,7 @@ function httpsPost<T = unknown>(
   });
 }
 
-/**
- * 发送 HTTPS GET 请求，返回 JSON 响应。
- *
- * 使用 Node.js 内置 https 模块，不依赖第三方 HTTP 库。
- *
- * @param hostname 请求主机名
- * @param path 请求路径
- * @param headers 请求头
- * @returns 解析后的 JSON 对象
- */
+/** HTTPS GET 请求，返回解析后的 JSON（基于 Node.js 内置 https） */
 function httpsGet<T = unknown>(
   hostname: string,
   path: string,
@@ -207,19 +150,7 @@ interface GitHubEmail {
   visibility: string | null;
 }
 
-/**
- * 校验 state 参数是否有效。
- *
- * 校验规则：
- *   1. state 必须存在于内存存储中
- *   2. state 未过期
- *
- * 校验通过后，state 会被立即删除（一次性使用）。
- *
- * @param state 待校验的 state 参数
- * @throws STATE_INVALID state 不存在或已被使用
- * @throws STATE_EXPIRED state 已过期
- */
+/** 校验 state — 必须存在且未过期，校验后立即删除（一次性）；失败抛 STATE_INVALID / STATE_EXPIRED */
 function verifyState(state: string): void {
   const expiresAt = stateStore.get(state);
   if (!expiresAt) {
@@ -233,13 +164,7 @@ function verifyState(state: string): void {
   }
 }
 
-/**
- * 用 code 向 GitHub 换取 access_token。
- *
- * @param code GitHub 回调返回的授权码
- * @returns access_token 字符串
- * @throws OAUTH_ERROR 换取失败或响应中无 access_token
- */
+/** 用 code 向 GitHub 换取 access_token — 失败抛 OAUTH_ERROR */
 async function exchangeCodeForToken(code: string): Promise<string> {
   const clientId = process.env.GITHUB_CLIENT_ID;
   const clientSecret = process.env.GITHUB_CLIENT_SECRET;
@@ -267,15 +192,7 @@ async function exchangeCodeForToken(code: string): Promise<string> {
   return response.access_token;
 }
 
-/**
- * 用 access_token 获取 GitHub 用户信息。
- *
- * 调用 GitHub API 的 /user 端点，获取用户基本资料。
- *
- * @param accessToken GitHub 访问令牌
- * @returns GitHub 用户信息对象
- * @throws OAUTH_ERROR 获取失败
- */
+/** 用 access_token 获取 GitHub 用户信息 — 失败抛 OAUTH_ERROR */
 async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> {
   try {
     const user = await httpsGet<GitHubUser>(
@@ -292,16 +209,7 @@ async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> {
   }
 }
 
-/**
- * 用 access_token 获取用户邮箱列表，找到主邮箱且已验证的邮箱。
- *
- * 调用 GitHub API 的 /user/emails 端点。
- * 优先选择 primary 且 verified 的邮箱。
- *
- * @param accessToken GitHub 访问令牌
- * @returns 邮箱地址字符串
- * @throws OAUTH_ERROR 获取失败或无有效邮箱
- */
+/** 用 access_token 获取主邮箱（优先 primary 且 verified）— 失败抛 OAUTH_ERROR */
 async function fetchPrimaryEmail(accessToken: string): Promise<string> {
   try {
     const emails = await httpsGet<GitHubEmail[]>(
@@ -325,28 +233,7 @@ async function fetchPrimaryEmail(accessToken: string): Promise<string> {
   }
 }
 
-/**
- * 验证 GitHub OAuth 回调并完成用户登录/注册。
- *
- * 完整流程：
- *   1. 校验 state 是否有效（防 CSRF）
- *   2. 用 code 向 GitHub 换取 access_token
- *   3. 用 access_token 获取 GitHub 用户信息
- *   4. 用 access_token 获取用户邮箱列表
- *   5. 查数据库：
- *      - 若 github_id 已绑定：直接登录该用户
- *      - 若 github_id 未绑定：按邮箱查找用户
- *        - 邮箱已注册：绑定 github_id 到该用户
- *        - 邮箱未注册：创建新用户（随机 16 字符 hex 密码），设置 github_id
- *   6. 返回 userId、isNewUser、email
- *
- * @param code GitHub 回调返回的授权码
- * @param state GitHub 回调返回的 state 参数
- * @returns 包含 userId、isNewUser、email 的对象
- * @throws STATE_INVALID state 无效
- * @throws STATE_EXPIRED state 已过期
- * @throws OAUTH_ERROR OAuth 流程错误
- */
+/** 验证 GitHub OAuth 回调，完成登录/注册 — state 无效抛 STATE_INVALID/STATE_EXPIRED，OAuth 错误抛 OAUTH_ERROR；邮箱已注册时不自动绑定（防接管） */
 export async function verifyGitHubCallback(
   code: string,
   state: string,
@@ -411,15 +298,7 @@ export async function verifyGitHubCallback(
   };
 }
 
-/**
- * 解除用户的 GitHub 绑定。
- *
- * 将用户的 github_id 字段设置为 null。
- * 若用户不存在，则抛出 NOT_FOUND 错误。
- *
- * @param userId 用户 ID
- * @throws NOT_FOUND 用户不存在
- */
+/** 解除用户 GitHub 绑定 — 用户不存在抛 NOT_FOUND */
 export function unlinkGitHub(userId: string): void {
   const db = getDb();
 

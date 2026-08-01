@@ -1,19 +1,7 @@
 /**
- * @file 忘记密码申请-审批服务
+ * @file 忘记密码申请-审批服务 — 用户提交申请，管理员批准（重置为默认密码）/拒绝
  *
- * 工作流：
- *   1. 用户提交忘记密码申请（仅提供邮箱）
- *   2. 管理员在后台查看待处理申请
- *   3. 管理员批准 → 密码重置为 PASSWORD_RESET_DEFAULT（默认 FZTBU_CS）
- *   4. 管理员拒绝 → 申请标记为 rejected
- *
- * 安全设计：
- *   - 申请不需要登录（用户忘记密码时无法登录）
- *   - 但需要邮箱格式校验 + 速率限制
- *   - 批准/拒绝必须管理员身份
- *   - 重置后该用户所有 session 失效
- *   - 全程审计（admin_actions 表）
- *   - 默认密码从环境变量 PASSWORD_RESET_DEFAULT 读取
+ * 申请免登录但需邮箱校验 + 速率限制；批准/拒绝须管理员；重置后 session 全失效；全程审计。
  */
 import crypto from 'node:crypto';
 import { AppError } from '@/shared/app-error';
@@ -25,10 +13,7 @@ import { logAdminAction } from '@/shared/security/audit';
 /** 密码重置申请状态 */
 export type ResetRequestStatus = 'pending' | 'approved' | 'rejected';
 
-/**
- * 读取默认重置密码 — 运行时读取（非模块加载时），避免 Next.js dev 模块重载致值不一致
- * 不再回退到源码公开的硬编码弱口令，必须配置环境变量
- */
+/** 读取默认重置密码 — 运行时读取避免 dev 模块重载值不一致；必须配置环境变量 */
 function getDefaultResetPassword(): string {
   const pwd = process.env.PASSWORD_RESET_DEFAULT;
   if (!pwd) {
@@ -75,12 +60,7 @@ function toResetRequest(row: ResetRequestRow): PasswordResetRequest {
   };
 }
 
-/**
- * 创建忘记密码申请
- *
- * 如该邮箱已有 pending 申请，直接返回已有申请 id（避免重复刷库）。
- * 返回 `{ id }`。
- */
+/** 创建忘记密码申请 — 已有 pending 申请时直接返回已有 id */
 export function createResetRequest(email: string): { id: string } {
   const db = getDb();
   const normalizedEmail = email.toLowerCase();
@@ -107,14 +87,7 @@ export function createResetRequest(email: string): { id: string } {
   return { id };
 }
 
-/**
- * 列出密码重置申请
- *
- * 拉取前先清理过期数据，确保管理员看到的 pending 列表不包含
- * 已超时（>24h）的申请（清理逻辑见 db.ts cleanupExpiredData）。
- *
- * status 为状态筛选，不传则返回全部。
- */
+/** 列出密码重置申请 — 先清理过期数据；status 可选筛选 */
 export function listResetRequests(
   status?: ResetRequestStatus,
 ): PasswordResetRequest[] {
@@ -134,21 +107,7 @@ export function listResetRequests(
   return rows.map(toResetRequest);
 }
 
-/**
- * 管理员批准密码重置申请 — 校验失败抛 Error('NOT_FOUND' | 'ALREADY_PROCESSED' | 'SELF_APPROVE')
- *
- * 成功时返回重置后的 SafeUser（重新从 DB 读取，确保 updatedAt 已刷新）。
- *
- * 流程：
- *   1. 查找申请，不存在抛 NOT_FOUND
- *   2. 状态非 pending 抛 ALREADY_PROCESSED
- *   3. 查找用户（按邮箱），不存在抛 NOT_FOUND
- *   4. 自我保护：禁止管理员批准自己邮箱的重置申请（防账户接管）
- *   5. 重置密码为 PASSWORD_RESET_DEFAULT
- *   6. 删除该用户所有 session（强制重新登录）
- *   7. 更新申请状态
- *   8. 记录审计日志
- */
+/** 管理员批准密码重置申请 — 抛 NOT_FOUND / ALREADY_PROCESSED / SELF_APPROVE（禁批准自己邮箱防接管）；成功返回重置后的 SafeUser */
 export function approveResetRequest(
   adminId: string,
   requestId: string,

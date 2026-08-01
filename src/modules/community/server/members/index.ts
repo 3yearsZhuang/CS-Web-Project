@@ -1,13 +1,5 @@
 /**
- * @file 成员名录服务层
- *
- * 提供成员列表查询，支持按技术方向标签筛选。
- *
- * 安全设计：
- *   - 公开读取：任何访客可查看（GET /api/members）
- *   - 仅返回活跃用户（is_active = 1）
- *   - 敏感信息（email 部分、role）脱敏
- *   - 按 displayName 排序
+ * @file 成员名录服务层 — 公开查询，仅返回活跃用户，敏感信息脱敏
  */
 import { getDb } from '@/shared/db';
 import type { MemberItem } from '../../types';

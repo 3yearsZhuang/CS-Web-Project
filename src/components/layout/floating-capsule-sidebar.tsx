@@ -1,37 +1,7 @@
 'use client';
 
 /**
- * @file FloatingCapsuleSidebar — 悬浮折叠胶囊侧边栏（Scheme B）
- *
- * 设计原则：
- *   - 导航以独立的悬浮胶囊形态固定在内容区左侧，不占用文档流布局空间
- *   - 折叠时仅显示编号 + active 圆点指示器，hover 展开显示完整标签
- *   - 与项目"编辑式技术极简"设计语言深度融合：编号系统 + 等宽字体 + primary 色
- *   - visible prop 控制整体淡入/淡出：Hero 折叠后胶囊才出现，展开时淡出
- *
- * 视觉层次：
- *   - 胶囊容器：圆角 28px → hover 过渡到 16px，亚克力磨砂玻璃材质（hero-acrylic 同款）
- *   - 每个 nav-item：编号始终可见，label 在 hover 时从 max-w-0 → max-w-[140px] 展开
- *   - active 态：primary-dim 背景 + primary 色编号 + 顶部小圆点
- *
- * 交互：
- *   - visible 从 false→true 时 AnimatePresence 淡入（opacity 0→1 + y 16→0）
- *   - visible 从 true→false 时淡出（opacity 1→0 + y 0→-8）
- *   - hover 胶囊容器 → 所有 item 的 label 展开
- *   - 折叠态下，active item 顶部显示一个 6px 小圆点指示当前位置
- *   - 点击 item 触发 onTabChange 回调
- *
- * 移动端兼容：
- *   - 桌面端（md+）：悬浮胶囊固定在左侧
- *   - 移动端（<md）：退化为水平滚动的 tab 条（不受 visible 控制，始终显示）
- *
- * 用法：
- *   <FloatingCapsuleSidebar
- *     visible={capsuleVisible}
- *     tabs={[...]}
- *     activeKey="users"
- *     onTabChange={(key) => setActiveTab(key)}
- *   />
+ * @file FloatingCapsuleSidebar — 悬浮折叠胶囊侧边栏，Hero 折叠后显示
  */
 import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';

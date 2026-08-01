@@ -1,27 +1,7 @@
 /**
- * @file 错误率监控器（0.9.1 SLO 告警）
+ * @file 错误率监控器 — 5 分钟滑动窗口错误率告警
  *
- * 对应 Devdocs-slo.md「API 错误率 < 1% / 月」SLO。
- *
- * 设计：
- *   - 滑动窗口统计 5 分钟内错误数与总请求数
- *   - 错误率超阈值时通过 pino 输出 ALERT 级别日志（可被外部日志聚合捕获告警）
- *   - 进程内 in-memory 实现，无外部依赖
- *   - 不阻塞请求路径（同步 O(1) 更新）
- *
- * 触发条件：
- *   - 5 分钟窗口内请求数 ≥ 100（避免低流量误报）
- *   - 且错误率 > 5%（远超 1% SLO，给告警留缓冲）
- *   - 同一窗口内只告警一次（避免日志洪水）
- *
- * 使用：
- *   ```ts
- *   import { recordRequest, recordError } from '@/shared/utils/error-rate-monitor';
- *
- *   // 在 API 路由出口
- *   recordRequest();
- *   if (status >= 500) recordError(endpoint);
- *   ```
+ * 进程内 in-memory 实现，同步 O(1) 更新不阻塞请求路径。
  */
 
 import { logger } from '@/shared/logger';
@@ -32,7 +12,7 @@ const WINDOW_MS = 5 * 60 * 1000;
 /** 触发告警的最小请求数（避免低流量误报） */
 const MIN_SAMPLES_FOR_ALERT = 100;
 
-/** 触发告警的错误率阈值（5%，远超 1% SLO） */
+/** 触发告警的错误率阈值（5%，远超 1% SLO 留缓冲） */
 const ERROR_RATE_THRESHOLD = 0.05;
 
 interface WindowState {
@@ -49,9 +29,7 @@ let state: WindowState = {
   alerted: false,
 };
 
-/**
- * 重置滑动窗口
- */
+/** 重置滑动窗口 */
 function resetWindow(): void {
   state = {
     total: 0,
@@ -61,30 +39,20 @@ function resetWindow(): void {
   };
 }
 
-/**
- * 检查并滑动窗口（过期则重置）
- */
+/** 检查并滑动窗口（过期则重置） */
 function slideIfNeeded(): void {
   if (Date.now() - state.windowStart >= WINDOW_MS) {
     resetWindow();
   }
 }
 
-/**
- * 记录一次请求（无论成功失败）
- *
- * 在 API 路由出口调用。同步 O(1)，不阻塞请求。
- */
+/** 记录一次请求（无论成功失败），同步 O(1) 不阻塞请求 */
 export function recordRequest(): void {
   slideIfNeeded();
   state.total++;
 }
 
-/**
- * 记录一次错误（5xx 响应或未捕获异常）
- *
- * @param endpoint - 可选，出错端点路径（用于告警定位）
- */
+/** 记录一次错误（5xx 响应或未捕获异常） */
 export function recordError(endpoint?: string): void {
   slideIfNeeded();
   state.errors++;
@@ -112,9 +80,7 @@ export function recordError(endpoint?: string): void {
   }
 }
 
-/**
- * 获取当前窗口状态（供 /api/health/security 或运维查询用）
- */
+/** 获取当前窗口状态（供 /api/health/security 查询） */
 export function getErrorRateStats(): {
   windowMs: number;
   total: number;

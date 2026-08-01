@@ -1,27 +1,6 @@
 /**
  * @file 发新主题 /community/forum/new — 版块选择 + 标题 + Markdown 正文
- *
- * 设计原则：
- *   - 严格 12 栏栅格 — Hero / 表单 / 提示三段式
- *   - section-marker [ NN ] 数字章节标记
- *   - 工业终端表单 — 直角输入框 + meta-mono 标签 + 发丝线分隔
- *   - 编辑器复用 MarkdownEditor（已内置工具栏 + 图片上传 + 预览切换）
- *   - 未登录提示登录后可见表单
- *
- * 视觉层次：
- *   [ 00 ] — Compose     →  Hero（标题「发起讨论」+ 工业双斜线）
- *   [ 01 ] — Form        →  版块下拉 + 标题输入 + Markdown 编辑器 + 提交按钮
- *   [ 02 ] — Hints       →  发帖提示（规则摘要）
- *
- * 数据流：
- *   - GET  /api/auth/me              →  当前登录用户（未登录重定向 /login）
- *   - GET  /api/community/forum/categories     →  版块下拉选项
- *   - POST /api/community/forum/topics         →  提交新主题，成功后跳转主题详情
- *
- * 移动端兼容：
- *   - clamp 字号自适应
- *   - 表单在小屏单列堆叠
- *   - 版块下拉原生 <select> 以确保移动端可用性
+ * 编辑器复用 MarkdownEditor（内置工具栏 + 图片上传 + 预览切换）
  */
 
 'use client';

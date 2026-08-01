@@ -3,18 +3,8 @@
 /**
  * @file useReplyActions — 回复业务回调 hook
  *
- * 封装主题详情页中与回复实体相关的状态与写操作：
- *   - 编辑器状态：replyContent / replyParentId / submittingReply / replyError
- *   - 点赞回复（乐观更新，失败由 loadReplies 修正）
- *   - 编辑回复（写入 sessionStorage editing_reply_id）
- *   - 删除回复（成功后重新加载列表）
- *   - 提交回复（新建或编辑，成功后清空编辑器并重新加载）
- *   - 取消编辑 / 楼中楼回复
- *
- * 设计原则：
- *   - 编辑器 UI 状态与写操作集中在同一 hook，保证一致性
- *   - 依赖调用方传入的 topic / setReplies / loadReplies / setError
- *   - sessionStorage 用于跨渲染保持 editing_reply_id
+ * 封装主题详情页回复相关状态与写操作（编辑/点赞/删除/提交/取消/楼中楼）。
+ * sessionStorage 用于跨渲染保持 editing_reply_id；依赖调用方传入 topic/setReplies/loadReplies/setError。
  */
 
 import { useCallback, useState } from 'react';

@@ -1,16 +1,5 @@
 /**
- * @file 论坛服务层 — 图片上传
- *
- * 比 avatar 更宽松（5MB），允许截图与图表。
- * MIME / 扩展名白名单与 avatar 一致，魔数校验复用 profile.ts。
- *
- * 安全控制：
- *   - 文件大小校验（≤ 5MB）
- *   - MIME 类型白名单
- *   - 文件扩展名白名单
- *   - 魔数校验（防止伪造 MIME 类型）
- *   - 文件名使用 userId + timestamp + 随机后缀，不使用原始文件名
- *   - 存储路径限定在 data/forum-images/ 下
+ * @file 论坛服务层 — 图片上传（5MB 上限，MIME/扩展名/魔数校验）
  */
 import crypto from 'node:crypto';
 import { logger } from '@/shared/logger';
@@ -19,12 +8,7 @@ import fs from 'node:fs';
 import { AppError } from '@/shared/app-error';
 import { validateImageMagicBytes } from '@/shared/utils/image-utils';
 
-/**
- * 论坛图片上传限制
- *
- * 比 avatar 更宽松（5MB），允许截图与图表。
- * MIME / 扩展名白名单与 avatar 一致，魔数校验复用 profile.ts。
- */
+/** 论坛图片上传限制 — 比 avatar 更宽松（5MB），允许截图与图表 */
 export const FORUM_IMAGE_LIMITS = {
   MAX_SIZE: 5 * 1024 * 1024, // 5MB
   ALLOWED_MIME: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const,
@@ -32,18 +16,9 @@ export const FORUM_IMAGE_LIMITS = {
 } as const;
 
 /**
- * 保存上传的论坛图片
- *
- * 安全控制（与 avatar 上传同构）：
- *   - 文件大小校验（≤ 5MB）
- *   - MIME 类型白名单
- *   - 文件扩展名白名单
- *   - 魔数校验（防止伪造 MIME 类型）
- *   - 文件名使用 userId + timestamp + 随机后缀，不使用原始文件名
- *   - 存储路径限定在 data/forum-images/ 下
- *
- * 返回可访问的 URL：/api/forum/images/<filename>
- * 抛 AppError（code: 'FILE_TOO_LARGE' | 'INVALID_TYPE' | 'SAVE_FAILED'）。
+ * 保存上传的论坛图片，返回可访问 URL。
+ * 安全控制与 avatar 上传同构：大小/MIME/扩展名/魔数校验，
+ * 文件名使用 userId+timestamp+随机后缀（不用原始文件名），存储路径限定在 data/forum-images/。
  */
 export function saveForumImage(
   userId: string,
@@ -51,12 +26,10 @@ export function saveForumImage(
   mimeType: string,
   originalName: string,
 ): string {
-  // 1. 文件大小校验
   if (fileBuffer.length > FORUM_IMAGE_LIMITS.MAX_SIZE) {
     throw new AppError(`文件大小不能超过 ${FORUM_IMAGE_LIMITS.MAX_SIZE / 1024 / 1024}MB`, 'FILE_TOO_LARGE');
   }
 
-  // 2. MIME 类型校验
   if (
     !FORUM_IMAGE_LIMITS.ALLOWED_MIME.includes(
       mimeType as (typeof FORUM_IMAGE_LIMITS.ALLOWED_MIME)[number],
@@ -65,7 +38,6 @@ export function saveForumImage(
     throw new AppError('仅支持 JPEG / PNG / WebP / GIF 格式', 'INVALID_TYPE');
   }
 
-  // 3. 扩展名校验
   const ext = path.extname(originalName).toLowerCase();
   if (
     !FORUM_IMAGE_LIMITS.ALLOWED_EXT.includes(
@@ -75,12 +47,11 @@ export function saveForumImage(
     throw new AppError('文件扩展名不被允许', 'INVALID_TYPE');
   }
 
-  // 4. 魔数校验（防止伪造 MIME 类型）
+  // 魔数校验防止伪造 MIME 类型
   if (!validateImageMagicBytes(fileBuffer)) {
     throw new AppError('文件内容与声明类型不匹配', 'INVALID_TYPE');
   }
 
-  // 5. 保存文件 — 文件名使用 userId + timestamp + 随机后缀，不使用原始文件名
   const imagesDir = path.join(process.cwd(), 'data', 'forum-images');
   if (!fs.existsSync(imagesDir)) {
     fs.mkdirSync(imagesDir, { recursive: true });
@@ -98,28 +69,19 @@ export function saveForumImage(
     throw new AppError('图片保存失败', 'SAVE_FAILED');
   }
 
-  // 返回可访问的 URL（由 /api/forum/images/[filename] 路由服务）
   return `/api/forum/images/${filename}`;
 }
 
-/**
- * 读取上传的论坛图片
- *
- * 严格的文件名校验：userId-timestamp-hex.ext 格式。
- * 防路径遍历：拒绝 .. / \。
- *
- * 返回 { data, mimeType } 或 null（文件不存在/文件名非法）。
- */
+/** 读取上传的论坛图片 — 严格文件名校验 + 防路径遍历，文件不存在或非法时返回 null */
 export function readForumImage(filename: string): {
   data: Buffer;
   mimeType: string;
 } | null {
-  // 严格的文件名校验：UUID-timestamp-hex.ext 格式
   if (!/^[a-f0-9-]{36}-\d+-[a-f0-9]{8}\.(jpg|jpeg|png|webp|gif)$/i.test(filename)) {
     return null;
   }
 
-  // 防止路径遍历
+  // 双重防御：正则已限制字符集，仍拒绝路径分隔符与 ..
   if (filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
     return null;
   }

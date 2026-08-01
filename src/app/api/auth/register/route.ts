@@ -1,15 +1,6 @@
 /**
- * @file 注册 API 路由 — POST /api/auth/register
- *
- * 接收 { email, password, verificationCode }，校验验证码后创建用户与 session，设置 cookie。
- *
- * 安全控制（服务端强制）：
- *   - Content-Type 必须为 application/json
- *   - Origin / Referer 必须命中白名单
- *   - 每个 IP 每分钟最多 5 次注册（防垃圾账号注册）
- *   - 邮箱格式 + 密码长度（含上限）严格校验
- *   - 验证码校验（6 位数字，10 分钟有效期，使用后立即失效）
- *   - Cookie 在生产环境启用 Secure 标志
+ * @file 注册 API — POST /api/auth/register，校验验证码后创建用户与 session
+ * 安全：Content-Type + Origin 白名单 + IP 限流（5 次/分钟）+ 验证码一次性 10 分钟有效
  */
 import { NextResponse } from 'next/server';
 import { createUser, createSession, verifyCode } from '@/modules/auth/server';

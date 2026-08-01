@@ -1,13 +1,5 @@
 /**
- * @file 个人资料服务
- *
- * 提供用户资料的读取、更新、头像管理、活动记录查询。
- *
- * 安全设计（identity-and-secrets specialist）：
- *   - userId 始终从 session 获取，不接受客户端传入
- *   - 所有更新操作限定当前用户范围
- *   - 输入字段长度与格式校验
- *   - 头像上传文件类型/大小校验
+ * @file 个人资料服务 — 读取/更新/头像/活动记录（userId 始终从 session 获取，不接受客户端传入）
  */
 
 import path from 'node:path';
@@ -232,12 +224,7 @@ export function saveUploadedAvatar(
   return toSafeUser(row);
 }
 
-/**
- * 读取上传的头像文件（供 API 路由服务）
- *
- * 安全：filename 仅允许 `[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp|gif)` 格式，
- * 防止路径遍历攻击。
- */
+/** 读取上传的头像 — filename 正则校验防止路径遍历 */
 export function readUploadedAvatar(filename: string): {
   data: Buffer;
   mimeType: string;
@@ -278,20 +265,8 @@ export type ChangePasswordResult =
   | { ok: false; reason: 'INVALID_CURRENT_PASSWORD' | 'PASSWORD_IN_HISTORY' };
 
 /**
- * 修改用户密码
- *
- * 流程：
- *   1. 读取当前密码哈希，用 verifyPassword 验证旧密码
- *   2. 历史密码复用检测（新密码不能与最近 N 次历史密码相同）
- *   3. 记录旧密码哈希到历史表（在更新前获取当前哈希）
- *   4. 用 hashPassword 生成新哈希并更新
- *   5. 删除该用户的其他 session（保留当前 session，若提供 keepSessionId）
- *
- * 安全：
- *   - userId 始终从 session 获取，不接受客户端传入
- *   - 旧密码校验失败返回 INVALID_CURRENT_PASSWORD，不泄露具体原因
- *
- * @returns ok=true 成功；ok=false 时 reason 标识失败原因
+ * 修改用户密码 — 验证旧密码 → 历史密码复用检测 → 更新哈希 → 清除其他 session（保留 keepSessionId）
+ * 安全：userId 始终从 session 获取；旧密码校验失败返回 INVALID_CURRENT_PASSWORD，不泄露具体原因
  */
 export function changeUserPassword(
   userId: string,
@@ -358,14 +333,7 @@ export interface PublicUserProfile {
   };
 }
 
-/**
- * 获取用户公开资料（无需登录即可调用）
- *
- * 返回基本信息 + 论坛/考试统计。不含 password_hash 等敏感字段。
- * email 字段为原始值，调用方按需 maskEmail 或省略（基于是否登录）。
- *
- * @returns 用户公开资料；用户不存在或未激活时返回 null
- */
+/** 获取用户公开资料（无需登录）— 含论坛/考试统计，email 由调用方按需脱敏 */
 export function getPublicUserProfile(userId: string): PublicUserProfile | null {
   const db = getDb();
 

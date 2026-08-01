@@ -1,11 +1,5 @@
 /**
  * @file 活动模块设置 — 后端读写逻辑
- *
- * 设计：
- *   - 所有设置存储在 settings 表（module='events'）
- *   - getEventSettings() 返回全部设置 + 默认值
- *   - updateEventSetting(key, value) 单项更新
- *   - resetEventSetting(key) 重置为默认值
  */
 
 import { getDb } from '@/shared/db';

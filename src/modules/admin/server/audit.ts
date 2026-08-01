@@ -1,15 +1,7 @@
 /**
- * @file 管理员操作审计日志
+ * @file 管理员操作审计日志 — 写入/查询/删除
  *
- * 提供审计日志的写入、查询与删除接口。
- *
- * 设计：
- *   - logAdminAction 被其他服务（events / forum / password-reset / users 等）复用，
- *     保证审计格式统一
- *   - deleteAdminAction / deleteAdminActionsBefore 仅 root 可调用（路由层守卫）
- *   - 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）
- *
- * 拆分自 src/server/admin.ts。
+ * deleteAdminAction(s) 仅 root 可调用；删除操作本身也记审计日志（自我审计）。
  */
 import { AppError } from '@/shared/app-error';
 import { getDb } from '@/shared/db';
@@ -19,13 +11,7 @@ import type { AdminAction } from '../types';
 export { logAdminAction, type AuditContext };
 export type { AdminAction };
 
-/**
- * 查询管理员操作审计日志
- *
- * @param adminId  按操作者过滤（可选）
- * @param limit    返回条数（上限 200）
- * @param action   按 action 类型过滤（可选，如 'disable_user'）
- */
+/** 查询管理员操作审计日志 — 可按 adminId/action 过滤，limit 上限 200 */
 export function listAdminActions(
   adminId?: string,
   limit = 50,
@@ -73,13 +59,7 @@ export function listAdminActions(
   return rows;
 }
 
-/**
- * 删除单条审计日志 — 仅 root 可调用
- *
- * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
- *
- * 校验失败抛 Error('NOT_FOUND')
- */
+/** 删除单条审计日志 — 仅 root 可调用；删除会再记一条 delete_log 审计；不存在抛 NOT_FOUND */
 export function deleteAdminAction(adminId: string, actionId: string, auditCtx?: AuditContext): void {
   const db = getDb();
   const target = db.prepare('SELECT id, action, target_user_id, details FROM admin_actions WHERE id = ?').get(actionId) as
@@ -98,16 +78,10 @@ export function deleteAdminAction(adminId: string, actionId: string, auditCtx?: 
 }
 
 /**
- * 批量删除早于指定时间的审计日志 — 仅 root 可调用
+ * 批量删除早于指定时间的审计日志 — 仅 root 可调用，返回删除数
  *
- * @param before ISO 8601 或 SQLite datetime 格式时间字符串，删除 created_at < before 的记录
- * @returns 删除的记录数
- *
- * 日期格式兼容（R17 / ADR-016 同类修复）：created_at 以 SQLite datetime
- * （空格分隔符）存储，before 可能是 ISO 8601（T 分隔符）。直接字符串比较
- * 时 T(0x54) > 空格(0x20) 导致同日记录判定错乱。两侧均用 datetime() 归一化。
- *
- * 删除操作本身也会记录一条 action='delete_log' 的审计日志（自我审计）。
+ * before 可能是 ISO 8601（T 分隔）而 created_at 是 SQLite datetime（空格分隔），
+ * 直接字符串比较会错乱，两侧用 datetime() 归一化。
  */
 export function deleteAdminActionsBefore(adminId: string, before: string, auditCtx?: AuditContext): number {
   const db = getDb();

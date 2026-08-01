@@ -1,16 +1,5 @@
 /**
- * @file 管理员入社申请审核面板 — Tab 06
- *
- * 视觉层次：
- *   [06] — Join Applications
- *   状态筛选（待审 / 已通过 / 已拒绝）+ 申请卡片列表
- *   模态框：审批（通过 / 拒绝 + 备注）
- *
- * 自包含：自行管理 API 调用、加载态、模态框；仅依赖父级传入 onForbidden。
- *
- * 接口：
- *   - GET   /api/admin/join            列表（?status=pending|approved|rejected）
- *   - PATCH /api/admin/join            审批（body: { applicationId, status, reviewNote? }）
+ * @file 管理员入社申请审核面板 — 状态筛选 + 审批（通过/拒绝 + 备注）
  */
 
 'use client';

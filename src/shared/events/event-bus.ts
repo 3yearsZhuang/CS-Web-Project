@@ -31,5 +31,4 @@ class TypedEventBus extends EventEmitter {
   }
 }
 
-/** 全局事件总线单例 */
 export const appBus = new TypedEventBus();

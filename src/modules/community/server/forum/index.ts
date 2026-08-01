@@ -1,16 +1,5 @@
 /**
- * @file 论坛服务层统一导出
- *
- * 合并 forum 子域各文件的公开 API：
- *   - shared        内部类型、DB 行类型、转换函数、IP HMAC、批量加载
- *   - categories    版块 CRUD（公开读 + 管理员写）
- *   - topics        主题 CRUD + 浏览计数去重
- *   - replies       回复 CRUD + 楼中楼
- *   - reactions     点赞 + 收藏
- *   - moderation    管理员审核（hide/restore/pin/feature/hardDelete）
- *   - mentions      @ 提及扫描与通知
- *   - uploads       论坛图片上传/读取
- *   - user-data     用户主页论坛数据（topics + replies）
+ * @file 论坛服务层 — 统一导出 barrel
  */
 
 // ============= 共享基础 =============

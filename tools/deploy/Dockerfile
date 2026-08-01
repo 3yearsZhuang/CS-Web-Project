@@ -4,7 +4,7 @@ FROM node:20-slim AS builder
 # better-sqlite3 预编译包不可用时需要编译，安装构建工具
 RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g pnpm@9
+RUN npm install -g pnpm@9.0.0
 
 WORKDIR /app
 
@@ -41,7 +41,7 @@ RUN apt-get update && apt-get install -y curl ca-certificates && \
     apt-get remove -y curl && apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g pnpm@9
+RUN npm install -g pnpm@9.0.0
 
 WORKDIR /app
 

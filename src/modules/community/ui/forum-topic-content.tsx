@@ -1,15 +1,5 @@
 /**
- * @file 帖子详情正文区 — 正文 / 编辑模式 + 操作栏 + 右侧栏
- *
- * 设计原则：
- *   - 展示态组件，由调用方传入 topic 数据与编辑开关
- *   - 编辑模式切换为 TopicEditForm，非编辑模式显示 MarkdownRenderer + ForumActions
- *   - 右侧栏复用 TopicSidebar（楼主信息 + 相关推荐 + 版块导航）
- *
- * 视觉层次：
- *   - 12 栏栅格：正文区 flex-1 + 右侧栏 240/280px
- *   - RevealItem 包裹正文与操作栏，统一进场动画
- *   - 右侧栏在 <md 时隐藏
+ * @file 帖子详情正文区 — 正文/编辑模式 + 操作栏 + 右侧栏（<md 时隐藏右栏）
  */
 'use client';
 

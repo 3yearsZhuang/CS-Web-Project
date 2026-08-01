@@ -1,25 +1,13 @@
 /**
- * @file 技术方向标签定义
+ * @file 技术方向标签定义 — 用户资料/学习资源/考试题目分类共用
  *
- * 全局统一的技术标签选项，用于：
- *   - 用户个人资料中的技术方向选择
- *   - 学习资源站的内容分类
- *   - 考试系统的题目分类
- *   - 用户画像与推荐
- *
- * 标签设计原则：
- *   - 覆盖协会主要技术方向
- *   - 每个标签有中英文名称和简短描述
- *   - 无需后端配置，前端与服务端共享同一份常量
+ * 前端与服务端共享同一份常量，无需后端配置。
  */
 
-/** 单个技术标签 */
 export interface TechTag {
-  /** 标签唯一标识（英文 key，用于存储和 URL） */
+  /** 英文 key，用于存储和 URL */
   key: string;
-  /** 中文名称 */
   label: string;
-  /** 简短描述（tooltip 用途） */
   description: string;
 }
 
@@ -42,11 +30,7 @@ export const TECH_TAGS: TechTag[] = [
 /** 用户封存的技术标签列表上限 */
 export const TECH_TAGS_MAX = 6;
 
-/**
- * 校验技术标签列表是否合法
- *
- * @returns { ok: true, tags } 或 { ok: false, error }
- */
+/** 校验技术标签列表是否合法 */
 export function validateTechTags(input: unknown): { ok: true; tags: string[] } | { ok: false; error: string } {
   if (!Array.isArray(input)) {
     return { ok: false, error: '技术标签格式不正确' };

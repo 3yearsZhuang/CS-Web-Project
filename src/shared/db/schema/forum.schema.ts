@@ -1,37 +1,5 @@
 /**
- * @file forum.schema.ts — 论坛模块 Drizzle schema 定义
- *
- * 设计原则：
- *   - 同一表结构同时定义 SQLite 和 PG 两个 provider 的 schema
- *   - 字段语义、索引、唯一约束在两个 provider 间保持一致
- *
- * 视觉层次：
- *   [forum_categories]    版块（管理员维护）
- *   [forum_topics]        主题（用户发布）
- *   [forum_replies]       回复（两层结构：主回复 + 楼中楼）
- *   [forum_likes]         点赞（主题与回复共用）
- *   [forum_favorites]     收藏（仅主题）
- *   [forum_topic_views]   浏览记录
- *   [forum_mentions]      @提及记录
- *
- * 数据流：
- *   - 发主题：INSERT INTO forum_topics (category_id, author_id, title, content_markdown)
- *   - 回复：INSERT INTO forum_replies (topic_id, author_id, parent_reply_id?)
- *   - 点赞：INSERT INTO forum_likes (user_id, target_type, target_id) UNIQUE 防重
- *   - 浏览：INSERT INTO forum_topic_views (topic_id, user_id | ip_hash)
- *
- * 特殊约束：
- *   - forum_likes UNIQUE(user_id, target_type, target_id)
- *   - forum_favorites UNIQUE(user_id, topic_id)
- *   - forum_topic_views UNIQUE(topic_id, user_id) WHERE user_id IS NOT NULL（partial unique）
- *   - forum_topic_views UNIQUE(topic_id, ip_hash) WHERE user_id IS NULL（partial unique）
- *
- * 注意：
- *   - FTS5 全文索引（forum_topics_fts）为 SQLite 专有，PG 使用 GIN 索引 tsvector，
- *     不在 Drizzle schema 中定义，由迁移 SQL 各自处理
- *
- * 环境变量：
- * - DATABASE_PROVIDER — sqlite | pg
+ * @file forum.schema.ts — 论坛模块 Drizzle schema 定义（categories / topics / replies / likes / favorites / views / mentions）
  */
 import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import {
@@ -43,10 +11,6 @@ import {
   uniqueIndex as pgUniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-// ============================================================================
-// forum_categories — 版块表
-// ============================================================================
 
 export const forumCategoriesSqlite = sqliteTable(
   'forum_categories',
@@ -87,10 +51,6 @@ export const forumCategoriesPg = pgTable(
     sortOrderIdx: pgIndex('idx_forum_categories_sort_order').on(table.sortOrder),
   }),
 );
-
-// ============================================================================
-// forum_topics — 主题表
-// ============================================================================
 
 export const forumTopicsSqlite = sqliteTable(
   'forum_topics',
@@ -156,10 +116,6 @@ export const forumTopicsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// forum_replies — 回复表（两层结构）
-// ============================================================================
-
 export const forumRepliesSqlite = sqliteTable(
   'forum_replies',
   {
@@ -210,10 +166,6 @@ export const forumRepliesPg = pgTable(
   }),
 );
 
-// ============================================================================
-// forum_likes — 点赞表（主题与回复共用）
-// ============================================================================
-
 export const forumLikesSqlite = sqliteTable(
   'forum_likes',
   {
@@ -255,10 +207,6 @@ export const forumLikesPg = pgTable(
   }),
 );
 
-// ============================================================================
-// forum_favorites — 收藏表（仅主题）
-// ============================================================================
-
 export const forumFavoritesSqlite = sqliteTable(
   'forum_favorites',
   {
@@ -296,23 +244,7 @@ export const forumFavoritesPg = pgTable(
   }),
 );
 
-// ============================================================================
-// forum_topic_views — 浏览记录表
-// ============================================================================
-
-/**
- * 浏览记录表字段说明：
- *   - userId: 登录用户 ID（匿名时为 NULL）
- *   - ipHash: 匿名用户 IP 哈希（登录用户为 NULL）
- *
- * 去重策略：
- *   - 登录用户：按 (topic_id, user_id) 去重
- *   - 匿名用户：按 (topic_id, ip_hash) 去重
- *
- * 通过两个 partial unique index 实现：
- *   - idx_forum_topic_views_unique_user WHERE user_id IS NOT NULL
- *   - idx_forum_topic_views_unique_ip WHERE user_id IS NULL
- */
+// 浏览去重：登录用户按 user_id 去重，匿名用户按 ip_hash 去重，通过两个 partial unique index 实现
 export const forumTopicViewsSqlite = sqliteTable(
   'forum_topic_views',
   {
@@ -324,11 +256,9 @@ export const forumTopicViewsSqlite = sqliteTable(
   },
   (table) => ({
     topicIdIdx: index('idx_forum_topic_views_topic_id').on(table.topicId),
-    // partial unique index — 登录用户去重
     userUniqueIdx: uniqueIndex('idx_forum_topic_views_unique_user')
       .on(table.topicId, table.userId)
       .where(sql`user_id IS NOT NULL`),
-    // partial unique index — 匿名用户去重
     ipUniqueIdx: uniqueIndex('idx_forum_topic_views_unique_ip')
       .on(table.topicId, table.ipHash)
       .where(sql`user_id IS NULL`),
@@ -354,10 +284,6 @@ export const forumTopicViewsPg = pgTable(
       .where(sql`user_id IS NULL`),
   }),
 );
-
-// ============================================================================
-// forum_mentions — @提及记录表
-// ============================================================================
 
 export const forumMentionsSqlite = sqliteTable(
   'forum_mentions',
@@ -397,11 +323,6 @@ export const forumMentionsPg = pgTable(
   }),
 );
 
-// ============================================================================
-// Provider 工厂
-// ============================================================================
-
-/** 论坛模块 schema 联合类型 — 由 provider 决定具体实例 */
 export interface ForumSchemaSet {
   forumCategories: typeof forumCategoriesSqlite | typeof forumCategoriesPg;
   forumTopics: typeof forumTopicsSqlite | typeof forumTopicsPg;
@@ -412,11 +333,6 @@ export interface ForumSchemaSet {
   forumMentions: typeof forumMentionsSqlite | typeof forumMentionsPg;
 }
 
-/**
- * 获取当前 provider 对应的论坛模块 schema 集合
- *
- * 调用方不需要关心是 SQLite 还是 PG，直接使用返回值的字段即可。
- */
 export function getForumSchema(): ForumSchemaSet {
   if (process.env.DATABASE_PROVIDER === 'pg') {
     return {

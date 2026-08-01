@@ -1,8 +1,5 @@
 /**
- * @file 论坛服务层 — 点赞与收藏
- *
- * 切换点赞（topic/reply）+ 切换主题收藏。
- * 目标必须存在且为 published 状态。
+ * @file 论坛服务层 — 点赞与收藏（topic/reply + 主题收藏）
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';

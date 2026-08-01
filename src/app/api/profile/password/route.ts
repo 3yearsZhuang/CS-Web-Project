@@ -1,16 +1,5 @@
 /**
- * @file 修改密码 API 路由 — POST /api/profile/password
- *
- * 接收 { currentPassword, newPassword }，校验当前密码后更新为新密码。
- *
- * 安全控制（服务端强制）：
- *   - 必须登录（session cookie 校验）
- *   - Content-Type 必须为 application/json
- *   - Origin / Referer 必须命中白名单
- *   - 每个 IP 每分钟最多 10 次
- *   - 必须验证当前密码（authenticateUser 时序抗性，防枚举）
- *   - 新密码长度校验（6-1024，与注册一致）
- *   - 修改后删除所有其他 session（保留当前 session）
+ * @file 修改密码 API — POST /api/profile/password，校验当前密码后更新并清除其他会话
  */
 import { NextResponse } from 'next/server';
 import { getSession } from '@/modules/auth/server';

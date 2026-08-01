@@ -1,8 +1,5 @@
 /**
- * @file 论坛服务层 — 版块
- *
- * 公开读取（list/get）+ 管理员写入（create/update/delete）。
- * slug 冲突抛 'SLUG_EXISTS'。
+ * @file 论坛服务层 — 版块（公开读 + 管理员写）
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';

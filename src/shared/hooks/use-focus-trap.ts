@@ -1,25 +1,8 @@
 'use client';
 
 /**
- * @file src/shared/hooks/use-focus-trap.ts — 焦点陷阱 hook
- *
- * 设计原则：
- *   - 模态框/抽屉/下拉菜单打开时，Tab 焦点限制在容器内循环
- *   - 关闭时恢复焦点到触发元素
- *   - 自动处理 Escape 键关闭
- *   - 自动锁定 body 滚动（可选）
- *
- * 用法：
- *   const triggerRef = useRef<HTMLElement>(null);
- *   const containerRef = useFocusTrap({
- *     active: isOpen,
- *     triggerRef,
- *     onClose: () => setIsOpen(false),
- *   });
- *   <button ref={triggerRef} onClick={() => setIsOpen(true)}>打开</button>
- *   <div ref={containerRef}>...</div>
- *
- * 参考：WAI-ARIA Dialog Pattern + focus-trap 库的核心逻辑
+ * @file use-focus-trap.ts — 焦点陷阱 hook（Tab 循环 + Escape 关闭 + 焦点恢复）
+ * 参考 WAI-ARIA Dialog Pattern
  */
 
 import { useEffect, useRef, type RefObject } from 'react';

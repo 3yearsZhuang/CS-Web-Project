@@ -1,20 +1,5 @@
 /**
  * @file InlineTabs — 下划线风格内联 Tab 共享组件
- *
- * 设计原则：
- *   - 统一项目中所有"下划线指示器"风格的紧凑 tab 切换
- *   - 受控组件，由调用方维护选中状态
- *   - 轻量内联形态，适用于排序、编辑/预览等小范围切换
- *
- * 视觉语言：
- *   - 水平排列，无外边框
- *   - active: primary 色文字 + primary 色下划线（border-b）
- *   - inactive: muted-foreground 文字 + 透明下划线，hover 转 foreground
- *   - 11px 等宽字体 uppercase tracking-wider（可通过 uppercase 关闭）
- *
- * 移动端兼容：
- *   - 默认紧贴排列，无横滚
- *   - 调用方可通过 className 传入 overflow-x-auto 启用横滚
  */
 
 'use client';

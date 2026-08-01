@@ -2,9 +2,7 @@
 
 > 计算机协会门户网站 - 第一天你需要知道的一切
 
-> **最后更新**: 2026-08-01（同步 community/server 子目录拆分）
-> **验证 cadence**: 新人入职前 review
-> **Stale 信号**: 引用的文件路径与实际目录结构不一致
+> 最后更新：2026-08-01（同步 community/server 子目录拆分）| cadence：新人入职前 review | Stale 信号：引用的文件路径与实际目录结构不一致
 
 ---
 
@@ -17,12 +15,12 @@ pnpm install
 pnpm dev
 ```
 
-浏览器打开 **<http://localhost:2333>**（⚠️ 端口是 **2333**，不是 3000）
+浏览器打开 <http://localhost:2333>（⚠️ 端口是 2333，不是 3000）
 
 首次启动会自动：
 - 创建 `data/` 目录和 `data/app.db` SQLite 数据库
 - 执行 schema 初始化 + 增量迁移
-- 种子数据仅在**表为空**时写入（events 活动 + forum 版块）
+- 种子数据仅在表为空时写入（events 活动 + forum 版块）
 
 ### 创建管理员账号
 
@@ -73,7 +71,7 @@ src/
 
 ### 3.2 同构直连模式
 
-这是本项目最核心的架构特点：**页面直接 import modules/.../server/ 函数，没有中间 API 层**。
+这是本项目最核心的架构特点：页面直接 import modules/.../server/ 函数，没有中间 API 层。
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -87,8 +85,8 @@ src/
 └─────────────────────────────────────────────────────────┘
 ```
 
-- **Server Component** 渲染时可以 await 任何 async 函数，所以直接调用 `modules/.../server/` 导出
-- **API Route**（`app/api/*/route.ts`）同样直接调用 `modules/.../server/` 导出，不经过 `fetch()`
+- Server Component 渲染时可以 await 任何 async 函数，所以直接调用 `modules/.../server/` 导出
+- API Route（`app/api/*/route.ts`）同样直接调用 `modules/.../server/` 导出，不经过 `fetch()`
 
 ### 3.3 自定义服务器
 
@@ -110,7 +108,7 @@ src/
 | `modules/**/*.ts`、`shared/**/*.ts` (业务逻辑/基础设施) | `tsx watch` 自动重启服务器（~1s） |
 | `globals.css` | HMR 即时生效 |
 
-**不需要手动重启，改了就能看到效果。**
+不需要手动重启，改了就能看到效果。
 
 ### 4.2 查看数据库
 

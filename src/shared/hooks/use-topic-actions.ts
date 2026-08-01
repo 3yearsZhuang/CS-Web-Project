@@ -3,16 +3,8 @@
 /**
  * @file useTopicActions — 主题业务回调 hook
  *
- * 封装主题详情页中与主题实体相关的写操作：
- *   - 点赞（乐观更新 + 失败回滚）
- *   - 收藏（乐观更新 + 失败回滚）
- *   - 删除（成功后跳转回版块）
- *
- * 设计原则：
- *   - 仅负责副作用与状态写入，不持有 UI 状态
- *   - 依赖调用方传入的 topic / setTopic / setError / router
- *   - 与 useTopicDetail 解耦：数据加载由 useTopicDetail 负责，
- *     写操作由本 hook 负责，页面组件负责编排
+ * 封装主题详情页主题相关写操作（点赞/收藏/删除，乐观更新+失败回滚）。
+ * 与 useTopicDetail 解耦：数据加载由 useTopicDetail 负责，写操作由本 hook 负责。
  */
 
 import { useCallback } from 'react';

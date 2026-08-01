@@ -1,15 +1,5 @@
 /**
- * @file 组件注册表 — 单一数据源 Store（useReducer + Context）
- *
- * 设计原则：
- *   - 所有视图读同一份 store，dispatch 后同步刷新（单一数据源）
- *   - 写操作采用乐观更新：先 dispatch 本地状态，再调 API；失败则回滚重载
- *   - 零新依赖，纯 React useReducer + Context
- *
- * 使用方式：
- *   <ComponentRegistryStoreProvider>
- *     <Matrix /> <Kanban /> <Docs /> <Drawer />
- *   </ComponentRegistryStoreProvider>
+ * @file 组件注册表 — 单一数据源 Store（useReducer + Context，乐观更新失败回滚）
  */
 
 'use client';

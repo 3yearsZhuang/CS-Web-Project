@@ -1,19 +1,7 @@
 'use client';
 
 /**
- * @file 路由级页面切换动画 — 莫比乌斯环进度遮罩
- *
- * 架构：挂载在 layout.tsx（持久化），不在 SPA 导航时重挂载。
- *
- * 动画策略：
- *   - 首次挂载（整页加载）：完整 2s 遮罩动画（仪式感入场）
- *   - SPA 路由切换：0.2s 加速版本（快速过渡不拖沓）
- *
- * 视觉层次：
- *   - 遮罩层 z-[70] pointer-events-none
- *   - 中心：莫比乌斯环（canvas） + 百分比数字（display-serif）
- *   - 两侧：进度条从左右边缘向中心延伸
- *   - 缓动：cubic-bezier(0.16, 1, 0.3, 1)
+ * @file 路由级页面切换动画 — 莫比乌斯环进度遮罩，挂载在 layout.tsx 持久化
  */
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
 import { usePathname } from 'next/navigation';
@@ -26,9 +14,7 @@ const FIRST_LOAD_DURATION = 1.0;
 /** 路由切换动画时长（秒） */
 const ROUTE_CHANGE_DURATION = 0.2;
 
-/**
- * 简易莫比乌斯环 Canvas — 用于切换遮罩中心装饰
- */
+/** 简易莫比乌斯环 Canvas — 用于切换遮罩中心装饰 */
 function MiniMobiusRing({ size = 120 }: { size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -158,17 +144,7 @@ interface PageTransitionProps {
   children: ReactNode;
 }
 
-/**
- * 路由切换动画容器 — 莫比乌斯环进度遮罩
- *
- * 挂载在 layout.tsx，组件在 SPA 导航时不会重挂载。
- *
- * 切换流程：
- *   1. 首次挂载（整页加载）：遮罩立即显示，百分比 0→100 用时 2s
- *   2. SPA 路由变化：遮罩淡入，百分比 0→100 用时 0.2s
- *   3. 百分比到 100 后短暂停留，遮罩淡出
- */
-/** 页面过渡动画 — 路由切换时淡入淡出效果 */
+/** 页面过渡动画 — 首次加载完整遮罩，SPA 切换快速过渡 */
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname();
   const progress = useMotionValue(0);
@@ -197,10 +173,8 @@ export function PageTransition({ children }: PageTransitionProps) {
           setTimeout(() => setIsTransitioning(false), 80);
         },
       });
-      // 注意：不在此 cleanup 中 stop animate
-      // Strict Mode 下双执行会 stop 掉首次动画导致百分比不播放（"动画丢失"）
-      // animate 在组件未卸载时会继续运行并正常触发 onComplete
-      // fallback effect 作为兜底确保遮罩最终关闭
+      // 不在此 cleanup 中 stop animate：Strict Mode 双执行会 stop 掉首次动画，
+      // animate 未卸载时会继续运行并触发 onComplete，fallback effect 兜底关闭遮罩
       return;
     }
 
@@ -221,13 +195,9 @@ export function PageTransition({ children }: PageTransitionProps) {
     return;
   }, [pathname, progress]);
 
-  // 独立的 fallback effect — 只要 isTransitioning 为 true，就设置超时强制关闭遮罩
-  //
-  // 为什么独立出来：React Strict Mode 开发模式下主 effect 会双执行（执行→cleanup→再执行）。
-  // 若 fallback 放在主 effect 内，第一次的 cleanup 会清除 fallback，第二次执行因
-  // prevPathRef 已被设置而直接 return，导致没有任何 fallback 保护遮罩关闭。
-  // 独立 effect 只依赖 isTransitioning，Strict Mode 下它自己也会双执行，
-  // 第二次设置的 timeout 会保留，确保遮罩最终被关闭。
+  // 独立的 fallback effect — isTransitioning 为 true 时强制超时关闭遮罩。
+  // 独立出来是因为主 effect 在 Strict Mode 下双执行，若 fallback 放主 effect 内，
+  // 第一次 cleanup 会清除 fallback，第二次执行因 prevPathRef 已设置而 return，失去兜底。
   useEffect(() => {
     if (!isTransitioning) return;
     const fallback = setTimeout(

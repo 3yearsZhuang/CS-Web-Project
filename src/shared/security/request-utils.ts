@@ -19,8 +19,6 @@ import 'server-only';
  * 安全：server.ts 在非信任模式下已删除客户端传入的代理头并注入真实 socket IP，
  * 此处的二次校验是纵深防御 — 即使 server.ts 未启用（如 Edge runtime 或直接调用），
  * 也不会信任 X-Forwarded-For。
- *
- * 返回客户端 IP 字符串。
  */
 export function getClientIp(req: Request): string {
   const trustProxy = process.env.TRUST_PROXY === 'true';
@@ -39,8 +37,6 @@ export function getClientIp(req: Request): string {
  * 从请求的 Cookie 头中提取指定 cookie 的值
  *
  * 安全：仅返回匹配的值，不解析或执行。UUID 不含 = 所以 split('=')[1] 安全。
- *
- * 返回 cookie 值或 null。
  */
 export function getCookieValue(req: Request, name: string): string | null {
   const cookieHeader = req.headers.get('cookie') || '';

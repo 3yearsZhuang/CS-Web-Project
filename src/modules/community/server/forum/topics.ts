@@ -1,8 +1,5 @@
 /**
- * @file 论坛服务层 — 主题
- *
- * 主题 CRUD + 浏览计数去重。
- * 作者校验：编辑/删除前验证 author_id == 当前用户（或管理员）。
+ * @file 论坛服务层 — 主题（CRUD + 浏览计数去重）
  */
 import crypto from 'node:crypto';
 import { getDb } from '@/shared/db';

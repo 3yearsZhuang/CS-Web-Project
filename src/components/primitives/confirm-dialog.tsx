@@ -1,41 +1,5 @@
 /**
- * @file src/shared/ui/confirm-dialog.tsx — 统一二次确认模块
- *
- * 设计原则：
- *   - 终端工业风：直角边框 + meta-mono 标题 + [ 操作名称 ] 章节标记
- *   - 混合模式：声明式 <ConfirmDialog> + 命令式 confirm() 函数
- *   - focus trap + Escape 关闭 + 点击遮罩关闭 + body 滚动锁定
- *   - 三种危险级别：danger（红色）/ warning（琥珀）/ info（主题色）
- *   - 内置 loading 态 + 按钮禁用
- *
- * 用法 — 声明式：
- *   <ConfirmDialog
- *     open={open}
- *     title="删除版块"
- *     message="确定要删除版块「Web 开发」吗？该操作不可恢复。"
- *     variant="danger"
- *     confirmLabel="确认删除"
- *     loading={isDeleting}
- *     onConfirm={handleDelete}
- *     onCancel={closeDialog}
- *   />
- *
- * 用法 — 命令式：
- *   const confirmed = await confirm({
- *     title: '删除版块',
- *     message: '确定要删除版块「Web 开发」吗？该操作不可恢复。',
- *     variant: 'danger',
- *     confirmLabel: '确认删除',
- *   });
- *   if (!confirmed) return;
- *   // 执行删除...
- *
- * 视觉层次：
- *   - 遮罩：bg-black/70 + backdrop-blur-sm
- *   - 面板：max-w-md + border + 直角 + shadow-2xl
- *   - 标题栏：[ 操作名称 ] meta-mono primary
- *   - 消息区：font-mono 正文 + 可选警告条 border-l-2
- *   - 按钮区：确认（danger/warning/info） + 取消（outline）
+ * @file ConfirmDialog — 统一二次确认模块，声明式组件 + 命令式 confirm() hook
  */
 
 'use client';

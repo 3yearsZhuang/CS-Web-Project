@@ -1,14 +1,6 @@
 /**
- * @file 忘记密码申请 API 路由 — POST /api/auth/forgot-password
- *
- * 接收 { email }，创建密码重置申请，等待管理员审批。
- *
- * 安全控制（服务端强制）：
- *   - Content-Type 必须为 application/json
- *   - Origin / Referer 必须命中白名单
- *   - 每个 IP 每分钟最多 3 次（防滥用）
- *   - 邮箱格式校验
- *   - 防枚举：无论邮箱是否注册都返回相同成功消息
+ * @file 忘记密码申请 API — POST /api/auth/forgot-password，创建重置申请等待管理员审批
+ * 安全：Content-Type + Origin 白名单 + IP 限流；防枚举，无论邮箱是否注册都返回相同成功消息
  */
 import { NextResponse } from 'next/server';
 import { createResetRequest } from '@/modules/auth/server';

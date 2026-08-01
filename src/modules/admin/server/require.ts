@@ -1,14 +1,7 @@
 /**
- * @file 管理员身份校验守卫
+ * @file 管理员身份校验守卫 — 请求级身份校验 + 高危操作二次密码确认
  *
- * 提供请求级别的管理员身份校验与高危操作二次密码确认。
- *
- * 设计：
- *   - requireAdmin / requireRoot 从 DB 实时读取 role 与 is_active（不依赖 session 缓存）
- *   - requirePasswordConfirmation 用于保护敏感操作（删除用户、修改角色权限、自定义重置密码等）
- *   - 密码不落盘，不记录到审计日志
- *
- * 拆分自 src/server/admin.ts。
+ * 每次请求从 DB 实时读取 role/is_active（不依赖 session 缓存）；密码不落盘不记审计。
  */
 import { getDb } from '@/shared/db';
 import { toSafeUser, isAdminRole, type SafeUser, type UserRow } from '@/shared/types';
@@ -22,15 +15,7 @@ import { AUTH_COOKIE_NAME } from '@/modules/auth/types/constants';
 import { getCookieValue } from '@/shared/security/security';
 import { NextResponse } from 'next/server';
 
-/**
- * 从请求中提取管理员身份（admin 或 root 均放行）
- *
- * 返回值：
- *   - { ok: true, user }  请求由管理员发起
- *   - { ok: false, response }  未登录/非管理员/账号禁用，附带错误响应
- *
- * 安全：每次请求从 DB 实时读取 role 与 is_active，不依赖 session 缓存。
- */
+/** 从请求提取管理员身份（admin/root 放行）— 每次从 DB 实时读取 role/is_active；失败返回错误响应 */
 export function requireAdmin(req: Request):
   | { ok: true; user: SafeUser }
   | { ok: false; response: NextResponse } {
@@ -63,13 +48,7 @@ export function requireAdmin(req: Request):
   return { ok: true, user: toSafeUser(row) };
 }
 
-/**
- * 从请求中提取超级管理员身份（仅 root 放行）
- *
- * 用于保护 root 专属端点：编辑用户、硬删除、自定义重置密码、日志管理。
- *
- * 返回值同 requireAdmin，但仅在 role='root' 时 ok: true。
- */
+/** 从请求提取超级管理员身份（仅 root 放行）— 保护 root 专属端点 */
 export function requireRoot(req: Request):
   | { ok: true; user: SafeUser }
   | { ok: false; response: NextResponse } {
@@ -81,18 +60,7 @@ export function requireRoot(req: Request):
   return { ok: true, user: admin.user };
 }
 
-/**
- * 从请求中提取具有指定模块权限的管理员身份
- *
- * 在 requireAdmin 基础上增加模块级细粒度校验：
- *   - admin/root 全放行
- *   - content_moderator 仅 'forum' 模块放行
- *   - exam_admin 仅 'exam' 模块放行
- *   - task_publisher 仅 'task' 模块放行
- *
- * 用法：const admin = requireModuleAdmin(req, 'exam');
- * 替代在各路由内重复定义本地 requireXxxAdmin 函数。
- */
+/** 从请求提取具有指定模块权限的管理员身份 — admin/root 全放行，细粒度角色按模块校验 */
 export function requireModuleAdmin(req: Request, module: AdminModule):
   | { ok: true; user: SafeUser }
   | { ok: false; response: NextResponse } {
@@ -110,21 +78,7 @@ export function requireModuleAdmin(req: Request, module: AdminModule):
   return { ok: true, user: admin.user };
 }
 
-/**
- * 高危操作二次密码确认
- *
- * 用于保护敏感操作（删除用户、修改角色权限、自定义重置密码等）。
- * 路由层解析 body 后传入密码，服务端重新验证密码通过后才放行。
- *
- * 安全设计：
- *   - 每次高危操作都重新验证密码（不依赖 session 超时前的一次性验证）
- *   - scrypt 同步计算，API 路由层不感知（纯校验逻辑）
- *   - 密码不落盘，不记录到审计日志
- *
- * @param req — 原始请求（用于提取 Cookie 获取管理员身份）
- * @param password — 路由层已解析的密码确认字符串
- * @returns { ok: true, user } 或 { ok: false, response }
- */
+/** 高危操作二次密码确认 — 每次高危操作重新验证密码（不依赖 session 一次性验证）；密码不落盘 */
 export function requirePasswordConfirmation(
   req: Request,
   password: string,

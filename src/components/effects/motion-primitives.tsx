@@ -1,26 +1,7 @@
 'use client';
 
 /**
- * @file 通用动画原语 — 供子页面复用
- *
- * 设计原则：
- *   - 统一缓动 cubic-bezier(0.16, 1, 0.3, 1) — 工业感慢出
- *   - StaggerContainer 控制子项 stagger 时序（0.08s 间隔，起始延迟 = HERO_TIMING.LOAD_DELAY 加载就绪缓冲）
- *   - RevealItem 通用揭示（opacity + y + blur），RevealTitle 标题专用（更大 scale + blur）
- *   - StaggerContainer 通过子项完成计数器驱动 onComplete，实现"字体浮现完成"事件
- *     （先后排序：折叠 hook 监听该事件再启动倒计时，而非固定时间累加）
- *
- * 视觉层次：
- *   - RevealTitle 比 RevealItem 更大 blur（12px vs 6px）与 scale（1.015 vs 1），营造影院级焦点拉近
- *
- * 移动端兼容：
- *   - 纯动画原语，无断点差异；duration/blur 通过 props 可自定义以适配不同场景
- *
- * 用法：
- *   <StaggerContainer onComplete={onRevealComplete}>
- *     <RevealTitle>大标题</RevealTitle>
- *     <RevealItem>段落</RevealItem>
- *   </StaggerContainer>
+ * @file 通用动画原语 — StaggerContainer / RevealItem / RevealTitle
  */
 import { motion, type Variants } from 'motion/react';
 import {

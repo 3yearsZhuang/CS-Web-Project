@@ -1,31 +1,6 @@
 /**
- * @file 活动页（/events）— 统一时间轴 + 月历视图
- *
- * 设计原则：
- *   - 极简编辑式 — 数字章节标记 + 工业双斜杠
- *   - 统一铁路线 — 年度计划 + 往期回顾融合为单条时间轴（ABD 融合方案）
- *   - 年份手风琴 — 每个年份可展开/折叠，展开后显示当年全部活动
- *   - 终端日志节点 — 左右交替排列，带状态标记
- *   - 月历视图 — M3 活动日历，按月网格展示活动，支持日期点击查看当日详情
- *   - 影院级动效 — StaggerContainer / RevealTitle / RevealItem 交错揭示
- *
- * 视觉层次：
- *   [00] — Events           →  Hero（一年的节奏，由活动串联。）
- *   ─────────────────────────────────────────
- *   [01] — Timeline         →  统一时间轴（年份手风琴分组 + 铁路线终端日志节点）/ 月历视图（可切换）
- *   [02] — Next             →  CTA「加入我们 →」
- *   [99] — Admin            →  活动管理（仅管理员可见）
- *
- * 数据流：
- *   - GET /api/events?search=&status=&year=  →  全部活动
- *   - 后端自动归档：status=ended 的 plan 自动移到 archive
- *   - 组件分工：EventCard（节点）/ EventFilterBar（筛选）/ YearAccordionTimeline（时间轴）/ MonthCalendar（月历）
- *
- * 移动端兼容：
- *   - clamp 字号自适应
- *   - 时间轴在小屏塌缩为单列
- *   - 筛选项小屏垂直堆叠
- *   - 月历网格保持 7 列，事件指示器塌缩为彩色圆点
+ * @file 活动页（/events）— 统一铁路线时间轴（年份手风琴）+ 月历视图可切换
+ * 后端自动归档 status=ended 的 plan 到 archive
  */
 'use client';
 

@@ -1,23 +1,5 @@
 /**
- * @file 博客详情页 /community/blog/[slug]
- *
- * 设计原则：
- *   - 严格遵循 /tools 的 Hero 折叠机制 — sticky + hero-acrylic + 800ms 缓动
- *   - 12 栏栅格 + section-marker [ 00 ] [ 01 ]
- *   - display-serif 大标题 + meta-mono 元数据
- *   - Markdown 渲染：react-markdown + remark-gfm + rehype-highlight + rehype-sanitize
- *   - 右侧浮动目录（sticky）— 从 Markdown 提取 H2/H3，锚点跳转
- *   - 底部点赞按钮（登录态校验 + POST /api/community/blog/[slug]/like）
- *
- * 视觉层次：
- *   [ 00 ] — 文章标题          →  Hero（标题 + 元信息）
- *   ─────────────────────────────────────────
- *   [ 01 ] — 正文              →  Markdown + 目录 + 点赞
- *
- * 数据流：
- *   - GET  /api/community/blog/[slug]        →  文章详情（含浏览计数自增）
- *   - POST /api/community/blog/[slug]/like   →  切换点赞（需登录）
- *   - GET  /api/auth/me            →  登录态校验
+ * @file 博客详情页 /community/blog/[slug] — Markdown 渲染 + 右侧浮动目录 + 点赞
  */
 
 'use client';
