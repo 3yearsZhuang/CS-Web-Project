@@ -47,24 +47,18 @@ const STATUS_ORDER: MigrationStatus[] = ['legacy', 'migrating', 'done'];
 
 /* ============= 内部组件 ============= */
 
-function ShellContent() {
+function ShellContent({ embedded = false }: { embedded?: boolean }) {
   const { state } = useComponentRegistryStore();
   const [filter, setFilter] = useState<FilterState>(DEFAULT_FILTER);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
 
-  const {
-    collapsed: heroCollapsed,
-    capsuleVisible,
-    onRevealComplete,
-    onTitleClick,
-  } = useCollapsingHero();
-
-  const hero: HeroState = {
-    collapsed: heroCollapsed,
-    capsuleVisible,
-    onRevealComplete,
-    onTitleClick,
+  const hero = useCollapsingHero();
+  const heroState: HeroState = {
+    collapsed: hero.collapsed,
+    capsuleVisible: hero.capsuleVisible,
+    onRevealComplete: hero.onRevealComplete,
+    onTitleClick: hero.onTitleClick,
   };
 
   // 计算可见组件列表
@@ -116,65 +110,69 @@ function ShellContent() {
   const progress = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
 
   return (
-    <main className="relative pt-16">
-      {/* ============ [ 00 ] Hero ============ */}
-      <CollapsingHero
-        index="00"
-        label="组件注册表"
-        hero={hero}
-        pageKey="component-registry"
-        minHeight="50vh"
-      >
-        <RevealTitle>
-          <h1
-            className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
-              hero.collapsed
-                ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
-                : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
-            }`}
-            onClick={hero.collapsed ? hero.onTitleClick : undefined}
-          >
-            组件注册表
-            <span
-              className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
-                hero.collapsed
-                  ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
-                  : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+    <>
+      {/* ============ [ 00 ] Hero（嵌入模式跳过） ============ */}
+      {!embedded && (
+        <main className="relative pt-16">
+        <CollapsingHero
+          index="00"
+          label="组件注册表"
+          hero={heroState}
+          pageKey="component-registry"
+          minHeight="50vh"
+        >
+          <RevealTitle>
+            <h1
+              className={`display-serif text-[var(--foreground)] transition-all hero-reveal ${
+                heroState.collapsed
+                  ? 'cursor-pointer text-[clamp(22px,4vw,36px)] leading-[1.2]'
+                  : 'text-[clamp(36px,9vw,120px)] leading-[1.05] sm:leading-[0.95]'
               }`}
+              onClick={heroState.collapsed ? heroState.onTitleClick : undefined}
             >
-              / Component Registry
-            </span>
-          </h1>
-        </RevealTitle>
-        <RevealItem>
-          <div
-            className={`overflow-hidden transition-all hero-reveal ${
-              hero.collapsed
-                ? 'max-h-[14px] opacity-30 mt-1'
-                : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
-            }`}
-          >
-            <p
-              className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all hero-reveal ${
-                hero.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
-              }`}
-            >
-              {stats.total} 个组件 · {stats.done} 已完成 · {progress}%
-              <span className="serif-italic text-[var(--foreground)]">
-                。盘点、预览、追踪重构进度
+              组件注册表
+              <span
+                className={`display-serif italic text-[var(--muted-foreground)] transition-all hero-reveal ${
+                  heroState.collapsed
+                    ? 'text-[clamp(12px,1.6vw,18px)] ml-2 align-baseline'
+                    : 'text-[clamp(14px,2vw,24px)] ml-3 align-baseline'
+                }`}
+              >
+                / Component Registry
               </span>
-              。
-            </p>
-          </div>
-        </RevealItem>
-      </CollapsingHero>
+            </h1>
+          </RevealTitle>
+          <RevealItem>
+            <div
+              className={`overflow-hidden transition-all hero-reveal ${
+                heroState.collapsed
+                  ? 'max-h-[14px] opacity-30 mt-1'
+                  : 'max-h-[200px] opacity-100 mt-8 sm:mt-12'
+              }`}
+            >
+              <p
+                className={`max-w-2xl text-[var(--muted-foreground)] leading-[1.8] line-clamp-1 transition-all hero-reveal ${
+                  heroState.collapsed ? 'text-[9px]' : 'text-[15px] sm:text-[16px]'
+                }`}
+              >
+                {stats.total} 个组件 · {stats.done} 已完成 · {progress}%
+                <span className="serif-italic text-[var(--foreground)]">
+                  。盘点、预览、追踪重构进度
+                </span>
+                。
+              </p>
+            </div>
+          </RevealItem>
+        </CollapsingHero>
+      </main>
+      )}
 
       {/* ============ [ 01 ] 主内容区 ============ */}
       <section
         data-section-nav="01|主内容区"
-        className="px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]"
+        className={embedded ? '' : 'px-4 sm:px-6 md:px-8 py-16 sm:py-24 border-t border-[var(--border)]'}
       >
-        <div className="max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]">
+        <div className={embedded ? '' : 'max-w-[1600px] mx-auto w-full md:pl-[72px] lg:pl-[88px]'}>
           {state.loading ? (
             <SectionLoading label="加载组件数据..." />
           ) : state.error ? (
@@ -337,17 +335,17 @@ function ShellContent() {
         itemId={editingItemId}
         onClose={() => setEditingItemId(null)}
       />
-    </main>
+    </>
   );
 }
 
 /* ============= 对外导出 ============= */
 
 /** 组件注册表应用外壳（左侧列表 + 右侧详情） */
-export function ComponentRegistryShell() {
+export function ComponentRegistryShell({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <ComponentRegistryStoreProvider>
-      <ShellContent />
+      <ShellContent embedded={embedded} />
     </ComponentRegistryStoreProvider>
   );
 }

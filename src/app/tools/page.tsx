@@ -5,7 +5,7 @@
 'use client';
 
 import Link from 'next/link';
-import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle, LayoutGrid } from 'lucide-react';
+import { GraduationCap, BookOpen, Bot, ClipboardList, MessageCircle, Code2 } from 'lucide-react';
 import { RevealTitle, RevealItem } from '@/components/effects/motion-primitives';
 import { type CapsuleTab } from '@/components/layout/floating-capsule-sidebar';
 import { CollapsingHero, type HeroState } from '@/components/layout/collapsing-hero';
@@ -64,11 +64,11 @@ const TOOLS: ToolCard[] = [
     tag: 'P2',
   },
   {
-    href: '/tools/component-registry',
-    icon: <LayoutGrid className="w-5 h-5" />,
-    title: '组件注册表',
-    en: 'Component Registry',
-    description: '组件盘点、变体预览矩阵、迁移进度看板与使用规范文档。',
+    href: '/tools/dev-center',
+    icon: <Code2 className="w-5 h-5" />,
+    title: '开发者中心',
+    en: 'Dev Center',
+    description: '开发文档浏览与编辑，组件注册表盘点与迁移进度看板。管理员可访问。',
     status: 'available',
     tag: 'P2',
   },

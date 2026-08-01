@@ -333,6 +333,17 @@
 |------|------|------|------|
 | GET | `/api/tools/auxilio` | 登录 | 学习分析（薄弱点画像 + 资源推荐） |
 
+### 9.6 开发文档（/api/dev-docs/）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | `/api/dev-docs` | admin+ | 列出 tools/docs 下所有 .md 文档（slug/标题/大小/修改时间） |
+| GET | `/api/dev-docs/[slug]` | admin+ | 读取文档内容（返回 readOnly 字段标识是否可编辑） |
+| PUT | `/api/dev-docs/[slug]` | root | 写入文档内容（1MB 限制，审计日志） |
+| DELETE | `/api/dev-docs/[slug]` | root | 删除文档（审计日志） |
+
+安全：路径穿越防护（slug 禁止 `/`、`..`、`\`）+ assertAllowedOrigin + adminActionsLimiter 限流。
+
 ---
 
 ## 十、成员与入社模块

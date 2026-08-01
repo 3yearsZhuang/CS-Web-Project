@@ -347,6 +347,22 @@
 - 反转触发：用户量达 200 活跃 / 写 QPS 持续增长触发 R1 评估 / 连续 2 月 SLO 违约 / 考试期数据丢失事件
 - 实施记录：2026-07-31 新建 6 文件（Devdocs-slo.md / Devdocs-runbook.md / CHANGELOG.md / tools/scripts/restore-drill.sh / tools/tests/load/k6-load-test.js / src/shared/utils/error-rate-monitor.ts + tools/tests/error-rate-monitor.test.ts）；修改 4 文件（monitoring.ts / .github/workflows/ci.yml / Devdocs-roadmap.md / package.json + health route 版本号 -> 0.9.1）；新增 R18/R19/R20 风险登记；ts-check + 7 新增测试全绿
 
+### ADR-019: 开发者中心整合（dev-center + dev-docs API + 组件注册表 root 专属）
+
+- 状态：已采纳
+- 上下文：组件注册表原为 `/tools/component-registry` 独立页面，无权限守卫（所有人可访问）；开发文档（tools/docs/*.md）无在线访问入口，仅能通过本地文件系统查看。需整合为统一开发者中心，并按角色分层权限。
+- 决策：
+  1. 新建 `/tools/dev-center` 页面，双 tab 布局（开发文档 + 组件注册表）
+  2. 新建 `/api/dev-docs`（GET 列表，admin+）+ `/api/dev-docs/[slug]`（GET 读 admin+，PUT/DELETE 写删 root 专属），含路径穿越防护（拒绝 `/`、`..`、`\`）+ 1MB 大小限制
+  3. 组件注册表从独立页面迁移至 dev-center 内嵌 tab，添加 `embedded` 属性跳过 Hero；原 `/tools/component-registry` 页面删除（彻底迁移，方案 3）
+  4. 权限分层：admin 仅可见开发文档 tab（只读）；root 可见两个 tab（文档可编辑 + 组件注册表完整访问）
+  5. API 数据层不变：`/api/tools/component-registry/*` 4 个路由保留，component-registry-store.tsx 调用路径不变
+- 替代方案：① 重定向迁移（旧路径 301 重定向，拒绝：增加重定向层，单校项目无外部链接依赖）② 兼容并存（旧路径保留渲染同一内容，拒绝：两套入口维护成本高）
+- 后果：✅ 统一入口简化导航；✅ 文档在线访问降低知识传递成本；✅ root 专属组件注册表减少误操作风险；⚠️ 旧路径 `/tools/component-registry` 直接 404（已确认无外部链接引用）
+- 可逆性：两向门（恢复旧页面 + 删除 dev-center 即可回退）
+- 反转触发：需要普通用户访问组件注册表时
+- 实施记录：新建 4 文件（api/dev-docs/route.ts + api/dev-docs/[slug]/route.ts + app/tools/dev-center/page.tsx + modules/tools/ui/dev-docs-viewer.tsx）；修改 2 文件（component-registry-shell.tsx 添加 embedded 属性 + tools/page.tsx 更新 TOOLS 数组）；删除 1 文件（app/tools/component-registry/page.tsx）；ts-check + lint + 464 测试全绿
+
 ---
 
 ## 六、健壮函数（架构不变量）
