@@ -8,9 +8,9 @@
  *  - 错误归一化：统一抛出 ApiError
  */
 
-import { API_BASE_URL, API_PATHS, REQUEST_TIMEOUT } from '@/config'
-import type { ApiError, RefreshRequest, TokenPair } from '@/types/api'
-import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '@/utils/storage'
+import { API_BASE_URL, API_PATHS, REQUEST_TIMEOUT } from '@/shared/config'
+import type { ApiError, RefreshRequest, TokenPair } from '@/shared/types/api'
+import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '@/shared/utils/storage'
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'

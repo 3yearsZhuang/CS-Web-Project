@@ -49,34 +49,34 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { fetchMe, logout } from '@/api/auth'
-import { hasTokens } from '@/utils/storage'
-import type { CurrentUser } from '@/types/api'
+import { fetchMe, logout } from '@/modules/auth/api'
+import { hasTokens } from '@/shared/utils/storage'
+import type { CurrentUser } from '@/shared/types/api'
 
 const loading = ref(true)
 const user = ref<CurrentUser | null>(null)
 
 onMounted(async () => {
   if (!hasTokens()) {
-    uni.reLaunch({ url: '/pages/login/index' })
+    uni.reLaunch({ url: '/modules/auth/pages/login/index' })
     return
   }
   try {
     user.value = await fetchMe()
   } catch {
-    uni.reLaunch({ url: '/pages/login/index' })
+    uni.reLaunch({ url: '/modules/auth/pages/login/index' })
   } finally {
     loading.value = false
   }
 })
 
 function goLogin(): void {
-  uni.reLaunch({ url: '/pages/login/index' })
+  uni.reLaunch({ url: '/modules/auth/pages/login/index' })
 }
 
 async function onLogout(): Promise<void> {
   await logout()
-  uni.reLaunch({ url: '/pages/login/index' })
+  uni.reLaunch({ url: '/modules/auth/pages/login/index' })
 }
 </script>
 

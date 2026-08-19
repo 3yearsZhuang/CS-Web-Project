@@ -6,9 +6,9 @@
  *  - me: GET /auth/me（当前用户）
  */
 
-import { api, API_PATHS } from './client'
-import type { CurrentUser, LoginJsonRequest, TokenPair } from '@/types/api'
-import { clearTokens, setTokens } from '@/utils/storage'
+import { api, API_PATHS } from '@/shared/api/client'
+import type { CurrentUser, LoginJsonRequest, TokenPair } from '@/shared/types/api'
+import { clearTokens, setTokens } from '@/shared/utils/storage'
 
 /** 登录（2FA 未启用直接返回双 token；已启用返回预认证 twoFactorToken） */
 export async function login(credentials: LoginJsonRequest): Promise<TokenPair> {

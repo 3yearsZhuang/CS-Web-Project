@@ -44,8 +44,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { login } from '@/api/auth'
-import type { ApiError } from '@/types/api'
+import { login } from '@/modules/auth/api'
+import type { ApiError } from '@/shared/types/api'
 
 const username = ref('')
 const password = ref('')
@@ -65,7 +65,7 @@ async function onLogin(): Promise<void> {
       requires2fa.value = true
       return
     }
-    uni.reLaunch({ url: '/pages/index/index' })
+    uni.reLaunch({ url: '/modules/profile/pages/index/index' })
   } catch (err) {
     const e = err as ApiError
     uni.showToast({ title: e.message || '登录失败，请稍后重试', icon: 'none' })
