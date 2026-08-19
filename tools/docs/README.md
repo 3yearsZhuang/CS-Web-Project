@@ -1,0 +1,41 @@
+# CS-Mobile 移动端文档索引
+
+> CS-Mobile 为 FztbuCS 平台移动端子仓库（uni-app 单码双端：Android APK + 微信小程序）。
+> 通用规范以根 `docs/RootDoc-*.md` 为准，本目录只放移动端强相关文档，不重复上层内容。
+
+## 文档清单
+
+| 文档 | 说明 | 状态 |
+|---|---|---|
+| （规划）`MobileDoc-01-Arch.md` | 移动端架构（uni-app 单码双端、ApiClient 薄层、双端条件编译边界、token 安全存储） | 待建：以根 `delivery/` 架构方案为输入 |
+| （规划）`MobileDoc-02-Sec.md` | 移动端安全（Keystore/沙箱存储、SSL Pinning、APK 加固、AppSecret 不入客户端） | 待建：输入见根 `delivery/安全设计.md` |
+| （规划）`MobileDoc-Conv.md` | 移动端编码规范（目录约定、ApiClient 使用、条件编译纪律） | 待建 |
+
+## 已落地结构速查
+
+```text
+CS-Mobile/
+├── src/
+│   ├── config/index.ts    # API_BASE_URL（按端条件编译）+ API_PATHS（/api/v1 冻结契约）
+│   ├── types/api.ts       # TokenPair / CurrentUser / ApiError 等类型
+│   ├── utils/storage.ts   # token 安全存储（access 内存优先 / refresh 持久化；App 端完整版接 Keystore）
+│   ├── api/client.ts      # 统一 ApiClient（Bearer 注入 + 401 静默刷新 + 并发单飞 + 防循环）
+│   ├── api/auth.ts        # 认证服务（login / logout / fetchMe）
+│   ├── pages/             # 页面（双端共用）
+│   ├── pages.json         # 路由配置
+│   ├── manifest.json      # 应用配置（name/versionName/App 权限/小程序 appid）
+│   └── uni.scss
+├── package.json           # 版本号（CS-Mobile 第五处同步位）
+└── vite.config.ts / tsconfig.json
+```
+
+## 构建产物
+
+- 微信小程序：`pnpm run build:mp-weixin` → `dist/build/mp-weixin`（微信开发者工具导入）
+- Android APK：HBuilderX「发行 → 原生 App 云打包」或 `build:custom`（需打包证书；依赖 U-02 公网 HTTPS 入口）
+
+## 待确认依赖（U 系列，来自根 `delivery/` 架构方案）
+
+- U-02 公网 HTTPS 入口部署模型（`src/config/index.ts` 中 `api.<部署域名>` 待备案后替换）
+- U-03 微信小程序 AppID / 类目 / request 合法域名白名单
+- U-04 推送聚合厂商与成本（完整版）
