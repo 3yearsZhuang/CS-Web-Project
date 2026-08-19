@@ -23,18 +23,22 @@
 ```text
 CS-Mobile/
 ├── src/
-│   ├── config/index.ts    # API_BASE_URL（按端条件编译）+ API_PATHS（/api/v1 冻结契约）
-│   ├── types/api.ts       # TokenPair / CurrentUser / ApiError 等类型
-│   ├── utils/storage.ts   # token 安全存储（access 内存优先 / refresh 持久化；App 端完整版接 Keystore）
-│   ├── api/client.ts      # 统一 ApiClient（Bearer 注入 + 401 静默刷新 + 并发单飞 + 防循环）
-│   ├── api/auth.ts        # 认证服务（login / logout / fetchMe）
-│   ├── pages/             # 页面（双端共用）
-│   ├── pages.json         # 路由配置
+│   ├── modules/           # 业务域（资源域命名，对齐后端 /api/v1 契约与前端 src/modules/）
+│   │   ├── auth/          #   认证域：api.ts（login/logout/fetchMe）+ pages/login/
+│   │   └── profile/       #   个人中心域：pages/index/（当前用户资料卡）
+│   ├── shared/            # 跨域基础设施（对齐前端 src/shared/）
+│   │   ├── api/client.ts  #   统一 ApiClient（Bearer 注入 + 401 静默刷新 + 并发单飞 + 防循环）
+│   │   ├── config/index.ts#   API_BASE_URL（按端条件编译）+ API_PATHS（/api/v1 冻结契约）
+│   │   ├── types/api.ts   #   TokenPair / CurrentUser / ApiError 等类型
+│   │   └── utils/storage.ts#  token 安全存储（access 内存优先 / refresh 持久化；App 端完整版接 Keystore）
+│   ├── pages.json         # 路由配置（路径含 modules/<域>/pages/...）
 │   ├── manifest.json      # 应用配置（name/versionName/App 权限/小程序 appid）
-│   └── uni.scss
+│   └── uni.scss           # uni-app 根约定样式入口（勿移动）
 ├── package.json           # 版本号（CS-Mobile 第五处同步位）
 └── vite.config.ts / tsconfig.json
 ```
+
+> **模块规范**：业务域采用资源域命名（`src/modules/<资源>/`），M1–M6 用例域草案已弃用（2026-08-19，见 `arch/系统设计.md` §3.2.2 注记）；三端模块映射与命名规范以根 `docs/模块命名映射表.md` 为唯一权威，门禁 `make check-module-naming`。
 
 ## 构建产物
 
