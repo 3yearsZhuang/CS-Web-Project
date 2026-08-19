@@ -74,3 +74,41 @@ $uni-color-subtitle: #555; // 二级标题颜色
 $uni-font-size-subtitle: 18px;
 $uni-color-paragraph: #3f536e; // 文章段落颜色
 $uni-font-size-paragraph: 15px;
+
+/* ============================================================
+ * FztbuCS 设计令牌 —— 编辑式技术极简 (Editorial Tech Minimalism)
+ * 来源：CS-Web-Frontend/src/app/globals.css + .design_library/fztbucs
+ * 说明：小程序端用 SCSS 编译期变量落地（兼容 WXSS），与前端视觉体系对齐
+ * ============================================================ */
+
+/* 颜色（浅色模式为基准；深色模式琥珀金 #d4a574 由前端主题切换控制，小程序 MVP 先以浅色为准） */
+$cs-primary: #1e40af;          // 强调色（深蓝，浅色模式）
+$cs-primary-foreground: #ffffff;
+$cs-background: #fdf5f7;       // 页面背景
+$cs-foreground: #1e1233;       // 前景/正文
+$cs-card: #ffffff;             // 卡片
+$cs-secondary: #f0e8ee;
+$cs-muted: #f8eef2;
+$cs-muted-foreground: #6b5572;
+$cs-accent: #e8ecf5;
+$cs-destructive: #e7000b;
+$cs-border: rgba(30, 18, 51, 0.08);   // 1px 发丝线
+$cs-input: rgba(30, 18, 51, 0.1);
+$cs-ring: #1e40af;
+$cs-logo-gradient: linear-gradient(135deg, #a0d0f0 0%, #f0b0c0 50%, #4070e0 100%);
+
+/* 字体栈（前端：Fraunces 衬线展示 + Manrope/Noto Sans SC 正文 + JetBrains Mono 元数据）
+ * 小程序端受平台字体限制，CJK 回退系统字体，数字/标签用等宽栈模拟 JetBrains Mono 气质 */
+$cs-font-serif: 'Fraunces', 'Noto Serif SC', 'Songti SC', serif;
+$cs-font-sans: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+$cs-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+/* 像素融合层（FrontDoc-UID §15）：硬阴影 + steps 跳变 */
+$cs-pixel-shadow: 4px 4px 0 rgba(30, 18, 51, 0.9);
+$cs-pixel-shadow-hover: 7px 7px 0 rgba(30, 64, 175, 0.3);
+$cs-pixel-border: 2px solid #1e1233;
+$cs-pixel-steps: steps(3, end);
+
+/* 布局（编辑式极简：发丝线 + 章节数字标记） */
+$cs-hairline: 1rpx solid $cs-border;
+$cs-radius: 0;                 // 编辑式极简：默认直角，像素角标锐利

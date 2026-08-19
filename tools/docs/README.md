@@ -7,8 +7,15 @@
 
 | 文档 | 说明 | 状态 |
 |---|---|---|
-| （规划）`MobileDoc-01-Arch.md` | 移动端架构（uni-app 单码双端、ApiClient 薄层、双端条件编译边界、token 安全存储） | 待建：以根 `delivery/` 架构方案为输入 |
-| （规划）`MobileDoc-02-Sec.md` | 移动端安全（Keystore/沙箱存储、SSL Pinning、APK 加固、AppSecret 不入客户端） | 待建：输入见根 `delivery/安全设计.md` |
+| [arch/高层架构设计.md](arch/高层架构设计.md) | 移动端高层架构（双端边界、MVP F1~F10、三层业务架构） | 已归档（G3 审核通过） |
+| [arch/系统设计.md](arch/系统设计.md) | 移动端系统设计（6 业务域、DDD、接口契约、新增表、可观测） | 已归档（G4 审核通过） |
+| [arch/UserStory.md](arch/UserStory.md) | 移动端用户故事（9 条 US 七段式、验收标准） | 已归档（G4 审核通过） |
+| [arch/部署设计.md](arch/部署设计.md) | 移动端部署设计（自托管 compose + C-06 公网 HTTPS 入口、CI/CD、容量成本） | 已归档（G5 审核通过） |
+| [arch/安全设计.md](arch/安全设计.md) | 移动端安全设计（STRIDE 15 威胁、密钥分级 5 类、审计 5 维度） | 已归档（G5 审核通过） |
+| [arch/research_report.md](arch/research_report.md) | 行业调研报告（B1~B5 加权，uni-app 4.60 居首） | 已归档（G2 审核通过） |
+| [arch/material_digest.md](arch/material_digest.md) | 资料摘要（30 份现有项目资料精读基线） | 已归档（G1 审核通过） |
+| （规划）`MobileDoc-01-Arch.md` | 移动端架构（uni-app 单码双端、ApiClient 薄层、双端条件编译边界、token 安全存储） | 待建：以 `arch/` 方案为输入 |
+| （规划）`MobileDoc-02-Sec.md` | 移动端安全（Keystore/沙箱存储、SSL Pinning、APK 加固、AppSecret 不入客户端） | 待建：输入见 `arch/安全设计.md` |
 | （规划）`MobileDoc-Conv.md` | 移动端编码规范（目录约定、ApiClient 使用、条件编译纪律） | 待建 |
 
 ## 已落地结构速查
