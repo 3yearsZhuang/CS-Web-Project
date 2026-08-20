@@ -14,9 +14,9 @@
 | [arch/安全设计.md](arch/安全设计.md) | 移动端安全设计（STRIDE 15 威胁、密钥分级 5 类、审计 5 维度） | 已归档（G5 审核通过） |
 | [arch/research_report.md](arch/research_report.md) | 行业调研报告（B1~B5 加权，uni-app 4.60 居首） | 已归档（G2 审核通过） |
 | [arch/material_digest.md](arch/material_digest.md) | 资料摘要（30 份现有项目资料精读基线） | 已归档（G1 审核通过） |
-| （规划）`MobileDoc-01-Arch.md` | 移动端架构（uni-app 单码双端、ApiClient 薄层、双端条件编译边界、token 安全存储） | 待建：以 `arch/` 方案为输入 |
-| （规划）`MobileDoc-02-Sec.md` | 移动端安全（Keystore/沙箱存储、SSL Pinning、APK 加固、AppSecret 不入客户端） | 待建：输入见 `arch/安全设计.md` |
-| （规划）`MobileDoc-Conv.md` | 移动端编码规范（目录约定、ApiClient 使用、条件编译纪律） | 待建 |
+| [MobileDoc-01-Arch.md](MobileDoc-01-Arch.md) | 移动端架构（uni-app 单码双端、分层与资源域命名、ApiClient 薄层、双端条件编译边界、token 双端安全存储、构建与版本同步） | 已建（2026-08-20，以 `arch/` 为唯一权威输入） |
+| [MobileDoc-02-Sec.md](MobileDoc-02-Sec.md) | 移动端安全（STRIDE 要点、Keystore/沙箱存储、SSL Pinning、APK 加固、AppSecret 不入客户端） | 已建（2026-08-20，以 `arch/安全设计.md` 为唯一权威输入） |
+| [MobileDoc-03-Conv.md](MobileDoc-03-Conv.md) | 移动端编码规范（资源域目录约定、ApiClient 使用纪律、条件编译纪律） | 已建（2026-08-20） |
 
 ## 已落地结构速查
 
@@ -38,7 +38,7 @@ CS-Mobile/
 └── vite.config.ts / tsconfig.json
 ```
 
-> **模块规范**：业务域采用资源域命名（`src/modules/<资源>/`），M1–M6 用例域草案已弃用（2026-08-19，见 `arch/系统设计.md` §3.2.2 注记）；三端模块映射与命名规范以根 `docs/模块命名映射表.md` 为唯一权威，门禁 `make check-module-naming`。
+> **模块规范**：业务域采用资源域命名（`src/modules/<资源>/`），M1–M6 用例域草案已弃用（2026-08-19，见 `arch/系统设计.md` §3.2.2 注记）；三端模块映射与命名规范以根 `docs/RootDoc-ModuleMap.md` 为唯一权威，门禁 `make check-module-naming`。
 
 ## 构建产物
 

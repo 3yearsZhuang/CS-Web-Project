@@ -436,7 +436,7 @@
 
 | 章节 | 内容摘要 |
 | --- | --- |
-| D29，§文档清单 | `BackDoc-01-Arch`(系统架构 Part A + 业务模块契约 Part B)、`BackDoc-Conv`(编码规范)、`BackDoc-02-Sec`(鉴权 JWT/密码/黑名单、异常、限流)、`BackDoc-Infra`(日志/DB/队列/缓存/运维端点)。接口表只记契约，字段指向 `app/schemas/{模块}.py`。 |
+| D29，§文档清单 | `BackDoc-01-Arch`(系统架构 Part A + 业务模块契约 Part B)、`BackDoc-03-Conv`(编码规范)、`BackDoc-02-Sec`(鉴权 JWT/密码/黑名单、异常、限流)、`BackDoc-Infra`(日志/DB/队列/缓存/运维端点)。接口表只记契约，字段指向 `app/schemas/{模块}.py`。 |
 
 ### D30：`CS-Web-Frontend/tools/docs/README.md`（前端文档索引）
 
@@ -444,7 +444,7 @@
 
 | 章节 | 内容摘要 |
 | --- | --- |
-| D30，§文档清单 | `FrontDoc-01-Arch`(BFF 架构+模块契约)、`FrontDoc-Conv`(编码规范/禁止项)、`FrontDoc-02-Sec`(前端安全/CSP/Origin 校验)、`FrontDoc-Ops`(BFF 部署/SLO/Runbook)、`FrontDoc-UID`(UI 规范)、`FrontDoc-i18n`、`capsule-tabs` 等。通用规范以根 `RootDoc-*` 为准，不重复。 |
+| D30，§文档清单 | `FrontDoc-01-Arch`(BFF 架构+模块契约)、`FrontDoc-03-Conv`(编码规范/禁止项)、`FrontDoc-02-Sec`(前端安全/CSP/Origin 校验)、`FrontDoc-Ops`(BFF 部署/SLO/Runbook)、`FrontDoc-UID`(UI 规范)、`FrontDoc-i18n`、`capsule-tabs` 等。通用规范以根 `RootDoc-*` 为准，不重复。 |
 
 ---
 
