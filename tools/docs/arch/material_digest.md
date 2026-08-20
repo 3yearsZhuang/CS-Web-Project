@@ -31,7 +31,7 @@
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-EngConv.md: 通用工程规范（命名/安全/配置职责矩阵）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ADR.md: 架构决策索引/边界上下文/数据流/BFF 交互风格（L0 SSOT）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/Onboarding.md: 新开发者/管理员第一天教程（含当前真实进度）
-  - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/项目待办事项-优先级重排.md: 未完成任务唯一权威跟踪（SSOT）
+  - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/项目待办v2.md: 未完成任务唯一权威跟踪（SSOT）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/项目精简方案.md: 代码/文档冗余审计与精简方案（2026-08-19）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/api-reference.md: API 参考（声称由 openapi.baseline.json 生成）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-MigEval.md: 数据迁移与多数据库支持评估
@@ -75,7 +75,7 @@
 | D8 | `docs/RootDoc-EngConv.md` | md | 根级 docs | 已解析 | 通用工程规范/环境变量职责矩阵 |
 | D9 | `docs/RootDoc-ADR.md` | md | 根级 docs | 已解析 | 架构决策 SSOT/边界上下文/数据流/BFF 风格 |
 | D10 | `docs/Onboarding.md` | md | 根级 docs | 已解析 | 新开发者/管理员教程（含当前真实进度） |
-| D11 | `docs/项目待办事项-优先级重排.md` | md | 根级 docs | 已解析 | 未完成任务唯一权威跟踪 |
+| D11 | `docs/项目待办v2.md` | md | 根级 docs | 已解析 | 未完成任务唯一权威跟踪 |
 | D12 | `docs/项目精简方案.md` | md | 根级 docs | 已解析 | 冗余审计与精简方案（待执行） |
 | D13 | `docs/api-reference.md` | md | 根级 docs | 已解析 | API 参考（声称由基线生成，实际手写） |
 | D14 | `docs/RootDoc-MigEval.md` | md | 根级 docs | 已解析 | 数据迁移与多数据库支持评估 |
@@ -233,7 +233,7 @@
 | D10，§4·故障排查 | 登录后始终 401= BFF 未拿到后端身份（查 BACKEND_URL/`/health`）；SQLite 相关报错=前端已删 SQLite；活动/社区 BFF 全 500=tsx watch 缓存损坏（冷重启前端）。 |
 | D10，§6·新特性体验 | 工作台/学习助手路径；GitHub 热力图需登录；Auxilio SSE；LLM 用量统计；api-usage 卡片尚未注册（待确认）。 |
 
-### D11：`docs/项目待办事项-优先级重排.md`（未完成任务 SSOT）
+### D11：`docs/项目待办v2.md`（未完成任务 SSOT）
 
 > 未完成任务唯一权威跟踪；结合代码实况 + CHANGELOG 收口记录。— 来源：根级 docs
 
