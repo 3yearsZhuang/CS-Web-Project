@@ -35,7 +35,7 @@
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/项目精简方案.md: 代码/文档冗余审计与精简方案（2026-08-19）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/api-reference.md: API 参考（声称由 openapi.baseline.json 生成）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-MigEval.md: 数据迁移与多数据库支持评估
-  - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/DocGovernance.md: 文档治理规范（SSOT 所有权矩阵）
+  - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/README.md: 文档治理规范（SSOT 所有权矩阵）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/公共组件调研报告.md: 前后端公共组件调研
   - /Users/3yearszhuang/Documents/FztbuCS-Project/docs/workbench-review-prompt-optimized.md: 工作台代码审查请求（优化版）
   - /Users/3yearszhuang/Documents/FztbuCS-Project/openapi.baseline.json: API 契约基线（冻结，CI 比对门禁）
@@ -79,7 +79,7 @@
 | D12 | `docs/项目精简方案.md` | md | 根级 docs | 已解析 | 冗余审计与精简方案（待执行） |
 | D13 | `docs/api-reference.md` | md | 根级 docs | 已解析 | API 参考（声称由基线生成，实际手写） |
 | D14 | `docs/RootDoc-MigEval.md` | md | 根级 docs | 已解析 | 数据迁移与多数据库支持评估 |
-| D15 | `docs/DocGovernance.md` | md | 根级 docs | 已解析 | 文档治理/SSOT 所有权矩阵 |
+| D15 | `docs/README.md` | md | 根级 docs | 已解析 | 文档治理/SSOT 所有权矩阵 |
 | D16 | `docs/公共组件调研报告.md` | md | 根级 docs | 已解析 | 前后端公共组件调研 |
 | D17 | `docs/workbench-review-prompt-optimized.md` | md | 根级 docs | 已解析 | 工作台代码审查请求（优化版） |
 | D18 | `openapi.baseline.json` | json | 根级 | 已解析 | API 契约基线（冻结，CI 比对门禁） |
@@ -279,7 +279,7 @@
 | D14，§五.2·后端多库 | 后端 `DATABASE_URL` 硬编码 `postgresql+asyncpg`；项目铁律"**SQLite 禁止作生产库**"，后端唯一生产库=PostgreSQL。 |
 | D14，§七·现行迁移链 | 唯一数据源=后端 PostgreSQL（库名 domefff），Alembic 管理；容器编排 `DB_AUTO_MIGRATE=true` → `alembic upgrade head`。 |
 
-### D15：`docs/DocGovernance.md`（文档治理规范）
+### D15：`docs/README.md`（文档治理规范）
 
 > SSOT 所有权与引用规则。— 来源：根级 docs
 
