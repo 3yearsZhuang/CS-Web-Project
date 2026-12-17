@@ -1,5 +1,6 @@
 # FrontDoc-05｜前端设计统一方案（Design Unification Plan）
 
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 分支：`feat/unified-frontend-design`（根仓 + CS-Web-Frontend 子模块同名分支）
 > 日期：2026-10-13（2026-12-18 并入原 FrontDoc-Design-Unification-Plan.md 详细方案）
 > 类型：P（Plan · 设计方案，验收后拆解为治理波次）
