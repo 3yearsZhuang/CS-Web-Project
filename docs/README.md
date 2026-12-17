@@ -1,5 +1,6 @@
 # 文档（根级 · 跨项目/编排层）
 
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 本目录只放**跨项目 / 编排层**的通用内容与记录，作为全栈仓库的统一文档入口。
 > 前后端各自的强相关文档仍留在各自子仓库(submodule) 内（见文末"子仓库文档索引"），实现"统一入口、单一权威、零漂移"。
 
@@ -7,6 +8,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [RootDoc-WritingGuide.md](RootDoc-WritingGuide.md) | 文档编写规范总纲 + Docs-as-Code 工程标准（Diátaxis / Arc42 / RFC2119 / 生命周期 / DoD / 工具链 / CI 门禁 / 质量度量；文档 SSOT） |
 | [RootDoc-FEArch.md](RootDoc-FEArch.md) | 前端目录/架构方法论（以 CS-Web-Frontend 真实结构为锚，唯一权威） |
 | [RootDoc-EngConv.md](RootDoc-EngConv.md) | 通用工程规范（命名 / DRY / 圈复杂度 / 错误处理 / 安全 / 配置 / 测试 / Git / 中文排版） |
 | [RootDoc-Deploy.md](RootDoc-Deploy.md) | 全栈部署 / 运维（本地并行启动、容器化部署、健康检查、回滚、数据卷） |

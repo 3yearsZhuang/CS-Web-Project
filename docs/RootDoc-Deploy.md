@@ -1,5 +1,6 @@
 # RootDoc-Deploy：全栈部署 How-to（7 个目标场景 · 一步一结果）
 
+> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）（子仓库指针不在此写死——以根目录 `git submodule status` 输出为准；版本四源同步：pyproject / __init__.py / package.json / uv.lock）

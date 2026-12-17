@@ -1,5 +1,6 @@
 # FztbuCS-Project
 
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 计算机协会官网平台 · 前后端分离 + 根级编排
 
 > **当前真实进度**：版本线见下方「版本号单一源」表（四处文件为准，此处不写死数字，避免与代码漂移）。后端 FastAPI + PostgreSQL 为唯一业务数据源；前端为纯 BFF 薄转发层（`src/modules/*/server/`、`src/shared/db`、本地审计等直连层已整体删除，B1 闭环；审计走后端 `POST /api/v1/audit/logs`，E2E 经后端 API 建号）。完整计划见根 `plan.md`，变更记录见 `CHANGELOG.md`。

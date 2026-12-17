@@ -34,6 +34,7 @@
 - **全仓文档整理 P0/P1（2026-12-18）**：死链门禁覆盖前后端 tools/docs 并禁 `file://`；64 处绝对链接相对化、修复前端 2 断链与 README 锚点、校正后端模块契约归属、重建前端文档索引；门禁 0 错误 0 警告。
 - **全仓文档整理 P2 去重归档（2026-12-18）**：`RootDoc-DocsAsCode`→`WritingGuide` §6、`FrontDoc-Design-Unification-Plan`→`FrontDoc-05` §8 后删除；DocHealth/MigEval/Refactor-CommunityService/FrontDoc-04 归档并加 ARCHIVED 页眉；补前后端架构 SSOT 边界声明。
 - **全仓文档整理 P3 内容校准（2026-12-18）**：19 篇活跃文档版本页眉校准至 1.0.3 基线；修正过时契约计数（201 路由/23 资源）与失效 make 命令（EngConv 入口表、Deploy、Onboarding、前后端 Conv 等）；修正 `gen_doc_facts` 归档路径；为 5 篇 >500 行文档生成目录；`WritingGuide` §6 增补 CHANGELOG 一行摘要规范；Unreleased 长条目压缩。
+- **全仓文档整理 P1 剩余收尾（2026-12-18）**：27 篇活跃文档加入标准状态行（状态/类型/Owner/校验日期）；`api-reference.md` 标 `generated`、`api-reference.html` 加 GENERATED 注释；新增 `check_docs_metadata.py` 门禁（页眉字段 / 归档 ARCHIVED 标记 / 孤儿文档）接入 `make check-docs`；`WritingGuide` §1.3 元数据格式与 §6.4 工具链同步。
 
 ## [1.0.3] - 2026-12-18
 

@@ -1,5 +1,6 @@
 # plan.md — FztbuCS-Project 计划唯一账本（Plan SSOT）
 
+> 状态：living ｜ 类型：Plan ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > **范围**：全项目所有计划性内容——待办事项、架构演进方向、Agent 路线落地路径、前端设计统一遗留、技术债务偿还、发布/运维/合规计划、用户反馈与开放 issue。
 > **整合来源（原位置已删除）**：`docs/项目待办v2.md`、`RootDoc-ADR.md §5.2`、`RootDoc-AgentEval.md §5`、`RootDoc-FEArch.md §7.2`、`FrontDoc-01-Arch.md §7.2`、`BackDoc-01-Arch.md §7.2`、`BackDoc-ModuleContracts.md` 测试缺口行、`FrontDoc-Design-Unification-Plan.md §4/§6/§7.2`。
 > **归口规则**：新计划只写入本文件；已完成项移入 `CHANGELOG.md` 并在此删除或仅在「已完成摘要」保留一行；变更记录见 `CHANGELOG.md`，架构决策见 `docs/RootDoc-ADR.md`。
@@ -292,7 +293,7 @@ CJK 字体（CodeGov-F1）、CS-07/CS-08、EmptyState、i18n 环境报错、DocG
 | --- | --- | --- |
 | P0 基线固化 | 扩展 `scripts/check/check_dead_links.py`：除根 `docs/` 与根级 md 外，同时扫描 `CS-Web-Backend/tools/docs`、`CS-Web-Frontend/tools/docs` 及子仓 README/AGENTS（冻结的 CS-Mobile 暂不纳入）；`file://` 绝对链接直接判错 | ✅ 2026-12-18 |
 | P1 机械修复（本批） | ① 活跃文档 7 篇中的 64 处 `file:///Users/...` 全部改相对链接；② 修复前端 `FrontDoc-03-Conv` 2 处断链（指向已删除 `RootDoc-UIStandard.md` → `FrontDoc-UID.md`）与后端索引锚点；③ 后端文档索引/AGENTS 校正模块契约归属（`BackDoc-01-Arch Part B` → `BackDoc-ModuleContracts.md`）；④ 重建前端 `tools/docs/README.md` 索引（9 篇文档全量登记）；⑤ 根 `docs/README.md` 去除已删除文档名（`FrontDoc-i18n` / `capsule-tabs`）并补全前端文档清单 | ✅ 2026-12-18 |
-| P1 剩余 | 活跃文档页眉统一为 `status / type / owner / verified_at`（取消手写 `版本：1.0.1·七夕`）；清理活跃文档中的旧版本/旧计数硬编码；为 Mobile 文档加 `frozen` 横幅；`api-reference` 等生成物标注 `generated`；metadata 校验脚本 | ⏳ 待做 |
+| P1 剩余 | ✅ 2026-12-18 完成：27 篇活跃文档插入标准状态行（`状态/类型/Owner/校验日期`）；`api-reference.md` 标 `generated` + `api-reference.html` 加 GENERATED 注释；`RootDoc-ModuleMap` 标「派生事实自动同步」；新增 `scripts/check/check_docs_metadata.py`（状态行 + 归档 ARCHIVED 标记 + 孤儿文档检查）并接入 `make check-docs` / `make check`；`WritingGuide` §1.3 与 §6.4 同步规范。注：CS-Mobile 已冻结且无远端仓库，按冻结政策不修改其文档，也不纳入元数据门禁 |
 | P2 去重归档 | ✅ 2026-12-18 完成：`RootDoc-DocsAsCode` 并入 `RootDoc-WritingGuide` §6 后删除；`FrontDoc-Design-Unification-Plan` 并入 `FrontDoc-05-DesignUnify` §8 后删除；`RootDoc-DocHealth` / `RootDoc-MigEval` → `docs/archive/`，`BackDoc-Refactor-CommunityService` → `CS-Web-Backend/tools/docs/archive/`（均加 ARCHIVED 页眉并更新引用）；`FrontDoc-04-Migration-Vue` 判定为历史提案 → `tools/docs/archive/`；补 `BackDoc-01-Arch`↔`BackDoc-ModuleContracts`、`RootDoc-FEArch`↔`FrontDoc-01-Arch` SSOT 边界声明 |
 | P3 内容校准 | ✅ 2026-12-18 完成：19 篇活跃文档版本页眉校准至 1.0.3 基线并修正过时描述；修正契约计数（BackDoc-ModuleContracts 201 路由）；校准失效 make 命令（EngConv §4.2.1 入口表、Deploy、Onboarding、BackDoc-02-Sec、ModuleContracts、前后端 Conv）；`gen_doc_facts.py` 移除已归档 MigEval 目标；5 篇 >500 行文档加目录并验证锚点 0 警告；`WritingGuide` §6 增补 CHANGELOG 一行摘要规范并压缩 Unreleased 当前长条目（历史条目按只追加原则保留原文） |
 | P4 门禁固化 | 根 CI 接入全仓死链 + metadata 校验 + 孤儿文档（未登记索引）+ 禁止 `file://` / 手写版本硬编码；PR 模板加文档影响勾选；月度文档健康报告 | ⏳ 待做 |

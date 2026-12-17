@@ -1,5 +1,6 @@
 # Onboarding 教程（新人第一天：从 0 到提第一个 PR）
 
+> 状态：living ｜ 类型：Tutorial ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；子仓库指针不在此写死——以根目录 `git submodule status` 输出为准）

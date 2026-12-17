@@ -1,5 +1,6 @@
 # RootDoc-AgentEval：Aervox-harness 与 Agent 路线结合评估（Explanation · 评估结论与结合方式）
 
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZhuang ｜ 校验日期：2026-12-18
 > 更新人：3yearsZhuang
 > 更新日：2026-10-05
 > 版本：1.0.3（2026-12-18 校准） · Diátaxis E 类，统一解释类文档规范

@@ -30,7 +30,7 @@ BACKEND_PY := $(CURDIR)/CS-Web-Backend/.venv/bin/python
 BACKEND_PORT := 9000
 FRONTEND_PORT := 2333
 
-.PHONY: dev-up dev-backend dev-frontend dev-logs dev-down restart-frontend setup up down logs ps rebuild status contract-baseline contract-check check-version check check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler gen-api-docs gen-doc-facts check-docs-links deps-export clean-artifacts mobile-install mobile-dev mobile-build
+.PHONY: dev-up dev-backend dev-frontend dev-logs dev-down restart-frontend setup up down logs ps rebuild status contract-baseline contract-check check-version check check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler gen-api-docs gen-doc-facts check-docs-links check-docs-metadata deps-export clean-artifacts mobile-install mobile-dev mobile-build
 
 # 本地开发统一用后台进程托管（不依赖 tmux，开箱即用）。
 # 前后端各自 nohup 后台运行，PID 写入 .dev.pid，日志落盘 .dev-*.log。
@@ -148,8 +148,12 @@ check: check-contract check-docs check-fe-boundary check-version-group check-mod
 # 契约类（G3：API 契约冻结）
 check-contract: contract-check
 
-# 文档类（ER-09：死链审计；doc-facts：派生事实一致）
-check-docs: check-docs-links check-doc-facts
+# 文档类（ER-09：死链审计 + 元数据/孤儿门禁；doc-facts：派生事实一致）
+check-docs: check-docs-links check-docs-metadata check-doc-facts
+
+# 文档元数据 / 归档标记 / 孤儿文档检查（文档治理 P1/P4）
+check-docs-metadata:
+	python3 scripts/check/check_docs_metadata.py
 
 # 派生事实自检（C-方案：不实际改写，只报告待同步项）
 check-doc-facts:

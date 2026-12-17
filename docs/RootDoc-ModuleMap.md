@@ -1,5 +1,6 @@
 # RootDoc-ModuleMap｜三端模块命名与契约映射表
 
+> 状态：living（派生事实自动同步） ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-11-05
 > 版本：1.1.0

@@ -1,5 +1,6 @@
 # RootDoc-WritingGuide｜文档编写规范总纲（Reference · 全项目文档写作 SSOT，优先级高于任何单文档旧约定）
 
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-12-18
 > 版本：1.1.0（Diátaxis R 类规范，全项目文档写作 + Docs-as-Code 工程标准 SSOT）
@@ -116,6 +117,8 @@
 
 ```markdown
 # 文档名｜简短副标题
+
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：YYYY-MM-DD
 > 更新人：3yearsZ
 > 更新日：YYYY-MM-DD
 > 版本：X.Y.Z
@@ -123,7 +126,7 @@
 > 适用读者：<例如：后端开发者 / 新成员 / 运维>
 ```
 
-**MUST** 包含全部 6 行，顺序不可变。
+**MUST** 包含标准状态行（`状态` 取值 `living` / `generated` / `frozen`；`类型` 取 Diátaxis 类别或 Index / Plan）+ 全部 6 行，顺序不可变。该行由 `make check-docs-metadata` 门禁校验；归档文档置于各 `archive/` 目录并在前 15 行含 `ARCHIVED` 标记。
 
 ---
 
@@ -341,6 +344,7 @@
 |-------------|----------|----------|----------|
 | `scripts/doc/gen_doc_facts.py` | 派生事实：Alembic head（按迁移模块属性建图，多 head/解析失败即失败）/ 版本四源 / 契约规模（路由数·资源数）/ 三端模块↔契约 / 测试存在 | `make gen-doc-facts`（同步）/ `make check-doc-facts`（只查，漂移即失败） | 发布门禁 + 根 CI 门禁 |
 | `scripts/check/check_dead_links.py` | 全仓文档内部链接死链审计（ER-09）：根 `docs/` + 根级 md + 前后端 `tools/docs` + 子仓 README/AGENTS；`file://` 绝对链接直接判错 | `make check-docs-links` | CI 门禁 |
+| `scripts/check/check_docs_metadata.py` | 活跃文档标准状态行（状态/类型/Owner/校验日期）、归档文档 `ARCHIVED` 页眉、孤儿文档（未登记所属目录 README） | `make check-docs-metadata` | CI 门禁 |
 | `scripts/check/check_version_sync.py` | 版本四源一致：`pyproject.toml` / `__init__.py` / `package.json` / `uv.lock`（ER-33） | `make check-version` | CI 门禁 |
 | `scripts/check/check_module_naming.py` | 三端业务模块名 ⊆ 契约资源名 ∪ 域合并映射 `DOMAIN_ALIASES`（P2-9）；映射值须真实存在于契约 | `make check-module-naming` | CI 门禁 |
 | `scripts/check/check_gitignore_sync.py` | `.gitignore` 公共段一致性（C-8 / N-04） | `make check-gitignore-sync` | 自检 |
