@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1 · 七夕（Diátaxis R 类规范，前端实现级约定 SSOT 权威）
+> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，前端实现级约定 SSOT 权威）
 > Diátaxis：R（Reference · 回答「是什么」，提供前端工程实现规范的接口、配置、不变量的精确权威定义；不包含可执行步骤）
 > 适用读者：前端 Next.js 贡献者 / BFF 路由开发者 / shadcn 组件定制作者 / 前端 reviewer / 移动端 H5 共享组件贡献者
 > 变更触发：新增/重命名业务域模块 / BFF 路由层新增或签名变动 / shadcn 组件体系扩缩 / 状态库或 Query keys 约定变动 / 测试策略或覆盖率阈值调整 / i18n 命名空间或语言包变动
@@ -19,7 +19,19 @@
 > - MUST 所有工程约束在代码结构、TypeScript 类型、Lint 规则中落地；正文与实现不一致时，以本节约束为准
 > - MUST NOT 在组件层直接 fetch 后端或引入第二套 UI 库
 > - MUST 新增业务域模块时同步登记 RootDoc-ModuleMap.md 并通过 `make gen-doc-facts` 校验
-> - MUST 前端变更 PR 附带 `make ci` 全绿（lint + typecheck + test + e2e + docs-health）
+> - MUST 前端变更 PR 附带 `pnpm validate` + `pnpm test` + `pnpm test:e2e` 全绿（根 `make check` 文档/BFF 门禁）
+
+---
+
+## 目录
+
+- [快速索引](#快速索引)
+- [§1 目录结构分层（App Router + BFF + 契约层 + 组件层）](#1-目录结构分层app-router-bff-契约层-组件层)
+- [§2 BFF 路由规范（转发 + Zod 校验 + 权限 preload + 错误翻译）](#2-bff-路由规范转发-zod-校验-权限-preload-错误翻译)
+- [§3 组件约定（shadcn 扩展 / Props 命名 / 样式系统 / i18n 接入）](#3-组件约定shadcn-扩展-props-命名-样式系统-i18n-接入)
+- [§4 状态管理（TanStack Query + Zustand + Query keys 规范）](#4-状态管理tanstack-query-zustand-query-keys-规范)
+- [§5 测试分层与性能实践（Vitest / Playwright + i18n）](#5-测试分层与性能实践vitest-playwright-i18n)
+- [§6 变更门禁](#6-变更门禁)
 
 ---
 
@@ -430,14 +442,14 @@ queryClient.clear()
 
 | 层 | 目录 | 测什么 | 环境 | 速度目标 |
 |---|---|---|---|---|
-| **Unit / Integration** | `tests/unit/components/{domain}/*.test.tsx`、`tests/unit/hooks/*.test.ts`、`tests/unit/lib/api/*.test.ts` | 组件 render + fireEvent、hooks 行为、契约层 DTO + Query key 生成、工具函数（cn、translateErrorToFront） | Vitest + happy-dom；TanStack Query `QueryClientProvider` + `mock fetch`（msw 或 vi.mock('@/lib/api/client')） | 单 case < 200ms；`make test` 全量 < 3 min |
-| **E2E** | `tests/e2e/{domain}/*.spec.ts` | Playwright：启动 Next.js build 服务 → 真实后端（test env）→ 登录→列表→创建→详情→错误路径；覆盖 3 种角色 anon/member/admin；关键写路径 | Playwright 项目 chromium + webkit；CI 无头 | 单 spec ≤ 60s；`make test-e2e` 全量 < 15 min |
+| **Unit / Integration** | `tests/unit/components/{domain}/*.test.tsx`、`tests/unit/hooks/*.test.ts`、`tests/unit/lib/api/*.test.ts` | 组件 render + fireEvent、hooks 行为、契约层 DTO + Query key 生成、工具函数（cn、translateErrorToFront） | Vitest + happy-dom；TanStack Query `QueryClientProvider` + `mock fetch`（msw 或 vi.mock('@/lib/api/client')） | 单 case < 200ms；`pnpm test` 全量 < 3 min |
+| **E2E** | `tests/e2e/{domain}/*.spec.ts` | Playwright：启动 Next.js build 服务 → 真实后端（test env）→ 登录→列表→创建→详情→错误路径；覆盖 3 种角色 anon/member/admin；关键写路径 | Playwright 项目 chromium + webkit；CI 无头 | 单 spec ≤ 60s；`pnpm test:e2e` 全量 < 15 min |
 
 #### 5.2.2 覆盖率阈值（`vitest.config.ts` coverage）
 
 | 路径 | 行覆盖率下限 | 说明 |
 |---|---|---|
-| 总体 `src/` | **≥ 75%** | `make test` MUST 达标；PR 低于打回补测 |
+| 总体 `src/` | **≥ 75%** | `pnpm test:coverage` MUST 达标；PR 低于打回补测 |
 | `src/components/common/`（T2 通用）| **≥ 90%** | DataTable、ConfirmDialog、RoleGuard、EmptyState；跨域共享风险高 |
 | `src/lib/api/`（契约层）| **≥ 85%** | Query keys + 错误翻译 + 刷新逻辑 |
 | `server/`（BFF + auth）| **≥ 85%** | assertAllowedOrigin、Zod 校验、Cookie 读写、401 刷新 |
@@ -471,7 +483,7 @@ queryClient.clear()
 
 **MUST（铁律红线）：**
 1. 测试 **MUST** 二层职责严格对齐 §5.2.1；Unit **MUST NOT** 起 Next.js 服务连真实后端；E2E **MUST NOT** mock 掉 BFF / 后端（否则假绿）
-2. 覆盖率阈值 **MUST** 达标 §5.2.2；PR **MUST** 本地 `make test` 与 CI 一致；低于阈值 MUST 打回补测；**MUST NOT**「先合后补」
+2. 覆盖率阈值 **MUST** 达标 §5.2.2；PR **MUST** 本地 `pnpm test` 与 CI 一致；低于阈值 MUST 打回补测；**MUST NOT**「先合后补」
 3. 新组件 / 新 hooks / 新 BFF 路由 **MUST** 伴随测试：核心公共组件 DataTable/ConfirmDialog/AuthProvider MUST ≥ 90%；**MUST NOT** 裸上 PR 无测试
 4. i18n missing key **MUST** = 0；自定义 i18n-lint MUST 在 pre-commit / CI 双跑；**MUST NOT** 上线只有中文缺 en/zh-TW（国际用户体验红线）
 5. Lighthouse Performance + Accessibility **MUST** ≥ 90（首页 / 核心页面）；PR 合入前 MUST 本地跑 Lighthouse；**MUST NOT** 低于红线直接合
@@ -519,7 +531,7 @@ queryClient.clear()
 ### §6.1 通用门禁
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是，本节约束文字 **MUST** 已同步更新
-- [ ] `make ci` 前端子仓：`make lint (eslint --fix) + make typecheck (tsc --noEmit) + make test (vitest) + make test-e2e (playwright) + docs-health + gen-doc-facts` 全绿
+- [ ] 前端子仓检查全绿：`pnpm validate`（ts-check + lint:build + check:design）+ `pnpm test`（vitest）+ `pnpm test:e2e`（playwright）+ 根 `make check`
 - [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
 - [ ] 跨仓同步：若改动 `/api/v1` 契约/DTO/枚举/字段风格，后端 Schema 与移动端 ApiClient MUST 同步 PR 已关联
 - [ ] 版本三源：`make gen-doc-facts` 0 diff（RootEngConv §2 上位）
