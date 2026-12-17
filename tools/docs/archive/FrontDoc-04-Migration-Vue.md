@@ -1,18 +1,19 @@
 # FrontDoc-04-Migration-Vue：Web 前端渐进迁移 Vue 方案（How-to · 分层切换路线图）
+> **状态：ARCHIVED（历史迁移提案）** — 当前无 Vue/Nuxt 迁移计划；本方案仅作历史参考，不再维护。现行计划见根 [plan.md](../../../../plan.md)。
 
 > 更新人：3yearsZ
 > 更新日：2026-08-25
 > 版本：1.0.0
 > Diátaxis：H（How-to · 回答「怎么做」，提供可执行的分阶段迁移步骤、验收点与看门命令；不展开「为什么选 Vue」的架构论证）
-> 适用读者：前端开发者 / 架构评审者 / 运维；已了解 [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md) 与项目构建/CI 链路
+> 适用读者：前端开发者 / 架构评审者 / 运维；已了解 [FrontDoc-01-Arch.md](../FrontDoc-01-Arch.md) 与项目构建/CI 链路
 > 变更触发：渐进迁移阶段划分调整 / 共享包契约变化 / 双轨分流规则变更
 
 > **SSOT 分工声明**：
 > - 本文档是「Web 前端从 Next.js 渐进迁移到 Vue 技术栈」的唯一权威（SSOT）。
-> - 前端架构总览 → [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md)（Arc42）。
-> - 前端安全约束 → [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md)。
-> - 前端实现约定 → [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
-> - 移动端（uni-app，本就为 Vue 3）→ [MobileDoc-01-Arch.md](../../../CS-Mobile/tools/docs/MobileDoc-01-Arch.md)。
+> - 前端架构总览 → [FrontDoc-01-Arch.md](../FrontDoc-01-Arch.md)（Arc42）。
+> - 前端安全约束 → [FrontDoc-02-Sec.md](../FrontDoc-02-Sec.md)。
+> - 前端实现约定 → [FrontDoc-03-Conv.md](../FrontDoc-03-Conv.md)。
+> - 移动端（uni-app，本就为 Vue 3）→ [MobileDoc-01-Arch.md](../../../../CS-Mobile/tools/docs/MobileDoc-01-Arch.md)。
 
 > **治理红线（RFC 2119）**：
 > - MUST NOT 迁移过程中修改后端 FastAPI 代码或 `openapi.baseline.json` 契约；契约变更仅允许发生在后端侧并走既有流程。
@@ -96,7 +97,7 @@ flowchart LR
 | `@fztbucs/bff-client` | 框架无关 BFF 客户端（backend-client 解耦版） | Nuxt（Nitro） |
 
 - 共享包 MUST 以 TS 源码 + 编译产物双形式发布（monorepo workspace 内直接用源码，CI 产物留给外部消费）。
-- 移动端参与度：仅引入 `contract-types` 与 `core` 的纯逻辑，**不引入 BFF 客户端**（移动端直连后端 token 模式，与 Web 不同，见 [MobileDoc-01-Arch.md](../../../CS-Mobile/tools/docs/MobileDoc-01-Arch.md)）。
+- 移动端参与度：仅引入 `contract-types` 与 `core` 的纯逻辑，**不引入 BFF 客户端**（移动端直连后端 token 模式，与 Web 不同，见 [MobileDoc-01-Arch.md](../../../../CS-Mobile/tools/docs/MobileDoc-01-Arch.md)）。
 - 移动端单测/类型随包更新走 CI，不改其运行时框架。
 
 ---
