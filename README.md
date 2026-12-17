@@ -135,7 +135,7 @@ A：不能。前端仅 BFF 转发，业务数据全在后端 PG。
 | 工程原则 / 命名 / 红线 | [`docs/RootDoc-EngConv.md`](docs/RootDoc-EngConv.md) |
 | 前端架构 / 目录设计 | [`docs/RootDoc-FEArch.md`](docs/RootDoc-FEArch.md)（CS-Web-Frontend 专属方法论） |
 | 入职流程 / 环境搭建 | [`docs/Onboarding.md`](docs/Onboarding.md) |
-| 数据迁移评估 | [`docs/RootDoc-MigEval.md`](docs/RootDoc-MigEval.md) |
+| 数据迁移评估 | [`docs/archive/RootDoc-MigEval.md`](docs/archive/RootDoc-MigEval.md) |
 | 历史变更 / 发布说明（唯一权威） | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## 安装

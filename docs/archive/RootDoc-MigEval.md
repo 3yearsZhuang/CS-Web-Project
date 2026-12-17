@@ -1,4 +1,5 @@
 # RootDoc-MigEval：数据迁移与多数据库支持评估（Explanation · 为什么选择当前单一 PostgreSQL 架构）
+> **状态：ARCHIVED（历史归档）** — 本文档为历史记录，不再随现行实现维护；现行计划见根 `plan.md`，现行文档入口见 `docs/README.md`。
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
@@ -9,10 +10,10 @@
 
 > **SSOT 分工声明**：
 > - 本文档是「**SQLite → PostgreSQL 数据迁移决策与评估记录**」的唯一权威（SSOT）。
-> - 迁移执行步骤与验证命令 → [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) 附录 A（Reference）。
-> - 迁移后部署流程 → [RootDoc-Deploy.md](RootDoc-Deploy.md)（How-to）。
-> - 架构决策总览 → [RootDoc-ADR.md](RootDoc-ADR.md) §2（ADR-009 前后端分离决策）。
-> - Alembic 迁移链现状 → [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) §3（数据库与事务）。
+> - 迁移执行步骤与验证命令 → [BackDoc-Infra.md](../../CS-Web-Backend/tools/docs/BackDoc-Infra.md) 附录 A（Reference）。
+> - 迁移后部署流程 → [RootDoc-Deploy.md](../RootDoc-Deploy.md)（How-to）。
+> - 架构决策总览 → [RootDoc-ADR.md](../RootDoc-ADR.md) §2（ADR-009 前后端分离决策）。
+> - Alembic 迁移链现状 → [BackDoc-Infra.md](../../CS-Web-Backend/tools/docs/BackDoc-Infra.md) §3（数据库与事务）。
 
 > **治理红线**：
 > - MUST NOT 在任何新代码或文档中引入 SQLite 作为生产数据库；后端唯一生产库为 PostgreSQL
@@ -193,4 +194,4 @@
 
 ---
 
-> ↩ **返回根级文档地图**：[README.md](README.md) · **架构决策**：[RootDoc-ADR.md](RootDoc-ADR.md) · **后端基础设施**：[BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) · **全栈部署**：[RootDoc-Deploy.md](RootDoc-Deploy.md)
+> ↩ **返回根级文档地图**：[README.md](../README.md) · **架构决策**：[RootDoc-ADR.md](../RootDoc-ADR.md) · **后端基础设施**：[BackDoc-Infra.md](../../CS-Web-Backend/tools/docs/BackDoc-Infra.md) · **全栈部署**：[RootDoc-Deploy.md](../RootDoc-Deploy.md)

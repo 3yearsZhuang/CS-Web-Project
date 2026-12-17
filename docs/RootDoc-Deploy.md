@@ -329,7 +329,7 @@ docker compose up -d db
 # → 然后切回 E.1-2 ~ E.1-4
 ```
 
-> 如果必须保留 seed 数据（极端场景）：走 `RootDoc-MigEval.md` §4 的「按 email/username 去重 + INSERT ... ON CONFLICT DO NOTHING」策略（步骤多，这里不展开；恢复 MUST 优先 A 模式最小化人为错误）。
+> 如果必须保留 seed 数据（极端场景）：走 `archive/RootDoc-MigEval.md` §4 的「按 email/username 去重 + INSERT ... ON CONFLICT DO NOTHING」策略（步骤多，这里不展开；恢复 MUST 优先 A 模式最小化人为错误）。
 
 > **演练要求（MUST）**：正式恢复前先恢复到独立演练库（库名以 `_drill` / `_probe` 结尾）并核对表数、关键表行数与 `alembic_version` head；确认无误后再切生产。`--clean` 会先 DROP 再重建对象，目标库名解析错即为数据事故。
 

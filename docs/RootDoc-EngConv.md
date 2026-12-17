@@ -9,7 +9,7 @@
 >
 > **SSOT（唯一权威）声明**：本文档是 FztbuCS monorepo **三仓通用工程约定 L0** 的唯一权威输入。三仓内部（CS-Web-Backend / CS-Web-Frontend / CS-Mobile）的实现级约定以各自 `-03-Conv.md` 为权威；三仓安全实现级约束以 `-02-Sec.md` 为权威（本文档仅收录**跨仓共享的通用安全红线**，不重述实现细节）；命名门禁完整映射以 [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md) 为唯一权威。
 >
-> **关联索引**：根仓方法论总览 → [README.md](../README.md)；完整资源域命名门禁 → [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md)；文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁） → [RootDoc-DocsAsCode.md](./RootDoc-DocsAsCode.md)；派生事实自动化脚本 → `tools/gen_doc_facts.py` + 根仓 `Makefile`；后端实现约定 → [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md)；前端实现约定 → [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)；移动端实现约定 → [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md)
+> **关联索引**：根仓方法论总览 → [README.md](../README.md)；完整资源域命名门禁 → [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md)；文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁） → [RootDoc-WritingGuide.md](./RootDoc-WritingGuide.md) §6；派生事实自动化脚本 → `tools/gen_doc_facts.py` + 根仓 `Makefile`；后端实现约定 → [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md)；前端实现约定 → [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)；移动端实现约定 → [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md)
 
 ---
 

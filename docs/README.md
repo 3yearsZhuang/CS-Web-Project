@@ -10,7 +10,6 @@
 | [RootDoc-FEArch.md](RootDoc-FEArch.md) | 前端目录/架构方法论（以 CS-Web-Frontend 真实结构为锚，唯一权威） |
 | [RootDoc-EngConv.md](RootDoc-EngConv.md) | 通用工程规范（命名 / DRY / 圈复杂度 / 错误处理 / 安全 / 配置 / 测试 / Git / 中文排版） |
 | [RootDoc-Deploy.md](RootDoc-Deploy.md) | 全栈部署 / 运维（本地并行启动、容器化部署、健康检查、回滚、数据卷） |
-| [RootDoc-MigEval.md](RootDoc-MigEval.md) | 迁移可行性 + 多数据库支持评估报告 |
 | [RootDoc-ADR.md](RootDoc-ADR.md) | 架构决策（ADR）索引 / 边界上下文 / 数据流 / 韧性 / BFF 交互风格（设计决策 SSOT，L0） |
 | [Onboarding.md](Onboarding.md) | 新开发者/新管理员第一天教程（环境→本地→部署→排障，含「当前真实进度」标注） |
 | [CHANGELOG.md](../CHANGELOG.md) | 全项目变更记录唯一权威（Keep a Changelog 格式，覆盖 `[Unreleased]` → `[0.9.1]`；2026-08-17 起并入原 `项目演变历史.md` 全量内容并删除该文件；跨项目版本锚点以此为准） |
@@ -18,16 +17,21 @@
 | [plan.md](../plan.md) | 全项目计划唯一账本（待办 / 架构演进 / Agent 路线 / 技术债务 / 发布运维合规 / 用户反馈；2026-12-18 整合原 `项目待办v2.md` 等全部计划性内容） |
 | [RootDoc-ModuleMap.md](RootDoc-ModuleMap.md) | 三端业务模块 ↔ API 契约映射 SSOT（2026-08-19：命名规范 / 三端落点 / 门禁 / 违约点红线 / 变更记录，配套 `make check-module-naming`；2026-08-20 由 `模块命名映射表.md` 改名） |
 | [RootDoc-ICP-Filing.md](RootDoc-ICP-Filing.md) | ICP 备案填报信息（原 `.codebuddy/` 迁入，2026-08-20：服务内容描述 / 基本信息表 / 填报指引） |
-| [RootDoc-DocHealth.md](RootDoc-DocHealth.md) | 文档结构健康诊断与合并方案（2026-08-20：重复/过度引用/分散/失准 四维取证 + 逆向目标结构 + P0~P3 合并瘦身清单；含原 DocEval/DupAudit 结论） |
-| [RootDoc-DocsAsCode.md](RootDoc-DocsAsCode.md) | 文档即代码（Docs-as-Code）工程标准（2026-08-24：核心原则 / 生命周期 / Definition of Done / 工具链与 CI 门禁全景 / 生成 vs 手写红线 / 质量度量） |
 | [RootDoc-AgentEval.md](RootDoc-AgentEval.md) | Aervox-harness 与 Agent 路线结合评估（2026-09-14：AG 路线逐项映射 / 四种结合方式 / 许可证与成熟度风险 / 落地路径；AG-P3/P5 设计输入 SSOT） |
+
+## 归档文档（历史记录，不再维护）
+
+| 文档 | 说明 |
+|---|---|
+| [archive/RootDoc-DocHealth.md](archive/RootDoc-DocHealth.md) | 文档体系健康诊断与治理历史报告（2026-08-20） |
+| [archive/RootDoc-MigEval.md](archive/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移评估历史报告 |
 
 ## 子仓库文档索引（原地保留，非迁移）
 
 | 仓库 | 入口 | 内容 |
 |---|---|---|
 | `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构总览）、`BackDoc-ModuleContracts.md`（业务模块契约）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
-| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-04-Migration-Vue.md`（Vue 迁移评估）、`FrontDoc-05-DesignUnify.md`（设计统一）、`FrontDoc-Design-Unification-Plan.md`（设计统一决策方案）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）、`FrontDoc-Workbench-ReviewPrompt.md`（工作台评审模板） |
+| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-05-DesignUnify.md`（设计统一，含原决策方案）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）、`FrontDoc-Workbench-ReviewPrompt.md`（工作台评审模板）；历史归档见 `CS-Web-Frontend/tools/docs/archive/` |
 | `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
 
 ---
@@ -58,7 +62,7 @@
 
 | 层 | 位置 | 角色 | 代表文档 |
 |----|------|------|----------|
-| **L0 项目级** | `docs/` | 跨仓全局唯一权威 | Onboarding(入口)、README(索引)、RootDoc-EngConv(工程约定)、RootDoc-Deploy(部署运维)、RootDoc-MigEval(迁移)、api-reference(契约·生成)、RootDoc-ADR(设计决策) |
+| **L0 项目级** | `docs/` | 跨仓全局唯一权威 | Onboarding(入口)、README(索引)、RootDoc-EngConv(工程约定)、RootDoc-Deploy(部署运维)、archive/RootDoc-MigEval(迁移·归档)、api-reference(契约·生成)、RootDoc-ADR(设计决策) |
 | **L1 子仓架构** | `*/tools/docs/*-01-Arch.md` | 各仓唯一权威 | BackDoc-01-Arch、FrontDoc-01-Arch、MobileDoc-01-Arch（架构＋模块契约＋前后端联动） |
 | **L2 子仓专题** | `*/tools/docs/*` | 只引用上层、不重述 | *-Sec、*-Conv、FrontDoc-Ops/UID/05-DesignUnify、MobileDoc-Sec/Conv |
 
@@ -74,7 +78,7 @@
 | 禁止事项 / 禁止清单 | `RootDoc-EngConv.md`（通用红线）；**前端编码侧→`FrontDoc-03-Conv.md §12`、UI 视觉侧→`FrontDoc-UID.md §11`**（仓内差异） | Onboarding A.1（入口指针，不复述） |
 | 防再犯清单（安全教训） | `*-Sec.md`「教训」节 | Onboarding A.7 |
 | 架构 / 模块契约 / 前后端联动 | 子仓 `*-01-Arch.md`（L1） | RootDoc-FEArch（仅桥接索引）、根 CHANGELOG.md |
-| 迁移可行性 / 执行细节 | `RootDoc-MigEval.md` | 根 CHANGELOG.md、FrontDoc-Ops |
+| 迁移可行性 / 执行细节 | `archive/RootDoc-MigEval.md`（归档） | 根 CHANGELOG.md、FrontDoc-Ops |
 | ADR / 边界上下文 / 数据流图 / 健壮函数 / BFF 交互风格 | `RootDoc-ADR.md`（索引/速查）＋ 根 `CHANGELOG.md`（完整记录）＋ 根 `plan.md`（计划） | 原演变历史分卷（活文档不得引用） |
 | 安全要点（每模块） | `*-01-Arch.md` 摘要 ＋ `*-Sec.md` 深潜 | — |
 | API 契约 | `api-reference.md`（由 `openapi.baseline.json` 生成） | 任何手写重复 |

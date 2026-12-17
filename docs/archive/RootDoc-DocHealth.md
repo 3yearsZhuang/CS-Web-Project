@@ -1,4 +1,5 @@
 # RootDoc-DocHealth：文档体系健康诊断与治理（Explanation · 为什么我们需要统一文档规范）
+> **状态：ARCHIVED（历史归档）** — 本文档为历史记录，不再随现行实现维护；现行计划见根 `plan.md`，现行文档入口见 `docs/README.md`。
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
@@ -9,10 +10,10 @@
 
 > **SSOT 分工声明**：
 > - 本文档是「**项目文档体系健康诊断结果与治理策略**」的唯一权威（SSOT）。
-> - 文档规范与分类体系 → [RootDoc-WritingGuide.md](RootDoc-WritingGuide.md)（Reference）。
-> - 架构决策与演进 → [RootDoc-ADR.md](RootDoc-ADR.md)（Explanation）。
-> - 文档所有权矩阵 → [README.md](README.md) §2。
-> - 已完成的治理动作与变更记录 → [CHANGELOG.md](../CHANGELOG.md)。
+> - 文档规范与分类体系 → [RootDoc-WritingGuide.md](../RootDoc-WritingGuide.md)（Reference）。
+> - 架构决策与演进 → [RootDoc-ADR.md](../RootDoc-ADR.md)（Explanation）。
+> - 文档所有权矩阵 → [README.md](../README.md) §2。
+> - 已完成的治理动作与变更记录 → [CHANGELOG.md](../../CHANGELOG.md)。
 
 > **治理红线**：
 > - MUST NOT 在未经 Diátaxis 分类标注的情况下创建新文档；所有文档 MUST 在头部声明 T/H/R/E 类型
@@ -156,4 +157,4 @@
 
 ---
 
-> ↩ **返回根级文档地图**：[README.md](README.md) · **文档规范**：[RootDoc-WritingGuide.md](RootDoc-WritingGuide.md) · **架构决策**：[RootDoc-ADR.md](RootDoc-ADR.md) · **变更记录**：[CHANGELOG.md](../CHANGELOG.md)
+> ↩ **返回根级文档地图**：[README.md](../README.md) · **文档规范**：[RootDoc-WritingGuide.md](../RootDoc-WritingGuide.md) · **架构决策**：[RootDoc-ADR.md](../RootDoc-ADR.md) · **变更记录**：[CHANGELOG.md](../../CHANGELOG.md)

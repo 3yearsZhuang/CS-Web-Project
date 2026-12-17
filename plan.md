@@ -245,7 +245,7 @@ CJK 字体（CodeGov-F1）、CS-07/CS-08、EmptyState、i18n 环境报错、DocG
 | 工作台 / ApiUsage 专属测试文档标记 MISSING | `CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md` | — | 与现状对齐（对应模块测试补齐或新增） |
 | `llm_configs` 与 `totp_encryption` 共用 AES-GCM 主密钥 | `CS-Web-Backend/app/core/totp_encryption.py` | P2 | 下一配置重构拆分为独立 `LLM_ENCRYPTION_KEY` |
 | `api_call_logs.user_id` 当前恒为 NULL（ASGI 层不解 JWT） | `CS-Web-Backend/app/middleware/api_usage.py` | P2 | 融合点 2 后改为 RBAC 中间件注入 `user_id` |
-| 文档规范重写 P3（Tutorial/How-to）+ P4（Reference/Explanation）进行中 | `docs/RootDoc-DocHealth.md` / `docs/RootDoc-ADR.md` §5.1 | — | 按文档治理计划继续重写并通过 Docs-as-Code 门禁 |
+| 文档规范重写 P3（Tutorial/How-to）+ P4（Reference/Explanation）进行中 | `docs/archive/RootDoc-DocHealth.md` / `docs/RootDoc-ADR.md` §5.1 | — | 按文档治理计划继续重写并通过 Docs-as-Code 门禁 |
 
 ---
 
@@ -280,7 +280,7 @@ CJK 字体（CodeGov-F1）、CS-07/CS-08、EmptyState、i18n 环境报错、DocG
 - `CS-Web-Frontend/tools/docs/FrontDoc-Design-Unification-Plan.md` §4 实施路线、§6 待评审决策项、§7.2 下一步行动（迁入 §6.1）
 - `docs/RootDoc-FEArch.md` §7.2 技术债务、`CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md` §7.2 技术债务、`CS-Web-Backend/tools/docs/BackDoc-01-Arch.md` §7.2 技术债务、`CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md` 专属测试缺口行（迁入 §6~§7）
 - `CHANGELOG.md` 1.0.0 `Known Limitations`、`docs/RootDoc-ICP-Filing.md`、GitHub Open Issues（纳入 §8~§9）
-- 历史执行结果型文档（`docs/RootDoc-DocHealth.md` 执行记录等）保留为报告，不再承载待跟踪计划。
+- 历史执行结果型文档（`docs/archive/RootDoc-DocHealth.md` 等）已归档，不再承载待跟踪计划。
 
 ---
 
@@ -293,7 +293,7 @@ CJK 字体（CodeGov-F1）、CS-07/CS-08、EmptyState、i18n 环境报错、DocG
 | P0 基线固化 | 扩展 `scripts/check/check_dead_links.py`：除根 `docs/` 与根级 md 外，同时扫描 `CS-Web-Backend/tools/docs`、`CS-Web-Frontend/tools/docs` 及子仓 README/AGENTS（冻结的 CS-Mobile 暂不纳入）；`file://` 绝对链接直接判错 | ✅ 2026-12-18 |
 | P1 机械修复（本批） | ① 活跃文档 7 篇中的 64 处 `file:///Users/...` 全部改相对链接；② 修复前端 `FrontDoc-03-Conv` 2 处断链（指向已删除 `RootDoc-UIStandard.md` → `FrontDoc-UID.md`）与后端索引锚点；③ 后端文档索引/AGENTS 校正模块契约归属（`BackDoc-01-Arch Part B` → `BackDoc-ModuleContracts.md`）；④ 重建前端 `tools/docs/README.md` 索引（9 篇文档全量登记）；⑤ 根 `docs/README.md` 去除已删除文档名（`FrontDoc-i18n` / `capsule-tabs`）并补全前端文档清单 | ✅ 2026-12-18 |
 | P1 剩余 | 活跃文档页眉统一为 `status / type / owner / verified_at`（取消手写 `版本：1.0.1·七夕`）；清理活跃文档中的旧版本/旧计数硬编码；为 Mobile 文档加 `frozen` 横幅；`api-reference` 等生成物标注 `generated`；metadata 校验脚本 | ⏳ 待做 |
-| P2 去重归档 | `RootDoc-DocsAsCode` 并入 `RootDoc-WritingGuide` 后删除；`FrontDoc-Design-Unification-Plan` 并入 `FrontDoc-05-DesignUnify` 后删除；`RootDoc-DocHealth` / `RootDoc-MigEval` / `BackDoc-Refactor-CommunityService` 移入 `docs/archive/` 或 `artifacts/reports/` 并加 archived 页眉；明确 `BackDoc-01-Arch` 与 `BackDoc-ModuleContracts`、`RootDoc-FEArch` 与 `FrontDoc-01-Arch` 边界并去重；确认 `FrontDoc-04-Migration-Vue` 去留 | ⏳ 待做 |
+| P2 去重归档 | ✅ 2026-12-18 完成：`RootDoc-DocsAsCode` 并入 `RootDoc-WritingGuide` §6 后删除；`FrontDoc-Design-Unification-Plan` 并入 `FrontDoc-05-DesignUnify` §8 后删除；`RootDoc-DocHealth` / `RootDoc-MigEval` → `docs/archive/`，`BackDoc-Refactor-CommunityService` → `CS-Web-Backend/tools/docs/archive/`（均加 ARCHIVED 页眉并更新引用）；`FrontDoc-04-Migration-Vue` 判定为历史提案 → `tools/docs/archive/`；补 `BackDoc-01-Arch`↔`BackDoc-ModuleContracts`、`RootDoc-FEArch`↔`FrontDoc-01-Arch` SSOT 边界声明 |
 | P3 内容校准 | 逐篇核对当前事实（路由 201 / 资源 23 / 命令 / 环境变量 / 权限矩阵）；扩展 `gen_doc_facts` 派生字段；大文档加 TOC；`CHANGELOG` 超长 bullet 压缩为一行摘要（细节落 ADR/专题） | ⏳ 待做 |
 | P4 门禁固化 | 根 CI 接入全仓死链 + metadata 校验 + 孤儿文档（未登记索引）+ 禁止 `file://` / 手写版本硬编码；PR 模板加文档影响勾选；月度文档健康报告 | ⏳ 待做 |
 | P5 长期运营 | 变更即文档（同 PR）；计划只写 `plan.md`；完成即移 `CHANGELOG`；废弃 = archived 页眉 + 移归档 + 更新索引；季度巡检 | ⏳ 长期 |
