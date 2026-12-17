@@ -7,6 +7,24 @@
 
 ---
 
+## [Unreleased]
+
+> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
+
+### Added
+
+- **AG-P5-01 Skill 风险分级（2026-12-18）**：`auxilio_agent.ToolSpec` 强制声明 `risk`（`read / personal-write / shared-write / external-write / destructive`）与 `required_permission`，`__post_init__` 校验非法级别与非 read 必须声明权限；8 个已注册工具全部显式标注 `read`；`execute_tool` 入口拦截非只读 Skill（审批管线接入前返回 `tool requires approval`，handler 不执行）。新增 5 项单测（默认级别合法性 / 非法级别拒绝 / 非 read 缺权限拒绝 / 写级声明通过 / 入口拦截）。
+
+- **ER-57 全局日志脱敏（2026-12-18）**：新增 `app/core/loguru_logger/redact.py` patcher——message 掩码 Bearer/JWT 与敏感 key-value，extra 及嵌套 dict/list 中敏感字段（password/token/secret/api_key/authorization/cookie/credential/totp 等）统一替换为 `***`；与时区 patcher 合并接入 `init_logging`，日志进 sink 前统一生效。新增 4 项单测（文本形态 / Bearer+JWT / 嵌套 extra / 全局 patcher 集成）。
+
+### Fixed
+
+- **ER-50/51 FTS 配置名白名单化（2026-12-18）**：`query_helpers.fts_condition` 不再把 `settings.FTS_CONFIG` 拼进 SQL 文本——改为 `FTS_CONFIG_ALLOWLIST` 查表（chinese/simple/english，非法值回退 simple）+ `cast(literal(config), REGCONFIG)` 绑定参数；同步集成测试 helper 改用 `fts_condition`。新增 3 项单测（参数化编译 / 非法配置回退与不拼接 / 白名单内容）。
+
+### Changed
+
+- **ER-52 核实关闭（2026-12-18）**：全前端仓已无 `nodemailer` 依赖与引用，待办关闭。
+
 ## [1.0.3] - 2026-12-18
 
 > 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
