@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1 · 七夕（Diátaxis R 类规范，BFF 层安全约束 SSOT 权威）
+> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，BFF 层安全约束 SSOT 权威）
 > Diátaxis：R（Reference · 回答「是什么」，提供前端 BFF 层运行时安全机制的接口、配置、不变量的精确权威定义；不包含可执行步骤）
 > 适用读者：安全审计人员 / 前端 Next.js/BFF 开发工程师 / 运维部署者 / UI 权限矩阵维护者
 > 变更触发：BFF proxyBackend 签名变更 / `ALLOWED_ORIGINS` / CSP 策略变更 / assertAllowedOrigin 路径清单变动 / UI 层角色路由保护矩阵变动 / Cookie 前缀与安全头策略变更
