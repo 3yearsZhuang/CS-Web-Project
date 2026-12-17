@@ -457,8 +457,8 @@ docker compose logs db --tail 50
 ### 9.2 前端 PR 加检
 
 - [ ] `pnpm run lint:build` 通过；新增代码无裸 `any`。
-- [ ] 新增页面/组件已对照 [FrontDoc-UID.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-UID.md) 视觉 Checklist；UI 截图附 PR。
-- [ ] 写端点走 BFF → `assertAllowedOrigin` + Zod Schema + `proxyBackend` 调用链（见 [FrontDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) §2 调用链图）。
+- [ ] 新增页面/组件已对照 [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md) 视觉 Checklist；UI 截图附 PR。
+- [ ] 写端点走 BFF → `assertAllowedOrigin` + Zod Schema + `proxyBackend` 调用链（见 [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) §2 调用链图）。
 
 ### 9.3 后端 PR 加检
 
@@ -471,7 +471,7 @@ docker compose logs db --tail 50
 ### 9.4 移动端 PR（若涉及）
 
 - [ ] 业务代码 0 处裸 `wx.` / `plus.` 调用（CI grep 扫描）；端差异收敛进 `shared/utils/*.ts` 或 `platform/`。
-- [ ] Pinia persist 仅白名单；token/SafeUser/权限未持久化（见 [MobileDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §4.2.2）。
+- [ ] Pinia persist 仅白名单；token/SafeUser/权限未持久化（见 [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §4.2.2）。
 - [ ] 小程序包体（主包）构建未超 1.8MB；`pnpm run build:mp-weixin` 输出体积附 PR Comment。
 
 打钩完成 → 正常 `git push <your-fork> <branch>` 开 PR。等待 reviewer 反馈即可。
@@ -484,13 +484,13 @@ docker compose logs db --tail 50
 
 | 你想做什么 | 第一站（权威 SSOT） | 第二站（实现级细节） |
 |---|---|---|
-| 理解整体架构与选型动机 | [README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/README.md) → RootDoc-WritingGuide 总纲 | 对应子仓 `-01-Arch.md` Arc42 8 章 |
-| 改前端页面/组件/BFF 路由 | [FrontDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | [FrontDoc-UID.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-UID.md)（视觉）+ [FrontDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md)（安全） |
-| 改后端 API / 模块 / 迁移 | [BackDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-03-Conv.md) | [BackDoc-ModuleContracts.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md)（各模块 RFC2119 契约） |
-| 改移动端 uni-app x / 双端差异 | [MobileDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | [MobileDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-02-Sec.md)（双端存储/SSL Pinning/供应链） |
-| 部署上线 / 运维 Runbook | [RootDoc-Deploy.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-Deploy.md) | [BackDoc-Infra.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Infra.md) / FrontDoc-Ops.md |
-| 通用跨仓工程红线 + 命名门禁 + 版本三源 | [RootDoc-EngConv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-EngConv.md) | RootDoc-ModuleMap.md |
+| 理解整体架构与选型动机 | [README.md](../README.md) → RootDoc-WritingGuide 总纲 | 对应子仓 `-01-Arch.md` Arc42 8 章 |
+| 改前端页面/组件/BFF 路由 | [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)（视觉）+ [FrontDoc-02-Sec.md](../CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md)（安全） |
+| 改后端 API / 模块 / 迁移 | [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md) | [BackDoc-ModuleContracts.md](../CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md)（各模块 RFC2119 契约） |
+| 改移动端 uni-app x / 双端差异 | [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | [MobileDoc-02-Sec.md](../CS-Mobile/tools/docs/MobileDoc-02-Sec.md)（双端存储/SSL Pinning/供应链） |
+| 部署上线 / 运维 Runbook | [RootDoc-Deploy.md](./RootDoc-Deploy.md) | [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) / FrontDoc-Ops.md |
+| 通用跨仓工程红线 + 命名门禁 + 版本三源 | [RootDoc-EngConv.md](./RootDoc-EngConv.md) | RootDoc-ModuleMap.md |
 
 ---
 
-> ↩ **返回文档地图**：[README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/README.md) · **Tutorial 配套 How-to（部署）**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **工程约定权威**：[RootDoc-EngConv.md](RootDoc-EngConv.md) · **架构入口**：三仓 `-01-Arch.md`
+> ↩ **返回文档地图**：[README.md](../README.md) · **Tutorial 配套 How-to（部署）**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **工程约定权威**：[RootDoc-EngConv.md](RootDoc-EngConv.md) · **架构入口**：三仓 `-01-Arch.md`

@@ -8,12 +8,16 @@
 
 仅依赖标准库，CI 无需额外安装。用法：
 
-    python3 scripts/check/check_dead_links.py                 # 扫描 ./docs 与根级 *.md
+    python3 scripts/check/check_dead_links.py                 # 扫描根 docs + 根级 *.md + 前后端活跃文档
     python3 scripts/check/check_dead_links.py --root . --strict-anchors
     python3 scripts/check/check_dead_links.py --docs docs --base .
 
 链接解析规则：
-- http(s):// 外链与 file:// 绝对内链跳过（前者不审计可达性；后者为 IDE 可点击绝对路径，路径存在性由 IDE 保证，不纳入仓库内链审计）。
+- http(s):// 外链与 mailto: 跳过（不审计外网可达性）。
+- file:// 绝对内链**直接判错**（禁止不可移植的作者机器绝对路径，必须改为相对链接）。
+- 除根 ``docs/`` 与根级 ``*.md`` 外，默认同时扫描前后端子仓活跃文档目录
+  （``CS-Web-Backend/tools/docs``、``CS-Web-Frontend/tools/docs`` 及子仓
+  ``AGENTS.md`` / ``README.md``）；冻结的 ``CS-Mobile/tools/docs`` 暂不纳入。
 - 相对路径基于「当前文件所在目录」解析；以 ``/`` 开头基于仓库根。
 - 锚点 slug 近似 GitHub/CommonMark：小写拉丁、空格转连字符、保留 CJK 与
   ``-_``，去除其余标点；标题归一化后比对。
@@ -71,6 +75,19 @@ def iter_md_files(base: Path, docs_dir: Path) -> list[Path]:
         files.extend(sorted(docs_dir.rglob("*.md")))
     # 根级 .md
     files.extend(sorted(base.glob("*.md")))
+    # 子仓活跃文档（2026-12-18 起纳入：死链门禁覆盖前后端 tools/docs）
+    for extra_dir in ("CS-Web-Backend/tools/docs", "CS-Web-Frontend/tools/docs"):
+        d = base / extra_dir
+        if d.is_dir():
+            files.extend(sorted(d.rglob("*.md")))
+    for extra_file in (
+        "CS-Web-Backend/AGENTS.md",
+        "CS-Web-Backend/README.md",
+        "CS-Web-Frontend/README.md",
+    ):
+        f = base / extra_file
+        if f.is_file():
+            files.append(f)
     # 去重（根级可能也被 rglob 覆盖时）
     seen = set()
     uniq: list[Path] = []
@@ -104,8 +121,15 @@ def audit(base: Path, docs_dir: Path, strict_anchors: bool) -> tuple[int, int]:
         for rx in (LINK_RE, REF_RE):
             for m in rx.finditer(text):
                 target = m.group("target").strip()
-                # 跳过外链、file:// 绝对内链与纯锚点（同文件锚点不跨文件审计）
-                if target.startswith(("http://", "https://", "mailto:", "file://")):
+                # 跳过外链与纯锚点（同文件锚点不跨文件审计）
+                if target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                if target.startswith("file://"):
+                    print(
+                        f"[error] {f}: 禁止 file:// 绝对路径链接 {target}（请改为相对链接）",
+                        file=sys.stderr,
+                    )
+                    errors += 1
                     continue
                 if target.startswith("#"):
                     anchor = target[1:]
@@ -158,7 +182,10 @@ def main() -> int:
 
     base = Path(args.base).resolve()
     docs_dir = base / args.docs
-    print(f"[info] 扫描文档：{docs_dir} + 根级 *.md", file=sys.stderr)
+    print(
+        f"[info] 扫描文档：{docs_dir} + 根级 *.md + 子仓活跃文档（Back/Front tools/docs）",
+        file=sys.stderr,
+    )
     errors, warnings = audit(base, docs_dir, args.strict_anchors)
     print(
         f"[info] 完成：{errors} 个错误，{warnings} 个警告",

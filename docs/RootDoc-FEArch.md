@@ -6,7 +6,7 @@
 > Diátaxis：E（Explanation·解释）+ L3（Arc42 方法论适配版）
 > 适用读者：前端开发者、组件设计者、架构评审者、新成员前端入职
 
-读完本文，你将理解本项目前端的**工程组织哲学**——组件如何分层、目录如何收口、复用阈值如何量化、样式如何克制、协作约束如何落地。架构事实见 [`FrontDoc-01-Arch.md`](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md)，编码规范见 [`FrontDoc-03-Conv.md`](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)，视觉与交互规范见 [`FrontDoc-UID.md`](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-UID.md)，通用工程规范见 [`RootDoc-EngConv.md`](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-EngConv.md)。
+读完本文，你将理解本项目前端的**工程组织哲学**——组件如何分层、目录如何收口、复用阈值如何量化、样式如何克制、协作约束如何落地。架构事实见 [`FrontDoc-01-Arch.md`](../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md)，编码规范见 [`FrontDoc-03-Conv.md`](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)，视觉与交互规范见 [`FrontDoc-UID.md`](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)，通用工程规范见 [`RootDoc-EngConv.md`](./RootDoc-EngConv.md)。
 
 ---
 

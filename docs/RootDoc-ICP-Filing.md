@@ -209,4 +209,4 @@
 
 ---
 
-> ↩ **返回根级文档地图**：[README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/README.md) · **配套教程**：[Onboarding.md](Onboarding.md) · **部署 How-to**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **架构细节**：三仓 `-01-Arch.md`
+> ↩ **返回根级文档地图**：[README.md](../README.md) · **配套教程**：[Onboarding.md](Onboarding.md) · **部署 How-to**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **架构细节**：三仓 `-01-Arch.md`

@@ -26,8 +26,8 @@
 
 | 仓库 | 入口 | 内容 |
 |---|---|---|
-| `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构 + 业务模块契约 Part B）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
-| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-03-Conv.md`（编码规范，对标后端 BackDoc-03-Conv.md）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-UID.md`（UI 设计规范 + Markdown 编辑器 §14）、`FrontDoc-Ops.md`（运维）、`FrontDoc-i18n.md`（国际化迁移指南） |
+| `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构总览）、`BackDoc-ModuleContracts.md`（业务模块契约）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
+| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-04-Migration-Vue.md`（Vue 迁移评估）、`FrontDoc-05-DesignUnify.md`（设计统一）、`FrontDoc-Design-Unification-Plan.md`（设计统一决策方案）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）、`FrontDoc-Workbench-ReviewPrompt.md`（工作台评审模板） |
 | `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
 
 ---
@@ -60,7 +60,7 @@
 |----|------|------|----------|
 | **L0 项目级** | `docs/` | 跨仓全局唯一权威 | Onboarding(入口)、README(索引)、RootDoc-EngConv(工程约定)、RootDoc-Deploy(部署运维)、RootDoc-MigEval(迁移)、api-reference(契约·生成)、RootDoc-ADR(设计决策) |
 | **L1 子仓架构** | `*/tools/docs/*-01-Arch.md` | 各仓唯一权威 | BackDoc-01-Arch、FrontDoc-01-Arch、MobileDoc-01-Arch（架构＋模块契约＋前后端联动） |
-| **L2 子仓专题** | `*/tools/docs/*` | 只引用上层、不重述 | *-Sec、*-Conv、FrontDoc-Ops/UID、capsule-tabs、MobileDoc-Sec/Conv |
+| **L2 子仓专题** | `*/tools/docs/*` | 只引用上层、不重述 | *-Sec、*-Conv、FrontDoc-Ops/UID/05-DesignUnify、MobileDoc-Sec/Conv |
 
 **引用方向：L2 → L1 → L0，单向。** 禁止反向承载内容（例如 L0 不得把 L1 的架构细节抄过来重述）。
 

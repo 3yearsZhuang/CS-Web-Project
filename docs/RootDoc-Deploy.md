@@ -9,10 +9,10 @@
 
 > **SSOT 分工声明（避免 Double-source）**：
 > - 本文档是「**根级编排层部署 7 个目标场景**」的唯一权威（docker compose 拓扑 / 备份恢复 / 回滚 / SLO / CI 分工）。
-> - 端侧专项运维 Runbook：后端（运维端点深度解释、OTel、迁移验证）权威 → [BackDoc-Infra.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Infra.md)；前端（Docker 细节、外部反向代理配置模板、端点级 SLO 预算消耗评审流程）权威 → `CS-Web-Frontend/tools/docs/FrontDoc-Ops.md`。
+> - 端侧专项运维 Runbook：后端（运维端点深度解释、OTel、迁移验证）权威 → [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md)；前端（Docker 细节、外部反向代理配置模板、端点级 SLO 预算消耗评审流程）权威 → `CS-Web-Frontend/tools/docs/FrontDoc-Ops.md`。
 > - 实现级约束（MUST/MUST NOT 的原理与边界）→ [RootDoc-EngConv.md](RootDoc-EngConv.md) 与三仓 `-02-Sec.md`。
 > - 学习导向的环境搭建流程 → [Onboarding.md](Onboarding.md) §0–§6（与本文 §A / §B 场景对齐，但受众不同）。
-> - 移动端部署（小程序提审 / APK 签名加固）权威 → [MobileDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §5，本文不重复。
+> - 移动端部署（小程序提审 / APK 签名加固）权威 → [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §5，本文不重复。
 
 > **前置条件（全部满足后才能进入任何场景）**：
 > 1. 已读完本文档末尾「§S. 成功标准总表」，知道每个场景最终要达到什么结果、用哪条命令验收。
@@ -546,4 +546,4 @@ OTEL_SERVICE_NAME=cs-web-backend
 
 ---
 
-> ↩ **返回根级文档地图**：[README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/README.md) · **配套 Tutorial（新人先学）**：[Onboarding.md](Onboarding.md) · **端侧专项运维 Runbook**：[BackDoc-Infra.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Infra.md) / FrontDoc-Ops.md · **跨仓工程红线**：[RootDoc-EngConv.md](RootDoc-EngConv.md)
+> ↩ **返回根级文档地图**：[README.md](../README.md) · **配套 Tutorial（新人先学）**：[Onboarding.md](Onboarding.md) · **端侧专项运维 Runbook**：[BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) / FrontDoc-Ops.md · **跨仓工程红线**：[RootDoc-EngConv.md](RootDoc-EngConv.md)

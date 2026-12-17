@@ -65,53 +65,53 @@
 
 | 文档 | 类型 | 说明 |
 |------|------|------|
-| [Onboarding.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/Onboarding.md) | **T** 教程 | 新成员 30 分钟跑通全栈 |
-| [README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/README.md) | R+E | 参考（文档索引）+ 解释（治理规则） |
-| [RootDoc-ADR.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ADR.md) | **E** 解释 | 架构决策记录（讲为什么） |
-| [RootDoc-Deploy.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-Deploy.md) | **H** 操作 | 生产部署步骤 |
-| [RootDoc-DocHealth.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-DocHealth.md) | R | 文档健康度报告（事实清单） |
-| [RootDoc-DocsAsCode.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-DocsAsCode.md) | R | 文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁 / 度量） |
-| [RootDoc-EngConv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-EngConv.md) | R+L4 | 跨仓工程约定（启用 RFC 2119） |
-| [RootDoc-FEArch.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-FEArch.md) | E+L3 | 前端架构解释（叠加 Arc42） |
-| [RootDoc-ICP-Filing.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ICP-Filing.md) | H | ICP 备案操作指南 |
-| [RootDoc-MigEval.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-MigEval.md) | E | 迁移评估解释（背景与权衡） |
-| [RootDoc-ModuleMap.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ModuleMap.md) | R | 模块-契约映射表（纯参考） |
-| [api-reference.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/api-reference.md) | R | OpenAPI 参考文档 |
+| [Onboarding.md](./Onboarding.md) | **T** 教程 | 新成员 30 分钟跑通全栈 |
+| [README.md](./README.md) | R+E | 参考（文档索引）+ 解释（治理规则） |
+| [RootDoc-ADR.md](./RootDoc-ADR.md) | **E** 解释 | 架构决策记录（讲为什么） |
+| [RootDoc-Deploy.md](./RootDoc-Deploy.md) | **H** 操作 | 生产部署步骤 |
+| [RootDoc-DocHealth.md](./RootDoc-DocHealth.md) | R | 文档健康度报告（事实清单） |
+| [RootDoc-DocsAsCode.md](./RootDoc-DocsAsCode.md) | R | 文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁 / 度量） |
+| [RootDoc-EngConv.md](./RootDoc-EngConv.md) | R+L4 | 跨仓工程约定（启用 RFC 2119） |
+| [RootDoc-FEArch.md](./RootDoc-FEArch.md) | E+L3 | 前端架构解释（叠加 Arc42） |
+| [RootDoc-ICP-Filing.md](./RootDoc-ICP-Filing.md) | H | ICP 备案操作指南 |
+| [RootDoc-MigEval.md](./RootDoc-MigEval.md) | E | 迁移评估解释（背景与权衡） |
+| [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md) | R | 模块-契约映射表（纯参考） |
+| [api-reference.md](./api-reference.md) | R | OpenAPI 参考文档 |
 | [plan.md](../plan.md) | R | 全项目计划唯一账本（待办 / 演进 / 债务 / 发布计划） |
 
 #### 后端 `CS-Web-Backend/tools/docs/`
 
 | 文档 | 类型 | 说明 |
 |------|------|------|
-| [BackDoc-01-Arch.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-01-Arch.md) | **E+L3** | 后端架构（Arc42） |
-| [BackDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
-| [BackDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
-| [BackDoc-Infra.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Infra.md) | H | 基础设施操作指南 |
-| [BackDoc-Refactor-CommunityService.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Refactor-CommunityService.md) | E | 重构方案解释 |
-| [README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/README.md) | R | 文档索引 |
+| [BackDoc-01-Arch.md](../CS-Web-Backend/tools/docs/BackDoc-01-Arch.md) | **E+L3** | 后端架构（Arc42） |
+| [BackDoc-02-Sec.md](../CS-Web-Backend/tools/docs/BackDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
+| [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
+| [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md) | H | 基础设施操作指南 |
+| [BackDoc-Refactor-CommunityService.md](../CS-Web-Backend/tools/docs/BackDoc-Refactor-CommunityService.md) | E | 重构方案解释 |
+| [README.md](../CS-Web-Backend/tools/docs/README.md) | R | 文档索引 |
 
 #### 前端 `CS-Web-Frontend/tools/docs/`
 
 | 文档 | 类型 | 说明 |
 |------|------|------|
-| [FrontDoc-01-Arch.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md) | **E+L3** | 前端架构（Arc42） |
-| [FrontDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
-| [FrontDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
-| [FrontDoc-UID.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-UID.md) | R | UI 设计参考 |
-| [FrontDoc-Ops.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-Ops.md) | H | 运维操作指南 |
-| [FrontDoc-Design-Unification-Plan.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-Design-Unification-Plan.md) | E | 设计统一计划解释 |
-| [FrontDoc-Workbench-ReviewPrompt.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-Workbench-ReviewPrompt.md) | R | Review Prompt 参考 |
-| [README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/README.md) | R | 文档索引 |
+| [FrontDoc-01-Arch.md](../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md) | **E+L3** | 前端架构（Arc42） |
+| [FrontDoc-02-Sec.md](../CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
+| [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
+| [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md) | R | UI 设计参考 |
+| [FrontDoc-Ops.md](../CS-Web-Frontend/tools/docs/FrontDoc-Ops.md) | H | 运维操作指南 |
+| [FrontDoc-Design-Unification-Plan.md](../CS-Web-Frontend/tools/docs/FrontDoc-Design-Unification-Plan.md) | E | 设计统一计划解释 |
+| [FrontDoc-Workbench-ReviewPrompt.md](../CS-Web-Frontend/tools/docs/FrontDoc-Workbench-ReviewPrompt.md) | R | Review Prompt 参考 |
+| [README.md](../CS-Web-Frontend/tools/docs/README.md) | R | 文档索引 |
 
 #### 移动端 `CS-Mobile/tools/docs/`
 
 | 文档 | 类型 | 说明 |
 |------|------|------|
-| [MobileDoc-01-Arch.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-01-Arch.md) | **E+L3** | 移动架构（Arc42） |
-| [MobileDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
-| [MobileDoc-03-Conv.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
+| [MobileDoc-01-Arch.md](../CS-Mobile/tools/docs/MobileDoc-01-Arch.md) | **E+L3** | 移动架构（Arc42） |
+| [MobileDoc-02-Sec.md](../CS-Mobile/tools/docs/MobileDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
+| [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
 | `arch/*.md`（6 篇） | E | 早期设计解释（逐步收敛到 Arch） |
-| [README.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Mobile/tools/docs/README.md) | R | 文档索引 |
+| [README.md](../CS-Mobile/tools/docs/README.md) | R | 文档索引 |
 
 ### 1.3 文档头部元数据强制格式
 
