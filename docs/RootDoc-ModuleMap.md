@@ -16,7 +16,7 @@
 | 章节 | 主题 | 概述 | 代码位置 |
 |------|------|------|----------|
 | **§1 命名规范原则** | 三端模块命名 = API 资源名 | 命名规则、目录落位、组件归属、依赖方向 | `src/modules/`、`src/app/api/`、`app/api/v1/` |
-| **§2 三端模块映射表** | 资源名 → 三端目录全映射 | 22 个契约资源的前端 / BFF / 移动端 / 后端文件对应 | — |
+| **§2 三端模块映射表** | 资源名 → 三端目录全映射 | 23 个契约资源的前端 / BFF / 移动端 / 后端文件对应 | — |
 | **§3 门禁** | 契约冻结 + 模块命名校验 | `make contract-check`、`make check-module-naming` 等门禁命令 | `scripts/check/` |
 | **§4 违约点红线** | 禁止触碰的既有约定 | 前端改名红线、后端收包红线、services 命名红线 | — |
 | **§5 变更记录** | 历史变更与里程碑 | D 方向 7 波次收口详情 | — |
@@ -27,7 +27,7 @@
 
 ### 1.1 核心规则
 
-1. **三端业务模块名 = API 资源名**：取自 `openapi.baseline.json` 中 `/api/v1` 路径第一段（复数）。URL 契约冻结（198 路由，`contract-check` 门禁）是唯一无争议锚点。
+1. **三端业务模块名 = API 资源名**：取自 `openapi.baseline.json` 中 `/api/v1` 路径第一段（复数）。URL 契约冻结（201 路由，`contract-check` 门禁）是唯一无争议锚点。
    - **例外：域合并（2026-11 引入）**——同一业务域在契约里铺开成多个并列资源时，代码可收敛为一个模块。判定式：模块名 ∈ 契约资源名 ∪ 域映射键（映射取值必须真实存在于契约）。当前唯一映射：`agent`（吸收 `agent-briefing` / `agent-inbox` / `agent-rules` / `agent-weekly-review`）。映射是机器可读的，登记在 `scripts/check/check_module_naming.py` 的 `DOMAIN_ALIASES`，并与本表 §2.1 对应行同步；新增映射须同时补两侧，否则门禁按「凭空造名」拒绝。
    - 书写等价：后端 Python 模块名用下划线（`agent_inbox.py`），URL 资源名用连字符（`agent-inbox`），门禁视为同一名称。
 2. **落位规则**：
@@ -97,7 +97,7 @@
 
 | 门禁 | 命令 | 约束 | 频率 |
 |---|---|---|---|
-| 契约冻结 | `make contract-check` | `/api/v1` 契约与 `openapi.baseline.json` 零漂移（198 路由） | 每次 PR |
+| 契约冻结 | `make contract-check` | `/api/v1` 契约与 `openapi.baseline.json` 零漂移（201 路由） | 每次 PR |
 | 模块命名 | `make check-module-naming` | 模块名 ⊆ 契约资源名 ∪ 域合并映射（`DOMAIN_ALIASES`）；映射取值须真实存在于契约 | 每次 PR |
 | 前端 | `pnpm run ts-check` + `pnpm test -- --run` | 10 基线错误零新增；vitest 全绿 | 每次 PR |
 | 移动端 | `vue-tsc --noEmit` | 零错误 | 每次 PR |

@@ -132,7 +132,7 @@
 
 ### 4.1 现行 PostgreSQL 迁移链（2026-11-05）
 
-当前迁移链为单一线性链，head（最新迁移）为 **`f4a5b6c7d8e9`**：
+当前迁移链为单一线性链，head（最新迁移）为 **`a5b6c7d8e9f0`**：
 
 ```text
 … → a3b4c5d6e7f8(chinese_fts_zhparser)

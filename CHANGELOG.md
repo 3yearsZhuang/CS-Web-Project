@@ -17,6 +17,10 @@
 
 - **ER-57 全局日志脱敏（2026-12-18）**：新增 `app/core/loguru_logger/redact.py` patcher——message 掩码 Bearer/JWT 与敏感 key-value，extra 及嵌套 dict/list 中敏感字段（password/token/secret/api_key/authorization/cookie/credential/totp 等）统一替换为 `***`；与时区 patcher 合并接入 `init_logging`，日志进 sink 前统一生效。新增 4 项单测（文本形态 / Bearer+JWT / 嵌套 extra / 全局 patcher 集成）。
 
+- **AG-P5-02 行动提案模型（2026-12-18）**：新增 `agent_action_proposals` 全链路（迁移 `a5b6c7d8e9f0` 单 head）——保存 `skill` / `risk`（非 read 四级白名单）/ `input_payload` / `preview_diff` / `impact_scope` / `expires_at` / `idempotency_key`（按用户唯一）。服务层创建幂等（同键原样返回）、读路径惰性回收过期、审批只做状态流转（pending → approved/rejected，过期 → expired），**绝不调用任何 Skill handler / 不写业务表**（审批前无副作用）；所有权与不存在错误语义对齐既有 Agent 模块。API：`GET/POST /api/v1/agent-proposals`、`GET /{proposal_id}`、`PATCH /{proposal_id}/decision`。契约基线 198→201 路由 / 22→23 资源，同步前端快照并重生成 `backend-api.d.ts`。新增 6 项服务单测（内存假仓储：保存字段+幂等 / 校验 / 审批终态 / 过期回收 / 所有权 / 列表过滤）。前端审批 UI 随 AG-P5-03。
+
+- **W-3~W-8 模块专属测试补齐（2026-12-18）**：前端 5 个测试文件 24 用例——W-3 工作台 widget 注册表契约（id 唯一、defaultSize∈sizeOptions、核心卡在册）、W-4 `/api/workbench/stats/api-usage` BFF 路由（默认 days=30 / 透传 / 401 清 Cookie / 认证回写 / 非 200 降级）、W-5 通知中心组件（空态 / 列表渲染 / 点击已读 / 筛选切换 / 全部已读 / 禁用态）、W-6 工作台 Schema 校验器（合法/非法字段 / 数据源白名单与模板注入 / list fields / 草稿构建）、W-7 学习助手 TrajectoryPanel（事件流预览 / 运行视图 / 失败文案 / 关闭）；后端 W-8 `test_community_service.py`（IP 匿名化确定性及缺密钥 fail-fast / @提及去重 / slug 归一化回退 / 作者摘要脱敏）。验证：前端全量 vitest 68 文件 428 passed、tsc 零错误、eslint 干净；后端相关 163 passed（含 24 skipped 集成）；文档事实检查 community 服务域缺测试告警消除。
+
 ### Fixed
 
 - **ER-50/51 FTS 配置名白名单化（2026-12-18）**：`query_helpers.fts_condition` 不再把 `settings.FTS_CONFIG` 拼进 SQL 文本——改为 `FTS_CONFIG_ALLOWLIST` 查表（chinese/simple/english，非法值回退 simple）+ `cast(literal(config), REGCONFIG)` 绑定参数；同步集成测试 helper 改用 `fts_condition`。新增 3 项单测（参数化编译 / 非法配置回退与不拼接 / 白名单内容）。
