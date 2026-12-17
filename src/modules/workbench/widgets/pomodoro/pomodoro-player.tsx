@@ -13,7 +13,7 @@ import { Button } from '@/components/primitives/button';
 import { WorkbenchCard } from '../../workbench-card';
 import { SettingsPanel } from './settings-panel';
 import { usePomodoro } from './use-pomodoro';
-import { fmt, PHASE_COLOR_CLASS, PHASE_RING_STROKE } from './constants';
+import { fmt, PHASE_RING_STROKE } from './constants';
 
 const RING_R = 52;
 const RING_CIRC = 2 * Math.PI * RING_R;
@@ -33,18 +33,14 @@ export function PomodoroPlayer() {
           : t('pomodoro');
 
   const ringColor = PHASE_RING_STROKE[pomo.state.phase];
-  const phaseClass = PHASE_COLOR_CLASS[pomo.state.phase];
 
   return (
     <WorkbenchCard
       corner="FCS"
       title={t('pomodoro')}
+      metaTags={[{ label: phaseLabel, dim: pomo.state.round > 0 ? `R${pomo.state.round}` : undefined }]}
       actions={
         <>
-          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${phaseClass}`}>
-            {phaseLabel}
-            {pomo.state.round > 0 && ` · ${t('roundN', { n: pomo.state.round })}`}
-          </span>
           <button
             type="button"
             aria-label="settings"

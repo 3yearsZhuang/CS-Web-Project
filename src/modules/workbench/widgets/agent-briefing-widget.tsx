@@ -55,7 +55,11 @@ export default function AgentBriefingWidget() {
   ];
 
   return (
-    <WorkbenchCard corner="BRF" title={t('agentBriefingTitle')}>
+    <WorkbenchCard 
+      corner="BRF" 
+      title={t('agentBriefingTitle')}
+      metaTags={[{ label: 'BRIEFING', dim: 'DAILY REPORT' }]}
+    >
       <div aria-busy={!briefing && !error}>
         {error && (
           <p className="py-2 text-[12px] text-[var(--muted-foreground)]" role="alert">
@@ -75,7 +79,7 @@ export default function AgentBriefingWidget() {
             {sections.map(([label, value]) => (
               <li
                 key={label}
-                className="rounded-lg border border-[var(--border)] px-3 py-2"
+                className="border border-[var(--border)] px-3 py-2"
                 data-testid={`briefing-${label}`}
               >
                 <div className="meta-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">

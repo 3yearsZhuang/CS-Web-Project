@@ -56,7 +56,11 @@ export default function AgentWeeklyWidget() {
   ];
 
   return (
-    <WorkbenchCard corner="REV" title={t('agentWeeklyTitle')}>
+    <WorkbenchCard 
+      corner="REV" 
+      title={t('agentWeeklyTitle')}
+      metaTags={[{ label: 'REVIEW', dim: 'WEEKLY' }]}
+    >
       <div aria-busy={!review && !error}>
         {error && (
           <p className="py-2 text-[12px] text-[var(--muted-foreground)]" role="alert">
@@ -77,7 +81,7 @@ export default function AgentWeeklyWidget() {
               {rows.map(([label, value]) => (
                 <li
                   key={label}
-                  className="rounded-lg border border-[var(--border)] px-3 py-2"
+                  className="border border-[var(--border)] px-3 py-2"
                   data-testid={`weekly-${label}`}
                 >
                   <div className="meta-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
@@ -90,7 +94,7 @@ export default function AgentWeeklyWidget() {
               ))}
               {plan && (
                 <li
-                  className="rounded-lg border border-[var(--border)] px-3 py-2"
+                  className="border border-[var(--border)] px-3 py-2"
                   data-testid="weekly-plan"
                 >
                   <div className="meta-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
