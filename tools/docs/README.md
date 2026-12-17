@@ -1,5 +1,6 @@
 # FZTBUCS-前端工具文档索引（tools/docs）
 
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 最后更新：2026-12-18｜类型：index / map
 > 更新人：3yearsZ
 > 受众：前端贡献者 / reviewer / oncall

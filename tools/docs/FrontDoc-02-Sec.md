@@ -1,5 +1,6 @@
 # FrontDoc-02-Sec：前端 BFF 层安全（Reference · Origin/Cookie/路由保护/加固的权威定义）
 
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，BFF 层安全约束 SSOT 权威）
