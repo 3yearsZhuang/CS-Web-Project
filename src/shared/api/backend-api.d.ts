@@ -895,6 +895,70 @@ export interface paths {
         patch: operations["update_inbox_status_api_v1_agent_inbox__item_id__status_patch"];
         trace?: never;
     };
+    "/api/v1/agent-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposals
+         * @description 我的行动提案列表（读取时惰性回收过期项）。
+         */
+        get: operations["list_proposals_api_v1_agent_proposals_get"];
+        put?: never;
+        /**
+         * Create Proposal
+         * @description 创建待审批提案（幂等，不产生业务副作用）。
+         */
+        post: operations["create_proposal_api_v1_agent_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Proposal
+         * @description 提案详情（所有权校验）。
+         */
+        get: operations["get_proposal_api_v1_agent_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-proposals/{proposal_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Decide Proposal
+         * @description 审批决定：approve / reject（仅状态流转，不执行 Skill）。
+         */
+        patch: operations["decide_proposal_api_v1_agent_proposals__proposal_id__decision_patch"];
+        trace?: never;
+    };
     "/api/v1/agent-rules": {
         parameters: {
             query?: never;
@@ -4130,6 +4194,53 @@ export interface components {
             websiteUrl?: string | null;
         };
         /**
+         * AgentActionProposalOut
+         * @description 提案出参。
+         */
+        AgentActionProposalOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Decidedat */
+            decidedAt?: string | null;
+            /**
+             * Expiresat
+             * Format: date-time
+             */
+            expiresAt: string;
+            /** Id */
+            id: number;
+            /** Idempotencykey */
+            idempotencyKey: string;
+            /** Impactscope */
+            impactScope?: {
+                [key: string]: unknown;
+            } | null;
+            /** Inputpayload */
+            inputPayload: {
+                [key: string]: unknown;
+            };
+            /** Previewdiff */
+            previewDiff?: {
+                [key: string]: unknown;
+            } | null;
+            /** Risk */
+            risk: string;
+            /** Skill */
+            skill: string;
+            /** Status */
+            status: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Userid */
+            userId: number;
+        };
+        /**
          * AgentAutomationRuleOut
          * @description 规则出参。
          */
@@ -4249,6 +4360,58 @@ export interface components {
             updatedAt: string;
             /** Userid */
             userId: number;
+        };
+        /**
+         * AgentProposalCreateIn
+         * @description 创建提案入参。
+         */
+        AgentProposalCreateIn: {
+            /**
+             * Expires In Minutes
+             * @default 1440
+             */
+            expires_in_minutes: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /**
+             * Impact Scope
+             * @description 影响范围（结构化）
+             */
+            impact_scope?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Input Payload
+             * @description Skill 输入参数快照
+             */
+            input_payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Preview Diff
+             * @description 预览 diff（结构化）
+             */
+            preview_diff?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Risk
+             * @description 非 read 风险级别：personal-write / shared-write / external-write / destructive
+             */
+            risk: string;
+            /** Skill */
+            skill: string;
+        };
+        /**
+         * AgentProposalDecisionIn
+         * @description 审批决定入参：approve / reject（仅状态流转，不产生业务副作用）。
+         */
+        AgentProposalDecisionIn: {
+            /**
+             * Action
+             * @description approve | reject
+             */
+            action: string;
         };
         /**
          * AgentRuleEnableIn
@@ -8072,6 +8235,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentInboxItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_v1_agent_proposals_get: {
+        parameters: {
+            query?: {
+                /** @description 按状态过滤 */
+                status?: string | null;
+                /** @description 跳过的记录数（与 page 互斥） */
+                skip?: number;
+                /** @description 每页返回的最大记录数 */
+                limit?: number;
+                /** @description 页码（1-based，提供时与 page_size 一起计算 skip/limit） */
+                page?: number | null;
+                /** @description 每页大小（提供时覆盖 limit） */
+                page_size?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActionProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_proposal_api_v1_agent_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentProposalCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActionProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_proposal_api_v1_agent_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActionProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_proposal_api_v1_agent_proposals__proposal_id__decision_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActionProposalOut"];
                 };
             };
             /** @description Validation Error */
