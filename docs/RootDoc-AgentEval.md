@@ -4,13 +4,13 @@
 > 更新日：2026-10-05
 > 版本：1.0.2 · Diátaxis E 类，统一解释类文档规范
 > Diátaxis：E（Explanation · 回答「能不能结合、以什么方式结合」，提供评估取证与结论；不包含可执行步骤）
-> 适用读者：架构师 / Agent 路线实施者；已了解 `docs/项目待办v2.md` 的 AG-P0~P6 规划
+> 适用读者：架构师 / Agent 路线实施者；已了解根 `plan.md` 的 AG-P0~P6 规划
 > 变更触发：Aervox-harness 重大版本演进 / 结合方式落地（升级为 ADR）/ AG 路线范围调整
 > **修订记录**：1.0.2（2026-10-05）——上游 9/14 评估基线后演进 133 提交（AVX-HAR-001 v0.7.0 → v0.7.6）：ADR-021 内核独立与双许可分层、CR-032 裁决器落地深化、CAP-033 授权模型细化、diary 域成型、思隅 CLI 宿主加入；§1/§2/§3.2/§4.1/§5 同步修订。
 
 > **SSOT 分工声明**：
 > - 本文档是「**Aervox-harness（思隅）与本项目 Agent 路线结合评估**」的唯一权威（SSOT）。
-> - 架构决策索引与演进 → [RootDoc-ADR.md](RootDoc-ADR.md)；AG 待办与状态 → [项目待办v2.md](项目待办v2.md)。
+> - 架构决策索引与演进 → [RootDoc-ADR.md](RootDoc-ADR.md)；AG 待办与状态 → 根 [plan.md](../plan.md)。
 > - 设计落地时的规范输入：Aervox-harness 仓库 `docs/reference/agent-harness-loop.md`（AVX-HAR-001 v0.7，位于本仓库外的本地路径 `~/Documents/Z-Projects/Aervox-harness/`，仓库外文档不纳入死链审计）。
 > - 完整评估记录历史 → 根 [CHANGELOG.md](../CHANGELOG.md)。
 
@@ -34,7 +34,7 @@
 - **新宿主形态**：思隅 CLI（`siyu`，CR-058）、P2P 局域网同步切片（ITER-028）、HLS 本地智能体研究执行器（CR-057）；`apps/mobile` Capacitor 壳 CR-055 待评审；
 - **能力治理**：新增能力注册表（AVX-CAP-REG-001 v0.5.0）与需求追踪基线，区分「规范成熟度」与「生产就绪度」；MCP 在上游仍为 F 类（尚无正式 Adapter）。
 
-**结论**：**能结合，且价值高——方式是「规范/模式移植（A）+ MCP 互联（B）」，不是合并**。最重要的发现：本项目 AG 路线（`项目待办v2.md` AG-P0~P6）中的规划项，Aervox 已用另一套技术栈**实现了一遍并写成规范文档**——AG-P3/P5 的设计成本已被预付。1.0.2 修订结论不变，但**许可证边界显著放宽（内核 Apache-2.0）**，且 AG-P5-08 MCP 互联因 CLI 宿主加入而价值升格。
+**结论**：**能结合，且价值高——方式是「规范/模式移植（A）+ MCP 互联（B）」，不是合并**。最重要的发现：本项目 AG 路线（`plan.md` AG-P0~P6）中的规划项，Aervox 已用另一套技术栈**实现了一遍并写成规范文档**——AG-P3/P5 的设计成本已被预付。1.0.2 修订结论不变，但**许可证边界显著放宽（内核 Apache-2.0）**，且 AG-P5-08 MCP 互联因 CLI 宿主加入而价值升格。
 
 ## 2. AG 路线逐项映射（设计输入对照表）
 
@@ -60,7 +60,7 @@
 
 ### 3.2 方式 B：MCP 互联（✅ 可行，短期产品价值最高）
 
-Aervox 自研 MCP 客户端（Streamable HTTP + JSON-RPC，协议版本 2025-06-18，不依赖第三方 SDK），插件清单声明 `mcpServers` 即可接入。结合形态：**本项目 FastAPI 把 Auxilio Skills 暴露为 MCP Server**（Python 官方 SDK 成熟），桌宠端即插即用读取学习画像/错题/复习队列/专注统计——正好补上其 SQLite 单用户没有的服务端数据；Aervox 侧的本地能力（系统空闲感知、剪贴板采集、托盘 Kill Switch）是 Web 端做不到的差异化。**方向不可逆**：Aervox 明令单用户禁 tenantId + SQLite 单写者，只能作客户端/个人壳，不能当多用户平台的服务端引擎。MCP Server 化本身就是 AG-P5 Skill 体系的自然交付物（已登记为 `项目待办v2.md` AG-P5-08），不是额外工程。**1.0.2 修订**：上游 MCP 仍为 F 类（尚无正式 Adapter），而新宿主形态（Electron 桌宠 + `siyu` CLI）扩大了潜在消费端——本项目先行交付 MCP Server 的产品价值进一步升格。
+Aervox 自研 MCP 客户端（Streamable HTTP + JSON-RPC，协议版本 2025-06-18，不依赖第三方 SDK），插件清单声明 `mcpServers` 即可接入。结合形态：**本项目 FastAPI 把 Auxilio Skills 暴露为 MCP Server**（Python 官方 SDK 成熟），桌宠端即插即用读取学习画像/错题/复习队列/专注统计——正好补上其 SQLite 单用户没有的服务端数据；Aervox 侧的本地能力（系统空闲感知、剪贴板采集、托盘 Kill Switch）是 Web 端做不到的差异化。**方向不可逆**：Aervox 明令单用户禁 tenantId + SQLite 单写者，只能作客户端/个人壳，不能当多用户平台的服务端引擎。MCP Server 化本身就是 AG-P5 Skill 体系的自然交付物（已登记为 `plan.md` AG-P5-08），不是额外工程。**1.0.2 修订**：上游 MCP 仍为 F 类（尚无正式 Adapter），而新宿主形态（Electron 桌宠 + `siyu` CLI）扩大了潜在消费端——本项目先行交付 MCP Server 的产品价值进一步升格。
 
 ### 3.3 方式 C：抽包作为库（⚠️ 有条件）
 
@@ -88,12 +88,4 @@ Aervox 自研 MCP 客户端（Streamable HTTP + JSON-RPC，协议版本 2025-06-
 
 ### 4.3 节奏约束
 
-本项目 AG-P0~P2 刚完成、AG-P3 未启动。按 §5 路径推进，不与主线抢资源。
-
-## 5. 落地路径
-
-1. **立即（零成本，✅ 已完成）**：本评估文档登记 + `RootDoc-ADR.md` §5.2 指针 + `项目待办v2.md` 设计输入声明与 AG-P5-08 条目。
-2. **AG-P3 启动时（✅ 已启动，2026-10-03~05）**：AG-P3-01 建议收件箱已按 §2 对照表完成后端切片（迁移 `c1d2e3f4a5b6`、幂等产生、惰性回收、状态机 + API）与前端切片（工作台 widget + BFF）；AG-P3-06 起步切片（arq cron 双 sweep：收件箱定时回收 + 过期活动归档）已落地。
-3. **AG-P3-02/03（下一步，按 1.0.2 修订输入）**：自动化规则 + 裁决器按 **CR-032 已落地的三参数模型**（冷却/静音时段/每小时频次水位，另增"一键熔断"对应功能可见性开关）移植；每日简报按 **diary 域的窗口调度 + 失败降级 + `/v1/diaries/*` API 形状**移植；两者完成后 AG-P3-05 事件触发以 `idempotency_key` 去重键接入（`system.idle_state` 属桌面端独有，不移植）。
-4. **AG-P5 启动时**：交付 AG-P5-08（FastAPI MCP Server），第一批暴露学习画像/错题/复习队列三类只读 Skill，形成「社团平台（Web）+ 个人桌宠（桌面）+ CLI」多端共享一份数据的产品闭环；审批模型采用 argsHash 账本 + **CAP-033 授权修订链形状**（可撤销修订版本，取模型不取实现）；Skill 注册表吸收 v0.7.6 的**工具 Prompt 约束登记**（未登记调用时机/约束的工具不得进入生产可用清单）。
-5. **持续**：上游以能力注册表（AVX-CAP-REG-001）区分规范成熟度与生产就绪度——每次修订本评估时按其状态复核对照表（Specified/Ready 与 候选/远期），**只移植 Ready 或参数级模型，不移植 Specified 的未验证实现路径**。
+本项目 AG-P0~P2 已完成、AG-P3 已启动；AG 路线不与主线抢资源。

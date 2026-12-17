@@ -186,17 +186,6 @@
 | **可观测性** | ✅ 已建立 | pino 结构化日志 + /api/health + SLO 基线（见各子仓 Ops 文档） |
 | **文档体系** | 🔄 重构中 | P0-P4 文档规范重写，统一 Diátaxis 分类 + Arc42 架构模板 |
 
-### 5.2 未来演进方向
-
-| 方向 | 预期时间 | 说明 |
-|---|---|---|
-| **移动端独立 BFF** | 完整版 | 当 MP/APK 业务复杂度增长时，考虑为移动端引入独立 BFF 层（当前 MVP 直连后端） |
-| **微服务拆分** | 完整版 | 当单 FastAPI 实例承载模块 > 10 个时，考虑拆分为 Auth / Community / Exam 等独立服务 |
-| **事件驱动** | 完整版 | 引入消息队列（Redis Streams / RabbitMQ）替代当前的同步调用链，提升解耦与韧性 |
-| **SSO/OAuth** | 完整版 | 微信登录 / Google 登录 / 企业 SSO 集成 |
-| **国际化** | MVP 持续 | i18n 词条管理（见 `FrontDoc-03-Conv.md` §6） |
-| **Agent 路线与 Aervox-harness 协同** | AG-P3/P5 启动时 | 同作者姊妹项目（思隅，TS/Electron 桌宠 Agent）已完成建议收件箱/自动化裁决/审批账本/Skills 渐进披露等 AG-P3/P5 对应实现并成文（AVX-HAR-001）；结合方式定为「规范移植 + MCP 互联」，评估结论与逐项映射见 [RootDoc-AgentEval.md](RootDoc-AgentEval.md)（唯一权威） |
-
 ### 5.3 一句话总结
 
 > **当前系统已完成从单体原型到前后端分离架构的关键转型，BFF 薄转发 + FastAPI 厚业务 + PostgreSQL 强一致性的三层架构为多端统一、安全强化和未来扩展奠定了坚实基础。**

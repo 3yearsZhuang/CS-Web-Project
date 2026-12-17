@@ -15,7 +15,7 @@
 | [Onboarding.md](Onboarding.md) | 新开发者/新管理员第一天教程（环境→本地→部署→排障，含「当前真实进度」标注） |
 | [CHANGELOG.md](../CHANGELOG.md) | 全项目变更记录唯一权威（Keep a Changelog 格式，覆盖 `[Unreleased]` → `[0.9.1]`；2026-08-17 起并入原 `项目演变历史.md` 全量内容并删除该文件；跨项目版本锚点以此为准） |
 | [api-reference.html](api-reference.html) | API 参考（ReDoc 查看器，由 `openapi.baseline.json` 经 `make gen-api-docs` 生成，请勿手改；入口说明见 [api-reference.md](api-reference.md)） |
-| [项目待办v2.md](项目待办v2.md) | 项目待办 / 进行中事项 + ADR 待评估项存放处（与 `RootDoc-ADR.md` 索引联动；2026-08-18 起原 `项目待办事项.md` 并入本文件） |
+| [plan.md](../plan.md) | 全项目计划唯一账本（待办 / 架构演进 / Agent 路线 / 技术债务 / 发布运维合规 / 用户反馈；2026-12-18 整合原 `项目待办v2.md` 等全部计划性内容） |
 | [RootDoc-ModuleMap.md](RootDoc-ModuleMap.md) | 三端业务模块 ↔ API 契约映射 SSOT（2026-08-19：命名规范 / 三端落点 / 门禁 / 违约点红线 / 变更记录，配套 `make check-module-naming`；2026-08-20 由 `模块命名映射表.md` 改名） |
 | [RootDoc-ICP-Filing.md](RootDoc-ICP-Filing.md) | ICP 备案填报信息（原 `.codebuddy/` 迁入，2026-08-20：服务内容描述 / 基本信息表 / 填报指引） |
 | [RootDoc-DocHealth.md](RootDoc-DocHealth.md) | 文档结构健康诊断与合并方案（2026-08-20：重复/过度引用/分散/失准 四维取证 + 逆向目标结构 + P0~P3 合并瘦身清单；含原 DocEval/DupAudit 结论） |
@@ -28,7 +28,7 @@
 |---|---|---|
 | `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构 + 业务模块契约 Part B）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
 | `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-03-Conv.md`（编码规范，对标后端 BackDoc-03-Conv.md）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-UID.md`（UI 设计规范 + Markdown 编辑器 §14）、`FrontDoc-Ops.md`（运维）、`FrontDoc-i18n.md`（国际化迁移指南） |
-| `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `docs/项目待办v2.md` INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
+| `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
 
 ---
 
@@ -75,13 +75,13 @@
 | 防再犯清单（安全教训） | `*-Sec.md`「教训」节 | Onboarding A.7 |
 | 架构 / 模块契约 / 前后端联动 | 子仓 `*-01-Arch.md`（L1） | RootDoc-FEArch（仅桥接索引）、根 CHANGELOG.md |
 | 迁移可行性 / 执行细节 | `RootDoc-MigEval.md` | 根 CHANGELOG.md、FrontDoc-Ops |
-| ADR / 边界上下文 / 数据流图 / 健壮函数 / BFF 交互风格 | `RootDoc-ADR.md`（索引/速查）＋ 根 `CHANGELOG.md`（完整记录）＋ `项目待办v2.md`（待评估） | 原演变历史分卷（活文档不得引用） |
+| ADR / 边界上下文 / 数据流图 / 健壮函数 / BFF 交互风格 | `RootDoc-ADR.md`（索引/速查）＋ 根 `CHANGELOG.md`（完整记录）＋ 根 `plan.md`（计划） | 原演变历史分卷（活文档不得引用） |
 | 安全要点（每模块） | `*-01-Arch.md` 摘要 ＋ `*-Sec.md` 深潜 | — |
 | API 契约 | `api-reference.md`（由 `openapi.baseline.json` 生成） | 任何手写重复 |
 
 ### 反模式清单（红线）
 
-1. **历史文档不得承载活内容（仅主索引可被活文档引用）**：原 `项目演变历史-0.9.x.md` 等分卷与 `项目演变历史.md` 已于 2026-08-17 全量并入根 `CHANGELOG.md` 并删除；活文档**仅可引用根 `CHANGELOG.md`**；规划长文（工作台改造方案 / 功能模块可见性方案）已于 2026-08-18 归档删除（未完成残余项见 `项目待办v2.md`）。
+1. **历史文档不得承载活内容（仅主索引可被活文档引用）**：原 `项目演变历史-0.9.x.md` 等分卷与 `项目演变历史.md` 已于 2026-08-17 全量并入根 `CHANGELOG.md` 并删除；活文档**仅可引用根 `CHANGELOG.md`**；规划长文（工作台改造方案 / 功能模块可见性方案）已于 2026-08-18 归档删除（未完成残余项见根 `plan.md`）。
 2. **同一事实只写一次**：定义处写全，其余处只链接，不重述。
 3. **跨仓相对链接深度必须正确**：子仓 `tools/docs/` → 根 `docs/` 须 `../../../docs/...`（3 级上溯）；根 `docs/` → 子仓须 `../CS-Web-*/...`（1 级上溯）；子仓 ↔ 子仓须 `../../../CS-Web-*/tools/docs/...`（3 级上溯）。
 4. **专题文档（L2）不得重述上层（L0/L1）SSOT**。

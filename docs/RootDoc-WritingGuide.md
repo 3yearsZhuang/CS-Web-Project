@@ -77,7 +77,7 @@
 | [RootDoc-MigEval.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-MigEval.md) | E | 迁移评估解释（背景与权衡） |
 | [RootDoc-ModuleMap.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ModuleMap.md) | R | 模块-契约映射表（纯参考） |
 | [api-reference.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/api-reference.md) | R | OpenAPI 参考文档 |
-| [项目待办v2.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/项目待办v2.md) | R | 待办事实清单（非 Diátaxis 正式类） |
+| [plan.md](../plan.md) | R | 全项目计划唯一账本（待办 / 演进 / 债务 / 发布计划） |
 
 #### 后端 `CS-Web-Backend/tools/docs/`
 

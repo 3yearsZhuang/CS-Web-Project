@@ -2,14 +2,14 @@
 
 > 全项目变更记录**唯一权威文件**（Keep a Changelog 格式，覆盖 `[Unreleased]` → `[0.9.1]`）。
 > 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，每条变动统一为「分类 + 一行精简 bullet」，原编号（ADR / ER / PRR / Phase / M / R / F / G / B / CodeGov / DocGov / AL）内联保留以便追溯。
-> 规划类长文（工具页→工作台改造方案、功能模块可见性方案）已于 2026-08-18 归档处置（C-20）：落地结论见各版本 `Added`/`Changed`，未完成残余项见 `docs/项目待办v2.md`（C-21 起为待办 SSOT）。
+> 规划类长文（工具页→工作台改造方案、功能模块可见性方案）已于 2026-08-18 归档处置（C-20）：落地结论见各版本 `Added`/`Changed`，未完成残余项见 `plan.md`（C-21 起为待办 SSOT）。
 > 原拆分归档（0.9.1 / 0.9.5~0.9.7 / 0.9.8 / 0.9.9）与 `docs/项目演变历史.md` 已于 2026-08-17 全量并入本文件后删除（不保留 archive 副本）；全仓活文档引用历史统一以本文件为准。编号体系见文末速查表。
 
 ---
 
 ## [Unreleased]
 
-> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
+> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `plan.md`）。
 
 ### Added
 
@@ -29,9 +29,11 @@
 
 - **ER-52 核实关闭（2026-12-18）**：全前端仓已无 `nodemailer` 依赖与引用，待办关闭。
 
+- **计划性内容整合为 `plan.md`（2026-12-18）**：根目录新增 `plan.md` 作为全项目计划唯一账本（状态/优先级约定、P1 近期波次、Agent 工作台专项目标/边界/架构目标/DoD 与 P2~P6 剩余计划、通用 P2/P3/低优先待办、架构演进方向、Agent × Aervox 落地路径、前端设计统一与 Rhine 遗留、技术债务偿还表、发布/运维/合规计划、开放 issue）。原位置已删除：`docs/项目待办v2.md` 整文件删除；`RootDoc-ADR.md` §5.2、`RootDoc-AgentEval.md` §5、`RootDoc-FEArch.md` §7.2、`FrontDoc-01-Arch.md` §7.2、`BackDoc-01-Arch.md` §7.2 及 `BackDoc-ModuleContracts.md` 测试缺口行、`FrontDoc-Design-Unification-Plan.md` §4/§6/§7.2（保留 §4 验收标准 / §5 结论）全部移除。全仓 13 个文件对旧待办文档的引用同步改为 `plan.md`（含 CHANGELOG/README/docs 地图/写作指南/工程规范/子仓 AGENTS 与文档/CI 注释/门禁脚本注释）。验证：`make check` 全绿（含文档死链与 doc-facts 门禁）。
+
 ## [1.0.3] - 2026-12-18
 
-> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
+> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `plan.md`）。
 
 ### Added
 
@@ -55,15 +57,15 @@
 
 ## [1.0.2] - 2026-10-05
 
-> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
+> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `plan.md`）。
 
 ### Added
 
-- **AG-P3-01 建议收件箱后端切片（2026-10-03）**：`agent_inbox_items` 全链路（迁移 `c1d2e3f4a5b6` 单 head）——按 `RootDoc-AgentEval.md` §2 对照表移植 Aervox-harness 模式（幂等键/来源绑定/过期/状态机），消费方改为用户本人。`(user_id, idempotency_key)` 唯一约束承接 AG-P3-05 去重键；type/source 白名单（`INBOX_ITEM_TYPES`/`INBOX_SOURCES`）；`create_suggestion` 幂等产生（AG-P3-05 触发器 / AG-P3-06 arq 调度的落点）；`list_inbox` 读路径惰性回收（snooze 到期回 pending、pending 过期转 expired）；`update_status` 状态机（accept/dismiss/snooze + 所有权校验 + 终态不可再处理）。API：`GET /api/v1/agent-inbox`（分页/status/type 过滤）、`PATCH /api/v1/agent-inbox/{id}/status`。集成测试 2 用例（幂等与校验/惰性回收与状态机所有权，fff_test 真实库迁移至新 head）。验证：全量 pytest / mypy 234 文件零错误 / black / flake8 / 契约基线重生成 contract-check OK（191→193 路由）。状态：后端切片完成，前端 BFF 与工作台展示待接（`项目待办v2.md` AG-P3-01 进行中）。
+- **AG-P3-01 建议收件箱后端切片（2026-10-03）**：`agent_inbox_items` 全链路（迁移 `c1d2e3f4a5b6` 单 head）——按 `RootDoc-AgentEval.md` §2 对照表移植 Aervox-harness 模式（幂等键/来源绑定/过期/状态机），消费方改为用户本人。`(user_id, idempotency_key)` 唯一约束承接 AG-P3-05 去重键；type/source 白名单（`INBOX_ITEM_TYPES`/`INBOX_SOURCES`）；`create_suggestion` 幂等产生（AG-P3-05 触发器 / AG-P3-06 arq 调度的落点）；`list_inbox` 读路径惰性回收（snooze 到期回 pending、pending 过期转 expired）；`update_status` 状态机（accept/dismiss/snooze + 所有权校验 + 终态不可再处理）。API：`GET /api/v1/agent-inbox`（分页/status/type 过滤）、`PATCH /api/v1/agent-inbox/{id}/status`。集成测试 2 用例（幂等与校验/惰性回收与状态机所有权，fff_test 真实库迁移至新 head）。验证：全量 pytest / mypy 234 文件零错误 / black / flake8 / 契约基线重生成 contract-check OK（191→193 路由）。状态：后端切片完成，前端 BFF 与工作台展示待接（`plan.md` AG-P3-01 进行中）。
 
 - **W-2 每日 token 预算拦截专项测试收口（2026-10-03）**：拦截逻辑核实已接线于 `auxilio_agent.run_chat`（`LLM_DAILY_BUDGET` 单位千 tokens/日，默认 200；0=不限制；超限于模型调用前停止并产出上限文案），此前零测试、待办标注「待确认」。新增 `tools/tests/features/modules/test_auxilio_budget.py`：超预算绝不发起 `stream_chat` + 预算关闭放行两用例。**W-1 同步核实已完成**：`.env.example` 已含 `LLM_*` 全套模板，两项待办关闭。
 
-- **Agent 路线 × Aervox-harness 结合评估落地（2026-09-14）**：新增根级 L0 文档 `docs/RootDoc-AgentEval.md`（Diátaxis E，评估结论 SSOT）——评估同作者姊妹项目 Aervox-harness（思隅，TS/Electron 桌宠 Agent，AVX-HAR-001 规范 v0.7）与本项目 AG 路线的结合方式。核心结论：**AG-P3/P5 多数规划项（建议收件箱、自动化裁决器、审批 argsHash 账本、Skills 渐进披露、记忆图检索）在 Aervox 已有现成实现与规范**，结合方式定为「规范/模式移植 + MCP 互联」，禁止深度合并（SQLite 单用户禁 tenantId / PG 多租户、Vue/Next.js、AGPL 四层冲突）。配套登记：`docs/README.md` 文档地图索引；`RootDoc-ADR.md` §5.2 演进方向新增「Agent 路线与 Aervox-harness 协同」指针；`项目待办v2.md` AG 专项新增设计输入声明（AG-P3/P5 设计 MUST 以映射表为输入）+ 新条目 **AG-P5-08 FastAPI MCP Server**（第一批暴露学习画像/错题/复习队列三类只读 Skill，Aervox 桌宠零改码接入）。许可证边界：Aervox 代码 AGPL-3.0 / 文档 CC BY-NC-SA，代码级搬运前须复核传染义务；成熟度缺口（沙箱未落地/单协议/无生产数据）已列入评估 §4。
+- **Agent 路线 × Aervox-harness 结合评估落地（2026-09-14）**：新增根级 L0 文档 `docs/RootDoc-AgentEval.md`（Diátaxis E，评估结论 SSOT）——评估同作者姊妹项目 Aervox-harness（思隅，TS/Electron 桌宠 Agent，AVX-HAR-001 规范 v0.7）与本项目 AG 路线的结合方式。核心结论：**AG-P3/P5 多数规划项（建议收件箱、自动化裁决器、审批 argsHash 账本、Skills 渐进披露、记忆图检索）在 Aervox 已有现成实现与规范**，结合方式定为「规范/模式移植 + MCP 互联」，禁止深度合并（SQLite 单用户禁 tenantId / PG 多租户、Vue/Next.js、AGPL 四层冲突）。配套登记：`docs/README.md` 文档地图索引；`RootDoc-ADR.md` §5.2 演进方向新增「Agent 路线与 Aervox-harness 协同」指针；`plan.md` AG 专项新增设计输入声明（AG-P3/P5 设计 MUST 以映射表为输入）+ 新条目 **AG-P5-08 FastAPI MCP Server**（第一批暴露学习画像/错题/复习队列三类只读 Skill，Aervox 桌宠零改码接入）。许可证边界：Aervox 代码 AGPL-3.0 / 文档 CC BY-NC-SA，代码级搬运前须复核传染义务；成熟度缺口（沙箱未落地/单协议/无生产数据）已列入评估 §4。
 
 - **文档整合·前端 UI 收口历史归档（2026-08-20，P1）**：原 `FrontDoc-UIButton.md` 的按钮/控件统一审计与 Batch 迁移史归档至此，文档已删除；统一用法（8 变体、选型矩阵、禁止项、输入框/徽章/Tab/分页/Modal/z-index、质量门禁）现为 `FrontDoc-UID.md` §5.2 + §16 唯一权威。历史回溯：**2026-08-17 全站 UI 收口完成**——散落描边小按钮清零（39 文件）；`<Button>` 扩展 `outline-danger`/`ghost`/`xs`/`active` + `primary-outline`/`amber`/`filled` 变体；Pagination 扩展 `window/ellipsis/all`；`INPUT_CLASS`、`<Badge>`、`.tab-chip`/`.tab-underline`、`ModalShell`、z-index CSS 变量化；`btn-danger-sm` 尺寸契约修复（实色变体 `border:1px solid transparent` 盒模型对齐）。
 
@@ -122,7 +124,7 @@
 
 - **P1-8 修复面回归测试锁定（2026-09-14）**：新增 `tools/tests/bff-routes-p18.test.ts`（9 用例）——直接调用 4 个已修复 BFF 路由的 handler，桩掉 `proxyBackend`，锁定「后端真实响应形状 → BFF 出参」映射：admin/join 裸数组、events/[id]/registrations 裸数组、admin/notifications 聚合形状 + POST 转发/sent→count、focus-sessions 状态码透传（422 不再吞成 401）。vitest 277/277。另观察：UI 组件测试在整机高负载下偶发 5s 默认超时假失败（隔离重跑即绿），已随后上调 testTimeout 20s 根治。
 
-- **TOOLS-GOV 切片 A：points 域三层契约对齐（2026-09-14）**：调查确认 tools 域 4 个 `# mypy: ignore-errors` 文件压制 **32 个真实 mypy 错误**（≈25 个对应会 500 的端点），且前端 BFF 路径/形状错位致任务板/积分/资源/组件注册表四功能在真实后端下整页拿空数据（P1 级故障链）。本轮完成最切片 points 全栈打样：① 后端 `points.py` 解除模块级忽略并重写——`/points/me` 挂 `PointsProfileOut`、`/points/leaderboard` 挂 `list[LeaderboardEntry]`、`/points/me/history` 接通新增的 `PointsService.get_history`（repo `list_transactions` 增 `skip`）；② 前端 BFF：`/tools/points`→`/tools/points/me`（原 404）、排行榜改读裸数组 + `limit` 参数（原 `top_n` + `{leaderboard}` 包装恒空）、积分输出补 `{profile:...}` 包装对齐 `use-tasks.ts` 消费形状；③ 契约基线 + 前端快照/`backend-api.d.ts` 重生成；④ `test_http_tools.py` 补 history/排行榜断言（CI 集成段验证）。验证：mypy 229 文件零错误、377 单测绿、根 `make check` 全绿。**余量登记**：task/resource/component_registry 三域 API 层 500 修复（Slice B/C/D，D 含 14 端点重写需审计接线拍板）、前端 BFF 剩余路径/值域对齐（Slice E，含 MigrationStatus/ClaimStatus 值域冲突与 rate/download 端点需产品决策）——见 `docs/项目待办v2.md` TOOLS-GOV 行。
+- **TOOLS-GOV 切片 A：points 域三层契约对齐（2026-09-14）**：调查确认 tools 域 4 个 `# mypy: ignore-errors` 文件压制 **32 个真实 mypy 错误**（≈25 个对应会 500 的端点），且前端 BFF 路径/形状错位致任务板/积分/资源/组件注册表四功能在真实后端下整页拿空数据（P1 级故障链）。本轮完成最切片 points 全栈打样：① 后端 `points.py` 解除模块级忽略并重写——`/points/me` 挂 `PointsProfileOut`、`/points/leaderboard` 挂 `list[LeaderboardEntry]`、`/points/me/history` 接通新增的 `PointsService.get_history`（repo `list_transactions` 增 `skip`）；② 前端 BFF：`/tools/points`→`/tools/points/me`（原 404）、排行榜改读裸数组 + `limit` 参数（原 `top_n` + `{leaderboard}` 包装恒空）、积分输出补 `{profile:...}` 包装对齐 `use-tasks.ts` 消费形状；③ 契约基线 + 前端快照/`backend-api.d.ts` 重生成；④ `test_http_tools.py` 补 history/排行榜断言（CI 集成段验证）。验证：mypy 229 文件零错误、377 单测绿、根 `make check` 全绿。**余量登记**：task/resource/component_registry 三域 API 层 500 修复（Slice B/C/D，D 含 14 端点重写需审计接线拍板）、前端 BFF 剩余路径/值域对齐（Slice E，含 MigrationStatus/ClaimStatus 值域冲突与 rate/download 端点需产品决策）——见 `plan.md` TOOLS-GOV 行。
 
 - **静默异常吞没升级日志留痕（2026-09-14，ER-49 同族）**：7 处 `except Exception: pass` 升级为 `logger.warning`（保留不阻断主流程语义）：redis/arq 连接关闭失败（`redis_client.py`/`queue/client.py`）、SMTP 连接关闭失败（`email_service.py`）、社区通知事件投递失败 4 处（`community_notifications/community_feed/community_interaction` 的 reply/followed/liked/favorited emit，即 ER-49「通知副作用失败仅 debug」主体；三文件新增 `get_logger("community")`）。例外：`loguru_logger/adapter.py` 的插值兜底保持原样（日志器自身递归风险，属合理静默）。
 
@@ -155,7 +157,7 @@
 
 > **1.0.1 正式版 · 代号「七夕」（2026-08-19）** —— 工作台体验大改版。核心：① 工作台卡片体系重构（WorkbenchCard 统一外壳 + 7 widget 收敛样板 + 任务与便签合并卡 + Schema 配置驱动卡 Phase A/B 含实时预览管理卡）；② 拖拽排序根治（排序模式统一尺寸拖拽，消除变尺寸网格畸变 + 手柄重叠）；③ 三处缺陷修复（备份遗漏 / GitHub 热力图优雅降级 / titleKey 插值 FORMATTING_ERROR）；④ 其余：演示模式（后端未连接降级）、学习助手工具声明式注册表 + Trajectory 事件日志（DSH 融合点 1/2）、项目精简方案全案收口（Phase 1/2/3）、F2 Modal 收敛等。四源核心版本号统一升 `1.0.1`，展示版 `1.0.1.七夕`。
 
-> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `docs/项目待办v2.md`）。
+> 进行中 / 下一波次变更累积区；发版时由 `scripts/tag_and_release.sh` 自动转为具体版本号 + 日期。已闭环项不在此滞留（见 `plan.md`）。
 
 ### Added
 
@@ -213,7 +215,7 @@
 ### Changed
 
 - **D10 功能边界拍板（1.0.0 scope）**：社区四件套边界确定——Wiki、活动评价纳入 1.0.0 规划（随 1.0 交付跟进）；私信 DM、相册延后至 P1 波次（1.0.0 不含）。活动评价随已有活动模块在 1.0 补；Wiki 作为新模块规划推进。
-- **1.0.0 发布门槛#3 定义补列并闭环（SSOT 同步）**：门槛#3 原清单未枚举，已于 2026-08-19 补列定义为「端到端验收闭环（E2E 发布前必过）」——真实 docker-compose 全栈部署形态下核心用户旅程 E2E 全绿，作为 1.0.0 发布前必过（非仅 nightly）；**已于 2026-08-19 闭环**：根仓 `e2e.yml` 加 `push:main` 触发，合并到 `main` 即跑全栈 E2E，保证默认分支「可发布绿」（保留 nightly + 手动），对应 P0-4。见 `docs/项目待办v2.md`。
+- **1.0.0 发布门槛#3 定义补列并闭环（SSOT 同步）**：门槛#3 原清单未枚举，已于 2026-08-19 补列定义为「端到端验收闭环（E2E 发布前必过）」——真实 docker-compose 全栈部署形态下核心用户旅程 E2E 全绿，作为 1.0.0 发布前必过（非仅 nightly）；**已于 2026-08-19 闭环**：根仓 `e2e.yml` 加 `push:main` 触发，合并到 `main` 即跑全栈 E2E，保证默认分支「可发布绿」（保留 nightly + 手动），对应 P0-4。见 `plan.md`。
 
 - **发布工程收口（F-9 / C 收口）**：新增 `scripts/tag_and_release.sh`——自动撰写 changelog（将 `[Unreleased]` → 指定版本 + 日期）并同步四源版本号（pyproject / `__init__.__version__` / package.json / uv.lock），跑 `make check-version` 自检后给出打 tag 指令；版本号四源统一升 `1.0.0`，`make check-version` 通过。
 
@@ -313,9 +315,9 @@
 
 ### Docs
 
-- **文档冲突修正（版本事实 0.9.8 → 0.9.9，2026-08-17）**：`文档冲突审查` 多份页面版本号对齐 0.9.9——待办 F-11 四源版本（F-1）、`RootDoc-Deploy`（F-2）、根 README（F-3）、`api-reference`/`README` 0.9.8 冻结契约标注（F-4）、Onboarding 进度（F-5/F-10）、多份后端文档页眉刷新 0.9.9（F-6）随上述 C-* 动作一并修正；社区重构文档状态（F-8）见 C-12。剩余 F-9（alembic heads 实测复核）转入待办 `项目待办v2.md`。
-- **规划长文归档处置（C-20，2026-08-18）**：`docs/plans/` 两份规划（工具页→工作台改造方案、功能模块可见性管理方案）落地结论均已归档于 `[0.9.8]`/`[0.9.9]` Added，无需重复登记；未完成残余项（LeetCode 热力图、每周复盘卡、系统状态角标、浏览器 Notification 可选增强、数据导出、可见性定时上下线）移交 `docs/项目待办事项.md`（2026-08-18 并入 `docs/项目待办v2.md`，见 C-21）；删除 `docs/plans/` 文件夹，同步根文档地图（`docs/README.md`）与 `docs/README.md` 引用。
-- **待办 SSOT 合并（C-21，2026-08-18）**：原 `docs/项目待办事项.md`（待办 SSOT）经全量条目对照并入 `docs/项目待办v2.md` 后删除——已迁移条目（P0/P1/P2/P3 主体）按重排结果生效；未迁移条目新建「附录 A」收纳（AR-M3、F-9、LeetCode 热力图、可见性-定时上下线、ER-49/50·51/52/54·57、Phase 4 纵深）；同步修正 D10（已拍板：Wiki/活动评价纳入 1.0、DM/相册延后 P1）与 AR-S2（轻量闭环已落地）结论；重排文件升级为待办唯一权威跟踪（SSOT）；全仓 14 个文档引用点统一改指新文件名。
+- **文档冲突修正（版本事实 0.9.8 → 0.9.9，2026-08-17）**：`文档冲突审查` 多份页面版本号对齐 0.9.9——待办 F-11 四源版本（F-1）、`RootDoc-Deploy`（F-2）、根 README（F-3）、`api-reference`/`README` 0.9.8 冻结契约标注（F-4）、Onboarding 进度（F-5/F-10）、多份后端文档页眉刷新 0.9.9（F-6）随上述 C-* 动作一并修正；社区重构文档状态（F-8）见 C-12。剩余 F-9（alembic heads 实测复核）转入待办 `plan.md`。
+- **规划长文归档处置（C-20，2026-08-18）**：`docs/plans/` 两份规划（工具页→工作台改造方案、功能模块可见性管理方案）落地结论均已归档于 `[0.9.8]`/`[0.9.9]` Added，无需重复登记；未完成残余项（LeetCode 热力图、每周复盘卡、系统状态角标、浏览器 Notification 可选增强、数据导出、可见性定时上下线）移交 `docs/项目待办事项.md`（2026-08-18 并入 `plan.md`，见 C-21）；删除 `docs/plans/` 文件夹，同步根文档地图（`docs/README.md`）与 `docs/README.md` 引用。
+- **待办 SSOT 合并（C-21，2026-08-18）**：原 `docs/项目待办事项.md`（待办 SSOT）经全量条目对照并入 `plan.md` 后删除——已迁移条目（P0/P1/P2/P3 主体）按重排结果生效；未迁移条目新建「附录 A」收纳（AR-M3、F-9、LeetCode 热力图、可见性-定时上下线、ER-49/50·51/52/54·57、Phase 4 纵深）；同步修正 D10（已拍板：Wiki/活动评价纳入 1.0、DM/相册延后 P1）与 AR-S2（轻量闭环已落地）结论；重排文件升级为待办唯一权威跟踪（SSOT）；全仓 14 个文档引用点统一改指新文件名。
 - **文档治理收口固化（DocGov，2026-08-09 批次，2026-08-19 补登）**：系统性跨仓死链修复（13 处 + 1 提及，根→子仓 `../CS-Web-*`、子仓→根 `../../../docs/`、子仓↔子仓 `../../../CS-Web-*/tools/docs/`）；坏锚点修复 3 处（`BackDoc-Infra` `#六迁移验证`→`#六迁移验证migration_verification`、`RootDoc-MigEval` 全角 slug 归一，共 2+1 处）；ADR 抽离 `RootDoc-ADR.md`（设计决策 SSOT）并解除活文档对归档演变历史的链接（17 处 markdown + 1 处代码注释）；超大文档章节速查导航注入（5 份 600+ 行：`FrontDoc-01-Arch`/`BackDoc-01-Arch`/`BackDoc-Infra`/`FrontDoc-UID`/`FrontDoc-Ops`），幂等脚本 GitHub-slugify 生成；版本号四源同步约定（pyproject/`__version__`/package.json/uv.lock，改版本须四处同改）+ 术语一致约定（repo 层「子仓库(submodule)」、代码内「子模块/模块」）固化入 `docs/README.md` §3 反模式；`monorepo-doc-audit` Skill 锚点腐化审计脚本固化（全角标点 slug 口径）。复跑双审计确认 0 死链 + 0 坏锚点。
 
 ---
@@ -432,16 +434,16 @@
 | `ER-xx`                       | 1.0.0 收口工程项（安全/治理/质量/测试）             | [0.9.9] / [Unreleased] |
 | `PRR-*`                       | 1.0.0 发布就绪度审查项                       | [0.9.7] / [0.9.9]      |
 | `Phase 0~6`                   | 数据迁移执行阶段                             | [0.9.1]                |
-| `M1/M2…` `P1/P2/P3`           | 里程碑 / 文档合并优先级                        | 项目待办v2.md       |
+| `M1/M2…` `P1/P2/P3`           | 里程碑 / 文档合并优先级                        | plan.md       |
 | `R1~R20`                      | 风险登记表（Risk）                          | [0.9.1]                |
-| `L1~L10`                      | 法律/合规类待办条目                           | 项目待办v2.md       |
+| `L1~L10`                      | 法律/合规类待办条目                           | plan.md       |
 | `F1~F3`                       | 前端设计评审项                              | [0.9.1]                |
 | `D1~D4`                       | 前后端分离迁移决策                            | [0.9.1]                |
 | `B1~B3`                       | 1.0.0 发布阻塞项（Blocker）                 | [0.9.7]                |
 | `G1~G4`                       | 1.0.0 GA 缺口                          | [0.9.7]                |
 | `CodeGov-*` `DocGov-*` `AL-*` | 代码/文档治理项、BFF 安全边界                    | [0.9.9]                |
-| `C-1~C-21`                    | 0.9.9 时代清理/重构交付项（C-1~C-14、C-20、C-21 已执行归档，C-15~C-19 架构重构待办） | [0.9.9] / 项目待办v2.md |
-| `F-1~F-9`                     | 文档冲突审查项（F-1~F-8 已随清理修正，F-9 待办）      | [0.9.9] / 项目待办v2.md |
-| `N-01~N-14`                   | 规范化建议项（已落地部分见 C-*，残余 N-01/N-12/N-13/F-9 待办） | 项目待办v2.md |
+| `C-1~C-21`                    | 0.9.9 时代清理/重构交付项（C-1~C-14、C-20、C-21 已执行归档，C-15~C-19 架构重构待办） | [0.9.9] / plan.md |
+| `F-1~F-9`                     | 文档冲突审查项（F-1~F-8 已随清理修正，F-9 待办）      | [0.9.9] / plan.md |
+| `N-01~N-14`                   | 规范化建议项（已落地部分见 C-*，残余 N-01/N-12/N-13/F-9 待办） | plan.md |
 
-> 本文件（根 CHANGELOG.md）为全项目变更记录单一事实源；活文档（L0/L1/L2）引用历史请以本文件为准。待办跟踪唯一权威见 `docs/项目待办v2.md`。
+> 本文件（根 CHANGELOG.md）为全项目变更记录单一事实源；活文档（L0/L1/L2）引用历史请以本文件为准。待办跟踪唯一权威见 `plan.md`。

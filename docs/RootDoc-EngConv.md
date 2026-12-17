@@ -312,7 +312,7 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 
 | 类别 | 资产 | Owner（主责） | 协作 Owner（需会签） | 变更触发后 MUST 通知 |
 |---|---|---|---|---|
-| **L0 根仓文档** | RootDoc-*、README.md、CHANGELOG.md、项目待办v2.md | 3yearsZ（项目主理人） | 三仓 Lead（Back/Front/Mobile Lead） | 全员（README / CHANGELOG 公告） |
+| **L0 根仓文档** | RootDoc-*、README.md、CHANGELOG.md、plan.md | 3yearsZ（项目主理人） | 三仓 Lead（Back/Front/Mobile Lead） | 全员（README / CHANGELOG 公告） |
 | **L1 架构文档** | BackDoc-01-Arch、FrontDoc-01-Arch、MobileDoc-01-Arch、RootDoc-FEArch | 对应子仓 Lead | 3yearsZ + 跨端接口受影响方 | 对应子仓频道 + 主理人 |
 | **L2 子仓专题** | BackDoc-02-Sec / -03-Conv、FrontDoc-02-Sec / -03-Conv、MobileDoc-02-Sec / -03-Conv | 对应子仓 Lead | 安全 Owner（BackOwner 代全栈）+ 受影响方 | 子仓频道 |
 | **G 级深层设计** | arch/ 目录 G1~G5（移动端）、Backend Arch Part B 模块契约 | 对应原作者 | 对应子仓 Lead + 3yearsZ | 子仓频道 + 主理人 |

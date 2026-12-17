@@ -325,15 +325,6 @@ flowchart LR
 | 可插拔件漏做「三步」导致不显示 | P2：新人贡献者 debug 半天找不到原因 | §4.2 时序图进入 Onboarding；widget-registry TS 类型强制 + 运行时 dev 模式告警 |
 | AI 协作擅自新建目录 / 拆分文件 | P0：目录秩序被 AI 增量破坏 | §6 强约束硬注入 Agent System Prompt；每次修改先列计划文件 + 改动点（§6.6.1） |
 
-### 7.2 技术债务（方法论层面的已知违反项）
-| 债务 | 位置 | 严重度 | 计划偿还 |
-|------|------|--------|---------|
-| `/events/[id]` 活动详情页裸 `ReactMarkdown`，**未走** `rehype-sanitize` 统一过滤链（违反 ADR-FE5 统一安全机制） | `modules/events/ui/event-detail-page.tsx` | P1 XSS 风险 | 下个迭代替换为 Markdown 三层继承链（Renderer→Base→Editor） |
-| `shared/events/event-bus.ts` 全局事件总线遗留（已 0 引用，但未删除；违反 ADR-FE7 无 stores/ 铁律） | `shared/events/event-bus.ts` | P3 死代码 | 下次清理迭代安全删除并同步 ESLint no-restricted-imports |
-| GENERAL 2.4 复用阈值 PR diff 覆盖率脚本尚未自动化（当前 CR 人工肉眼对比） | `scripts/check/` 缺口 | P2 | 下一迭代写 `scripts/gate/check-reuse-threshold.py`：PR diff 中同 JSX 结构 ≥ 2 即提醒 |
-| `api-usage-stats` 工作台 widget 后端就绪，前端组件 `WIDGETS[]` 未注册（违反接入仪式三步） | `modules/workbench/widget-registry.ts` | P1 W-3 待办 | 组件写完后严格按 §3.6 三步登记 |
-| dev-docs 路径穿越防护 BFF 本地实现，未对齐 `RootDoc-Sec.md` 基线（违反 ADR-FE8 统一安全层） | `src/app/api/dev-docs/**/route.ts` | P2 | 下次重构加白名单 slug 正则 + 路径归一化判断 |
-
 ---
 
 ## 8. 术语表
