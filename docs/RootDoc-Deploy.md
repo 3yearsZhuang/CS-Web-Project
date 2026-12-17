@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1 · 七夕（子仓库指针不在此写死——以根目录 `git submodule status` 输出为准；版本四源同步：pyproject / __init__.py / package.json / uv.lock）
+> 版本：1.0.3（2026-12-18 校准）（子仓库指针不在此写死——以根目录 `git submodule status` 输出为准；版本四源同步：pyproject / __init__.py / package.json / uv.lock）
 > Diátaxis：H（How-to · 目标导向 · 每个场景解决一个具体部署/运维问题；不教原理，只给可复制的命令序列与验收标准）
 > 适用读者：已完成 Onboarding 的部署管理员、负责发布/回滚/迁移的 release owner、生产环境 SRE；不适合第一次接触项目的新人（新人先做 [Onboarding.md](Onboarding.md) Tutorial）
 > 变更触发：新增/调整 Makefile 部署入口 / docker compose 服务拓扑 / 健康检查端点 / 备份恢复脚本 / SLO 目标 / 外部反向代理接入方式 / CI 分工或门禁
@@ -19,6 +19,21 @@
 > 2. 本机/服务器：Docker + Compose v2、Node ≥ 22、Python ≥ 3.13、端口 2333 / 8000 / 5432 / 6379 空闲。
 > 3. 有 `DATABASE_PASSWORD / SECRET_KEY / TOTP_ENCRYPTION_KEY / AUTH_SESSION_SECRET` 四条密钥（本地或生产各一份；生产与本地 MUST 不同）。
 > 4. 生产部署 MUST 已准备好 HTTPS 外部反向代理（nginx / traefik / caddy 任一）；本文不教怎么装反代，但会给出转发规则。
+
+---
+
+## 目录
+
+- [本文 7 个目标场景（选择你要完成的一个，直接跳到对应节）](#本文-7-个目标场景选择你要完成的一个直接跳到对应节)
+- [场景 A：首次本地开发启动（目标：浏览器 2333 打开登录页）](#场景-a首次本地开发启动目标浏览器-2333-打开登录页)
+- [场景 B：容器化全栈生产部署（目标：HTTPS 域名访问 + 全站 200）](#场景-b容器化全栈生产部署目标https-域名访问-全站-200)
+- [场景 C：健康检查 + 运维端点验收（目标：6 条端点 + 探针 + 告警最小集配置完成）](#场景-c健康检查-运维端点验收目标6-条端点-探针-告警最小集配置完成)
+- [场景 D：数据备份 + 异地传输（目标：每日 03:00 自动备份 + 手工导出随时可跑）](#场景-d数据备份-异地传输目标每日-0300-自动备份-手工导出随时可跑)
+- [场景 E：从备份恢复 + 开发库→生产库迁移（目标：恢复后 5 张关键表行数对账通过）](#场景-e从备份恢复-开发库生产库迁移目标恢复后-5-张关键表行数对账通过)
+- [场景 F：版本升级回滚（目标：发版失败 10 分钟内恢复到上个稳定版本）](#场景-f版本升级回滚目标发版失败-10-分钟内恢复到上个稳定版本)
+- [场景 G：SLO 对齐 + 可观测性最小集 + 巡检日历（目标：月度 SLO 报告自动跑）](#场景-gslo-对齐-可观测性最小集-巡检日历目标月度-slo-报告自动跑)
+- [场景 H（附加）：CI 双轨分工（GitHub Actions vs Jenkins）](#场景-h附加ci-双轨分工github-actions-vs-jenkins)
+- [§S：成功标准总表（7 场景结果一览，上线前最后过一遍）](#s成功标准总表7-场景结果一览上线前最后过一遍)
 
 ---
 
@@ -378,7 +393,7 @@ docker compose exec -T db psql -U postgres -d domefff -c "
 
 ### F.1 发版前 MUST 做的 3 件事（不做就别发版）
 
-1. `make tag <new-version>` 打 git tag 并 push（三仓都要打；具体命令见 Makefile）；没 tag 就无法切回已知稳定 SHA。
+1. 运行 `./scripts/tag_and_release.sh <core-version> [codename]` 同步四源版本与 CHANGELOG；人工复核后按脚本提示 `git tag -a v<version>` 并 `git push origin main --tags`（三仓同步打 tag）；没 tag 就无法切回已知稳定 SHA。
 2. **先跑场景 D**：备份数据库 + 异地传输；并 **额外** 把当前生产镜像打 tag：
    ```bash
    docker tag fztbucs-project-backend:latest fztbucs-project-backend:$(cat version.txt)-pre

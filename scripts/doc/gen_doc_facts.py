@@ -130,7 +130,6 @@ def alembic_heads() -> tuple[list[str], list[str]]:
 # ---- 需要同步 head 的文档行 ----
 HEAD_TARGETS = [
     ROOT / "docs/RootDoc-Deploy.md",
-    ROOT / "docs/RootDoc-MigEval.md",
     BACKEND / "tools/docs/BackDoc-Infra.md",
     BACKEND / "tools/docs/BackDoc-01-Arch.md",
 ]

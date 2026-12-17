@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.0
+> 版本：1.0.3（2026-12-18 校准）
 > Diátaxis：R（Reference · 回答「是什么」，提供项目 OpenAPI 契约的查看入口与变更流程；内容由 openapi.baseline.json 自动生成，MUST NOT 手改）
 > 适用读者：全仓开发者 / 接口联调测试者 / Reviewer；已完成 Onboarding 并了解后端架构
 > 变更触发：后端路由/模型变更 / 契约基线刷新 / API 文档重新生成

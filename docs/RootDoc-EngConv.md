@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-24
-> 版本：1.0.1（版本基线对齐 1.0.1；冻结契约 `/api/v1`、版本三源同步、Alembic 线性链、禁硬编码密钥、DDD 分层）
+> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；冻结契约 `/api/v1`、版本三源同步、Alembic 线性链、禁硬编码密钥、DDD 分层）
 > Diátaxis：R（Reference · 规范参考 · 三仓通用工程约定 L0 唯一权威）
 > 适用读者：全仓贡献者、后端/前端/移动端 reviewer、发布负责人、运维侧部署人员
 > 变更触发：新增/重命名仓库或子模块 / 版本号升级策略变动 / Alembic 链约定变更 / 密钥或安全红线变动 / Makefile 收敛目标变动 / 所有权矩阵调整
@@ -213,7 +213,7 @@ FztbuCS monorepo 采用语义化版本 `MAJOR.MINOR.PATCH`；同一发布版本�
 1. **SHOULD** CI 跑 `gitleaks` / `trufflehog` 扫描历史提交（含 PR 增量），一旦检出 secret MUST 阻断 + 通知密钥持有者立即轮换。
 2. **SHOULD** 后端 DDD 模块各自独立 `pyproject.toml` 依赖组（可选），避免模块 A 依赖模块 B 的私有依赖版本；目前单仓通过「services 层接口」隔离足够。
 3. **SHOULD** 前端/移动端请求异常 MUST 统一到 `ClientError`（code/message/retryable/source）四字段；禁止把堆栈/SQL/内部路径暴露到 UI。
-4. **SHOULD** 三仓都在 Makefile 提供统一 lint/typecheck/test 入口；便于 `make ci` 全链路检查。
+4. **SHOULD** 三仓都提供统一 lint/typecheck/test 入口（根仓聚合门禁 `make check`，子仓 CI 覆盖代码检查）；便于全链路检查。
 
 **MAY（可选配置）：**
 1. **MAY** 引入 `pre-commit-hook` 跑 `gitleaks` 本地增量扫描；CI MUST 也跑一遍避免本地关闭 hook 绕过。
@@ -239,19 +239,23 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 
 ### 4.2 收敛目标与提交规范清单
 
-#### 4.2.1 Makefile 入口对齐（三仓都 MUST 提供以下 target）
+#### 4.2.1 Makefile 入口（现行根仓统一入口）
 
-| Makefile target | 功能 | 根仓联动 |
+> 以根 `Makefile` 实际 target 为准；子仓检查入口见各仓 `package.json` / CI 工具链（前端 `pnpm validate`、`pnpm test`、`pnpm test:e2e`；后端 pytest / mypy / black / flake8）。
+
+| Makefile target | 功能 | 说明 |
 |---|---|---|
-| `make init` | 安装依赖 + 环境变量模板 + pre-commit hooks | 根 `make init` = 三仓 `make init` 级联 |
-| `make lint` | 代码风格检查（ruff / eslint / 对应 linter） | 根 `make lint` = 三仓 `make lint` 级联 |
-| `make typecheck` | 类型检查（mypy / tsc） | 根 `make typecheck` = 三仓级联 |
-| `make test` | 单元/集成测试（pytest / vitest / 对应） | 根 `make test` = 三仓级联 |
-| `make test-e2e` | E2E / 端到端测试（若存在） | 根 `make test-e2e` = 三仓级联（可选） |
-| `make docs-health` | 文档健康检查（死链/占位符/引用一致性） | 根 `make docs-health` = 汇总 + 报告 |
-| `make gen-doc-facts` | 派生事实自动同步（版本/迁移/模块契约/测试） | 根 `make gen-doc-facts` = 三仓各跑 + 汇总 diff |
-| `make ci` | 全链路 CI：lint → typecheck → test → docs-health → gen-doc-facts | 根 `make ci` = 三仓级联 |
-| `make run` / `make dev` | 本地启动（后端 uvicorn / 前端 next dev / 移动对应） | 根 `make run-backend` 等；三仓并行启动按需文档说明 |
+| `make setup` | 安装依赖 + 初始化环境 | 根仓统一入口 |
+| `make dev-up` / `make dev-down` | 本地前后端并行启动 / 停止 | 后台进程托管，PID 写入 `.dev.pid` |
+| `make dev-backend` / `make dev-frontend` / `make dev-logs` / `make restart-frontend` | 单端开发 / 日志 / 前端热重启 | 排障用 |
+| `make check` | 全量自检聚合（契约 + 文档 + 边界 + 版本 + 命名 + gitignore + i18n + BFF handler） | CI/发布门禁 |
+| `make contract-check` / `make contract-baseline` | OpenAPI 契约与冻结基线比对 / 显式重生成基线 | 契约冻结 |
+| `make check-docs` | 文档死链（全仓活跃文档）+ 派生事实漂移检查 | 文档门禁 |
+| `make gen-doc-facts` | 派生事实同步（Alembic head / 契约规模 / 版本 / 模块） | 修改输入源后运行 |
+| `make check-version` / `make check-module-naming` / `make check-gitignore-sync` / `make check-i18n-copy` / `make check-bff-handler` | 版本四源 / 模块命名 / gitignore 公共段 / BFF 文案 / BFF handler 门禁 | 可单跑 |
+| `make gen-api-docs` | 由 `openapi.baseline.json` 生成 API 参考文档 | 生成物勿手改 |
+| `make status` / `make logs` / `make up` / `make down` / `make rebuild` / `make ps` | 容器编排状态 / 日志 / 启停 / 重建 | 容器部署 |
+| `make clean-artifacts` | 清理构建产物 | — |
 
 #### 4.2.2 提交消息规范：Conventional Commits
 
@@ -268,14 +272,14 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 1. 三仓 **MUST** 至少提供 4.2.1 表列出的 9 个 target（`test-e2e` MAY 空实现但 target 必须存在，输出「No e2e tests for this repo」）。
 2. CI 流水线 **MUST** 通过调用 Makefile target（而非直接 shell 命令）执行 lint/typecheck/test/gen-doc-facts；**MUST NOT** 直接在 `.github/workflows/*.yml` 硬编码 `pytest` / `eslint .` 绕过。
 3. `make gen-doc-facts` **MUST** 在发布合入前作为 CI 强制门；**MUST NOT** 「CI 超时而跳过」，超时 MUST 调优脚本而非绕过。
-4. `make ci` **MUST** 失败立即阻断合入；**MUST NOT** 允许「已知失败先 merge 后续修」。
+4. 根 `make check` 与三仓 CI **MUST** 失败立即阻断合入；**MUST NOT** 允许「已知失败先 merge 后续修」。
 5. 提交消息 **MUST** 采用 Conventional Commits 基础格式；**MUST NOT** 「随便写一句」无 type 的 commit（如「修复」「更新」「改了点东西」）。
 6. `BREAKING CHANGE:` footer **MUST** 只在 MAJOR 版本升级的 PR 出现；**MUST NOT** MINOR/PATCH 合入引入 breaking change 却不带 footer。
-7. pre-commit hooks **MUST** 至少包含：`ruff --fix`（后端）/ `eslint --fix`（前端）+ 代码格式化；提交前本地 **MUST** 跑 `make lint`。
+7. pre-commit hooks **MUST** 至少包含：`ruff --fix`（后端）/ `eslint --fix`（前端）+ 代码格式化；提交前本地 **MUST** 跑对应 lint。
 
 **MUST NOT（禁止事项）：**
-1. **MUST NOT** 三仓 Makefile 各自随意扩展 target 命名（如 `make check` 替代 `make lint`）；必须 4.2.1 表统一命名。
-2. **MUST NOT** 允许「我本地跑通就行 CI 过不过先 merge」；CI 失败 MUST 本地 `make ci` 复现修完再 push。
+1. **MUST NOT** 三仓 Makefile 各自随意扩展 target 命名；根仓入口以 4.2.1 表为准，新增统一入口须先更新本表。
+2. **MUST NOT** 允许「我本地跑通就行 CI 过不过先 merge」；CI 失败 MUST 本地复现（根 `make check` + 各仓检查）修完再 push。
 3. **MUST NOT** 提交 messages 使用中英文混写（除非 scope 是专有名词）；统一用英文 type/scope，subject 中文/英文任选但 MUST 语义清晰。
 4. **MUST NOT** 一个 commit 同时包含多域大改动（如 `feat(auth): add 2FA + fix exams bug + docs update`）；**MUST** 拆 commit 或至少 PR 描述明确拆分。
 5. **MUST NOT** 在 Makefile target 内引入交互提示（`read -p "继续吗？"`）；CI 无头环境 MUST 非交互执行。
@@ -283,9 +287,9 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 
 **SHOULD（建议事项）：**
 1. **SHOULD** 提供 `.pre-commit-config.yaml` 启用 Conventional Commits 校验 hook（commitlint）；避免 CI 才发现格式错。
-2. **SHOULD** `make ci` 输出分级摘要（✅ 通过数量 + ❌ 失败数量 + 耗时），便于快速定位失败项。
-3. **SHOULD** 根仓 `Makefile` 提供 `make help` 列出所有 target + 简短说明；新成员 `make help` 即可上手。
-4. **SHOULD** 提交 PR 时附 `make ci` 本地全绿截图或摘要； reviewer 看到 CI 失败可先让提交人自查本地 `make ci`。
+2. **SHOULD** 检查入口输出分级摘要（✅ 通过数量 + ❌ 失败数量 + 耗时），便于快速定位失败项。
+3. **SHOULD** 根仓 `Makefile` 以注释维护所有 target 的简短说明，并在 README 同步入口速查；新成员可据此上手。
+4. **SHOULD** 提交 PR 时附本地全绿摘要（`make check` + 各仓检查）；reviewer 看到 CI 失败可先让提交人自查本地。
 
 **MAY（可选配置）：**
 1. **MAY** 引入 `cz-cli` 交互式 commit 生成；不强求，但提交结果 MUST 最终是 Conventional Commits 格式。
@@ -346,20 +350,20 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 
 **SHOULD（建议事项）：**
 1. **SHOULD** 每个 PR 附「影响矩阵」表格：哪些模块/文档/部署受影响、对应 Owner 是否会签通过；便于 reviewer 一眼全览。
-2. **SHOULD** 每周项目例会同步「变更后仍未解决的 Double-source」与「跨仓漂移告警」（通过 `make docs-health` 输出）。
+2. **SHOULD** 每周项目例会同步「变更后仍未解决的 Double-source」与「跨仓漂移告警」（通过 `make check-docs` 输出）。
 3. **SHOULD** 关键模块 Owner 离职/换岗时 MUST 明确交接文档 + 权限（Git、CI secrets、生产密钥访问）；避免无人维护。
 4. **SHOULD** 引入 CODEOWNERS 文件（GitHub/GitLab）自动按路径分配 reviewer；减少「忘记 @Owner」导致的漏审。
 5. **SHOULD** 安全 Owner 每月一次轻量安全巡检：密钥检查、审计缺失、权限漂移、Alembic 分支、未关闭的高危 issue。
 
 **MAY（可选配置）：**
-1. **MAY** 小型变更（文档 typo、UI 样式不影响契约）**MAY** 单仓 Lead 自审自合；但仍需 `make ci` 通过。
+1. **MAY** 小型变更（文档 typo、UI 样式不影响契约）**MAY** 单仓 Lead 自审自合；但仍需 `make check` / 各仓检查通过。
 2. **MAY** 引入 feature flag（功能开关）对大功能灰度上线；降低 breaking change 风险，但 feature flag MUST 配套「清理计划」（几个版本内移除）。
 
 ### 5.4 自检 CheckList
 
 - [ ] 所有权矩阵：关键模块 / 关键文档 / 密钥 / CI 均有明确 Owner；无无人负责项
 - [ ] 近 10 条 PR：对应 Owner 审批通过；跨仓 PR 回答了 3 问 + 发布顺序
-- [ ] Double-source：`make gen-doc-facts` 0 diff；`make docs-health` 0 条引用漂移
+- [ ] Double-source：`make gen-doc-facts` 0 diff；`make check-docs` 0 条引用漂移
 - [ ] PR 拆分：跨仓变更拆 ≥3 PR（后端→BFF→前端/移动→文档），无「一 PR 改三仓」
 - [ ] Breaking change / Alembic migration PR：附回滚预案
 - [ ] CODEOWNERS（若启用）路径匹配 Owner 矩阵；自动分配 reviewer 生效
@@ -374,7 +378,7 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 ### §6.1 通用门禁（所有跨仓变更适用）
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是本节约束文字 MUST 已同步更新
-- [ ] `make ci`（lint + typecheck + test + docs-health + gen-doc-facts）本地全绿；CI 失败 MUST 先本地复现修复
+- [ ] 根 `make check` 与三仓 CI（lint/typecheck/test）本地全绿；CI 失败 MUST 先本地复现修复
 - [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
 - [ ] 三仓版本三源：`make gen-doc-facts` 0 diff；无派生事实漂移
 - [ ] 跨仓影响 3 问已回答：① 是否影响三仓？② 同步改哪些？③ 发布顺序？
@@ -407,7 +411,7 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 - [ ] 三仓 Makefile 9 target 全部存在；命名与 §4.2.1 表完全对齐
 - [ ] CI workflows 仅调用 Makefile target；0 处硬编码命令
 - [ ] 近 20 commit：100% Conventional Commits；breaking change 仅在 MAJOR
-- [ ] pre-commit hooks 启用；`make lint` 本地 0 errors
+- [ ] pre-commit hooks 启用；本地 lint 0 errors
 
 ### §6.6 所有权 + 反模式门禁（§5 相关）
 

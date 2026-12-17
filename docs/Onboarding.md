@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1 · 七夕（版本基线对齐 1.0.1；子仓库指针不在此写死——以根目录 `git submodule status` 输出为准）
+> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；子仓库指针不在此写死——以根目录 `git submodule status` 输出为准）
 > Diátaxis：T（Tutorial · 学习导向 · 新人第一天完整路径；完成本教程 = 本地跑通 + 测试全绿 + 工作台体验 + 提第一个 PR）
 > 适用读者：第一次接触本项目的全栈/前端/后端/移动端开发者、首次部署的管理员、需要快速重建开发环境的贡献者
 > 学习时长：约 60 分钟（不含依赖下载时间）
@@ -416,7 +416,7 @@ docker compose logs db --tail 50
 
 ### 8.6 第 5.2 步字段为 snake_case（`created_at` 而非 `camelCase`）
 
-契约 1.0.1 规定传输字段是 camelCase。出现蛇形说明：
+当前契约（201 路由基线）规定传输字段是 camelCase。出现蛇形说明：
 - 后端 `TZModel` 或 `BaseResponse` 的 `by_alias=True` 别名未生效 → 查 schemas/base.py 配置。
 - 或你开了未合并的老分支 → 切回 main 并对齐子模块指针 `git submodule update`。
 
@@ -432,7 +432,7 @@ docker compose logs db --tail 50
 
 前端失败最常见的 2 类：
 - `pnpm run lint:build` 报 `eslint` 规则 → 跟着提示文件行号修；或 `pnpm run lint:build -- --fix` 自动修能修的。
-- `ts-check` 报 `Type X is not assignable to type Y` 在契约 DTO → 重新生成前端类型：`make gen-openapi-types`（根 Makefile，从后端 `/openapi.json` 拉取并覆盖前端 `src/lib/api/generated.types.ts`）。
+- `ts-check` 报 `Type X is not assignable to type Y` 在契约 DTO → 重新生成前端类型：根仓 `make contract-baseline` 更新基线后 `cd CS-Web-Frontend && pnpm gen:api-types`（生成 `src/shared/api/backend-api.d.ts`）。
 
 ### 8.8 `pnpm audit` CI 阻断（不是本节故障，但你提 PR 会遇到）
 

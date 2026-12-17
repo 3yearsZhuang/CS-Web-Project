@@ -13,13 +13,13 @@
 
 ### Added
 
-- **AG-P5-01 Skill 风险分级（2026-12-18）**：`auxilio_agent.ToolSpec` 强制声明 `risk`（`read / personal-write / shared-write / external-write / destructive`）与 `required_permission`，`__post_init__` 校验非法级别与非 read 必须声明权限；8 个已注册工具全部显式标注 `read`；`execute_tool` 入口拦截非只读 Skill（审批管线接入前返回 `tool requires approval`，handler 不执行）。新增 5 项单测（默认级别合法性 / 非法级别拒绝 / 非 read 缺权限拒绝 / 写级声明通过 / 入口拦截）。
+- **AG-P5-01 Skill 风险分级（2026-12-18）**：`ToolSpec` 强制声明 `risk` / `required_permission`（非法级别拒绝、非 read 必须声明权限），8 个已注册工具全标 `read`，`execute_tool` 拦截非只读 Skill；5 项单测。
 
-- **ER-57 全局日志脱敏（2026-12-18）**：新增 `app/core/loguru_logger/redact.py` patcher——message 掩码 Bearer/JWT 与敏感 key-value，extra 及嵌套 dict/list 中敏感字段（password/token/secret/api_key/authorization/cookie/credential/totp 等）统一替换为 `***`；与时区 patcher 合并接入 `init_logging`，日志进 sink 前统一生效。新增 4 项单测（文本形态 / Bearer+JWT / 嵌套 extra / 全局 patcher 集成）。
+- **ER-57 全局日志脱敏（2026-12-18）**：新增 `loguru_logger/redact.py` patcher，对 message 的 Bearer/JWT/敏感 key-value 与 extra 嵌套敏感字段掩码，与时区 patcher 合并接入 `init_logging`；4 项单测。
 
-- **AG-P5-02 行动提案模型（2026-12-18）**：新增 `agent_action_proposals` 全链路（迁移 `a5b6c7d8e9f0` 单 head）——保存 `skill` / `risk`（非 read 四级白名单）/ `input_payload` / `preview_diff` / `impact_scope` / `expires_at` / `idempotency_key`（按用户唯一）。服务层创建幂等（同键原样返回）、读路径惰性回收过期、审批只做状态流转（pending → approved/rejected，过期 → expired），**绝不调用任何 Skill handler / 不写业务表**（审批前无副作用）；所有权与不存在错误语义对齐既有 Agent 模块。API：`GET/POST /api/v1/agent-proposals`、`GET /{proposal_id}`、`PATCH /{proposal_id}/decision`。契约基线 198→201 路由 / 22→23 资源，同步前端快照并重生成 `backend-api.d.ts`。新增 6 项服务单测（内存假仓储：保存字段+幂等 / 校验 / 审批终态 / 过期回收 / 所有权 / 列表过滤）。前端审批 UI 随 AG-P5-03。
+- **AG-P5-02 行动提案模型（2026-12-18）**：新增 `agent_action_proposals`（迁移 `a5b6c7d8e9f0`）与 `/api/v1/agent-proposals` 四端点；保存输入/预览 diff/影响范围/过期/幂等键，审批只流转状态不执行 Skill；契约 198→201 路由；6 项单测。前端审批 UI 随 AG-P5-03。
 
-- **W-3~W-8 模块专属测试补齐（2026-12-18）**：前端 5 个测试文件 24 用例——W-3 工作台 widget 注册表契约（id 唯一、defaultSize∈sizeOptions、核心卡在册）、W-4 `/api/workbench/stats/api-usage` BFF 路由（默认 days=30 / 透传 / 401 清 Cookie / 认证回写 / 非 200 降级）、W-5 通知中心组件（空态 / 列表渲染 / 点击已读 / 筛选切换 / 全部已读 / 禁用态）、W-6 工作台 Schema 校验器（合法/非法字段 / 数据源白名单与模板注入 / list fields / 草稿构建）、W-7 学习助手 TrajectoryPanel（事件流预览 / 运行视图 / 失败文案 / 关闭）；后端 W-8 `test_community_service.py`（IP 匿名化确定性及缺密钥 fail-fast / @提及去重 / slug 归一化回退 / 作者摘要脱敏）。验证：前端全量 vitest 68 文件 428 passed、tsc 零错误、eslint 干净；后端相关 163 passed（含 24 skipped 集成）；文档事实检查 community 服务域缺测试告警消除。
+- **W-3~W-8 模块专属测试补齐（2026-12-18）**：前端 5 文件 24 用例（widget 注册表 / 工作台 Schema / 通知中心 / TrajectoryPanel / ApiUsage BFF）+ 后端社区服务 5 用例；全量 vitest 68 文件 428 passed。
 
 ### Fixed
 
@@ -29,10 +29,11 @@
 
 - **ER-52 核实关闭（2026-12-18）**：全前端仓已无 `nodemailer` 依赖与引用，待办关闭。
 
-- **计划性内容整合为 `plan.md`（2026-12-18）**：根目录新增 `plan.md` 作为全项目计划唯一账本（状态/优先级约定、P1 近期波次、Agent 工作台专项目标/边界/架构目标/DoD 与 P2~P6 剩余计划、通用 P2/P3/低优先待办、架构演进方向、Agent × Aervox 落地路径、前端设计统一与 Rhine 遗留、技术债务偿还表、发布/运维/合规计划、开放 issue）。原位置已删除：`docs/项目待办v2.md` 整文件删除；`RootDoc-ADR.md` §5.2、`RootDoc-AgentEval.md` §5、`RootDoc-FEArch.md` §7.2、`FrontDoc-01-Arch.md` §7.2、`BackDoc-01-Arch.md` §7.2 及 `BackDoc-ModuleContracts.md` 测试缺口行、`FrontDoc-Design-Unification-Plan.md` §4/§6/§7.2（保留 §4 验收标准 / §5 结论）全部移除。全仓 13 个文件对旧待办文档的引用同步改为 `plan.md`（含 CHANGELOG/README/docs 地图/写作指南/工程规范/子仓 AGENTS 与文档/CI 注释/门禁脚本注释）。验证：`make check` 全绿（含文档死链与 doc-facts 门禁）。
+- **计划性内容整合为 `plan.md`（2026-12-18）**：新增根 `plan.md` 为全项目计划唯一账本；删除 `docs/项目待办v2.md` 及 ADR §5.2 / AgentEval §5 / FEArch §7.2 / 前后端技术债务节 / 设计计划 §4/§6/§7.2；全仓引用同步。
 
-- **全仓文档整理 P0/P1**：① 死链门禁升级——`scripts/check/check_dead_links.py` 默认同时扫描根 `docs/`、根级 md、`CS-Web-Backend/tools/docs`、`CS-Web-Frontend/tools/docs` 及子仓 README/AGENTS（冻结 CS-Mobile 暂不纳入），`file://` 绝对路径链接直接判错；② 活跃文档 7 篇共 64 处 `file:///Users/...` 全部改写为相对链接（Deploy / WritingGuide / FEArch / Onboarding / ICP-Filing / BackDoc-01-Arch / FrontDoc-01-Arch）；③ 修复 `FrontDoc-03-Conv` 2 处断链（已删除的 `RootDoc-UIStandard.md` → `FrontDoc-UID.md`）与后端索引锚点；④ 校正后端文档索引与 `AGENTS.md` 的模块契约归属（`BackDoc-01-Arch Part B` 已不存在，统一指向 `BackDoc-ModuleContracts.md`）；⑤ 重建前端 `tools/docs/README.md` 索引（9 篇文档全量登记，修正关联与命名约束）；⑥ 根 `docs/README.md` 同步后端/前端文档清单，移除 `FrontDoc-i18n` / `capsule-tabs` 等已删除文档名；⑦ `plan.md` 新增 §11 文档治理计划（P0~P5 波次与进度）。验证：`make check` 全绿（新门禁扫描 0 断链、0 `file://`；仅余 4 条非阻断锚点警告待后续波次处理）。
-- **全仓文档整理 P2 去重归档（2026-12-18）**：① `RootDoc-DocsAsCode` 全文并入 `RootDoc-WritingGuide` §6（Docs-as-Code 工程标准）后删除原文件，引用改指 `WritingGuide §6`；② `FrontDoc-Design-Unification-Plan` 全文并入 `FrontDoc-05-DesignUnify` §8 后删除，前端文档索引移除该条；③ 历史文档归档并加 `ARCHIVED` 页眉：`docs/RootDoc-DocHealth.md` / `docs/RootDoc-MigEval.md` → `docs/archive/`，`CS-Web-Backend/tools/docs/BackDoc-Refactor-CommunityService.md` → `tools/docs/archive/`，`FrontDoc-04-Migration-Vue.md` 判定为历史迁移提案 → `tools/docs/archive/`，全部入站引用与文内相对链接同步更新；④ 补 SSOT 边界声明：`BackDoc-01-Arch`↔`BackDoc-ModuleContracts`、`FrontDoc-01-Arch`↔`RootDoc-FEArch`/`FrontDoc-UID`；⑤ `plan.md` §11 P2 标记完成。验证：全仓死链门禁 0 错误 0 警告、`make check` 全绿。
+- **全仓文档整理 P0/P1（2026-12-18）**：死链门禁覆盖前后端 tools/docs 并禁 `file://`；64 处绝对链接相对化、修复前端 2 断链与 README 锚点、校正后端模块契约归属、重建前端文档索引；门禁 0 错误 0 警告。
+- **全仓文档整理 P2 去重归档（2026-12-18）**：`RootDoc-DocsAsCode`→`WritingGuide` §6、`FrontDoc-Design-Unification-Plan`→`FrontDoc-05` §8 后删除；DocHealth/MigEval/Refactor-CommunityService/FrontDoc-04 归档并加 ARCHIVED 页眉；补前后端架构 SSOT 边界声明。
+- **全仓文档整理 P3 内容校准（2026-12-18）**：19 篇活跃文档版本页眉校准至 1.0.3 基线；修正过时契约计数（201 路由/23 资源）与失效 make 命令（EngConv 入口表、Deploy、Onboarding、前后端 Conv 等）；修正 `gen_doc_facts` 归档路径；为 5 篇 >500 行文档生成目录；`WritingGuide` §6 增补 CHANGELOG 一行摘要规范；Unreleased 长条目压缩。
 
 ## [1.0.3] - 2026-12-18
 
