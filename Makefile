@@ -30,7 +30,7 @@ BACKEND_PY := $(CURDIR)/CS-Web-Backend/.venv/bin/python
 BACKEND_PORT := 9000
 FRONTEND_PORT := 2333
 
-.PHONY: dev-up dev-backend dev-frontend dev-logs dev-down restart-frontend setup up down logs ps rebuild status contract-baseline contract-check check-version check check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler gen-api-docs gen-doc-facts check-docs-links check-docs-metadata deps-export clean-artifacts mobile-install mobile-dev mobile-build
+.PHONY: dev-up dev-backend dev-frontend dev-logs dev-down restart-frontend setup up down logs ps rebuild status contract-baseline contract-check check-version check check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler gen-api-docs gen-doc-facts check-docs-links check-docs-metadata docs-health-report deps-export clean-artifacts mobile-install mobile-dev mobile-build
 
 # 本地开发统一用后台进程托管（不依赖 tmux，开箱即用）。
 # 前后端各自 nohup 后台运行，PID 写入 .dev.pid，日志落盘 .dev-*.log。
@@ -158,6 +158,10 @@ check-docs-metadata:
 # 派生事实自检（C-方案：不实际改写，只报告待同步项）
 check-doc-facts:
 	python3 scripts/doc/gen_doc_facts.py --dry-run
+
+# 月度文档健康报告（写入 artifacts/reports/docs-health-YYYY-MM.md）
+docs-health-report:
+	python3 scripts/doc/gen_doc_health_report.py
 
 # 前端边界类（AL-1：BFF 安全边界）
 check-fe-boundary: check-bff-boundary

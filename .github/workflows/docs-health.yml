@@ -1,0 +1,32 @@
+name: Docs Health Report (monthly)
+
+# 月度文档健康报告（文档治理 P4）：生成 artifacts/reports/docs-health-YYYY-MM.md
+# 并作为 artifact 上传；门禁失败时 job 失败。也可以手动 workflow_dispatch 触发。
+on:
+  schedule:
+    - cron: '0 1 1 * *' # 每月 1 日 01:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Generate docs health report
+        run: python3 scripts/doc/gen_doc_health_report.py --month "$(date +%Y-%m)"
+      - name: Publish summary
+        if: always()
+        run: |
+          report="artifacts/reports/docs-health-$(date +%Y-%m).md"
+          if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docs-health-report
+          path: artifacts/reports/docs-health-*.md
