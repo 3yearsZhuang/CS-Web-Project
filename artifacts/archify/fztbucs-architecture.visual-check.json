@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "visual-check",
+  "evidenceKind": "automated-browser",
+  "status": "fail",
+  "visualReview": "pending",
+  "artifact": {
+    "path": "/Users/3yearszhuang/Documents/Z-Projects/fztbucs-projects/artifacts/archify/fztbucs-architecture.html",
+    "sha256": "edffd2212cdd54728fa7e8439648e6cc4cc36d533fb38b39593ef9e2560a0301",
+    "bytes": 724163
+  },
+  "state": {
+    "detail": "read",
+    "motion": "still"
+  },
+  "chrome": {
+    "status": "available",
+    "executable": "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/visual-check-runtime",
+      "severity": "error",
+      "message": "visual-check could not complete its Chrome inspection.",
+      "subject": {
+        "artifact": "/Users/3yearszhuang/Documents/Z-Projects/fztbucs-projects/artifacts/archify/fztbucs-architecture.html"
+      },
+      "evidence": {
+        "reason": "Chrome DevTools process exit failed: Chrome closed with signal SIGTRAP\nChrome process: signal SIGTRAP.\nChrome stderr:\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000405.924304:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\n[44228:9605572:0917/000405.924999:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000406.636368:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.[44228:9605572:0917/000406.714692:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000407.089974:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.[44228:9605572:0917/000407.187030:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\n[44228:9605572:0917/000407.187078:FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:436] GPU process isn't usable. Goodbye."
+      },
+      "supportedFixes": [
+        "resolve the reported Chrome inspection error, then rerun visual-check"
+      ]
+    }
+  ],
+  "containment": {
+    "status": "fail",
+    "viewports": []
+  },
+  "readability": {
+    "status": "fail",
+    "minimumProjectedNodeTextPx": 6,
+    "viewports": []
+  },
+  "viewerChrome": {
+    "status": "fail",
+    "viewports": []
+  },
+  "captures": {
+    "status": "fail",
+    "screenshots": [],
+    "contactSheet": null
+  },
+  "sidecars": {
+    "receipt": "fztbucs-architecture.visual-check.json",
+    "contactSheet": "fztbucs-architecture.visual-check.html"
+  },
+  "error": "Chrome DevTools process exit failed: Chrome closed with signal SIGTRAP\nChrome process: signal SIGTRAP.\nChrome stderr:\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000405.924304:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\n[44228:9605572:0917/000405.924999:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.sandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000406.636368:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.[44228:9605572:0917/000406.714692:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.Failed to initialize sandbox.[44228:9605572:0917/000407.089974:ERROR:content/browser/network_service_instance_impl.cc:675] Network service crashed or was terminated, restarting service.\nsandbox initialization failed: Operation not permitted\nFailed to initialize sandbox.[44228:9605572:0917/000407.187030:ERROR:content/browser/gpu/gpu_process_host.cc:1114] GPU process exited unexpectedly: exit_code=6\n[44228:9605572:0917/000407.187078:FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:436] GPU process isn't usable. Goodbye."
+}

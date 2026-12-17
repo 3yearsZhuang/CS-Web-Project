@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fztbucs — 计算机协会 v1</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@300..800&family=Noto+Serif+SC:wght@200..900&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --background: #fdf5f7;
+  --foreground: #1e1233;
+  --card: #ffffff;
+  --card-foreground: #1e1233;
+  --popover: #ffffff;
+  --popover-foreground: #1e1233;
+  --primary: #1e40af;
+  --primary-foreground: #ffffff;
+  --secondary: #f0e8ee;
+  --secondary-foreground: #1e1233;
+  --muted: #f8eef2;
+  --muted-foreground: #6b5572;
+  --accent: #e8ecf5;
+  --accent-foreground: #1e1233;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgba(30, 18, 51, 0.08);
+  --input: rgba(30, 18, 51, 0.1);
+  --ring: #1e40af;
+  --hover-overlay: rgba(0, 0, 0, 0.015);
+
+  --font-sans: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Fraunces', 'Noto Serif SC', 'Songti SC', ui-serif, Georgia, serif;
+
+  --ease-ark: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+  --duration-cinematic: 800ms;
+  --duration-epic: 1400ms;
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #f5f5f4;
+  --card: #0a0a0a;
+  --card-foreground: #f5f5f4;
+  --popover: #0a0a0a;
+  --popover-foreground: #f5f5f4;
+  --primary: #d4a574;
+  --primary-foreground: #000000;
+  --secondary: #131313;
+  --secondary-foreground: #f5f5f4;
+  --muted: #0f0f0f;
+  --muted-foreground: #8a8a85;
+  --accent: #1a1a1a;
+  --accent-foreground: #f5f5f4;
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #d4a574;
+  --hover-overlay: rgba(255, 255, 255, 0.02);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  background: var(--background);
+  color: var(--foreground);
+  line-height: 1.7;
+  font-feature-settings: 'palt' 1, 'kern' 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+::selection { background: var(--primary); color: var(--primary-foreground); }
+
+.display-serif {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  letter-spacing: -0.015em;
+  font-feature-settings: 'liga' 1, 'calt' 1, 'kern' 1;
+}
+
+.serif-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 350;
+}
+
+.meta-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tag-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.section-marker {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+}
+
+/* ---- LAYOUT ---- */
+.container-lg {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.border-fine {
+  border: 1px solid var(--border);
+}
+
+/* ---- ARK SCANLINE ---- */
+.ark-scanline {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9998; opacity: 0.04;
+  background-image: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, currentColor 2px, currentColor 3px);
+  color: var(--foreground); mix-blend-mode: overlay;
+}
+
+/* ---- NAVBAR ---- */
+.navbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 64px;
+  background: color-mix(in srgb, var(--background) 85%, transparent);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+
+.navbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 2rem;
+}
+
+.nav-logo {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.nav-links { display: flex; align-items: center; gap: 2rem; }
+
+.nav-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  position: relative;
+  padding: 4px 0;
+  transition: color var(--duration-base) ease;
+}
+
+.nav-link:hover, .nav-link.active { color: var(--foreground); }
+
+.nav-link::after {
+  content: '';
+  position: absolute; bottom: -2px; left: 0; right: 0;
+  height: 1px; background: var(--primary);
+  transform: scaleX(0); transform-origin: right;
+  transition: transform 0.5s var(--ease-ark);
+}
+
+.nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); transform-origin: left; }
+
+.nav-actions { display: flex; align-items: center; gap: 1rem; }
+
+.theme-toggle {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid var(--border);
+  cursor: pointer; font-family: var(--font-mono); font-size: 14px;
+  color: var(--muted-foreground);
+  transition: all var(--duration-fast) ease;
+}
+
+.theme-toggle:hover { border-color: var(--primary); color: var(--foreground); }
+
+/* ---- HERO ---- */
+.hero {
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hero-grid {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 0;
+  min-height: 65vh;
+}
+
+.hero-marker {
+  grid-column: span 12;
+  padding: 2rem 2rem 0;
+}
+
+.hero-content {
+  grid-column: span 12;
+  padding: 2rem 2rem 4rem;
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+.hero-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+
+.hero-title {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(42px, 8vw, 140px);
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  color: var(--foreground);
+  animation: reveal-title var(--duration-cinematic) var(--ease-ark) both;
+}
+
+.hero-subtitle {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(18px, 3vw, 36px);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  margin-top: 1.5rem;
+  max-width: 720px;
+  animation: reveal-title var(--duration-cinematic) var(--ease-ark) 0.15s both;
+}
+
+.hero-description {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  margin-top: 2rem;
+  max-width: 520px;
+  line-height: 1.9;
+  animation: fade-up 0.7s var(--ease-ark) 0.3s both;
+}
+
+/* ---- SECTION ---- */
+.section {
+  padding: 5rem 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-grid {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 0;
+}
+
+.section-side {
+  grid-column: span 12;
+  padding-bottom: 1.5rem;
+}
+
+.section-main {
+  grid-column: span 12;
+}
+
+.section-header {
+  display: flex; align-items: baseline; gap: 1.5rem; margin-bottom: 3rem;
+  flex-wrap: wrap;
+}
+
+.section-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  opacity: 0.5;
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(28px, 5vw, 56px);
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+
+/* ---- CARD GRID ---- */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.card-item {
+  background: var(--background);
+  padding: 2rem;
+  display: flex; flex-direction: column; gap: 1rem;
+  transition: background-color var(--duration-base) ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.card-item::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--hover-overlay);
+  opacity: 0;
+  transition: opacity var(--duration-base) ease;
+}
+
+.card-item:hover::before { opacity: 1; }
+
+.card-item:hover .card-arrow { opacity: 1; transform: translateX(0); }
+
+.card-index {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  color: var(--muted-foreground);
+}
+
+.card-title {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(20px, 3vw, 32px);
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  line-height: 1.2;
+}
+
+.card-desc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+.card-tags {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+}
+
+.card-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.card-arrow {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--primary);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: all 0.4s var(--ease-ark);
+  align-self: flex-start;
+  margin-top: 0.5rem;
+}
+
+/* ---- STATS BAR ---- */
+.stats-bar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.stat-item {
+  background: var(--background);
+  padding: 2rem;
+  text-align: center;
+}
+
+.stat-value {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(36px, 6vw, 72px);
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  line-height: 1;
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  margin-top: 0.75rem;
+}
+
+/* ---- FEATURE LIST ---- */
+.feature-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.feature-item {
+  background: var(--background);
+  padding: 2rem;
+  display: flex; flex-direction: column; gap: 0.75rem;
+}
+
+.feature-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-bottom: 0.5rem;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.feature-name {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(18px, 2.5vw, 28px);
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.feature-desc {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+}
+
+/* ---- CTA ---- */
+.cta-section {
+  padding: 5rem 2rem;
+  text-align: center;
+}
+
+.cta-text {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(22px, 4vw, 48px);
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  line-height: 1.3;
+  margin-bottom: 2.5rem;
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.875rem 2rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.btn-primary:hover { opacity: 0.9; }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.625rem 1.25rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--duration-fast) ease;
+}
+
+.btn-outline:hover { border-color: var(--primary); color: var(--foreground); }
+
+/* ---- FOOTER ---- */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+}
+
+.footer-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
+}
+
+.footer-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+.footer-divider {
+  width: 40px; height: 1px; background: var(--border);
+}
+
+/* ---- ANIMATIONS ---- */
+@keyframes reveal-title {
+  from { opacity: 0; filter: blur(12px); transform: scale(1.03); }
+  to   { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* scroll-reveal */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.7s var(--ease-ark), transform 0.7s var(--ease-ark);
+}
+
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ---- RESPONSIVE ---- */
+@media (min-width: 768px) {
+  .hero-marker { grid-column: span 2; padding: 4rem 0 0 2rem; }
+  .hero-content { grid-column: span 10; padding: 4rem 2rem 6rem; }
+  .section-side { grid-column: span 2; padding: 0 0 0 2rem; }
+  .section-main { grid-column: span 9; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-bar { grid-template-columns: repeat(3, 1fr); }
+  .feature-list { grid-template-columns: repeat(3, 1fr); }
+  .section { padding: 6rem 2rem; }
+}
+
+@media (min-width: 1024px) {
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---- THEME TOGGLE SCRIPT ---- */
+html.dark .hero, html.dark .section, html.dark .cta-section { border-color: var(--border); }
+</style>
+</head>
+<body>
+<div class="ark-scanline" aria-hidden="true"></div>
+
+<!-- ==================== NAVBAR ==================== -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="#" class="nav-logo">fztbucs</a>
+    <div class="nav-links">
+      <a href="#" class="nav-link active">首页</a>
+      <a href="#" class="nav-link">论坛</a>
+      <a href="#" class="nav-link">博客</a>
+      <a href="#" class="nav-link">工具</a>
+      <a href="#" class="nav-link">成员</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="切换主题">◐</button>
+      <a href="#" class="btn-outline">登录</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== HERO ==================== -->
+<header class="hero">
+  <div class="hero-grid">
+    <div class="hero-marker">
+      <span class="section-marker">[ 00 ]</span>
+    </div>
+    <div class="hero-content">
+      <div class="hero-label">福州工商学院</div>
+      <h1 class="hero-title">
+        计算机<br>协会
+      </h1>
+      <p class="hero-subtitle">
+        <span class="serif-italic">探索</span> · <span class="serif-italic">创造</span> · <span class="serif-italic">分享</span>
+      </p>
+      <p class="hero-description">
+        我们是一个以技术为核心的学生社团，致力于构建开放、自由的技术交流平台。从底层原理到前端工程，从算法竞赛到产品设计——在这里，每个技术爱好者都能找到属于自己的位置。
+      </p>
+      <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="#" class="btn-primary">加入我们 →</a>
+        <a href="#" class="btn-outline">了解更多</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ==================== STATS ==================== -->
+<section class="section">
+  <div class="section-grid">
+    <div class="section-side">
+      <span class="section-marker">[ 01 ]</span>
+    </div>
+    <div class="section-main">
+      <div class="section-header">
+        <h2 class="section-title">社团概况</h2>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-item reveal">
+          <div class="stat-value">180+</div>
+          <div class="stat-label">活跃成员</div>
+        </div>
+        <div class="stat-item reveal" style="animation-delay: 0.1s">
+          <div class="stat-value">12</div>
+          <div class="stat-label">技术方向</div>
+        </div>
+        <div class="stat-item reveal" style="animation-delay: 0.2s">
+          <div class="stat-value">2019</div>
+          <div class="stat-label">创立年份</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FEATURES ==================== -->
+<section class="section">
+  <div class="section-grid">
+    <div class="section-side">
+      <span class="section-marker">[ 02 ]</span>
+    </div>
+    <div class="section-main">
+      <div class="section-header">
+        <h2 class="section-title">技术方向</h2>
+      </div>
+      <div class="feature-list">
+        <div class="feature-item reveal">
+          <div class="feature-dot"></div>
+          <div class="feature-name">前端工程</div>
+          <div class="feature-desc">React · Next.js · TypeScript · 响应式设计 · 动效系统</div>
+        </div>
+        <div class="feature-item reveal" style="transition-delay: 0.1s">
+          <div class="feature-dot" style="animation-delay: 0.3s;"></div>
+          <div class="feature-name">后端架构</div>
+          <div class="feature-desc">Node.js · API 设计 · 数据库 · 系统设计 · 部署运维</div>
+        </div>
+        <div class="feature-item reveal" style="transition-delay: 0.2s">
+          <div class="feature-dot" style="animation-delay: 0.6s;"></div>
+          <div class="feature-name">算法竞赛</div>
+          <div class="feature-desc">LeetCode · 蓝桥杯 · ACM 集训 · 数据结构与算法</div>
+        </div>
+        <div class="feature-item reveal" style="transition-delay: 0.15s">
+          <div class="feature-dot" style="animation-delay: 0.15s;"></div>
+          <div class="feature-name">UI / UX 设计</div>
+          <div class="feature-desc">Figma · 设计系统 · 用户研究 · 交互原型 · 视觉设计</div>
+        </div>
+        <div class="feature-item reveal" style="transition-delay: 0.25s">
+          <div class="feature-dot" style="animation-delay: 0.45s;"></div>
+          <div class="feature-name">移动开发</div>
+          <div class="feature-desc">React Native · Flutter · 跨平台 · 原生性能优化</div>
+        </div>
+        <div class="feature-item reveal" style="transition-delay: 0.35s">
+          <div class="feature-dot" style="animation-delay: 0.75s;"></div>
+          <div class="feature-name">AI / ML</div>
+          <div class="feature-desc">机器学习 · 深度学习 · NLP · 计算机视觉 · LLM 应用</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== LATEST ==================== -->
+<section class="section">
+  <div class="section-grid">
+    <div class="section-side">
+      <span class="section-marker">[ 03 ]</span>
+    </div>
+    <div class="section-main">
+      <div class="section-header">
+        <h2 class="section-title">最新动态</h2>
+      </div>
+      <div class="card-grid">
+        <article class="card-item reveal">
+          <div class="card-index">2026.07.28</div>
+          <h3 class="card-title">组件注册表重构完成</h3>
+          <p class="card-desc">统一三模式视图为单页面双栏布局，优化了迁移工作流和变体预览体验。</p>
+          <div class="card-tags">
+            <span class="card-tag">前端</span>
+            <span class="card-tag">重构</span>
+            <span class="card-tag">设计系统</span>
+          </div>
+          <span class="card-arrow">→</span>
+        </article>
+        <article class="card-item reveal" style="transition-delay: 0.1s">
+          <div class="card-index">2026.07.20</div>
+          <h3 class="card-title">权限系统上线</h3>
+          <p class="card-desc">基于 RBAC 的细粒度权限管理，支持角色自定义和权限矩阵可视化配置。</p>
+          <div class="card-tags">
+            <span class="card-tag">后端</span>
+            <span class="card-tag">安全</span>
+            <span class="card-tag">RBAC</span>
+          </div>
+          <span class="card-arrow">→</span>
+        </article>
+        <article class="card-item reveal" style="transition-delay: 0.2s">
+          <div class="card-index">2026.07.12</div>
+          <h3 class="card-title">论坛 &amp; 博客融合</h3>
+          <p class="card-desc">博客系统无缝融入论坛板块，"日常分享"和"技术博客"双轨并行。</p>
+          <div class="card-tags">
+            <span class="card-tag">功能</span>
+            <span class="card-tag">社区</span>
+          </div>
+          <span class="card-arrow">→</span>
+        </article>
+        <article class="card-item reveal" style="transition-delay: 0.3s">
+          <div class="card-index">2026.07.05</div>
+          <h3 class="card-title">新生招募启动</h3>
+          <p class="card-desc">2026 秋季招新正式启动，欢迎对技术充满热情的同学加入我们。</p>
+          <div class="card-tags">
+            <span class="card-tag">活动</span>
+            <span class="card-tag">招新</span>
+          </div>
+          <span class="card-arrow">→</span>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CTA ==================== -->
+<section class="cta-section">
+  <p class="cta-text reveal">
+    <span class="serif-italic">准备好</span>开始你的<br>技术之旅了吗？
+  </p>
+  <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+    <a href="#" class="btn-primary">立即加入 →</a>
+    <a href="#" class="btn-outline">浏览论坛</a>
+    <a href="#" class="btn-outline">查看文档</a>
+  </div>
+</section>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-divider"></div>
+    <p class="footer-text">© 2019–2026 福州工商学院计算机协会</p>
+    <p class="footer-text" style="opacity: 0.5;">Built with care by the fztbucs team</p>
+  </div>
+</footer>
+
+<script>
+function toggleTheme() {
+  const html = document.documentElement;
+  html.classList.toggle('dark');
+  html.classList.toggle('light');
+  localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') {
+    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('light');
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+});
+</script>
+</body>
+</html>

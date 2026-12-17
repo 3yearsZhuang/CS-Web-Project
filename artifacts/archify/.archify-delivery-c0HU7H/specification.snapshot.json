@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "FztbuCS Projects 系统架构",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/3yearsZhuang/fztbucs-projects",
+      "revision": "17ccaf1b08e97e66eedb9638d9a5ed6f3e1582d6"
+    },
+    "views": [
+      {
+        "id": "request-path",
+        "label": "请求主路径",
+        "focus": [
+          "clients",
+          "edge",
+          "server",
+          "proxy",
+          "api",
+          "modules",
+          "db"
+        ],
+        "note": "从浏览器到 SQLite 的完整请求链路。"
+      },
+      {
+        "id": "rendering",
+        "label": "页面渲染",
+        "focus": [
+          "clients",
+          "edge",
+          "server",
+          "proxy",
+          "ui"
+        ],
+        "note": "React 19 页面 SSR 渲染与安全响应头注入。"
+      },
+      {
+        "id": "async-notify",
+        "label": "异步通知",
+        "focus": [
+          "modules",
+          "eventbus",
+          "notifier",
+          "mail"
+        ],
+        "note": "领域事件驱动的通知与邮件外发。"
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 5,
+    "origin": [
+      40,
+      40
+    ],
+    "gapX": 48,
+    "gapY": 44,
+    "cellW": 200,
+    "cellH": 80
+  },
+  "components": [
+    {
+      "id": "clients",
+      "type": "external",
+      "label": "社区成员 / 管理员",
+      "sublabel": "浏览器访问",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Cloudflare Tunnel",
+      "sublabel": "内网穿透",
+      "tag": "tools/scripts",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        {
+          "path": "tools/scripts/cloudflare-tunnel.mjs",
+          "label": "隧道脚本"
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "自定义 HTTP Server",
+      "sublabel": ":2333 · requestId",
+      "tag": "src/server.ts",
+      "row": 0,
+      "col": 2,
+      "sources": [
+        {
+          "path": "src/server.ts",
+          "label": "服务器入口"
+        }
+      ]
+    },
+    {
+      "id": "proxy",
+      "type": "security",
+      "label": "Proxy 中间件",
+      "sublabel": "CSP · 安全响应头",
+      "tag": "src/proxy.ts",
+      "row": 0,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/proxy.ts",
+          "label": "全局代理"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API 路由 (BFF)",
+      "sublabel": "app/api · 14 组",
+      "tag": "src/app/api",
+      "row": 0,
+      "col": 4,
+      "sources": [
+        {
+          "path": "src/app/api/health/route.ts",
+          "label": "路由示例"
+        }
+      ]
+    },
+    {
+      "id": "logger",
+      "type": "backend",
+      "label": "pino 日志",
+      "sublabel": "结构化 · 全链路",
+      "tag": "@shared/logger",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "src/shared/logger.ts",
+          "label": "日志封装"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "React 19 页面",
+      "sublabel": "App Router · SSR",
+      "tag": "src/app",
+      "row": 1,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/app/layout.tsx",
+          "label": "根布局"
+        }
+      ]
+    },
+    {
+      "id": "modules",
+      "type": "backend",
+      "label": "领域模块 ×9",
+      "sublabel": "server / types / ui",
+      "tag": "src/modules",
+      "row": 1,
+      "col": 4,
+      "sources": [
+        {
+          "path": "src/modules/auth/server/session.ts",
+          "label": "模块示例"
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "label": "SMTP 服务",
+      "sublabel": "nodemailer 外发",
+      "row": 2,
+      "col": 1,
+      "sources": [
+        {
+          "path": "src/shared/utils/mail.ts",
+          "label": "邮件封装"
+        }
+      ]
+    },
+    {
+      "id": "notifier",
+      "type": "backend",
+      "label": "通知模块",
+      "sublabel": "站内信 + 邮件",
+      "tag": "modules/notification",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        {
+          "path": "src/modules/notification/server/notification-core.ts",
+          "label": "通知核心"
+        }
+      ]
+    },
+    {
+      "id": "eventbus",
+      "type": "messagebus",
+      "label": "事件总线",
+      "sublabel": "shared/events",
+      "tag": "ADR-013",
+      "row": 2,
+      "col": 3,
+      "sources": [
+        {
+          "path": "src/shared/events/event-bus.ts",
+          "label": "总线实现"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite 真源",
+      "sublabel": "better-sqlite3 + Drizzle",
+      "tag": "data/app.db",
+      "row": 2,
+      "col": 4,
+      "sources": [
+        {
+          "path": "src/shared/db/index.ts",
+          "label": "数据访问层"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "接入信任边界 · TRUST_PROXY",
+      "wraps": [
+        "edge",
+        "server",
+        "proxy"
+      ],
+      "pad": 14
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-clients-edge",
+      "from": "clients",
+      "to": "edge",
+      "label": "HTTPS"
+    },
+    {
+      "id": "e-edge-server",
+      "from": "edge",
+      "to": "server",
+      "label": "隧道转发"
+    },
+    {
+      "id": "e-server-proxy",
+      "from": "server",
+      "to": "proxy",
+      "label": "next handler"
+    },
+    {
+      "id": "e-proxy-api",
+      "from": "proxy",
+      "to": "api",
+      "label": "路由转发"
+    },
+    {
+      "id": "e-api-modules",
+      "from": "api",
+      "to": "modules",
+      "label": "领域服务调用",
+      "variant": "emphasis",
+      "labelAt": [
+        1092,
+        114
+      ]
+    },
+    {
+      "id": "e-proxy-ui",
+      "from": "proxy",
+      "to": "ui",
+      "label": "SSR 页面渲染",
+      "labelAt": [
+        844,
+        114
+      ]
+    },
+    {
+      "id": "e-server-logger",
+      "from": "server",
+      "to": "logger",
+      "label": "requestId 日志",
+      "variant": "dashed"
+    },
+    {
+      "id": "e-modules-db",
+      "from": "modules",
+      "to": "db",
+      "label": "Drizzle SQL",
+      "labelAt": [
+        1092,
+        238
+      ]
+    },
+    {
+      "id": "e-modules-bus",
+      "from": "modules",
+      "to": "eventbus",
+      "label": "发布领域事件",
+      "variant": "dashed"
+    },
+    {
+      "id": "e-bus-notifier",
+      "from": "eventbus",
+      "to": "notifier",
+      "label": "通知事件"
+    },
+    {
+      "id": "e-notifier-mail",
+      "from": "notifier",
+      "to": "mail",
+      "label": "SMTP 外发",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "请求主路径",
+      "items": [
+        "Cloudflare Tunnel 穿透至自定义 HTTP Server(:2333)",
+        "Next Proxy 注入 requestId 与 CSP / HSTS 安全响应头",
+        "14 组 /api 路由薄封装，业务收敛于领域模块 server 层"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "数据与领域",
+      "items": [
+        "9 个领域模块统一 server / types / ui 三层结构",
+        "better-sqlite3 + Drizzle 单文件库 data/app.db（WAL）",
+        "Zod schema 贯穿 API 边界校验"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "异步与可观测",
+      "items": [
+        "事件总线由 instrumentation 显式初始化监听（ADR-013）",
+        "通知模块消费领域事件：站内信 + nodemailer 邮件",
+        "pino 以 x-request-id 贯穿日志；vitest + Playwright 门禁"
+      ]
+    }
+  ]
+}
