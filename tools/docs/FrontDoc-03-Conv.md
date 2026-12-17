@@ -11,7 +11,7 @@
 > - 本文档是「**前端工程实现级约定（目录分层/BFF 路由/组件体系/状态管理/测试 i18n 性能）**」的唯一权威（SSOT）。
 > - 前端安全红线（Origin 校验/Cookie 托管/路由保护/CSP）→ [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md)。
 > - 前端架构总览（Arc42 完整章节）→ [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md)。
-> - UI 组件库与设计系统 → [RootDoc-UIStandard.md](../../../docs/RootDoc-UIStandard.md)。
+> - UI 组件库与设计系统 → [FrontDoc-UID.md](FrontDoc-UID.md)。
 > - 跨仓通用工程约定（命名门禁/版本三源/Makefile）→ [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md)。
 > - 命名门禁详情 → [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)。
 
@@ -566,4 +566,4 @@ queryClient.clear()
 
 ---
 
-> ↩ **返回前端文档地图**：[FrontDoc-01-Arch.md](FrontDoc-01-Arch.md) · [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md) · **UI 标准**：[RootDoc-UIStandard.md](../../../docs/RootDoc-UIStandard.md) · **跨仓通用约定**：[RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md) · **命名门禁**：[RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)
+> ↩ **返回前端文档地图**：[FrontDoc-01-Arch.md](FrontDoc-01-Arch.md) · [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md) · **UI 标准**：[FrontDoc-UID.md](FrontDoc-UID.md) · **跨仓通用约定**：[RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md) · **命名门禁**：[RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)
