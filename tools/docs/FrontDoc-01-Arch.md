@@ -8,6 +8,8 @@
 
 读完本文，你将理解前端 BFF 的分层结构、模块边界、运行流程、部署方式与关键设计权衡。
 
+> **SSOT 分工声明**：本文档是**前端架构与业务模块契约**（Arc42 + Part B）的唯一权威；**前端工程方法论/组件设计哲学** → 根 [RootDoc-FEArch.md](../../../docs/RootDoc-FEArch.md)（Explanation）；**UI 设计规范与组件用法** → [FrontDoc-UID.md](FrontDoc-UID.md)；安全 → [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md)；编码规范 → [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
+
 ---
 
 ## 1. 目标与约束

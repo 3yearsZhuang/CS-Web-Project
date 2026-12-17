@@ -22,15 +22,14 @@
 | [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md) | 架构 + 业务模块契约 | reference | 前端 BFF 架构（Part A）+ 业务模块契约与前后端联动（Part B，统一模板：概述/接口/配置/安全要点/测试/联动） |
 | [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md) | 安全 | reference | 前端安全约束、CSP、Origin 校验 |
 | [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md) | 前端编码规范 | reference | TS/React/Next.js 约定、React Compiler 红线、样式令牌、JSDoc、组件复用契约、widget 注册表、**§9 i18n 约定**、测试、Git、编码侧禁止项（对标后端 BackDoc-03-Conv.md） |
-| [FrontDoc-04-Migration-Vue.md](FrontDoc-04-Migration-Vue.md) | Vue / Nuxt 迁移参考 | reference | 迁移可行性、共享包形态与约束（历史迁移评估参考） |
-| [FrontDoc-05-DesignUnify.md](FrontDoc-05-DesignUnify.md) | 设计统一方案与落地 | explanation | 三层模型（令牌/原语/模板）、U-0~U-5 治理波次、演示验收基准与复核记录（2026-10-13 完成） |
-| [FrontDoc-Design-Unification-Plan.md](FrontDoc-Design-Unification-Plan.md) | 设计统一决策方案 | explanation | 设计统一的背景、原则、组件语义与验收标准（实施路线与待评审项已迁移至根 plan.md） |
+| [FrontDoc-05-DesignUnify.md](FrontDoc-05-DesignUnify.md) | 设计统一方案与落地 | explanation | 三层模型（令牌/原语/模板）、U-0~U-5 治理波次、演示验收基准与复核记录、设计统一详细方案（2026-12-18 并入原 Design-Unification-Plan） |
 | [FrontDoc-Ops.md](FrontDoc-Ops.md) | 运维 / SLO | reference + how-to | BFF 部署、故障处置 Runbook |
 | [FrontDoc-UID.md](FrontDoc-UID.md) | UI 设计规范 + 组件用法统一契约 | reference | 颜色/字体/布局/组件/动效/交互规范 + **§16 组件用法统一契约（SSOT）** + §4.8 胶囊 Tab 配置；编码规范见 FrontDoc-03-Conv.md；Markdown 编辑器契约见 Arch §2.5.7 |
 | [FrontDoc-Workbench-ReviewPrompt.md](FrontDoc-Workbench-ReviewPrompt.md) | 工作台代码审查 prompt | how-to | 工作台（Workbench）全链路代码审查模板（前端 React/BFF + 后端 FastAPI 检查点、输出格式、优先级约定） |
 
 > 关联根级入口：[docs/README.md](../../../docs/README.md) · [RootDoc-ADR.md](../../../docs/RootDoc-ADR.md) · [plan.md](../../../plan.md) · [CHANGELOG.md](../../../CHANGELOG.md)
-> PG 迁移归档已于 2026-08-09 归入根 `docs/RootDoc-MigEval.md` §八。
+> 历史归档：`archive/FrontDoc-04-Migration-Vue.md`（Vue 迁移历史提案，已归档）
+> PG 迁移归档已于 2026-08-09 归入根 `docs/archive/RootDoc-MigEval.md`。
 
 ## 如何新增文档
 

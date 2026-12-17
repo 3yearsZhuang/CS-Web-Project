@@ -212,7 +212,7 @@ tools/tests/
 | [演进与 ADR](../docs/RootDoc-ADR.md) | 已完成功能 + 未来迭代规划 + 架构决策记录（ADR-001~019） |
 | [Markdown 编辑器](tools/docs/FrontDoc-01-Arch.md) | 编辑器与统一渲染契约（见前端架构文档） |
 | [入职指南 + 项目规则](../docs/Onboarding.md) | 新开发者快速上手 + 开发约定、模块协作规范、防再犯清单（根级手册，含附录 A 前端工程规则） |
-| [PG 数据迁移](../docs/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移历史记录（已归档：迁移完成，脚本已删除） |
+| [PG 数据迁移](../docs/archive/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移历史记录（已归档：迁移完成，脚本已删除） |
 | [国际化 i18n](tools/docs/FrontDoc-03-Conv.md) | next-intl 无路由模式 + 三处同步 + 标准迁移流程 |
 | [变更日志](../CHANGELOG.md) | 版本变更记录（根仓唯一权威，前端不再维护独立 CHANGELOG） |
 
