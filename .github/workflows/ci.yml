@@ -90,11 +90,15 @@ jobs:
       - name: Docs dead links (ER-09)
         run: python3 scripts/check/check_dead_links.py --base . --docs docs
 
+      - name: Docs metadata & index hygiene
+        # 活跃文档状态行（状态/类型/Owner/校验日期）、归档 ARCHIVED 页眉、孤儿文档检查
+        run: python3 scripts/check/check_docs_metadata.py
+
       - name: Module naming sync (P2-9)
         # 三端模块名 ⊆ 契约资源名；CS-Mobile 缺失时对其自动容错（返回空集）。
         run: python3 scripts/check/check_module_naming.py
 
       - name: Doc facts drift (head / version / contract size)
         # 文档中的派生事实（Alembic head、契约路由数/资源数）必须与代码一致；
-        # --dry-run 只报告不改写；漂移 / 迁移链分叉 / 事实不可解析即失败（见 docs/RootDoc-DocsAsCode.md）。
+        # --dry-run 只报告不改写；漂移 / 迁移链分叉 / 事实不可解析即失败（见 docs/RootDoc-WritingGuide.md §6）。
         run: python3 scripts/doc/gen_doc_facts.py --dry-run
