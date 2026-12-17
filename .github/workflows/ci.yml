@@ -42,7 +42,7 @@ jobs:
         run: pnpm run lint:build
 
       - name: BFF copy gate (i18n freeze)
-        # BFF 路由硬编码中文增量冻结：基线外新增即红（存量迁移见 docs/项目待办v2.md i18n 条目）
+        # BFF 路由硬编码中文增量冻结：基线外新增即红（存量迁移见根 plan.md BFF i18n 条目）
         run: pnpm run check:bff-copy
 
       - name: Design token drift gate (U-5)
