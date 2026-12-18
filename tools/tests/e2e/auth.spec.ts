@@ -50,7 +50,8 @@ test.describe('认证业务流程', () => {
     await expect(page).toHaveURL(/\/profile/, { timeout: 15000 });
 
     const cookies = await context.cookies();
-    const sessionCookie = cookies.find((c) => c.name === 'auth_session');
+    // 生产/非生产 cookie 名前缀不同：__Host-auth_session（production）或 auth_session（dev）
+    const sessionCookie = cookies.find((c) => c.name === 'auth_session' || c.name === '__Host-auth_session');
     expect(sessionCookie).toBeDefined();
     expect(sessionCookie!.value.length).toBeGreaterThan(0);
     expect(sessionCookie!.httpOnly).toBe(true);
@@ -74,7 +75,7 @@ test.describe('认证业务流程', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
 
-    await page.goto('/community/community/new');
+    await page.goto('/community/new');
 
     await expect(page.getByRole('main').first()).toBeVisible({ timeout: 10000 });
 
