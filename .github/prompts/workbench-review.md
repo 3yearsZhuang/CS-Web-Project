@@ -1,16 +1,7 @@
-# FrontDoc-Workbench-ReviewPrompt｜工作台代码审查请求模板
+# 工作台代码审查请求模板（Workbench Review Prompt）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-21
-> 版本：1.0.3（2026-12-18 校准）
-> Diátaxis：R（Reference · 工作台代码审查 prompt 模板，可直接复用的检查清单与输出格式）
-> 适用读者：前端贡献者、Reviewer、Code Reviewer
-> 变更触发：工作台目录结构 / 组件清单变动时须同步本模板
-
-> **SSOT 声明**：本文件是「工作台（Workbench）代码审查 prompt 模板」的唯一权威。源代码现状以 `src/modules/workbench/` 为准。
-
-> **Stale 信号**：本模板列出的文件名与 `src/modules/workbench/` 实际不符。
+> 状态：living ｜ 类型：Template ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 模板（非 SSOT 文档）：源代码现状以 `src/modules/workbench/` 为准；目录结构 / 组件清单变动时同步本模板。
 
 ---
 
@@ -178,4 +169,4 @@
 
 ---
 
-> ↩ **文档索引**：[Frontend README](README.md) · **工作台实现**：[FrontDoc-01-Arch.md](FrontDoc-01-Arch.md) · **变更记录**：[CHANGELOG.md](../../../CHANGELOG.md)
+> ↩ **文档索引**：[Frontend README](../../tools/docs/README.md) · **工作台实现**：[FrontDoc-01-Arch.md](../../tools/docs/FrontDoc-01-Arch.md) · **变更记录**：[CHANGELOG.md](../../../CHANGELOG.md)
