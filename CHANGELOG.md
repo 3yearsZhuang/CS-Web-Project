@@ -38,6 +38,7 @@
 - **全仓文档整理 P4/P5（2026-12-18）**：`check_docs_metadata.py` 增加硬编码旧代号 / 版本 / 契约计数扫描；三仓新增 PR 模板（文档影响勾选）；新增 `gen_doc_health_report.py`、`make docs-health-report` 与月度 `docs-health.yml` workflow，首期报告 `artifacts/reports/docs-health-2026-12.md`（三项门禁 PASS）。
 - **前端原仓库历史收编（2026-12-18）**：0.9.x 时代原仓库 `CS-Web-projects-TS`（2026-07-14 初始化 / 2026-08-01 冻结于 v0.9.1，67 提交）以 unrelated-history + ours 策略并入 `CS-Web-Frontend` 历史图谱（PR #95），工作树零改动、原提交全部可追溯；原仓库后续归档处置。
 - **前端仓历史重写 + 迁移协会组织（2026-12-18）**：git-filter-repo + mailmap 统一作者署名（`3yearsZ <WenyuanZhuang@outlook.com>` / `Lin_ge <linge2333@outlook.com>`，302 提交全保留）后 force push；仓库转移至 `Fztbu-CS`（希望之峰学园计算机协会）名下；三仓 submodule URL 统一为 HTTPS（本机 SSH 不可达隐患）；前端依赖升级消除全部 55 项 Dependabot 告警（next 16.5.3 / vite 8.4.4 直依赖 + overrides 钉子 undici/cross-spawn/semver/minimatch/source-map-js），重写前完整备份留存于本地 bundle 与私有仓。
+- **前端仓历史分流：备份归档 + 主力整洁仓（2026-12-18）**：完整历史仓（302 commits + PR/issue 记录）转移至个人备份仓 `3yearsZhuang/CS-Web-Frontend`（私有，另含 `archive/pre-mailmap` 重写前原始签名链）；新建 `Fztbu-CS/CS-Web-Frontend` 为主力仓，历史 squash 为单初始提交（内容树逐字节不变），ruleset「2333」分支保护重建；根仓 `.gitmodules` URL 不变，仅子模块指针更新；临时镜像备份仓删除。
 
 ## [1.0.3] - 2026-12-18
 
