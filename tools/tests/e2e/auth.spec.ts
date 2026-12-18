@@ -50,8 +50,8 @@ test.describe('认证业务流程', () => {
     await expect(page).toHaveURL(/\/profile/, { timeout: 15000 });
 
     const cookies = await context.cookies();
-    // 生产/非生产 cookie 名前缀不同：__Host-auth_session（production）或 auth_session（dev）
-    const sessionCookie = cookies.find((c) => c.name === 'auth_session' || c.name === '__Host-auth_session');
+    // BFF 会话 cookie：dev = fztbu_access / fztbu_refresh，production 加 __Host- 前缀
+    const sessionCookie = cookies.find((c) => c.name === 'fztbu_access' || c.name === '__Host-fztbu_access');
     expect(sessionCookie).toBeDefined();
     expect(sessionCookie!.value.length).toBeGreaterThan(0);
     expect(sessionCookie!.httpOnly).toBe(true);
@@ -83,8 +83,7 @@ test.describe('认证业务流程', () => {
     const bodyText = await page.locator('body').textContent();
     const hasLoginPrompt =
       url.includes('/login') ||
-      bodyText?.includes('请先登录') ||
-      bodyText?.includes('登录');
+      /请先|登录|Sign in|Log in|Publishing requires/i.test(bodyText ?? '');
     expect(hasLoginPrompt).toBeTruthy();
 
     await context.close();
