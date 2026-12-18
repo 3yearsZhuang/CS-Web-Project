@@ -6,8 +6,8 @@
  *   2. 通过 BFF 登录获取 session cookie，保存 storageState 供测试复用
  *
  * 测试账号凭据（仅 E2E 使用，密码弱但足够测试）：
- *   - 普通成员：e2e-member@test.local / E2e-Member-2026!
- *   - 管理员：  e2e-admin@test.local  / E2e-Admin-2026!
+ *   - 普通成员：e2e-member@example.com / E2e-Member-2026!
+ *   - 管理员：  e2e-admin@example.com  / E2e-Admin-2026!
  *
  * 幂等设计：每次运行先删除旧测试账号再重建，避免脏数据干扰。
  *
@@ -41,13 +41,13 @@ interface TestAccount {
 /** 测试账号配置 */
 export const TEST_ACCOUNTS: Record<'member' | 'admin', TestAccount> = {
   member: {
-    email: 'e2e-member@test.local',
+    email: 'e2e-member@example.com',
     password: 'E2e-Member-2026!',
     displayName: 'E2E Member',
     role: 'user',
   },
   admin: {
-    email: 'e2e-admin@test.local',
+    email: 'e2e-admin@example.com',
     password: 'E2e-Admin-2026!',
     displayName: 'E2E Admin',
     role: 'admin',

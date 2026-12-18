@@ -8,7 +8,7 @@
  *   - 未登录访问受保护页面被引导至登录页
  *   - 注册模式切换 UI
  *
- * 依赖 globalSetup 已创建测试账号 e2e-member@test.local。
+ * 依赖 globalSetup 已创建测试账号 e2e-member@example.com。
  *
  * 选择器说明：
  *   - 登录页有多个 <form>（2FA / 登录 / 忘记密码），提交按钮文案也可能重复，
