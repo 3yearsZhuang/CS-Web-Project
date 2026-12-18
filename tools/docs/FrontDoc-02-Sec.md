@@ -1,20 +1,6 @@
 # FrontDoc-02-Sec：前端 BFF 层安全（Reference · Origin/Cookie/路由保护/加固的权威定义）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，BFF 层安全约束 SSOT 权威）
-> Diátaxis：R（Reference · 回答「是什么」，提供前端 BFF 层运行时安全机制的接口、配置、不变量的精确权威定义；不包含可执行步骤）
-> 适用读者：安全审计人员 / 前端 Next.js/BFF 开发工程师 / 运维部署者 / UI 权限矩阵维护者
-> 变更触发：BFF proxyBackend 签名变更 / `ALLOWED_ORIGINS` / CSP 策略变更 / assertAllowedOrigin 路径清单变动 / UI 层角色路由保护矩阵变动 / Cookie 前缀与安全头策略变更
-
-> **SSOT 分工声明**：
-> - 本文档是「**前端 BFF 层 + UI 层安全机制（转发鉴权/会话托管/路由保护/安全加固/运行时监测）**」的唯一权威（SSOT）。
-> - 后端安全基础设施（JWT 签发/RBAC0 enforce/限流/密钥）→ [BackDoc-02-Sec.md](../../../CS-Web-Backend/tools/docs/BackDoc-02-Sec.md)。
-> - 前端编码约定（分层/命名/状态管理）→ [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
-> - 前端架构总览（BFF 分层、路由规范）→ [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md)。
-> - 通用工程红线（跨仓 DDD 分层、命名门禁）→ [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md)。
-> - 深层威胁模型（STRIDE 15 条）→ [Mobile/tools/docs/arch/安全设计.md](../../../CS-Mobile/tools/docs/arch/安全设计.md)。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - MUST 所有安全约束在 BFF 路由层、Next.js 配置、Zod 校验链路中落地；正文与实现不一致时，以本节约束为准
@@ -322,7 +308,7 @@ Next.js `next.config.ts` 统一产出 HSTS/CSP/X-Frame-Options/nosniff/Permissio
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是，本节约束文字 **MUST** 已同步更新
 - [ ] BFF proxyBackend 签名与响应格式与后端契约一致；`pnpm ts-check` 0 errors
 - [ ] 新增/修改配置项已同步：根 `.env.example` + 前端 `.env.example` + `next.config.ts` 默认值 三处对齐
-- [ ] 6 行元数据头：版本号、变更日期已同步更新
+- [ ] 标准状态行：校验日期已同步更新
 - [ ] `gen_doc_facts.py` 派生事实同步：`make gen-doc-facts`（版本一致性 / 模块契约对齐 / 测试存在）无漂移
 
 ### §6.2 BFF 转发与 Origin 门禁（§1 相关）

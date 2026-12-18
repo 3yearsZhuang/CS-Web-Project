@@ -1,14 +1,6 @@
 # FrontDoc-UID｜前端视觉与交互设计规范
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-21
-> 版本：1.0.3（2026-12-18 校准）
-> Diátaxis：R（Reference · 前端视觉规范事实清单，颜色/字体/布局/组件/动效/像素融合层的唯一权威）
-> 适用读者：前端开发者、UI 评审、设计者、Code Reviewer
-> 变更触发：新增页面 / 组件 / 视觉变更、设计系统 token 调整
-
-> **SSOT 声明**：本文档是「前端视觉与交互设计规范」的唯一权威。组件清单见 [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md)；编码规范见 [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **Stale 信号**：组件清单与实际文件不一致、Checklist 与实际组件不符、设计 token 与 `globals.css` 不同步。
 

@@ -1,20 +1,6 @@
 # FrontDoc-03-Conv：前端工程约定（Reference · 目录/BFF/组件/状态/测试的权威定义）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，前端实现级约定 SSOT 权威）
-> Diátaxis：R（Reference · 回答「是什么」，提供前端工程实现规范的接口、配置、不变量的精确权威定义；不包含可执行步骤）
-> 适用读者：前端 Next.js 贡献者 / BFF 路由开发者 / shadcn 组件定制作者 / 前端 reviewer / 移动端 H5 共享组件贡献者
-> 变更触发：新增/重命名业务域模块 / BFF 路由层新增或签名变动 / shadcn 组件体系扩缩 / 状态库或 Query keys 约定变动 / 测试策略或覆盖率阈值调整 / i18n 命名空间或语言包变动
-
-> **SSOT 分工声明**：
-> - 本文档是「**前端工程实现级约定（目录分层/BFF 路由/组件体系/状态管理/测试 i18n 性能）**」的唯一权威（SSOT）。
-> - 前端安全红线（Origin 校验/Cookie 托管/路由保护/CSP）→ [FrontDoc-02-Sec.md](FrontDoc-02-Sec.md)。
-> - 前端架构总览（Arc42 完整章节）→ [FrontDoc-01-Arch.md](FrontDoc-01-Arch.md)。
-> - UI 组件库与设计系统 → [FrontDoc-UID.md](FrontDoc-UID.md)。
-> - 跨仓通用工程约定（命名门禁/版本三源/Makefile）→ [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md)。
-> - 命名门禁详情 → [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - MUST 所有工程约束在代码结构、TypeScript 类型、Lint 规则中落地；正文与实现不一致时，以本节约束为准
@@ -533,7 +519,7 @@ queryClient.clear()
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是，本节约束文字 **MUST** 已同步更新
 - [ ] 前端子仓检查全绿：`pnpm validate`（ts-check + lint:build + check:design）+ `pnpm test`（vitest）+ `pnpm test:e2e`（playwright）+ 根 `make check`
-- [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
+- [ ] 标准状态行：校验日期已同步更新（若改动文档本身）
 - [ ] 跨仓同步：若改动 `/api/v1` 契约/DTO/枚举/字段风格，后端 Schema 与移动端 ApiClient MUST 同步 PR 已关联
 - [ ] 版本三源：`make gen-doc-facts` 0 diff（RootEngConv §2 上位）
 

@@ -1,10 +1,7 @@
-# FrontDoc-05｜前端设计统一方案（Design Unification Plan）
+# FrontDoc-05｜前端设计统一方案（历史归档）
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 分支：`feat/unified-frontend-design`（根仓 + CS-Web-Frontend 子模块同名分支）
-> 日期：2026-10-13（2026-12-18 并入原 FrontDoc-Design-Unification-Plan.md 详细方案）
-> 类型：P（Plan · 设计方案，验收后拆解为治理波次）
-> 关联规范：[FrontDoc-UID.md](FrontDoc-UID.md)（§0 设计哲学 / §11 禁止清单 / §16 用法契约 / §17 Rhine 作用域）
+> 状态：ARCHIVED（历史归档 · 2026-12-19）｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 设计统一已落地；现行规范条款归口 [FrontDoc-UID.md](../FrontDoc-UID.md)（§0 设计哲学 / §11 禁止清单 / §16 用法契约 / §17 Rhine 作用域），本文件仅保留历史方案与验收记录。
 
 ---
 

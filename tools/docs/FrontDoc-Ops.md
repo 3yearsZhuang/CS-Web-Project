@@ -1,19 +1,6 @@
 # FrontDoc-Ops：前端 BFF 运维 How-to（6 个目标场景 · 一步一结果）
 
-> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（SLO 定义与错误预算规则剥离至 P4 单独文档）
-> Diátaxis：H（How-to · 目标导向 · 每个场景解决一个具体部署/运维问题；不教原理，只给可复制的命令序列与验收标准）
-> 适用读者：oncall / 站点 owner / 运维 / 发布决策者；已完成 Onboarding 并了解 BFF 架构
-> 变更触发：BFF 部署架构变更 / 新增故障场景 / 反向代理配置调整 / 脚手架工具升级
-
-> **SSOT 分工声明**：
-> - 本文档是「**前端 BFF 独立部署、运维 Runbook、故障处置**」的唯一权威（不使用根级 compose 的独立部署场景）。
-> - SLO 定义、Error Budget 规则、评审流程 → 剥离至 P4 `FrontDoc-SLO.md`（Reference 类型），与根级 [RootDoc-Deploy.md](../../../docs/RootDoc-Deploy.md) §G 基线对齐。
-> - 全栈编排（db + backend + frontend 一键起）→ [RootDoc-Deploy.md](../../../docs/RootDoc-Deploy.md) 场景 B；本文仅覆盖**前端独立部署**。
-> - 后端运维端点、PG 备份、Alembic 迁移 → [BackDoc-Infra.md](../../../CS-Web-Backend/tools/docs/BackDoc-Infra.md)。
-> - 实现级约束（BFF 边界、路由规范、状态管理）→ [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
+> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **前置条件（全部满足后才能进入任何场景）**：
 > 1. Node.js ≥ 22、pnpm 9.x（`package.json` `engines.node` / `packageManager` 已强制锁定，使用 npm/yarn 会被 `preinstall` 拦截）。
@@ -453,31 +440,6 @@ node tools/scripts/gen/bff-routes.mjs --write
 5. `pnpm dev` 确认能正常监听。
 
 ---
-
-## 附录 B：前端开发约定速查
-
-> 详细约定见 [FrontDoc-03-Conv.md](FrontDoc-03-Conv.md)。
-
-### 包管理
-
-- 强制 pnpm 9.x + Node ≥ 22（`preinstall: "npx only-allow pnpm"`）。
-- 本地开发：`pnpm install && pnpm dev`（自定义 `server.ts`，默认端口 2333）。
-
-### i18n 词条新增流程
-
-1. 在 `src/i18n/messages/tools.ts` 的 `ToolsMessages.workbench` 接口新增 key（类型声明）；
-2. 在 `zhCN.workbench` 与 `en.workbench` 两处同步补中/英词条（三处缺一即 `tsc` 报错）；
-3. 组件内用 `useTranslations('workbench')` 取值。
-
-### 新增 widget 注册流程
-
-1. 在 `src/modules/workbench/widgets/` 新增组件（复用 `@/components/primitives/`；颜色仅用项目令牌 `var(--*)`；组件 < 500 行）；
-2. 在 `src/modules/workbench/widget-registry.ts` 的 `WIDGETS` 数组声明 `id` / `slot` / `titleKey` / `component`；
-3. （可选）在布局设置显隐开关中暴露该 widget。
-
-### 创建管理员
-
-前端遗留脚本 `pnpm create-user` / `pnpm seed` 已于 2026-08-07 删除。管理员由后端 `rbac_init` seed 创建（配置 `ADMIN_USERNAME`/`ADMIN_EMAIL`/`ADMIN_PASSWORD`）；生产环境如需额外管理员请通过**后端 CLI / Swagger** 创建。
 
 ---
 
