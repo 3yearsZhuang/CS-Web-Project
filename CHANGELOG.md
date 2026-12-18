@@ -23,6 +23,8 @@
 
 ### Fixed
 
+- **E2E nightly 修复 + 根 CI 子模块检出（2026-12-19）**：E2E workflow 生成的 `.env` 补齐 `COMMUNITY_IP_HASH_SECRET`（ER-17 起缺失即 fail-fast，导致 `cs-migrate` 启动即退出 1）；三仓公开后 `ci.yml` / `e2e.yml` / `docs-health.yml` 改为初始化全部子模块（不再跳过 CS-Mobile，修复文档死链门禁 16 处断链）。根 CI 已转绿。
+
 - **ER-50/51 FTS 配置名白名单化（2026-12-18）**：`query_helpers.fts_condition` 不再把 `settings.FTS_CONFIG` 拼进 SQL 文本——改为 `FTS_CONFIG_ALLOWLIST` 查表（chinese/simple/english，非法值回退 simple）+ `cast(literal(config), REGCONFIG)` 绑定参数；同步集成测试 helper 改用 `fts_condition`。新增 3 项单测（参数化编译 / 非法配置回退与不拼接 / 白名单内容）。
 
 ### Changed

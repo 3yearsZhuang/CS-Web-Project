@@ -45,6 +45,7 @@ jobs:
           DATABASE_PASSWORD=e2e-db-password
           SECRET_KEY=e2e-secret-key-32bytes-minimum-placeholder
           TOTP_ENCRYPTION_KEY=e2e-totp-encryption-key-32bytes-min
+          COMMUNITY_IP_HASH_SECRET=e2e-community-ip-hash-secret-32bytes
           AUTH_SESSION_SECRET=e2e-auth-session-secret-32bytes-min
           ALLOWED_ORIGINS=http://localhost:2333
           NEXT_PUBLIC_SITE_URL=http://localhost:2333
