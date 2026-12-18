@@ -36,6 +36,7 @@
 - **全仓文档整理 P3 内容校准（2026-12-18）**：19 篇活跃文档版本页眉校准至 1.0.3 基线；修正过时契约计数（201 路由/23 资源）与失效 make 命令（EngConv 入口表、Deploy、Onboarding、前后端 Conv 等）；修正 `gen_doc_facts` 归档路径；为 5 篇 >500 行文档生成目录；`WritingGuide` §6 增补 CHANGELOG 一行摘要规范；Unreleased 长条目压缩。
 - **全仓文档整理 P1 剩余收尾（2026-12-18）**：27 篇活跃文档加入标准状态行（状态/类型/Owner/校验日期）；`api-reference.md` 标 `generated`、`api-reference.html` 加 GENERATED 注释；新增 `check_docs_metadata.py` 门禁（页眉字段 / 归档 ARCHIVED 标记 / 孤儿文档）接入 `make check-docs`；`WritingGuide` §1.3 元数据格式与 §6.4 工具链同步。
 - **全仓文档整理 P4/P5（2026-12-18）**：`check_docs_metadata.py` 增加硬编码旧代号 / 版本 / 契约计数扫描；三仓新增 PR 模板（文档影响勾选）；新增 `gen_doc_health_report.py`、`make docs-health-report` 与月度 `docs-health.yml` workflow，首期报告 `artifacts/reports/docs-health-2026-12.md`（三项门禁 PASS）。
+- **前端原仓库历史收编（2026-12-18）**：0.9.x 时代原仓库 `CS-Web-projects-TS`（2026-07-14 初始化 / 2026-08-01 冻结于 v0.9.1，67 提交）以 unrelated-history + ours 策略并入 `CS-Web-Frontend` 历史图谱（PR #95），工作树零改动、原提交全部可追溯；原仓库后续归档处置。
 
 ## [1.0.3] - 2026-12-18
 
