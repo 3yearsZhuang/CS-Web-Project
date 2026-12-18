@@ -18,7 +18,7 @@ test.describe('社区发帖业务流程', () => {
 
   test('发帖成功并跳转到主题详情页', async ({ page }) => {
     // 1. 进入发帖页
-    await page.goto('/community/community/new');
+    await page.goto('/community/new');
     await expect(page.getByRole('main').first()).toBeVisible({ timeout: 10000 });
 
     // 2. 等待版块下拉加载
@@ -57,11 +57,11 @@ test.describe('社区发帖业务流程', () => {
     await editorTextarea.fill('这是 E2E 自动化测试发布的主题正文内容，用于验证发帖流程。');
 
     // 5. 提交
-    const submitButton = page.getByRole('button', { name: /发布主题/ });
+    const submitButton = page.getByRole('button', { name: /发布内容|Publish/i });
     await submitButton.click();
 
     // 6. 验证跳转到主题详情页（URL 含 /community/community/）
-    await expect(page).toHaveURL(/\/community\/community\//, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/community\/\d+/, { timeout: 15000 });
     await expect(page.getByRole('main').first()).toBeVisible();
 
     // 7. 验证主题详情页显示刚发布的标题
@@ -69,7 +69,7 @@ test.describe('社区发帖业务流程', () => {
   });
 
   test('标题过短时前端校验拦截提交', async ({ page }) => {
-    await page.goto('/community/community/new');
+    await page.goto('/community/new');
     await expect(page.getByRole('main').first()).toBeVisible({ timeout: 10000 });
 
     const categorySelect = page.locator('#category-select');
@@ -99,15 +99,15 @@ test.describe('社区发帖业务流程', () => {
     await page.locator('#title-input').fill('ab');
     await page.locator('textarea').last().fill('足够长的正文内容用于通过正文校验。');
 
-    const submitButton = page.getByRole('button', { name: /发布主题/ });
+    const submitButton = page.getByRole('button', { name: /发布内容|Publish/i });
     await submitButton.click();
 
     // 应停留在发帖页
-    await expect(page).toHaveURL(/\/community\/community\/new/, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/community\/new/, { timeout: 5000 });
   });
 
   test('未填写正文时无法提交', async ({ page }) => {
-    await page.goto('/community/community/new');
+    await page.goto('/community/new');
     await expect(page.getByRole('main').first()).toBeVisible({ timeout: 10000 });
 
     const categorySelect = page.locator('#category-select');
@@ -136,10 +136,10 @@ test.describe('社区发帖业务流程', () => {
     await page.locator('#title-input').fill('有效的测试标题');
     // 正文留空
 
-    const submitButton = page.getByRole('button', { name: /发布主题/ });
+    const submitButton = page.getByRole('button', { name: /发布内容|Publish/i });
     await submitButton.click();
 
     // 应停留在发帖页
-    await expect(page).toHaveURL(/\/community\/community\/new/, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/community\/new/, { timeout: 5000 });
   });
 });
