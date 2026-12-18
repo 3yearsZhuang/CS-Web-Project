@@ -1,9 +1,9 @@
 [submodule "CS-Web-Backend"]
 	path = CS-Web-Backend
-	url = git@github.com:KashiwagiEri233/CS-Web-Backend.git
+	url = https://github.com/KashiwagiEri233/CS-Web-Backend.git
 [submodule "CS-Web-Frontend"]
 	path = CS-Web-Frontend
-	url = git@github.com:3yearsZhuang/CS-Web-Frontend.git
+	url = https://github.com/Fztbu-CS/CS-Web-Frontend.git
 [submodule "CS-Mobile"]
 	path = CS-Mobile
-	url = git@github.com:3yearsZhuang/CS-Mobile.git
+	url = https://github.com/3yearsZhuang/CS-Mobile.git
