@@ -1,6 +1,6 @@
 # 文档（根级 · 跨项目/编排层）
 
-> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 > 本目录只放**跨项目 / 编排层**的通用内容与记录，作为全栈仓库的统一文档入口。
 > 前后端各自的强相关文档仍留在各自子仓库(submodule) 内（见文末"子仓库文档索引"），实现"统一入口、单一权威、零漂移"。
 
@@ -27,13 +27,26 @@
 |---|---|
 | [archive/RootDoc-DocHealth.md](archive/RootDoc-DocHealth.md) | 文档体系健康诊断与治理历史报告（2026-08-20） |
 | [archive/RootDoc-MigEval.md](archive/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移评估历史报告 |
+| [archive/CHANGELOG-pre-1.0.md](archive/CHANGELOG-pre-1.0.md) | `CHANGELOG.md` 拆出的 1.0.0 之前版本记录（2026-12-19 归档） |
+
+## 文档边界（什么不算正式文档）
+
+正式文档 = 本文件登记的 `docs/*.md`、根 `README.md` / `plan.md`、前后端 `tools/docs/*.md`（以及各 `archive/`）。以下**不计入文档统计 / 文档地图**：
+
+- `.workbuddy/`（工作日志；历史交付稿在 `.workbuddy/archive/`）与 `.codebuddy/`（旧工作记录、设计探索）
+- `.design_library/`、`CS-Web-Frontend/design-demos/`、`CS-Mobile/index.html`：设计资产与原型
+- `artifacts/`：审计与健康报告快照（不是 SSOT）
+- 子仓 `README.md`、`AGENTS.md`、`tools/tests/README.md`、`src/**/README.md`、`.github/` 模板：代码就近说明
+- `CHANGELOG.md`：历史记录（不纳入元数据门禁，只保留 `[Unreleased]` + 1.0.x，更早版本见 `archive/CHANGELOG-pre-1.0.md`）
+
+单篇文档头部只保留 **1 行标准状态行**（`> 状态：… ｜ 类型：… ｜ Owner：… ｜ 校验日期：…`）；模板、读者、变更触发等约定统一见 [RootDoc-WritingGuide.md](RootDoc-WritingGuide.md) §1.3，所有权见下方矩阵，单篇不再重复 SSOT 声明。
 
 ## 子仓库文档索引（原地保留，非迁移）
 
 | 仓库 | 入口 | 内容 |
 |---|---|---|
 | `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构总览）、`BackDoc-ModuleContracts.md`（业务模块契约）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
-| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-05-DesignUnify.md`（设计统一，含原决策方案）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）、`FrontDoc-Workbench-ReviewPrompt.md`（工作台评审模板）；历史归档见 `CS-Web-Frontend/tools/docs/archive/` |
+| `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）；历史归档见 `CS-Web-Frontend/tools/docs/archive/`（含 `FrontDoc-05-DesignUnify.md`）；工作台审查模板在 `CS-Web-Frontend/.github/prompts/workbench-review.md` |
 | `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
 
 ---
@@ -66,17 +79,17 @@
 |----|------|------|----------|
 | **L0 项目级** | `docs/` | 跨仓全局唯一权威 | Onboarding(入口)、README(索引)、RootDoc-EngConv(工程约定)、RootDoc-Deploy(部署运维)、archive/RootDoc-MigEval(迁移·归档)、api-reference(契约·生成)、RootDoc-ADR(设计决策) |
 | **L1 子仓架构** | `*/tools/docs/*-01-Arch.md` | 各仓唯一权威 | BackDoc-01-Arch、FrontDoc-01-Arch、MobileDoc-01-Arch（架构＋模块契约＋前后端联动） |
-| **L2 子仓专题** | `*/tools/docs/*` | 只引用上层、不重述 | *-Sec、*-Conv、FrontDoc-Ops/UID/05-DesignUnify、MobileDoc-Sec/Conv |
+| **L2 子仓专题** | `*/tools/docs/*` | 只引用上层、不重述 | *-Sec、*-Conv、FrontDoc-Ops/UID、MobileDoc-Sec/Conv |
 
 **引用方向：L2 → L1 → L0，单向。** 禁止反向承载内容（例如 L0 不得把 L1 的架构细节抄过来重述）。
 
-> **移动端前缀规定（2026-08-20 确立）**：CS-Mobile 子仓文档统一前缀为 `MobileDoc-`（如 `MobileDoc-01-Arch.md`、`MobileDoc-02-Sec.md`、`MobileDoc-03-Conv.md`）。当前移动端权威文档仍为 `CS-Mobile/tools/docs/arch/`（G1~G5 审核通过，唯一权威）；`MobileDoc-*` 属**待建**，须以 `arch/` 方案为输入提炼。
+> **移动端说明（2026-12-19 更新）**：CS-Mobile 子仓已冻结（2026-09-14），其文档不纳入活跃文档统计；`MobileDoc-01/02/03` 为落地契约摘要，`arch/` 7 份为 G1~G5 冻结设计裁决来源（二者职责不同、暂不合并）。
 
 ### 所有权矩阵（同一主题只在一处定义）
 
 | 主题 | 唯一归属 | 严禁重复出现的位置 |
 |------|----------|--------------------|
-| 命名 / 质量红线 / 错误处理 / 安全配置 / 测试 / Git 约定 | `RootDoc-EngConv.md` | Onboarding 附录 A、*-Conv 的全量重述 |
+| 命名 / 质量红线 / 错误处理 / 安全配置 / 测试 / Git 约定 | `RootDoc-EngConv.md` | Onboarding 第9步、*-Conv 的全量重述 |
 | 禁止事项 / 禁止清单 | `RootDoc-EngConv.md`（通用红线）；**前端编码侧→`FrontDoc-03-Conv.md §12`、UI 视觉侧→`FrontDoc-UID.md §11`**（仓内差异） | Onboarding A.1（入口指针，不复述） |
 | 防再犯清单（安全教训） | `*-Sec.md`「教训」节 | Onboarding A.7 |
 | 架构 / 模块契约 / 前后端联动 | 子仓 `*-01-Arch.md`（L1） | RootDoc-FEArch（仅桥接索引）、根 CHANGELOG.md |

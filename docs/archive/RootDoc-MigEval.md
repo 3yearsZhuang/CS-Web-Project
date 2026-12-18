@@ -10,7 +10,7 @@
 
 > **SSOT 分工声明**：
 > - 本文档是「**SQLite → PostgreSQL 数据迁移决策与评估记录**」的唯一权威（SSOT）。
-> - 迁移执行步骤与验证命令 → [BackDoc-Infra.md](../../CS-Web-Backend/tools/docs/BackDoc-Infra.md) 附录 A（Reference）。
+> - 迁移执行步骤与验证命令 → [RootDoc-Deploy.md](../RootDoc-Deploy.md) 场景 E（How-to）。
 > - 迁移后部署流程 → [RootDoc-Deploy.md](../RootDoc-Deploy.md)（How-to）。
 > - 架构决策总览 → [RootDoc-ADR.md](../RootDoc-ADR.md) §2（ADR-009 前后端分离决策）。
 > - Alembic 迁移链现状 → [BackDoc-Infra.md](../../CS-Web-Backend/tools/docs/BackDoc-Infra.md) §3（数据库与事务）。

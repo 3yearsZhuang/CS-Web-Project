@@ -1,16 +1,6 @@
 # RootDoc-EngConv：跨仓通用工程约定（命名 / 版本 / 安全红线 / Makefile / 所有权矩阵）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-24
-> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；冻结契约 `/api/v1`、版本三源同步、Alembic 线性链、禁硬编码密钥、DDD 分层）
-> Diátaxis：R（Reference · 规范参考 · 三仓通用工程约定 L0 唯一权威）
-> 适用读者：全仓贡献者、后端/前端/移动端 reviewer、发布负责人、运维侧部署人员
-> 变更触发：新增/重命名仓库或子模块 / 版本号升级策略变动 / Alembic 链约定变更 / 密钥或安全红线变动 / Makefile 收敛目标变动 / 所有权矩阵调整
->
-> **SSOT（唯一权威）声明**：本文档是 FztbuCS monorepo **三仓通用工程约定 L0** 的唯一权威输入。三仓内部（CS-Web-Backend / CS-Web-Frontend / CS-Mobile）的实现级约定以各自 `-03-Conv.md` 为权威；三仓安全实现级约束以 `-02-Sec.md` 为权威（本文档仅收录**跨仓共享的通用安全红线**，不重述实现细节）；命名门禁完整映射以 [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md) 为唯一权威。
->
-> **关联索引**：根仓方法论总览 → [README.md](../README.md)；完整资源域命名门禁 → [RootDoc-ModuleMap.md](./RootDoc-ModuleMap.md)；文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁） → [RootDoc-WritingGuide.md](./RootDoc-WritingGuide.md) §6；派生事实自动化脚本 → `tools/gen_doc_facts.py` + 根仓 `Makefile`；后端实现约定 → [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md)；前端实现约定 → [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)；移动端实现约定 → [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md)
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 ---
 
@@ -380,7 +370,7 @@ FztbuCS monorepo 三仓 MUST 提供统一入口 `Makefile`；根仓再汇总成�
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是本节约束文字 MUST 已同步更新
 - [ ] 根 `make check` 与三仓 CI（lint/typecheck/test）本地全绿；CI 失败 MUST 先本地复现修复
-- [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
+- [ ] 标准状态行：校验日期已同步更新（若改动文档本身）
 - [ ] 三仓版本三源：`make gen-doc-facts` 0 diff；无派生事实漂移
 - [ ] 跨仓影响 3 问已回答：① 是否影响三仓？② 同步改哪些？③ 发布顺序？
 

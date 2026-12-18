@@ -1,19 +1,6 @@
 # RootDoc-ADR：架构决策与系统演进（Explanation · 为什么我们选择了当前架构）
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis E 类样板，统一解释类文档规范）
-> Diátaxis：E（Explanation · 回答「为什么」，提供决策背景、动机与权衡；不包含可执行步骤）
-> 适用读者：架构师 / 技术负责人 / 新加入的高级工程师；已了解项目基本架构
-> 变更触发：重大架构决策发布 / 技术栈迁移完成 / 系统边界调整 / 韧性机制变更
-
-> **SSOT 分工声明**：
-> - 本文档是「**跨仓库架构决策记录（ADR）、演进背景、边界上下文**」的唯一权威（SSOT）。
-> - 完整 ADR 决策历史索引 → 根 [CHANGELOG.md](../CHANGELOG.md)（含 ADR-001 ~ ADR-019 的完整记录表）。
-> - 当前架构视图（模块依赖、运行时序列、部署拓扑）→ 各子仓 `-01-Arch.md`（Arc42 架构总览）。
-> - 模块契约详情 → `BackDoc-ModuleContracts.md`（Reference 类型，RFC2119 约束）。
-> - 工程约定与红线 → `RootDoc-EngConv.md` / 各子仓 `-02-Sec` / `-03-Conv`。
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：禁止在 `CHANGELOG.md` 历史章节中复述本文档的核心内容；ADR 新决策 MUST 在本文档登记索引，同时在 `CHANGELOG.md` 写入完整决策记录。
 

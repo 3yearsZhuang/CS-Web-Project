@@ -28,14 +28,13 @@ jobs:
         with:
           ref: ${{ github.event.inputs.ref || '' }}
 
-      - name: Checkout backend & frontend submodules (skip CS-Mobile)
-        # CS-Mobile 子模块在 GitHub 上不存在，`submodules: recursive` 会导致 checkout 失败。
-        # 改为 HTTPS 改写 + 手动 init 后端/前端（均 PUBLIC，克隆无需凭据）。
+      - name: Checkout submodules (backend / frontend / mobile, HTTPS)
+        # 三仓均为 PUBLIC（2026-12-19 起 CS-Mobile 也已公开），公网 runner 可匿名 HTTPS 克隆。
         run: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --depth 1 CS-Web-Backend
           git submodule update --init --depth 1 CS-Web-Frontend
-          if [ -d CS-Mobile/.git ]; then git submodule update --init --depth 1 CS-Mobile; fi
+          git submodule update --init --depth 1 CS-Mobile
 
       - name: Generate .env for docker-compose
         # CI 一次性环境，全部用占位值；ADMIN_PASSWORD 供后端 rbac_init seed 建管理员

@@ -1,6 +1,6 @@
 # plan.md — FztbuCS-Project 计划唯一账本（Plan SSOT）
 
-> 状态：living ｜ 类型：Plan ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
+> 状态：living ｜ 类型：Plan ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 > **范围**：全项目所有计划性内容——待办事项、架构演进方向、Agent 路线落地路径、前端设计统一遗留、技术债务偿还、发布/运维/合规计划、用户反馈与开放 issue。
 > **整合来源（原位置已删除）**：`docs/项目待办v2.md`、`RootDoc-ADR.md §5.2`、`RootDoc-AgentEval.md §5`、`RootDoc-FEArch.md §7.2`、`FrontDoc-01-Arch.md §7.2`、`BackDoc-01-Arch.md §7.2`、`BackDoc-ModuleContracts.md` 测试缺口行、`FrontDoc-Design-Unification-Plan.md §4/§6/§7.2`。
 > **归口规则**：新计划只写入本文件；已完成项移入 `CHANGELOG.md` 并在此删除或仅在「已完成摘要」保留一行；变更记录见 `CHANGELOG.md`，架构决策见 `docs/RootDoc-ADR.md`。
@@ -298,3 +298,4 @@ CJK 字体（CodeGov-F1）、CS-07/CS-08、EmptyState、i18n 环境报错、DocG
 | P3 内容校准 | ✅ 2026-12-18 完成：19 篇活跃文档版本页眉校准至 1.0.3 基线并修正过时描述；修正契约计数（BackDoc-ModuleContracts 201 路由）；校准失效 make 命令（EngConv §4.2.1 入口表、Deploy、Onboarding、BackDoc-02-Sec、ModuleContracts、前后端 Conv）；`gen_doc_facts.py` 移除已归档 MigEval 目标；5 篇 >500 行文档加目录并验证锚点 0 警告；`WritingGuide` §6 增补 CHANGELOG 一行摘要规范并压缩 Unreleased 当前长条目（历史条目按只追加原则保留原文） |
 | P4 门禁固化 | ✅ 2026-12-18 完成：根 CI 接入全仓死链 + metadata 校验 + 孤儿文档（未登记索引）+ 禁止 `file://`；`check_docs_metadata.py` 第 4 类扫描硬编码旧代号 / 版本 / 契约计数；三仓新增 PR 模板（文档影响勾选 + 验证清单）；新增 `scripts/doc/gen_doc_health_report.py` / `make docs-health-report` / `.github/workflows/docs-health.yml` 月度报告（首期 `artifacts/reports/docs-health-2026-12.md`） | ✅ 2026-12-18 |
 | P5 长期运营 | 变更即文档（同 PR）；计划只写 `plan.md`；完成即移 `CHANGELOG`；废弃 = archived 页眉 + 移归档 + 更新索引；季度巡检（已建机制：三仓 PR 模板文档勾选 + 月度健康报告自动产出） | ♻️ 长期常态 |
+| P6 精简收缩（2026-12-19） | ✅ 2026-12-19 完成：活跃文档 27→25（`FrontDoc-05` 归档、`FrontDoc-Workbench-ReviewPrompt` 移至 `CS-Web-Frontend/.github/prompts/workbench-review.md` 并改名为工作台代码审查模板）；27 篇页眉压缩为 1 行标准状态行、移除篇内 SSOT 声明与修订记录（模板归 `RootDoc-WritingGuide` §1.3）；根 `README` 454→144 行；`Onboarding` §9 改最小集+PR 模板链接；`RootDoc-FEArch` §5/§6 改指针；`BackDoc-Infra` 附录 A、`FrontDoc-Ops` 附录 B 移除；`CHANGELOG` 1.0.0 前版本拆至 `docs/archive/CHANGELOG-pre-1.0.md`；`.workbuddy/output` 移入 `.workbuddy/archive/`；`docs/README` 增补文档边界；CS-Mobile 按冻结政策未改，其 `MobileDoc-*` 与 `arch/` 暂不合并 | ✅ 2026-12-19 |

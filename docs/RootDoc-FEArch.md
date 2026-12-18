@@ -1,11 +1,6 @@
 # RootDoc-FEArch｜前端工程方法论
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）
-> Diátaxis：E（Explanation·解释）+ L3（Arc42 方法论适配版）
-> 适用读者：前端开发者、组件设计者、架构评审者、新成员前端入职
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 读完本文，你将理解本项目前端的**工程组织哲学**——组件如何分层、目录如何收口、复用阈值如何量化、样式如何克制、协作约束如何落地。架构事实见 [`FrontDoc-01-Arch.md`](../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md)，编码规范见 [`FrontDoc-03-Conv.md`](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md)，视觉与交互规范见 [`FrontDoc-UID.md`](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)，通用工程规范见 [`RootDoc-EngConv.md`](./RootDoc-EngConv.md)。
 
@@ -56,7 +51,7 @@
 | §3.6 模块化三条规则 | `FrontDoc-01-Arch.md §3.2` 10 个业务模块速览；`modules/README.md` |
 | §6 协作约束（前端特有） | `RootDoc-EngConv.md §八` 通用禁令；`FrontDoc-03-Conv.md §1` 分层铁律 |
 
-> 新增页面 / 组件完整接入流程见 `docs/Onboarding.md` 附录 A。
+> 新增页面 / 组件完整接入流程见 `docs/Onboarding.md` 第 9 步与 `CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md` §1。
 
 ### 2.2 上游（调用方 = 文档使用者）
 | 角色 | 用本文件做什么 |
@@ -234,85 +229,17 @@ flowchart TD
 
 ---
 
-## 5. 部署视图（方法论的工程化闭环）
+## 5. 工程化保障（详见权威文档）
 
-> Arc42 「部署视图」适配为方法论的**工程化持续保障机制**：即如何通过 CI / 测试 / 状态管理 / 依赖锁等手段，保证本方法论不随时间腐化、红线不被突破。
-
-### 5.1 工程化保障拓扑
-```mermaid
-flowchart LR
-    subgraph "开发侧（本地）"
-        TSC[tsc --noEmit<br/>类型门禁]
-        ESL[eslint<br/>风格 + 规则]
-        VIT[pnpm test<br/>Vitest 单测 437+]
-        CHECKLIST[§5 落地清单<br/>CR 自查]
-    end
-
-    subgraph "CI 侧（根 Makefile + ci.yml）"
-        CI_TYPE[type-check]
-        CI_LINT[lint]
-        CI_BUILD[build]
-        CI_TEST[test + Playwright E2E 25+]
-        CI_AUDIT[pnpm audit<br/>依赖审计]
-        CI_CHECK[check-docs<br/>+ check-doc-facts]
-    end
-
-    subgraph "长期治理（自动化门禁）"
-        GATE[GENERAL 2.4 复用阈值<br/>PR diff 覆盖率脚本]
-        DEADLINK[check_dead_links.py<br/>文档死链审计]
-        VERSION[check-version<br/>五处版本同步]
-        NAMING[check-module-naming<br/>三端资源域命名一致]
-    end
-
-    TSC --> CI_TYPE
-    ESL --> CI_LINT
-    VIT --> CI_TEST
-    CHECKLIST -->|人工 CR| GATE
-    CI_TYPE & CI_LINT & CI_BUILD & CI_TEST & CI_AUDIT --> CI_CHECK
-    CI_CHECK --> DEADLINK & VERSION & NAMING
-```
-
-### 5.2 状态管理的工程化铁律
-| 状态类型 | 承载位置 | 禁止做法 |
-|---------|---------|---------|
-| 服务端状态 | SWR（`swr-provider`）+ 自动 revalidate | 禁止手工轮询 / 禁止全局事件总线同步 |
-| UI 交互状态 | hooks（`useState` / `useReducer`） | 禁止为了「方便共享」抽 Redux |
-| 本地持久化（用户偏好） | `localStorage` + 封装 hook | 禁止散落 `localStorage.*` 直调 |
-| Widget 显隐等工作台偏好 | `wb_widget_prefs` key（已约定） | 禁止新 key 不登记在 README |
-
-**现状事实**：无 `stores/` 目录、无全局事件总线（遗留 `event-bus.ts` 已 0 引用待删）。
-
-### 5.3 测试工程化矩阵
-| 测试类型 | 框架 | 规模 | 触发时机 | 方法论关联 |
-|---------|------|------|---------|-----------|
-| 单元测试（hooks/utils/components） | Vitest | 437+ | 每次 PR + 本地 `pnpm test` | 拆分组件 MUST 补测；覆盖复用阈值 |
-| E2E 关键路径（登录/报名/工作台） | Playwright | 25+ | CI + 发布前手动 | 核心路径回归，与 §4.1 场景对应 |
-| 视觉回归（组件 PR） | Playwright snapshot 可选 | - | UI 组件 PR | 复用阈值下的组件不允许视觉漂移 |
-| 类型测试 | `tsc --noEmit` + strict:true | 全量 | 每次保存 + CI | §3.7 命名即文档的 TS 强制保障 |
-| 依赖审计 | `pnpm audit` | 全量 | CI 每日 + 发布前 | §6.4 禁止未声明依赖 / 同类多库并存 |
-
-### 5.4 扩展与腐化的防御策略
-- **目录嵌套 ≤ 3 层**：深路径用 `@/` 别名消除，防「路径地狱」
-- **扁平优先，勿过度嵌套**：为分层而分层 = 反模式
-- **锁包管理器**：`package.json` `packageManager` 字段固定 pnpm；防 npm/yarn 混用
-- **命名即文档**（§3.7）：目录/文件命名清晰，代码内注释只补「WHY」不写「WHAT」
+- CI / 测试矩阵、依赖与版本门禁以 [FrontDoc-01-Arch.md](../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md) §5/§7 与 [RootDoc-EngConv.md](RootDoc-EngConv.md) §2/§4/§6 为准，本文不重复。
+- 状态管理铁律：服务端状态走 SWR + 自动 revalidate；UI 状态走 hooks；用户偏好走 `localStorage` 封装 hook；**不建全局 store、不建全局事件总线**。
+- 扩展防御：目录嵌套 ≤ 3 层；锁包管理器（`packageManager` 固定 pnpm）；命名即文档（§3.7）。
 
 ---
 
-## 6. 架构决策（ADR 摘要 · 方法论的取舍速查）
+## 6. 架构决策（ADR 摘要）
 
-| 编号 | 决策内容（本项目怎么做） | 被否决的替代方案（规避什么反模式） | 选择理由 |
-|------|------------------------|---------------------------------|---------|
-| ADR-FE1 | 按职责分层（app/components/modules/shared） | 按技术分层（components/utils/styles 大海） | 每个目录一个职责边界；贡献者一眼知道代码放哪 |
-| ADR-FE2 | 五层全局组件体系（primitives/layout/effects/feedback/root-level）+ 业务域 features | 扁平 `components/` 大海 / 按页面散放组件 | 复用阈值量化锚定；跨页复用件天然集中 |
-| ADR-FE3 | 重复 ≥ 2 次即抽取（GENERAL 2.4 量化红线） | 「先复制一份再说」/ 「等第 3 次再抽」 | 复制粘贴是技术债务起点；≥2 阈值成本最优 |
-| ADR-FE4 | 复杂组件 = 子目录即模块（自带 hooks/types/constants） | 单文件几千行 / 扁平一堆散乱小文件 | 自包含、易测试、引用路径用别名消除 |
-| ADR-FE5 | 样式令牌集中 + `!important` 禁用 + 优先级链 6 步 | 散落硬编码 hex / `!important` 强权覆盖 | 设计系统一致；主题切换天然支持；排错路径清晰 |
-| ADR-FE6 | 可插拔件「声明 → 配置 → 注册」三步缺一 | 「只 import 一下就行」/ 多入口只登一处 | 防「配了不显示/换了不生效」；新人 CR 可对账 |
-| ADR-FE7 | 状态 = hooks + SWR + localStorage，不建 stores/ | Redux / MobX / Zustand 全局状态 | 本项目无跨域复杂交互；BFF 权威 + SWR revalidate 足够；减少心智负担 |
-| ADR-FE8 | 数据访问统一走 `backend-client.ts` + BFF API | 组件直 `fetch` / 散落在 `services/` | 三层职责（JWT 注入/401 刷新/snake→camel）集中实现；修改一次全网生效 |
-| ADR-FE9 | 目录 README + JSDoc 头注释 + 配置表三件套 | 只写代码不写「为何」 | AI 协作可理解上下文；新人 30 分钟上手；CR 有据可依 |
-| ADR-FE10 | §6 协作约束强约束（前端特有硬红线） | 完全依赖「大家自觉」/ 「写得好就行」 | AI 协作下必须有硬门禁；代码风格一致性不依赖个人品味 |
+前端 ADR-F01 ~ ADR-F07 见 [FrontDoc-01-Arch.md](../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md) §6；跨仓 ADR 索引见 [RootDoc-ADR.md](./RootDoc-ADR.md)。本文档仅保留方法论层面的取舍：按职责分层、复用阈值 ≥2 次、复杂组件子目录即模块、样式令牌集中 + 禁用 `!important`、可插拔件「声明→配置→注册」三步。
 
 ---
 

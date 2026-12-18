@@ -1,16 +1,16 @@
 # 文档健康报告（2026-12）
 
-> 生成时间：2026-12-18 ｜ 生成命令：`make docs-health-report` ｜ 门禁脚本：`scripts/check/*`
+> 生成时间：2026-12-19 ｜ 生成命令：`make docs-health-report` ｜ 门禁脚本：`scripts/check/*`
 
 ## 总览
 
 | 指标 | 数值 |
 | --- | --- |
-| 活跃文档（含根 README / plan） | 27 篇（living 26 / generated 1 / frozen 0） |
-| 归档文档 | 4 篇 |
-| 活跃文档总行数 | 9336 行 |
+| 活跃文档（含根 README / plan） | 25 篇（living 24 / generated 1 / frozen 0） |
+| 归档文档 | 6 篇 |
+| 活跃文档总行数 | 8189 行 |
 | >500 行文档 | 5 篇 |
-| CHANGELOG 条目 | 189 条（>500 字 49 条） |
+| CHANGELOG 条目 | 126 条（>500 字 48 条） |
 
 ## 门禁结果
 
@@ -31,7 +31,7 @@
 ### 元数据门禁输出
 
 ```text
-[check-docs-metadata] OK：活跃 27 篇 / 归档 4 篇，状态行与索引登记一致
+[check-docs-metadata] OK：活跃 25 篇 / 归档 6 篇，状态行与索引登记一致
 ```
 
 ### 派生事实门禁输出
@@ -53,22 +53,22 @@
 
 | 文档 | 行数 | 备注 |
 | --- | --- | --- |
-| `CS-Web-Frontend/tools/docs/FrontDoc-UID.md` | 815 | >500 行需 TOC |
-| `CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md` | 582 | >500 行需 TOC |
-| `CS-Web-Backend/tools/docs/BackDoc-03-Conv.md` | 582 | >500 行需 TOC |
-| `docs/RootDoc-Deploy.md` | 565 | >500 行需 TOC |
-| `CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md` | 535 | >500 行需 TOC |
-| `CS-Web-Frontend/tools/docs/FrontDoc-Ops.md` | 500 |  |
-| `docs/Onboarding.md` | 497 |  |
-| `README.md` | 454 |  |
-| `CS-Web-Backend/tools/docs/BackDoc-Infra.md` | 438 |  |
-| `docs/RootDoc-EngConv.md` | 427 |  |
+| `CS-Web-Frontend/tools/docs/FrontDoc-UID.md` | 807 | >500 行需 TOC |
+| `CS-Web-Backend/tools/docs/BackDoc-03-Conv.md` | 572 | >500 行需 TOC |
+| `CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md` | 568 | >500 行需 TOC |
+| `docs/RootDoc-Deploy.md` | 552 | >500 行需 TOC |
+| `CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md` | 521 | >500 行需 TOC |
+| `docs/Onboarding.md` | 468 |  |
+| `CS-Web-Frontend/tools/docs/FrontDoc-Ops.md` | 462 |  |
+| `docs/RootDoc-EngConv.md` | 417 |  |
+| `docs/RootDoc-WritingGuide.md` | 390 |  |
+| `CS-Web-Backend/tools/docs/BackDoc-01-Arch.md` | 373 |  |
 
 ## 待治理提示
 
-- `CS-Web-Frontend/tools/docs/FrontDoc-UID.md`：815 行（建议保持目录/TOC 同步）
-- `CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md`：582 行（建议保持目录/TOC 同步）
-- `CS-Web-Backend/tools/docs/BackDoc-03-Conv.md`：582 行（建议保持目录/TOC 同步）
-- `docs/RootDoc-Deploy.md`：565 行（建议保持目录/TOC 同步）
-- `CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md`：535 行（建议保持目录/TOC 同步）
+- `CS-Web-Frontend/tools/docs/FrontDoc-UID.md`：807 行（建议保持目录/TOC 同步）
+- `CS-Web-Backend/tools/docs/BackDoc-03-Conv.md`：572 行（建议保持目录/TOC 同步）
+- `CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md`：568 行（建议保持目录/TOC 同步）
+- `docs/RootDoc-Deploy.md`：552 行（建议保持目录/TOC 同步）
+- `CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md`：521 行（建议保持目录/TOC 同步）
 - 全部门禁通过，无需处理

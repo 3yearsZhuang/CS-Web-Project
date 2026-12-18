@@ -1,14 +1,6 @@
 # RootDoc-ModuleMap｜三端模块命名与契约映射表
 
-> 状态：living（派生事实自动同步） ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-11-05
-> 版本：1.1.0
-> Diátaxis：R（Reference · 三端业务模块命名与 API 契约的唯一权威映射表）
-> 适用读者：前端 / 后端 / 移动端开发者、架构师、CI 维护者
-> 变更触发：新增业务模块、API 契约变更、目录结构调整
-
-> **SSOT 声明**：本文档是「三端（前端 / 后端 / 移动端）业务模块命名与 API 资源名的对应关系」的唯一权威正文。配套规范细节见 [RootDoc-EngConv.md](RootDoc-EngConv.md) §3「三端业务模块命名」。
+> 状态：living（派生事实自动同步） ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 ---
 

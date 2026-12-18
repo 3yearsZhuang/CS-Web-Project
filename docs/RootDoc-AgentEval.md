@@ -1,19 +1,6 @@
 # RootDoc-AgentEval：Aervox-harness 与 Agent 路线结合评估（Explanation · 评估结论与结合方式）
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZhuang ｜ 校验日期：2026-12-18
-> 更新人：3yearsZhuang
-> 更新日：2026-10-05
-> 版本：1.0.3（2026-12-18 校准） · Diátaxis E 类，统一解释类文档规范
-> Diátaxis：E（Explanation · 回答「能不能结合、以什么方式结合」，提供评估取证与结论；不包含可执行步骤）
-> 适用读者：架构师 / Agent 路线实施者；已了解根 `plan.md` 的 AG-P0~P6 规划
-> 变更触发：Aervox-harness 重大版本演进 / 结合方式落地（升级为 ADR）/ AG 路线范围调整
-> **修订记录**：1.0.2（2026-10-05）——上游 9/14 评估基线后演进 133 提交（AVX-HAR-001 v0.7.0 → v0.7.6）：ADR-021 内核独立与双许可分层、CR-032 裁决器落地深化、CAP-033 授权模型细化、diary 域成型、思隅 CLI 宿主加入；§1/§2/§3.2/§4.1/§5 同步修订。
-
-> **SSOT 分工声明**：
-> - 本文档是「**Aervox-harness（思隅）与本项目 Agent 路线结合评估**」的唯一权威（SSOT）。
-> - 架构决策索引与演进 → [RootDoc-ADR.md](RootDoc-ADR.md)；AG 待办与状态 → 根 [plan.md](../plan.md)。
-> - 设计落地时的规范输入：Aervox-harness 仓库 `docs/reference/agent-harness-loop.md`（AVX-HAR-001 v0.7，位于本仓库外的本地路径 `~/Documents/Z-Projects/Aervox-harness/`，仓库外文档不纳入死链审计）。
-> - 完整评估记录历史 → 根 [CHANGELOG.md](../CHANGELOG.md)。
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZhuang ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - 结合方式一经落地实施（如 MCP Server 交付），MUST 在本文档更新结论状态并在 `RootDoc-ADR.md` 登记为正式 ADR。

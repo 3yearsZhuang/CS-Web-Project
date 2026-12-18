@@ -1,15 +1,7 @@
 # Onboarding 教程（新人第一天：从 0 到提第一个 PR）
 
-> 状态：living ｜ 类型：Tutorial ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；子仓库指针不在此写死——以根目录 `git submodule status` 输出为准）
-> Diátaxis：T（Tutorial · 学习导向 · 新人第一天完整路径；完成本教程 = 本地跑通 + 测试全绿 + 工作台体验 + 提第一个 PR）
-> 适用读者：第一次接触本项目的全栈/前端/后端/移动端开发者、首次部署的管理员、需要快速重建开发环境的贡献者
-> 学习时长：约 60 分钟（不含依赖下载时间）
+> 状态：living ｜ 类型：Tutorial ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
-> **SSOT 分工声明**：本教程是**学习路径的唯一权威**（按步即成功，为新人而写）。目标导向的具体操作（单场景 How-to）见 [RootDoc-Deploy.md](RootDoc-Deploy.md)；实现级约束（MUST/MUST NOT）见 [RootDoc-EngConv.md](RootDoc-EngConv.md)、各子仓 `-02-Sec.md` / `-03-Conv.md`；架构决策动机见各 `-01-Arch.md`。本教程不与它们冲突，交叉引用仅作"深入阅读"指针。
->
 > **前置红线（在开始第 1 步前 MUST 确认）**：
 > 1. 本机 Python ≥ 3.13、Node.js ≥ 22、pnpm = 9.x、Docker + Compose 可用；Python 3.12 及以下会因 `X | None` 语法在导入阶段直接失败。
 > 2. 可用磁盘 ≥ 15GB（容器镜像 + 依赖安装 + PG 数据卷 + 前端 node_modules）。
@@ -447,33 +439,12 @@ docker compose logs db --tail 50
 
 **在你修改任何代码后，提交前 MUST 逐项检查并在 PR Description 打钩**。CR 审核人看到未打钩的项会直接打回。
 
-### 9.1 通用自检（所有 PR 适用）
+### 9.1 提交前自检（最小集）
 
-- [ ] 第 6 步四项（pytest / mypy / ts-check / frontend test）在本地已跑且全绿；粘贴终端最后 10 行到 PR Comment。
-- [ ] 若新增/修改了 API Schema：`make gen-doc-facts` 本地 **0 diff**（OpenAPI 基线 + 版本三源 + 文档派生事实同步）。
-- [ ] 文档改动：若是 Reference/Explanation 类，已同步修改对应 L1/L2 权威文档（`-01-Arch` / `-02-Sec` / `-03-Conv`），而不是只在本 Onboarding 改。
-- [ ] 跨仓关联：若改了后端 `/api/v1` DTO，前端 `openapi.baseline.json` 与类型生成同步 PR 已关联（或同一 PR 同时改三仓指针）。
-- [ ] **没有把密钥 / token / 密码 / .env 内容写进 commit**（`git diff HEAD` 再过一遍 grep SECRET/KEY/PASS/TOKEN）。
-
-### 9.2 前端 PR 加检
-
-- [ ] `pnpm run lint:build` 通过；新增代码无裸 `any`。
-- [ ] 新增页面/组件已对照 [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md) 视觉 Checklist；UI 截图附 PR。
-- [ ] 写端点走 BFF → `assertAllowedOrigin` + Zod Schema + `proxyBackend` 调用链（见 [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) §2 调用链图）。
-
-### 9.3 后端 PR 加检
-
-- [ ] DDD 分层单向（api → service → repository → model），无反向 import。
-- 新增 datetime 响应继承 `TZModel`；取时间用 `now_utc()`；没有 `datetime.now()` / `.utcnow()`。
-- Alembic 迁移仅增量；未修改任何历史迁移文件。
-- 新增角色/权限：同步 `services/rbac/rbac_seed_data.py` 与 RBAC init 顺序；避免上生产后默认角色缺失。
-- 业务异常抛 `BaseAppException` 子类；路由不裸 `raise HTTPException`。
-
-### 9.4 移动端 PR（若涉及）
-
-- [ ] 业务代码 0 处裸 `wx.` / `plus.` 调用（CI grep 扫描）；端差异收敛进 `shared/utils/*.ts` 或 `platform/`。
-- [ ] Pinia persist 仅白名单；token/SafeUser/权限未持久化（见 [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §4.2.2）。
-- [ ] 小程序包体（主包）构建未超 1.8MB；`pnpm run build:mp-weixin` 输出体积附 PR Comment。
+- [ ] 第 6 步四项（pytest / mypy / ts-check / frontend test）在本地已跑且全绿，终端最后 10 行贴到 PR Comment。
+- [ ] 改了 API Schema / 路由：`make gen-doc-facts` 本地 0 diff，`make contract-check` 通过。
+- [ ] 没有把密钥 / token / 密码 / `.env` 写进 commit。
+- [ ] 各端加检与完整清单见：[PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)（根）、[后端模板](../CS-Web-Backend/.github/PULL_REQUEST_TEMPLATE.md)、[前端模板](../CS-Web-Frontend/.github/PULL_REQUEST_TEMPLATE.md)；工程红线见 [RootDoc-EngConv.md](RootDoc-EngConv.md)，视觉自查见 [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)。
 
 打钩完成 → 正常 `git push <your-fork> <branch>` 开 PR。等待 reviewer 反馈即可。
 

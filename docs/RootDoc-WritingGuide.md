@@ -1,24 +1,10 @@
 # RootDoc-WritingGuide｜文档编写规范总纲（Reference · 全项目文档写作 SSOT，优先级高于任何单文档旧约定）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-12-18
-> 版本：1.1.0（Diátaxis R 类规范，全项目文档写作 + Docs-as-Code 工程标准 SSOT）
-> Diátaxis：R（Reference · 回答「是什么」，提供全项目文档的分类框架、行文规范、架构模板、术语表的精确权威定义；不包含可执行步骤）
-> 适用读者：全仓贡献者 / 文档作者 / Reviewer / 发布负责人；已完成 Onboarding 并了解项目结构
-> 变更触发：新增文档类型 / 规范层级调整 / 模板结构变更 / 术语表更新
-
-> **SSOT 分工声明**：
-> - 本文档是「**全项目文档写作规范的唯一权威（SSOT）**」——涵盖分类框架（Diátaxis）、行文质量（Google 中文落地）、架构模板（Arc42）、规范术语（RFC 2119）四个层级。
-> - 本文档优先级高于任何单文档中的旧约定；其他文档中的写作约定若与本文冲突，以本文为准。
-> - 单文档中的实例应用 → 各 `-01-Arch.md`（Arc42 模板实例）、`-02-Sec.md` / `-03-Conv.md`（RFC 2119 实例）、`RootDoc-EngConv.md`（跨仓约定实例）。
-> - 文档健康度度量与治理行动 → [RootDoc-DocHealth.md](archive/RootDoc-DocHealth.md)（历史报告，已归档）。
-> - 模块契约详情 → [RootDoc-ModuleMap.md](RootDoc-ModuleMap.md)（Reference）。
-> - 文档即代码工程标准（生命周期 / DoD / 工具链 / CI 门禁 / 生成红线 / 度量）→ 本文 **§6**（2026-12-18 并入原 `RootDoc-DocsAsCode.md`）。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - MUST NOT 在未经 Diátaxis 分类标注的情况下创建新文档；所有文档 MUST 在头部声明 T/H/R/E 类型（+L3/L4 叠加标注）
-> - MUST 在新建或重写文档时使用本文规定的 6 行元数据头部，顺序不可变
+> - MUST 在新建或重写文档时使用本文 §1.3 规定的 1 行标准状态行
 > - MUST NOT 在 Arch 类文档中混入 RFC 2119 约束；RFC 2119 仅用于 `-02-Sec` / `-03-Conv` / `RootDoc-EngConv`
 > - MUST 在文档变更时同步更新本文档 §1.2 分类映射表
 
@@ -100,7 +86,6 @@
 | [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
 | [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md) | R | UI 设计参考 |
 | [FrontDoc-Ops.md](../CS-Web-Frontend/tools/docs/FrontDoc-Ops.md) | H | 运维操作指南 |
-| [FrontDoc-Workbench-ReviewPrompt.md](../CS-Web-Frontend/tools/docs/FrontDoc-Workbench-ReviewPrompt.md) | R | Review Prompt 参考 |
 | [README.md](../CS-Web-Frontend/tools/docs/README.md) | R | 文档索引 |
 
 #### 移动端 `CS-Mobile/tools/docs/`
@@ -110,7 +95,7 @@
 | [MobileDoc-01-Arch.md](../CS-Mobile/tools/docs/MobileDoc-01-Arch.md) | **E+L3** | 移动架构（Arc42） |
 | [MobileDoc-02-Sec.md](../CS-Mobile/tools/docs/MobileDoc-02-Sec.md) | **R+L4** | 安全规范（RFC 2119） |
 | [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | **R+L4** | 编码规范（RFC 2119） |
-| `arch/*.md`（6 篇） | E | 早期设计解释（逐步收敛到 Arch） |
+| `arch/*.md`（7 篇，冻结） | E | 早期设计解释（冻结设计裁决来源） |
 | [README.md](../CS-Mobile/tools/docs/README.md) | R | 文档索引 |
 
 ### 1.3 文档头部元数据强制格式
@@ -119,14 +104,11 @@
 # 文档名｜简短副标题
 
 > 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：YYYY-MM-DD
-> 更新人：3yearsZ
-> 更新日：YYYY-MM-DD
-> 版本：X.Y.Z
-> Diátaxis：[T/H/R/E]（+L3=Arc42，+L4=RFC2119）
-> 适用读者：<例如：后端开发者 / 新成员 / 运维>
 ```
 
-**MUST** 包含标准状态行（`状态` 取值 `living` / `generated` / `frozen`；`类型` 取 Diátaxis 类别或 Index / Plan）+ 全部 6 行，顺序不可变。该行由 `make check-docs-metadata` 门禁校验；归档文档置于各 `archive/` 目录并在前 15 行含 `ARCHIVED` 标记。
+**MUST** 只包含 1 行标准状态行（`状态` 取值 `living` / `generated` / `frozen`；`类型` 取 T/H/R/E 或 Index / Plan / Template；`Owner`；`校验日期`）。该行由 `make check-docs-metadata` 门禁校验；归档文档置于各 `archive/` 目录并在前 15 行含 `ARCHIVED` 标记。
+
+> 2026-12-19 简化：原「6 行元信息头」（更新人 / 更新日 / 版本 / Diátaxis / 适用读者 / 变更触发）取消，历史记录由 Git 提交与 CHANGELOG 承载；职责边界见 `docs/README.md` 所有权矩阵，单篇不再重复 SSOT 声明。
 
 ---
 
@@ -170,7 +152,7 @@
 ```markdown
 # XxxDoc-01-Arch｜Xxx 架构设计
 
-> （元数据 6 行，见 §1.3）
+> （标准状态行 1 行，见 §1.3）
 
 ---
 
@@ -247,7 +229,7 @@
 ```markdown
 # XxxDoc-03-Conv｜Xxx 编码规范
 
-> （元数据 6 行）
+> （标准状态行 1 行）
 
 ---
 
@@ -286,15 +268,14 @@
 
 | 检查项 | 说明 |
 |--------|------|
-| [ ] 头部 6 行元数据完整且顺序正确 | 更新人 / 更新日 / 版本 / Diátaxis / 适用读者 / 变更触发 |
+| [ ] 头部含 1 行标准状态行（§1.3） | 状态 / 类型 / Owner / 校验日期 |
 | [ ] Diátaxis 分类标注正确 | T / H / R / E （+L3 Arc42 / +L4 RFC 2119 叠加标注） |
 | [ ] 快速索引表与正文章节对齐 | 章节 / 主题 / 概述 / 代码位置准确 |
-| [ ] SSOT 分工声明无冲突 | 权威归属清晰，不与其他文档职责重叠 |
+| [ ] 职责边界与 docs/README 所有权矩阵一致 | 单篇不再重复 SSOT 声明，无重叠权威 |
 | [ ] 治理红线以 RFC 2119 关键词标记 | MUST / MUST NOT / SHOULD 明确 |
 | [ ] 代码位置索引可定位 | 文件路径精确，符号名准确 |
 | [ ] §1.2 分类映射表已同步 | 新增/删除文档 MUST 更新分类表 |
 | [ ] 无指路式引用 > 2 个 / 篇 | 超过则说明文档定位不清 |
-
 
 ---
 
@@ -317,7 +298,7 @@
 
 | 阶段 | 动作 | 强制检查项（MUST / SHOULD） |
 |------|------|------------------------------|
-| 1. 创建 | 确定 Diátaxis 类型 + 6 行元数据头 + 位置 | 元数据 6 行完整且顺序正确；归位正确目录（根 `docs/` 或子仓 `tools/docs/`）；§1.2 分类映射表登记 |
+| 1. 创建 | 确定 Diátaxis 类型 + 1 行标准状态行 + 位置 | 标准状态行完整；归位正确目录（根 `docs/` 或子仓 `tools/docs/`）；§1.2 分类映射表登记 |
 | 2. 本地检查 | 跑文档自检命令 | `make check-docs` 0 失败；`make gen-doc-facts --dry-run` 派生事实 0 报告项；版本四源一致 |
 | 3. PR 评审 | 提交 PR 并附自检清单 | 自检清单打钩；Owner review 通过；跨仓变更回答「影响 3 问」（[RootDoc-EngConv.md](RootDoc-EngConv.md) §5.3） |
 | 4. CI 门禁 | 根 CI + 子仓 CI 自动执行 | 见 §6.5；门禁失败 MUST 本地复现修复后重推，MUST NOT 绕过 |
@@ -329,7 +310,7 @@
 
 一篇文档达到「完成」MUST 满足以下全部可检查项：
 
-- [ ] 6 行元数据头完整且顺序正确（本文 §1.3）
+- [ ] 头部含 1 行标准状态行（本文 §1.3）
 - [ ] Diátaxis 类型标注正确（T/H/R/E，含 +L3 Arc42 / +L4 RFC 2119 叠加标注）
 - [ ] 已登记到 `docs/README.md`（或子仓文档索引）+ 本文 §1.2 分类映射表
 - [ ] 头部引用 ≤ 2；无「指路式引用」连环跳转
@@ -399,7 +380,7 @@
 
 | 检查项 | 说明 |
 |--------|------|
-| [ ] 6 行元数据头完整且顺序正确 | 更新人 / 更新日 / 版本 / Diátaxis / 适用读者 / 变更触发 |
+| [ ] 头部含 1 行标准状态行（§1.3） | 状态 / 类型 / Owner / 校验日期 |
 | [ ] Diátaxis 分类标注正确 | T / H / R / E（+L3 Arc42 / +L4 RFC 2119 叠加） |
 | [ ] `docs/README.md` 索引 + 本文 §1.2 分类映射表已登记 | 新增/删除文档 MUST 同步 |
 | [ ] 头部引用 ≤ 2；无指路式引用 | 超过则说明文档定位不清 |

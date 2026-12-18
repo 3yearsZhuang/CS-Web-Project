@@ -9,11 +9,8 @@ name: Root CI (contract / version / docs)
 #   3) 版本四源一致（ER-33）、文档死链（ER-09）、模块命名（P2-9）。
 #
 # checkout 说明：根仓 .gitmodules 声明了 CS-Web-Backend / CS-Web-Frontend / CS-Mobile
-# 三个子模块。CS-Mobile 已于 2026-09-14 决策冻结（代码仅 724 行/契约覆盖 4/192，无投入
-# 计划；见 plan.md §3.4 INFRA-01），CI 检查全部跳过属**有意行为**而非仓库缺失——
-# 公网 runner 匿名 HTTPS 无法克隆该（私有）仓库，`submodules: recursive` 会 checkout
-# 失败（历史 CI 必红主因）。故此处手动选择性 init 后端+前端，跳过 CS-Mobile；
-# 模块命名门禁对缺失目录已容错（collect_dir_modules 对不存在目录返回空）。
+# 三个子模块。三仓现均为 PUBLIC（2026-12-19 起 CS-Mobile 也已公开），公网 runner 可匿名
+# HTTPS 克隆，故全部初始化（文档死链检查需要三端文档在场）。
 
 on:
   pull_request:
@@ -49,15 +46,14 @@ jobs:
       - name: Checkout root repo (no submodules)
         uses: actions/checkout@v5
 
-      - name: Checkout backend & frontend submodules (skip CS-Mobile)
-        # 用 HTTPS 改写替代 SSH 子模块 URL；后端/前端子模块均为 PUBLIC，克隆无需凭据。
-        # CS-Mobile 已冻结（2026-09-14 决策，见 plan.md §3.4 INFRA-01）；
-        # 私有仓公网 runner 匿名克隆必失败，跳过是有意行为。
+      - name: Checkout submodules (backend / frontend / mobile, HTTPS)
+        # 用 HTTPS 改写替代 SSH 子模块 URL；三仓均为 PUBLIC，克隆无需凭据。
+        # 不再跳过 CS-Mobile：docs 中引用其三端文档链接，缺失会让死链门禁失败。
         run: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --depth 1 CS-Web-Backend
           git submodule update --init --depth 1 CS-Web-Frontend
-          if [ -d CS-Mobile/.git ]; then git submodule update --init --depth 1 CS-Mobile; fi
+          git submodule update --init --depth 1 CS-Mobile
 
       - name: Setup Python 3.13
         uses: actions/setup-python@v6

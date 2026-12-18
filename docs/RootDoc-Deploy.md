@@ -1,19 +1,6 @@
 # RootDoc-Deploy：全栈部署 How-to（7 个目标场景 · 一步一结果）
 
-> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（子仓库指针不在此写死——以根目录 `git submodule status` 输出为准；版本四源同步：pyproject / __init__.py / package.json / uv.lock）
-> Diátaxis：H（How-to · 目标导向 · 每个场景解决一个具体部署/运维问题；不教原理，只给可复制的命令序列与验收标准）
-> 适用读者：已完成 Onboarding 的部署管理员、负责发布/回滚/迁移的 release owner、生产环境 SRE；不适合第一次接触项目的新人（新人先做 [Onboarding.md](Onboarding.md) Tutorial）
-> 变更触发：新增/调整 Makefile 部署入口 / docker compose 服务拓扑 / 健康检查端点 / 备份恢复脚本 / SLO 目标 / 外部反向代理接入方式 / CI 分工或门禁
-
-> **SSOT 分工声明（避免 Double-source）**：
-> - 本文档是「**根级编排层部署 7 个目标场景**」的唯一权威（docker compose 拓扑 / 备份恢复 / 回滚 / SLO / CI 分工）。
-> - 端侧专项运维 Runbook：后端（运维端点深度解释、OTel、迁移验证）权威 → [BackDoc-Infra.md](../CS-Web-Backend/tools/docs/BackDoc-Infra.md)；前端（Docker 细节、外部反向代理配置模板、端点级 SLO 预算消耗评审流程）权威 → `CS-Web-Frontend/tools/docs/FrontDoc-Ops.md`。
-> - 实现级约束（MUST/MUST NOT 的原理与边界）→ [RootDoc-EngConv.md](RootDoc-EngConv.md) 与三仓 `-02-Sec.md`。
-> - 学习导向的环境搭建流程 → [Onboarding.md](Onboarding.md) §0–§6（与本文 §A / §B 场景对齐，但受众不同）。
-> - 移动端部署（小程序提审 / APK 签名加固）权威 → [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) §5，本文不重复。
+> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **前置条件（全部满足后才能进入任何场景）**：
 > 1. 已读完本文档末尾「§S. 成功标准总表」，知道每个场景最终要达到什么结果、用哪条命令验收。
