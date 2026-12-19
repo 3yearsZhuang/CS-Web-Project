@@ -24,6 +24,7 @@ WORKDIR /app
 
 # 先复制依赖描述文件，利用 Docker 层缓存加速重复构建
 COPY package.json pnpm-lock.yaml .npmrc ./
+COPY vendor/ ./vendor/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # 复制源码（精确 COPY，仅构建所需；不携带 tools/docs/、各类文档等无关文件，
@@ -56,6 +57,7 @@ WORKDIR /app
 
 # 仅安装生产依赖（排除 devDependencies）
 COPY package.json pnpm-lock.yaml .npmrc ./
+COPY vendor/ ./vendor/
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts && \
     pnpm store prune
 

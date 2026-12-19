@@ -40,6 +40,10 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 > 前置条件：需先启动本地服务器（`pnpm dev`）。运行 `pnpm tunnel` 会自动清理旧进程、启动 Cloudflare Tunnel、提取公网地址并更新 `.env` 中的 `ALLOWED_ORIGINS` 和 `NEXT_PUBLIC_SITE_URL`。
 
 
+## 图片上传
+
+头像和社区编辑器使用[图片预检规则](src/shared/utils/image-upload.ts)，允许 JPEG、PNG、WebP 和 GIF。文件名须带对应格式列表内的后缀。头像最大 2 MiB，社区最大 5 MiB。前端通过 `@3yearsz/media` 检查文件元数据，后端保留独立内容校验。安装时需保留仓库中的 `vendor/` 和锁文件。
+
 ## 项目架构
 
 前端为 **BFF（Backend-for-Frontend）薄转发层**，基于 Next.js 16 App Router；业务数据、认证、邮件均由后端 FastAPI + PostgreSQL 承载（前后端职责边界与架构图见根仓库 [README.md](../README.md) 的「架构」章节）。前端 API 路由（`src/app/api/**/route.ts`）统一通过 [`shared/backend-client.ts`](src/shared/backend-client.ts) 代理到后端（注入 JWT、401 静默刷新、snake_case→camelCase 翻译）。

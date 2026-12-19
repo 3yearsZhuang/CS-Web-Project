@@ -31,6 +31,12 @@ importers:
 
   .:
     dependencies:
+      '@3yearsz/media':
+        specifier: file:vendor/3yearsz-media-0.1.0.tgz
+        version: file:vendor/3yearsz-media-0.1.0.tgz
+      '@3yearsz/stream':
+        specifier: file:vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -184,6 +190,14 @@ importers:
         version: 2.9.0
 
 packages:
+
+  '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz':
+    resolution: {integrity: sha512-Tp0QWnSB0ZQYvt6+h9oEsic5G1oMbIbeJQebClAu41mY2URrCOL1Z0m0nKN0gqc/Of1EIKQTNf4trx/R7mPzaw==, tarball: file:vendor/3yearsz-media-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz':
+    resolution: {integrity: sha512-ypKo1gSkhlnBNes94q1brZ59gUTASkJsLQ0oSkK2r7PQTiu9bAk3YQPGjxTJ7IPnyISsk7Pe5XAxMVXc6SGjEA==, tarball: file:vendor/3yearsz-stream-0.1.0.tgz}
+    version: 0.1.0
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
@@ -4294,6 +4308,10 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz': {}
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz': {}
 
   '@adobe/css-tools@4.5.0': {}
 

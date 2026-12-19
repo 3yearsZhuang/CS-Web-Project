@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { AVATAR_PRESETS, PASSWORD_MIN_LENGTH } from '@/shared/config';
 import type { User, ActivityParticipation } from '@/modules/users/types';
 import { USER_LIMITS as LIMITS, isValidHttpUrl as isValidUrl } from '@/modules/users/types';
+import { avatarUpload } from '@/shared/utils/image-upload';
 import { apiRequest } from '@/shared/hooks/use-api-request';
 
 /** 资料编辑表单状态 */
@@ -198,15 +199,10 @@ export function useProfile() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // 客户端校验
-    const allowedMime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowedMime.includes(file.type)) {
-      setAvatarMessage({ type: 'error', text: t('invalidImageType') });
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setAvatarMessage({ type: 'error', text: t('fileTooLarge') });
+    const issue = avatarUpload.check(file);
+    if (issue) {
+      const key = issue === 'too_large' ? 'fileTooLarge' : issue === 'empty' ? 'emptyImage' : 'invalidImageType';
+      setAvatarMessage({ type: 'error', text: t(key) });
       e.target.value = '';
       return;
     }

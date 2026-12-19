@@ -6,6 +6,7 @@
 
 import { useRef, useState, useCallback } from 'react';
 import { MarkdownEditorBase, type MarkdownEditorBaseProps } from './community-markdown-editor-base';
+import { communityUpload } from '@/shared/utils/image-upload';
 import { apiRequest } from '@/shared/hooks/use-api-request';
 import { useTranslations } from 'next-intl';
 
@@ -76,6 +77,11 @@ export function MarkdownEditor({
 
   /** 处理图片上传 */
   const handleImageUpload = async (file: File) => {
+    const issue = communityUpload.check(file);
+    if (issue) {
+      setUploadError(t(issue === 'too_large' ? 'editorImageTooLarge' : 'editorInvalidImage'));
+      return;
+    }
     setUploading(true);
     setUploadError(null);
     try {
@@ -147,7 +153,7 @@ export function MarkdownEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={communityUpload.accept}
           onChange={handleFileChange}
           className="hidden"
         />

@@ -4,6 +4,8 @@
  */
 'use client';
 
+import { readSse } from '@3yearsz/stream';
+
 import { useTranslations } from 'next-intl';
 import { Archive, Bot, CornerUpLeft, GitBranch, MoreHorizontal, Pencil, Plus, Send, Trash2, Wrench } from 'lucide-react';
 import { Button } from '@/components/primitives/button';
@@ -154,13 +156,13 @@ export default function AssistantChat({
     await loadConversations();
   }, [conversationId, loadConversations, newConversation]);
 
-  const deleteConversation = useCallback(async (conversation: ConversationMeta, cascade = false) => {
+  const deleteConversation = useCallback(async function removeConversation(conversation: ConversationMeta, cascade = false) {
     if (!cascade && !window.confirm('删除此会话？有子分支时会要求再次确认级联删除。')) return;
     const suffix = cascade ? '?cascade=true' : '';
     const result = await apiRequest(`/api/tools/auxilio/conversations/${conversation.id}${suffix}`, { method: 'DELETE' });
     if (result.status === 409 && !cascade) {
       if (window.confirm('此会话有活跃子分支。是否级联删除整个分支树？')) {
-        await deleteConversation(conversation, true);
+        await removeConversation(conversation, true);
       }
       return;
     }
@@ -248,38 +250,27 @@ export default function AssistantChat({
         return;
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const blocks = buffer.split('\n\n');
-        buffer = blocks.pop() ?? '';
-        for (const block of blocks) {
-          if (!block.startsWith('data:')) continue;
-          const payload = block.slice(5).trim();
-          if (!payload) continue;
-          let ev: Record<string, unknown>;
-          try {
-            ev = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-          const type = ev.type;
-          if (type === 'delta' && typeof ev.text === 'string') appendDelta(ev.text);
-          else if (type === 'tool_call' && typeof ev.name === 'string') pushTool(ev.name);
-          else if (type === 'tool_result' && typeof ev.name === 'string')
-            finishTool(ev.name, ev.ok !== false);
-          else if (type === 'conversation' && typeof ev.conversationId === 'number' && !lite) {
-            resolvedConversationId = ev.conversationId;
-            setConversationId(ev.conversationId);
-            onActiveConversation?.(ev.conversationId);
-          } else if (type === 'error') appendDelta(`\n\n⚠ ${String(ev.message ?? '模型服务异常')}`);
-          else if (type === 'done') {
-            if (!lite) void loadConversations();
-          }
+      for await (const { data: payload } of readSse(res.body)) {
+        if (!payload) continue;
+        let ev: Record<string, unknown>;
+        try {
+          ev = JSON.parse(payload);
+        } catch {
+          continue;
+        }
+        if (!ev || typeof ev !== 'object') continue;
+        const type = ev.type;
+        if (type === 'delta' && typeof ev.text === 'string') appendDelta(ev.text);
+        else if (type === 'tool_call' && typeof ev.name === 'string') pushTool(ev.name);
+        else if (type === 'tool_result' && typeof ev.name === 'string')
+          finishTool(ev.name, ev.ok !== false);
+        else if (type === 'conversation' && typeof ev.conversationId === 'number' && !lite) {
+          resolvedConversationId = ev.conversationId;
+          setConversationId(ev.conversationId);
+          onActiveConversation?.(ev.conversationId);
+        } else if (type === 'error') appendDelta(`\n\n⚠ ${String(ev.message ?? '模型服务异常')}`);
+        else if (type === 'done') {
+          if (!lite) void loadConversations();
         }
       }
       // 流结束：若 assistant 无内容（纯工具轮）补占位
