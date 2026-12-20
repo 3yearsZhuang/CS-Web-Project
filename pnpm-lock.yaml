@@ -31,6 +31,9 @@ importers:
 
   .:
     dependencies:
+      '@3yearsz/calendar':
+        specifier: file:vendor/3yearsz-calendar-0.1.0.tgz
+        version: file:vendor/3yearsz-calendar-0.1.0.tgz
       '@3yearsz/media':
         specifier: file:vendor/3yearsz-media-0.1.0.tgz
         version: file:vendor/3yearsz-media-0.1.0.tgz
@@ -190,6 +193,10 @@ importers:
         version: 2.9.0
 
 packages:
+
+  '@3yearsz/calendar@file:vendor/3yearsz-calendar-0.1.0.tgz':
+    resolution: {integrity: sha512-/dO9UnfG85hjLFvZdN47AtURtiYfmxFVGC8xZrrTxBjO/1U/CQQLZPCS9444hSYMDE+beqc8p1yy29ZcWbo8QQ==, tarball: file:vendor/3yearsz-calendar-0.1.0.tgz}
+    version: 0.1.0
 
   '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz':
     resolution: {integrity: sha512-Tp0QWnSB0ZQYvt6+h9oEsic5G1oMbIbeJQebClAu41mY2URrCOL1Z0m0nKN0gqc/Of1EIKQTNf4trx/R7mPzaw==, tarball: file:vendor/3yearsz-media-0.1.0.tgz}
@@ -4308,6 +4315,8 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@3yearsz/calendar@file:vendor/3yearsz-calendar-0.1.0.tgz': {}
 
   '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz': {}
 
