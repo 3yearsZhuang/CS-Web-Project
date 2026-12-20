@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Avatar } from '@/components/avatar';
 import { TechTagSelector } from '@/components/tech-tag-selector';
 import { Button, ArkDivider } from '@/components';
+import { avatarUpload } from '@/shared/utils/image-upload';
 import { AVATAR_PRESETS } from '@/shared/config';
 import { useTranslations } from 'next-intl';
 import { EASE, INPUT_CLASS } from '@/shared/utils/ui-constants';
@@ -174,7 +175,7 @@ export function ProfileTab(props: ProfileTabProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={avatarUpload.accept}
               onChange={handleAvatarUpload}
               className="hidden"
             />

@@ -137,3 +137,26 @@ describe('useProfile', () => {
     expect(result.current.profileMessage?.type).toBe('error');
   });
 });
+
+it.each([
+  ['photo.txt', 1, 'invalidImageType'],
+  ['photo.png', 0, 'emptyImage'],
+  ['photo.png', 2 * 1024 * 1024 + 1, 'fileTooLarge'],
+] as const)('头像预检拦截 %s 并提示 %s 字节文件的问题', async (name, bytes, error) => {
+  const request = vi.fn(async () => Response.json({ user: mockUser, activities: [] }));
+  vi.stubGlobal('fetch', request);
+  try {
+    const { result } = renderHook(() => useProfile());
+    await waitFor(() => expect(result.current.user?.id).toBe(mockUser.id));
+    const file = new File([new Uint8Array(bytes)], name, { type: 'image/png' });
+    const target = { files: [file], value: name };
+    await act(async () => {
+      await result.current.handleAvatarUpload({ target } as unknown as React.ChangeEvent<HTMLInputElement>);
+    });
+    expect(result.current.avatarMessage).toEqual({ type: 'error', text: error });
+    expect(target.value).toBe('');
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

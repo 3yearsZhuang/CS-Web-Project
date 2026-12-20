@@ -185,6 +185,8 @@ export interface CommonMessages {
     editorList: string;
     editorOrderedList: string;
     editorPlaceholder: string;
+    editorImageTooLarge: string;
+    editorInvalidImage: string;
     editorUploadFailed: string;
     editorUploadImage: string;
     editorUploading: string;
@@ -392,6 +394,8 @@ export const zhCN: CommonMessages = {
     editorList: '列表',
     editorOrderedList: '有序列表',
     editorPlaceholder: '在此输入 Markdown 内容...',
+    editorImageTooLarge: '图片大小不能超过 5MB',
+    editorInvalidImage: '请选择非空的 JPEG、PNG、WebP 或 GIF 图片',
     editorUploadFailed: '上传失败',
     editorUploadImage: '上传图片',
     editorUploading: '···',
@@ -599,6 +603,8 @@ export const en: CommonMessages = {
     editorList: 'List',
     editorOrderedList: 'Ordered List',
     editorPlaceholder: 'Type Markdown content here...',
+    editorImageTooLarge: 'Image size cannot exceed 5MB',
+    editorInvalidImage: 'Choose a non-empty JPEG, PNG, WebP or GIF image',
     editorUploadFailed: 'Upload failed',
     editorUploadImage: 'Upload Image',
     editorUploading: '···',

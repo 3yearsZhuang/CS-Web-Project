@@ -151,6 +151,7 @@ export interface UserMessages {
     invalidWebsite: string;
     avatarUpdated: string;
     avatarSetFailed: string;
+    emptyImage: string;
     invalidImageType: string;
     fileTooLarge: string;
     avatarUploaded: string;
@@ -539,6 +540,7 @@ export const zhCN: UserMessages = {
     invalidWebsite: '个人网站链接格式不正确',
     avatarUpdated: '头像已更新',
     avatarSetFailed: '设置失败',
+    emptyImage: '图片内容为空',
     invalidImageType: '仅支持 JPEG / PNG / WebP / GIF 格式',
     fileTooLarge: '文件大小不能超过 2MB',
     avatarUploaded: '头像已上传',
@@ -926,6 +928,7 @@ export const en: UserMessages = {
     invalidWebsite: 'Invalid website URL',
     avatarUpdated: 'Avatar updated',
     avatarSetFailed: 'Failed to set',
+    emptyImage: 'The image is empty',
     invalidImageType: 'Only JPEG / PNG / WebP / GIF formats are supported',
     fileTooLarge: 'File size cannot exceed 2MB',
     avatarUploaded: 'Avatar uploaded',

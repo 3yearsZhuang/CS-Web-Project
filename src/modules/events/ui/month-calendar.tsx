@@ -3,6 +3,7 @@
  */
 'use client';
 
+import { monthGrid, type CalendarDay } from '@3yearsz/calendar';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -31,35 +32,15 @@ function getSelectableYears(events: EventItem[]): number[] {
     const p = parseEventDate(e.date);
     if (p && p.year < minYear) minYear = p.year;
   }
-  const start = Math.min(2020, minYear - 2);
+  const start = Math.max(1, Math.min(2020, minYear - 2));
   const end = currentYear + 2;
   const years: number[] = [];
   for (let y = end; y >= start; y--) years.push(y);
   return years;
 }
 
-/** 日历网格固定 6 行 × 7 列，覆盖整月 + 首尾溢出 */
-const CALENDAR_GRID_CELLS = 42;
 /** 单日最多展示的圆点数量，超出以 +N 计数 */
 const MAX_DAY_DOTS = 3;
-
-/** 计算日历网格所需的日期矩阵（6 行 × 7 列，覆盖整月 + 首尾溢出） */
-function buildMonthMatrix(year: number, month: number): Array<{
-  date: Date;
-  isCurrentMonth: boolean;
-}> {
-  const firstOfMonth = new Date(year, month, 1);
-  // 周一为首日：getDay() 周日=0..周六=6，转换为周一=0..周日=6
-  const firstWeekday = (firstOfMonth.getDay() + 6) % 7;
-  const gridStart = new Date(year, month, 1 - firstWeekday);
-  const cells: Array<{ date: Date; isCurrentMonth: boolean }> = [];
-  for (let i = 0; i < CALENDAR_GRID_CELLS; i++) {
-    const date = new Date(gridStart);
-    date.setDate(gridStart.getDate() + i);
-    cells.push({ date, isCurrentMonth: date.getMonth() === month });
-  }
-  return cells;
-}
 
 /** 月历视图组件 — 按月渲染网格，点击日期查看当日活动详情 */
 export function MonthCalendar({ events }: MonthCalendarProps) {
@@ -69,7 +50,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<CalendarDay | null>(null);
   const [yearOpen, setYearOpen] = useState(false);
   const [monthOpen, setMonthOpen] = useState(false);
 
@@ -135,14 +116,17 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
         unscheduled.push(e);
         continue;
       }
-      const key = formatDateKey(new Date(parsed.year, parsed.month, parsed.day));
+      // 活动日期没有时区。与网格一样按公历运算，保留日期溢出的归一化行为。
+      const civil = new Date(0);
+      civil.setUTCFullYear(parsed.year, parsed.month, parsed.day);
+      const key = civil.toISOString().slice(0, 10);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(e);
     }
     return { eventsByDate: map, unscheduled };
   }, [allCalendarEvents]);
 
-  const matrix = useMemo(() => buildMonthMatrix(viewYear, viewMonth), [viewYear, viewMonth]);
+  const matrix = useMemo(() => monthGrid(viewYear, viewMonth).cells, [viewYear, viewMonth]);
 
   const monthEvents = useMemo(() => {
     const count = allCalendarEvents.filter((e) => {
@@ -152,20 +136,12 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
     return count;
   }, [allCalendarEvents, viewYear, viewMonth]);
 
-  const selectedKey = selectedDate ? formatDateKey(selectedDate) : null;
+  const todayKey = formatDateKey(today);
+  const selectedKey = selectedDate?.dateKey;
   const selectedEvents = selectedKey ? (eventsByDate.get(selectedKey) ?? []) : [];
 
-  const isToday = (d: Date) =>
-    d.getFullYear() === today.getFullYear() &&
-    d.getMonth() === today.getMonth() &&
-    d.getDate() === today.getDate();
-  const isSelected = (d: Date) =>
-    selectedDate !== null &&
-    d.getFullYear() === selectedDate.getFullYear() &&
-    d.getMonth() === selectedDate.getMonth() &&
-    d.getDate() === selectedDate.getDate();
-
   const goPrevMonth = () => {
+    if (viewYear === 1 && viewMonth === 0) return;
     setViewMonth((m) => {
       if (m === 0) {
         setViewYear((y) => y - 1);
@@ -176,6 +152,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
     setSelectedDate(null);
   };
   const goNextMonth = () => {
+    if (viewYear === 9999 && viewMonth === 11) return;
     setViewMonth((m) => {
       if (m === 11) {
         setViewYear((y) => y + 1);
@@ -326,16 +303,16 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
           transition={{ duration: 0.3, ease: EASE }}
           className="grid grid-cols-7 border-l border-t border-[var(--border)]"
         >
-          {matrix.map(({ date, isCurrentMonth }, idx) => {
-            const key = formatDateKey(date);
+          {matrix.map((date) => {
+            const { dateKey: key, isCurrentMonth } = date;
             const dayEvents = eventsByDate.get(key) ?? [];
             const hasEvents = dayEvents.length > 0;
-            const todayFlag = isToday(date);
-            const selectedFlag = isSelected(date);
+            const todayFlag = key === todayKey;
+            const selectedFlag = key === selectedKey;
 
             return (
               <button
-                key={idx}
+                key={key}
                 type="button"
                 onClick={() => setSelectedDate(date)}
                 aria-pressed={selectedFlag}
@@ -353,7 +330,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
                       ? 'text-[var(--foreground)]'
                       : 'text-[var(--muted-foreground)]'
                 }`}>
-                  {date.getDate()}
+                  {date.day}
                 </span>
 
                 {/* 今日标记 — 左上角小三角 */}
@@ -415,7 +392,7 @@ export function MonthCalendar({ events }: MonthCalendarProps) {
           >
             <div className="border-t border-[var(--border)] pt-6">
               <div className="meta-mono text-[11px] text-[var(--muted-foreground)] mb-4">
-                {'// '}{selectedDate.getFullYear()} 年 {selectedDate.getMonth() + 1} 月 {selectedDate.getDate()} 日
+                {'// '}{selectedDate.year} 年 {selectedDate.month + 1} 月 {selectedDate.day} 日
                 {' — '}
                 {selectedEvents.length} event{selectedEvents.length > 1 ? 's' : ''}
               </div>

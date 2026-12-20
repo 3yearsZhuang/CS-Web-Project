@@ -33,6 +33,9 @@
     "deploy:logs": "docker compose -f tools/deploy/docker-compose.yml logs -f"
   },
   "dependencies": {
+    "@3yearsz/calendar": "file:vendor/3yearsz-calendar-0.1.0.tgz",
+    "@3yearsz/media": "file:vendor/3yearsz-media-0.1.0.tgz",
+    "@3yearsz/stream": "file:vendor/3yearsz-stream-0.1.0.tgz",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
