@@ -36,9 +36,8 @@ export function GlobalSearch({ className = 'w-full md:w-64' }: GlobalSearchProps
   const router = useRouter();
 
   const scope = useMemo(() => scopeForPath(pathname), [pathname]);
-  const { query, setQuery, response, loading, hasResults, clear } = useGlobalSearch({ scope });
-
   const [open, setOpen] = useState(false);
+  const { query, setQuery, response, loading, hasResults } = useGlobalSearch({ scope, enabled: open });
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -125,6 +124,8 @@ export function GlobalSearch({ className = 'w-full md:w-64' }: GlobalSearchProps
             scope === 'all' ? t('searchPlaceholder') : t('searchPlaceholderModule', { scope: scopeLabel })
           }
           aria-label={t('searchAria')}
+          role="combobox"
+          aria-autocomplete="list"
           aria-expanded={showPanel}
           aria-controls="global-search-results"
           autoComplete="off"

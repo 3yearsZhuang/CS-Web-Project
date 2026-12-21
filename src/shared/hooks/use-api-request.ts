@@ -23,6 +23,7 @@ export interface ApiRequestResult<T> {
 }
 
 export interface ApiRequestInit {
+  signal?: AbortSignal;
   method?: string;
   /** 对象会被 JSON.stringify 并自动加 Content-Type: application/json */
   body?: unknown;
@@ -80,6 +81,7 @@ export async function apiRequest<T = unknown>(
         : init?.headers,
     body: raw ? (init?.body as BodyInit) : init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     cache: init?.cache,
+    signal: init?.signal,
   };
   try {
     const res = await fetch(path, opts);

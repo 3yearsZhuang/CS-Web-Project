@@ -37,6 +37,9 @@ importers:
       '@3yearsz/media':
         specifier: file:vendor/3yearsz-media-0.1.0.tgz
         version: file:vendor/3yearsz-media-0.1.0.tgz
+      '@3yearsz/search':
+        specifier: file:vendor/3yearsz-search-0.1.0.tgz
+        version: file:vendor/3yearsz-search-0.1.0.tgz
       '@3yearsz/stream':
         specifier: file:vendor/3yearsz-stream-0.1.0.tgz
         version: file:vendor/3yearsz-stream-0.1.0.tgz
@@ -200,6 +203,10 @@ packages:
 
   '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz':
     resolution: {integrity: sha512-Tp0QWnSB0ZQYvt6+h9oEsic5G1oMbIbeJQebClAu41mY2URrCOL1Z0m0nKN0gqc/Of1EIKQTNf4trx/R7mPzaw==, tarball: file:vendor/3yearsz-media-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/search@file:vendor/3yearsz-search-0.1.0.tgz':
+    resolution: {integrity: sha512-ShqJZtPt59/KtTBoh883aymo4jdSE+ghEYWzxBYZRyOOEUZG5PyyBdUqsH4XqBSeF3piVsWhKDYr8NQsMqFlQA==, tarball: file:vendor/3yearsz-search-0.1.0.tgz}
     version: 0.1.0
 
   '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz':
@@ -4319,6 +4326,8 @@ snapshots:
   '@3yearsz/calendar@file:vendor/3yearsz-calendar-0.1.0.tgz': {}
 
   '@3yearsz/media@file:vendor/3yearsz-media-0.1.0.tgz': {}
+
+  '@3yearsz/search@file:vendor/3yearsz-search-0.1.0.tgz': {}
 
   '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz': {}
 
