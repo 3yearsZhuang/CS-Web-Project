@@ -80,6 +80,9 @@ jobs:
             exit 1
           fi
 
+      - name: Resource upload and attachment compatibility
+        run: python3 scripts/check/check_resource_contract.py
+
       - name: Version four-source sync (ER-33)
         run: python3 scripts/check/check_version_sync.py
 

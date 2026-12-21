@@ -409,7 +409,7 @@ docker compose logs db --tail 50
 
 ### 8.6 第 5.2 步字段为 snake_case（`created_at` 而非 `camelCase`）
 
-当前契约（201 路由基线）规定传输字段是 camelCase。出现蛇形说明：
+第 5.2 步所用接口的字段以仓库根目录的 `openapi.baseline.json` 为准。若预期的 camelCase 字段返回了蛇形命名，可检查以下两项。
 - 后端 `TZModel` 或 `BaseResponse` 的 `by_alias=True` 别名未生效 → 查 schemas/base.py 配置。
 - 或你开了未合并的老分支 → 切回 main 并对齐子模块指针 `git submodule update`。
 
