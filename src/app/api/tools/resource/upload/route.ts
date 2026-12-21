@@ -5,7 +5,7 @@
  */
 import { NextResponse } from 'next/server';
 import { assertAllowedOrigin } from '@/shared/security/security';
-import { clearAuthCookies, normalizeError, proxyBackend, setAuthCookies } from '@/shared/backend-client';
+import { errJson, okJson, proxyBackend } from '@/shared/backend-client';
 
 export const runtime = 'nodejs';
 
@@ -24,13 +24,8 @@ export async function POST(req: Request) {
     formData,
   });
 
-  if (proxy.status !== 200) {
-    const err = normalizeError(proxy.body, '上传失败');
-    const res = NextResponse.json(err, { status: proxy.status });
-    if (proxy.clearAuth) clearAuthCookies(res);
-    return res;
+  if (proxy.status !== 200 && proxy.status !== 201) {
+    return errJson(proxy);
   }
-  const res = NextResponse.json(proxy.body);
-  if (proxy.authPair) setAuthCookies(res, proxy.authPair);
-  return res;
+  return okJson(proxy.body, proxy, { status: proxy.status });
 }

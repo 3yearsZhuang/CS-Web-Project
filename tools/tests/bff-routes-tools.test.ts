@@ -23,6 +23,7 @@ import { GET as myClaimsGet } from '@/app/api/tools/task/claims/route';
 import { DELETE as claimDelete, POST as claimPost } from '@/app/api/tools/task/[id]/claim/route';
 import { GET as componentsGet } from '@/app/api/tools/component-registry/route';
 import { GET as componentGet, PUT as componentPut } from '@/app/api/tools/component-registry/[id]/route';
+import { POST as resourceUpload } from '@/app/api/tools/resource/upload/route';
 import { GET as resourceGet } from '@/app/api/tools/resource/route';
 import {
   DELETE as adminTaskDelete,
@@ -264,7 +265,7 @@ describe('/api/tools/component-registry（Slice D：/tools/components）', () =>
 describe('GET /api/tools/resource（Slice C 复数对齐）', () => {
   it('分页参数透传映射', async () => {
     mockedProxy.mockResolvedValue(
-      ok({ items: [{ id: 4, title: '课件', resource_type: 'file', tech_tags: ['py'] }], total: 1, total_pages: 1 }),
+      ok({ items: [{ id: 4, title: '课件', url: '/api/v1/tools/resources/4/file', resource_type: 'book', tech_tags: ['py'] }], total: 1, total_pages: 1 }),
     );
     const res = await resourceGet(jsonReq('http://localhost/api/tools/resource?page=3&pageSize=10'));
     expect(mockedProxy).toHaveBeenCalledWith(
@@ -272,7 +273,10 @@ describe('GET /api/tools/resource（Slice C 复数对齐）', () => {
       expect.objectContaining({ path: expect.stringContaining('/tools/resources') }),
     );
     const data = (await res.json()) as { resources: Array<Record<string, unknown>> };
-    expect(data.resources[0].resourceType).toBe('file');
+    expect(data.resources[0].resourceType).toBe('book');
+    expect(data.resources[0].resource_type).toBe('book');
+    expect(data.resources[0].url).toBe('/api/tools/resource/4/file');
+    expect(data.resources[0].tech_tags).toBe('["py"]');
     expect(data.resources[0].techTags).toEqual(['py']);
   });
 });
@@ -531,5 +535,32 @@ describe('BFF 错误分支：normalizeError 透传 + clearAuth', () => {
       await routeParams({ id: '1' }),
     );
     expect(res.status).toBe(500);
+  });
+});
+
+describe('POST /api/tools/resource/upload', () => {
+  function submit() {
+    const form = new FormData();
+    form.append('file', new Blob(['document']), 'demo.pdf');
+    return resourceUpload(new Request('http://localhost/api/tools/resource/upload', { method: 'POST', body: form }));
+  }
+
+  it.each([200, 201])('keeps the successful %i body and forwards the multipart request once', async (code) => {
+    const resource = { id: 7, url: 'https://example.org/course', status: 'pending', file_url: 'demo.pdf' };
+    mockedProxy.mockResolvedValueOnce(status(code, resource));
+    const res = await submit();
+    expect(res.status).toBe(code);
+    expect(await res.json()).toEqual(resource);
+    expect(mockedProxy).toHaveBeenCalledTimes(1);
+    const opts = mockedProxy.mock.calls[0]![1];
+    expect(opts).toMatchObject({ method: 'POST', path: '/tools/resources/upload' });
+    expect((opts.formData?.get('file') as File).name).toBe('demo.pdf');
+  });
+
+  it('keeps backend validation errors', async () => {
+    mockedProxy.mockResolvedValueOnce(status(422, { message: 'invalid file' }));
+    const res = await submit();
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: 'invalid file' });
   });
 });

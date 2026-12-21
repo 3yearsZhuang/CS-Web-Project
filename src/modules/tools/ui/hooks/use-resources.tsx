@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { BookOpen, Video, GraduationCap, Wrench, BookMarked, Package } from 'lucide-react';
 import { useAuth } from '@/shared/hooks/use-auth';
+import { checkResourceFile } from '../resource-upload';
 import { apiRequest } from '@/shared/hooks/use-api-request';
 import { TECH_TAGS, type TechTag } from '@/shared/utils/tech-tags';
 
@@ -64,6 +65,14 @@ export interface ResourceListData {
   techTagCounts: Record<string, number>;
 }
 
+const emptyForm = {
+  title: '',
+  url: '',
+  description: '',
+  resourceType: 'article' as ResourceType,
+  techTags: [] as string[],
+};
+
 export function useResources() {
   const { isLoggedIn } = useAuth();
   const searchParams = useSearchParams();
@@ -82,16 +91,10 @@ export function useResources() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [form, setForm] = useState({
-    title: '',
-    url: '',
-    description: '',
-    resourceType: 'article' as ResourceType,
-    techTags: [] as string[],
-    fileUrl: '' as string,
-  });
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [fileMode, setFileMode] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const submitting = useRef(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -124,75 +127,89 @@ export function useResources() {
     }
   }, [searchParams, isLoggedIn]);
 
-  const closeSubmit = useCallback(() => {
-    setShowSubmit(false);
+  const resetSubmission = useCallback(() => {
+    setForm(emptyForm);
+    setSelectedFile(null);
+    setFileMode(false);
     setSubmitError(null);
-    setSubmitSuccess(false);
-    setForm({ title: '', url: '', description: '', resourceType: 'article', techTags: [], fileUrl: '' });
-    router.replace('/tools/resource', { scroll: false });
-  }, [router]);
-
-  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    setSubmitError(null);
-
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const r = await apiRequest<{ url: string }>('/api/tools/resource/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (r.ok) {
-        setForm((f) => ({ ...f, fileUrl: r.data?.url ?? '' }));
-      } else {
-        setSubmitError(r.error ?? t('uploadFailed'));
-      }
-    } catch {
-      setSubmitError(t('uploadFailed'));
-    } finally {
-      setUploading(false);
-    }
   }, []);
+
+  const closeSubmit = useCallback(() => {
+    if (submitting.current) return;
+    setShowSubmit(false);
+    setSubmitSuccess(false);
+    resetSubmission();
+    router.replace('/tools/resource', { scroll: false });
+  }, [router, resetSubmission]);
+
+  const chooseFileMode = (enabled: boolean) => {
+    setFileMode(enabled);
+    setSubmitError(null);
+    setSelectedFile(null);
+  };
+
+  const selectFile = (file: File | null) => {
+    const issue = file && checkResourceFile(file);
+    setSelectedFile(issue ? null : file);
+    const errors = {
+      too_large: 'tooLarge',
+      empty: 'emptyFile',
+      filename: 'invalidName',
+      type: 'invalidFile',
+      extension: 'invalidFile',
+    } as const;
+    setSubmitError(issue ? t(errors[issue]) : null);
+  };
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (submitting.current || submitSuccess || (fileMode && !selectedFile)) return;
+      submitting.current = true;
       setSubmitLoading(true);
       setSubmitError(null);
-
       try {
-        const r = await apiRequest('/api/tools/resource', {
-          method: 'POST',
-          body: {
-            title: form.title,
-            url: form.url,
-            description: form.description || undefined,
-            resourceType: form.resourceType,
-            techTags: form.techTags.length ? form.techTags : undefined,
-            fileUrl: form.fileUrl || undefined,
-          },
-        });
-
-        if (r.ok) {
-          setSubmitSuccess(true);
-          setForm({ title: '', url: '', description: '', resourceType: 'article', techTags: [], fileUrl: '' });
-          fetchData();
+        // Both endpoints create a pending record. Never POST a second resource for a file.
+        if (fileMode && selectedFile) {
+          const data = new FormData();
+          data.append('file', selectedFile);
+          if (form.title.trim()) data.append('title', form.title.trim());
+          if (form.description.trim()) data.append('description', form.description.trim());
+          data.append('resource_type', form.resourceType);
+          for (const tag of form.techTags) data.append('tech_tags', tag);
+          const result = await apiRequest<{ url: string }>('/api/tools/resource/upload', {
+            method: 'POST',
+            body: data,
+          });
+          if (!result.ok || typeof result.data?.url !== 'string' || !result.data.url.trim()) {
+            setSubmitError(result.error ?? t('uploadFailed'));
+            return;
+          }
         } else {
-          setSubmitError(r.error ?? t('submitFailed'));
+          const result = await apiRequest('/api/tools/resource', {
+            method: 'POST',
+            body: {
+              ...form,
+              description: form.description || undefined,
+              techTags: form.techTags.length ? form.techTags : undefined,
+            },
+          });
+          if (!result.ok) {
+            setSubmitError(result.error ?? t('submitFailed'));
+            return;
+          }
         }
+        setSubmitSuccess(true);
+        resetSubmission();
+        void fetchData();
       } catch {
         setSubmitError(t('networkError'));
       } finally {
+        submitting.current = false;
         setSubmitLoading(false);
       }
     },
-    [form, fetchData],
+    [form, fileMode, selectedFile, fetchData, resetSubmission, submitSuccess, t],
   );
 
   const typeTabs = useMemo(
@@ -215,7 +232,7 @@ export function useResources() {
         count: counts[t.key] ?? 0,
       })),
     ];
-  }, [data]);
+  }, [data, t]);
 
   const pages = data?.totalPages ?? 1;
   const activeTypeLabel = resourceTypeLabel(t, activeType);
@@ -255,15 +272,16 @@ export function useResources() {
     submitSuccess,
     form,
     setForm,
-    uploading,
-    fileInputRef,
+    fileMode,
+    selectedFile,
+    chooseFileMode,
+    selectFile,
     setType,
     setTag,
     setSortAndReset,
     setPage,
     openSubmit,
     closeSubmit,
-    handleFileUpload,
     handleSubmit,
   };
 }

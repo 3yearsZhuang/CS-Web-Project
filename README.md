@@ -44,6 +44,12 @@ pnpm tunnel --port 3000  # 指定端口（默认 2333）
 
 头像和社区编辑器使用[图片预检规则](src/shared/utils/image-upload.ts)，允许 JPEG、PNG、WebP 和 GIF。文件名须带对应格式列表内的后缀。头像最大 2 MiB，社区最大 5 MiB。前端通过 `@3yearsz/media` 检查文件元数据，后端保留独立内容校验。安装时需保留仓库中的 `vendor/` 和锁文件。
 
+## 资源提交
+
+[资源弹窗](src/modules/tools/ui/submit-resource-modal.tsx) 分为链接和文件两种方式。链接表单保留标题、描述、分类与标签。选择文件时仅在本地使用 [Media 预检](src/modules/tools/ui/resource-upload.ts)，提交审核后才发送一次 multipart 请求。标题、描述、分类与技术标签随文件一次提交，标题留空时使用文件名。新上传的文件通过同源代理逐次检查审核状态后下载，禁止缓存。切换回链接方式会移除所选文件并保留之前填写的链接草稿。
+
+文件后缀允许 PDF、DOC、DOCX、PPT、PPTX、ZIP 和 MD，最大 50 MiB。前端接受上传接口的 200 和 201，仍由后端校验并审核。提交成功表示记录已创建，文件地址由后端返回，不能据此判断下载是否可用。
+
 ## 活动月历
 
 [月历组件](src/modules/events/ui/month-calendar.tsx) 使用仓内 `@3yearsz/calendar` 生成周一开始的 42 个日期格。活动日期按公历字段分组，今天按设备本地日期判断。通过 `TZ=Pacific/Apia pnpm exec vitest run --execArgv=--no-experimental-webstorage src/modules/events/ui/month-calendar.test.tsx` 检查闰日、跨年选择和跳日时区。

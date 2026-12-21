@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const category = url.searchParams.get('category') || undefined;
-  const tag = url.searchParams.get('tag') || undefined;
+  const tag = url.searchParams.get('tag') || url.searchParams.get('techTag') || undefined;
   const page = Number(url.searchParams.get('page')) || 1;
   const pageSize = Math.min(Number(url.searchParams.get('pageSize')) || 20, 50);
 
@@ -29,7 +29,18 @@ export async function GET(req: Request) {
       id: String(r.id),
       title: r.title,
       description: r.description ?? null,
-      url: r.url,
+      url: r.url === `/api/v1/tools/resources/${r.id}/file`
+        ? `/api/tools/resource/${r.id}/file`
+        : r.url,
+      // ResourceCard and archive use the original API names. Preserve older BFF aliases.
+      resource_type: r.resource_type,
+      tech_tags: JSON.stringify(Array.isArray(r.tech_tags) ? r.tech_tags : []),
+      view_count: r.view_count ?? 0,
+      like_count: r.like_count ?? 0,
+      submitted_by: String(r.submitted_by ?? ''),
+      author_display_name: r.submitted_by_name ?? null,
+      created_at: r.created_at ?? '',
+      updated_at: r.updated_at ?? '',
       resourceType: r.resource_type,
       techTags: Array.isArray(r.tech_tags) ? r.tech_tags : [],
       status: r.status,

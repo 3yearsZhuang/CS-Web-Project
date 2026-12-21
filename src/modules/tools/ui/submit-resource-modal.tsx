@@ -14,7 +14,8 @@ import { Button, ArkDivider } from '@/components';
 import { INPUT_CLASS } from '@/shared/utils/ui-constants';
 import { TECH_TAGS } from '@/shared/utils/tech-tags';
 import { EASE } from '@/shared/utils/ui-constants';
-import type { ResourcesState, TFn, ResourceType } from './hooks/use-resources';
+import type { ResourcesState, ResourceType } from './hooks/use-resources';
+import { resourceUpload } from './resource-upload';
 import { resourceTypeLabel } from './hooks/use-resources';
 
 export function SubmitResourceModal(props: ResourcesState) {
@@ -24,11 +25,12 @@ export function SubmitResourceModal(props: ResourcesState) {
     submitSuccess,
     submitError,
     submitLoading,
-    uploading,
+    fileMode,
+    chooseFileMode,
+    selectedFile,
+    selectFile,
     form,
     setForm,
-    fileInputRef,
-    handleFileUpload,
     handleSubmit,
     closeSubmit,
   } = props;
@@ -58,6 +60,8 @@ export function SubmitResourceModal(props: ResourcesState) {
               </h2>
               <button
                 onClick={closeSubmit}
+                aria-label={t('close')}
+                disabled={submitLoading}
                 className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -78,126 +82,136 @@ export function SubmitResourceModal(props: ResourcesState) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldTitle')}</label>
-                  <input
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                    required
-                    maxLength={200}
-                    className={`${INPUT_CLASS} px-3 py-2 text-[14px]`}
-                    placeholder={t('phTitle')}
-                  />
-                </div>
-
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldUrl')}</label>
-                  <input
-                    type="url"
-                    value={form.url}
-                    onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
-                    required
-                    maxLength={2000}
-                    className={`${INPUT_CLASS} px-3 py-2 text-[14px]`}
-                    placeholder="https://..."
-                  />
-                </div>
-
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldDesc')}</label>
-                  <textarea
-                    value={form.description}
-                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                    maxLength={5000}
-                    rows={3}
-                    className={`${INPUT_CLASS} px-3 py-2 text-[14px] resize-none`}
-                    placeholder={t('phDesc')}
-                  />
-                </div>
-
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldType')}</label>
-                  <select
-                    value={form.resourceType}
-                    onChange={(e) => setForm((f) => ({ ...f, resourceType: e.target.value as ResourceType }))}
-                    className={`${INPUT_CLASS} px-3 py-2 text-[14px] appearance-none pr-8 cursor-pointer`}
-                  >
-                    {(['article', 'video', 'course', 'tool', 'book', 'other'] as const).map((key) => (
-                      <option key={key} value={key}>{resourceTypeLabel(t, key)}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldAttach')}</label>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.zip"
-                  />
-                  {form.fileUrl ? (
-                    <div className="flex items-center gap-2">
-                      <span className="text-[12px] text-emerald-500 meta-mono flex-1 truncate">{t('uploaded')}</span>
-                      <Button
-                        type="button"
-                        variant="outline-danger"
-                        size="xs"
-                        onClick={() => setForm((f) => ({ ...f, fileUrl: '' }))}
-                      >
-                        {t('remove')}
-                      </Button>
-                    </div>
-                  ) : (
+                <fieldset disabled={submitLoading} className="flex gap-2">
+                  {[false, true].map((mode) => (
                     <Button
+                      key={String(mode)}
+                      variant={mode === fileMode ? 'primary-outline' : 'outline'}
                       type="button"
-                      variant="outline"
                       size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="flex items-center gap-2"
+                      aria-pressed={mode === fileMode}
+                      onClick={() => { if (mode !== fileMode) chooseFileMode(mode); }}
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploading ? t('uploading') : t('uploadBtn')}
+                      {mode ? t('fileMode') : t('linkMode')}
                     </Button>
-                  )}
-                </div>
+                  ))}
+                </fieldset>
+                {fileMode && (
+                  <fieldset disabled={submitLoading} className="space-y-3">
+                    <p className="text-[13px] text-[var(--muted-foreground)]">{t('fileHint')}</p>
+                    {selectedFile ? (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] flex-1 truncate">{selectedFile.name}</span>
+                        <Button type="button" variant="outline-danger" size="xs" onClick={() => selectFile(null)}>
+                          {t('remove')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <label className="relative flex items-center gap-2 cursor-pointer focus-within:underline">
+                        <Upload className="w-4 h-4" />
+                        {t('uploadBtn')}
+                        <input
+                          type="file"
+                          accept={resourceUpload.accept}
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) selectFile(file);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </fieldset>
+                )}
+                <fieldset disabled={submitLoading} className="space-y-4">
+                    <div>
+                      <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldTitle')}</label>
+                      <input
+                        type="text"
+                        value={form.title}
+                        onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                        required={!fileMode}
+                        maxLength={200}
+                        className={`${INPUT_CLASS} px-3 py-2 text-[14px]`}
+                        placeholder={t('phTitle')}
+                      />
+                    </div>
 
-                <div>
-                  <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldTechTags')}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {TECH_TAGS.map((tag) => (
-                      <button
-                        key={tag.key}
-                        type="button"
-                        onClick={() =>
-                          setForm((f) => ({
-                            ...f,
-                            techTags: f.techTags.includes(tag.key)
-                              ? f.techTags.filter((t) => t !== tag.key)
-                              : [...f.techTags, tag.key],
-                          }))
-                        }
-                        className={`text-[11px] px-2 py-1 border transition-colors ${
-                          form.techTags.includes(tag.key)
-                            ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
-                            : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/40'
-                        }`}
+                    {!fileMode && (
+                      <div>
+                        <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldUrl')}</label>
+                        <input
+                          type="url"
+                          value={form.url}
+                          onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
+                          required
+                          maxLength={2000}
+                          className={`${INPUT_CLASS} px-3 py-2 text-[14px]`}
+                          placeholder="https://..."
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldDesc')}</label>
+                      <textarea
+                        value={form.description}
+                        onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                        maxLength={5000}
+                        rows={3}
+                        className={`${INPUT_CLASS} px-3 py-2 text-[14px] resize-none`}
+                        placeholder={t('phDesc')}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldType')}</label>
+                      <select
+                        value={form.resourceType}
+                        onChange={(e) => setForm((f) => ({ ...f, resourceType: e.target.value as ResourceType }))}
+                        className={`${INPUT_CLASS} px-3 py-2 text-[14px] appearance-none pr-8 cursor-pointer`}
                       >
-                        {tag.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        {(['article', 'video', 'course', 'tool', 'book', 'other'] as const).map((key) => (
+                          <option key={key} value={key}>{resourceTypeLabel(t, key)}</option>
+                        ))}
+                      </select>
+                    </div>
 
-                {submitError && <p className="text-[13px] text-red-400">{submitError}</p>}
+                    <div>
+                      <label className="block meta-mono text-[11px] text-[var(--muted-foreground)] mb-1.5">{t('fldTechTags')}</label>
+                      <div className="flex flex-wrap gap-2">
+                        {TECH_TAGS.map((tag) => (
+                          <button
+                            key={tag.key}
+                            type="button"
+                            onClick={() =>
+                              setForm((f) => ({
+                                ...f,
+                                techTags: f.techTags.includes(tag.key)
+                                  ? f.techTags.filter((t) => t !== tag.key)
+                                  : [...f.techTags, tag.key],
+                              }))
+                            }
+                            className={`text-[11px] px-2 py-1 border transition-colors ${
+                              form.techTags.includes(tag.key)
+                                ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--primary)]/5'
+                                : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/40'
+                            }`}
+                          >
+                            {tag.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                </fieldset>
+
+                {submitError && <p role="alert" className="text-[13px] text-red-400">{submitError}</p>}
 
                 <Button
                   variant="primary-outline"
                   type="submit"
-                  disabled={submitLoading}
+                  disabled={submitLoading || (fileMode && !selectedFile)}
                   className="w-full"
                 >
                   {submitLoading ? t('submitting') : t('submitReview')}
