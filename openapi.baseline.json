@@ -1680,10 +1680,53 @@
       },
       "Body_upload_resource_api_v1_tools_resources_upload_post": {
         "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
+          },
+          "resource_type": {
+            "default": "other",
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "tech_tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tech Tags"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -19698,7 +19741,7 @@
     },
     "/api/v1/tools/resources/upload": {
       "post": {
-        "description": "上传文件并创建待审核资源（标题取文件名，file_url 指向存储路径）。",
+        "description": "上传文件并创建一条待审核资源。可附标题、介绍、分类和重复的技术标签。",
         "operationId": "upload_resource_api_v1_tools_resources_upload_post",
         "requestBody": {
           "content": {
@@ -19831,6 +19874,56 @@
           }
         },
         "summary": "Download Resource",
+        "tags": [
+          "资源"
+        ]
+      }
+    },
+    "/api/v1/tools/resources/{resource_id}/file": {
+      "get": {
+        "description": "每次下载重新检查审核状态。只读取上传接口生成的本地文件。",
+        "operationId": "resource_file_api_v1_tools_resources__resource_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resource_id",
+            "required": true,
+            "schema": {
+              "title": "Resource Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "未通过审核"
+          },
+          "404": {
+            "description": "文件不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resource File",
         "tags": [
           "资源"
         ]
