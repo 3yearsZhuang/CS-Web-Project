@@ -3633,7 +3633,7 @@ export interface paths {
         put?: never;
         /**
          * Upload Resource
-         * @description 上传文件并创建待审核资源（标题取文件名，file_url 指向存储路径）。
+         * @description 上传文件并创建一条待审核资源。可附标题、介绍、分类和重复的技术标签。
          */
         post: operations["upload_resource_api_v1_tools_resources_upload_post"];
         delete?: never;
@@ -3674,6 +3674,26 @@ export interface paths {
          * @description 返回资源文件地址（仅审核通过且带文件的资源对外开放）。
          */
         get: operations["download_resource_api_v1_tools_resources__resource_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/resources/{resource_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resource File
+         * @description 每次下载重新检查审核状态。只读取上传接口生成的本地文件。
+         */
+        get: operations["resource_file_api_v1_tools_resources__resource_id__file_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4673,8 +4693,19 @@ export interface components {
         };
         /** Body_upload_resource_api_v1_tools_resources_upload_post */
         Body_upload_resource_api_v1_tools_resources_upload_post: {
+            /** Description */
+            description?: string | null;
             /** File */
             file: string;
+            /**
+             * Resource Type
+             * @default other
+             */
+            resource_type: string;
+            /** Tech Tags */
+            tech_tags?: string[] | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * BroadcastRequest
@@ -14250,6 +14281,51 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resource_file_api_v1_tools_resources__resource_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description 未通过审核 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 文件不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

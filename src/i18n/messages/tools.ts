@@ -146,11 +146,15 @@ export interface ToolsMessages {
     fldDesc: string;
     phDesc: string;
     fldType: string;
-    fldAttach: string;
-    uploaded: string;
     remove: string;
+    linkMode: string;
+    fileMode: string;
+    fileHint: string;
+    invalidFile: string;
+    invalidName: string;
+    emptyFile: string;
+    tooLarge: string;
     uploadBtn: string;
-    uploading: string;
     fldTechTags: string;
     submitting: string;
     submitReview: string;
@@ -716,11 +720,15 @@ export const zhCN: ToolsMessages = {
     fldDesc: '描述',
     phDesc: '简短描述这个资源……',
     fldType: '资源类型',
-    fldAttach: '附件（可选）',
-    uploaded: '已上传 ✓',
     remove: '移除',
-    uploadBtn: '上传文件……',
-    uploading: '上传中……',
+    linkMode: '链接',
+    fileMode: '文件',
+    fileHint: '可填写标题、介绍、分类和标签，标题留空时使用文件名。支持 PDF、Word、PowerPoint、ZIP 和 Markdown，最大 50 MiB。',
+    invalidFile: '请选择 PDF、DOC、DOCX、PPT、PPTX、ZIP 或 MD 文件。',
+    invalidName: '文件名仅支持英文字母、数字、下划线、点和短横线，最多 200 个字符。',
+    emptyFile: '请选择非空文件。',
+    tooLarge: '文件不能超过 50 MiB。',
+    uploadBtn: '选择文件',
     fldTechTags: '技术标签',
     submitting: '提交中……',
     submitReview: '提交审核',
@@ -1286,11 +1294,15 @@ export const en: ToolsMessages = {
     fldDesc: 'Description',
     phDesc: 'Briefly describe this resource……',
     fldType: 'Resource type',
-    fldAttach: 'Attachment (optional)',
-    uploaded: 'Uploaded ✓',
     remove: 'Remove',
-    uploadBtn: 'Upload file……',
-    uploading: 'Uploading……',
+    linkMode: 'Link',
+    fileMode: 'File',
+    fileHint: 'Add details below or leave the title blank to use the file name. PDF, Word, PowerPoint, ZIP and Markdown up to 50 MiB.',
+    invalidFile: 'Choose a PDF, DOC, DOCX, PPT, PPTX, ZIP or MD file.',
+    invalidName: 'Use up to 200 letters (A–Z, a–z), digits, dots, underscores or hyphens.',
+    emptyFile: 'Choose a non-empty file.',
+    tooLarge: 'The file must not exceed 50 MiB.',
+    uploadBtn: 'Choose file',
     fldTechTags: 'Tech Tags',
     submitting: 'Submitting……',
     submitReview: 'Submit for review',
