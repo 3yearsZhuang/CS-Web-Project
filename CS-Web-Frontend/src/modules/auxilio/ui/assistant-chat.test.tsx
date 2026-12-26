@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import AssistantChat from './assistant-chat';
@@ -9,6 +9,8 @@ vi.mock('next-intl', () => ({
 }));
 
 afterEach(() => {
+  // 先卸载组件，避免流结束后的 effect 在滚动模拟已移除时运行。
+  cleanup();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
 });
