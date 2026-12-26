@@ -1,6 +1,6 @@
 # RootDoc-ADR：架构决策与系统演进（Explanation · 为什么我们选择了当前架构）
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
 
 > **治理红线**：禁止在 `CHANGELOG.md` 历史章节中复述本文档的核心内容；ADR 新决策 MUST 在本文档登记索引，同时在 `CHANGELOG.md` 写入完整决策记录。
 
@@ -55,6 +55,10 @@
 | **ADR-022**（新增） | Token 安全存储策略 | MP：沙箱存储；APK：EncryptedSharedPreferences；Web：HttpOnly Cookie | 选型 A：三端统一存储方案 × MP 无安全存储、APK 可 Root<br>选型 B：端差异化方案 ✓ 各端采用当前最安全方案 |
 
 ---
+
+### 2.4 客户端与编排统一提交（2026-12-26）
+
+前端、移动端和编排保持原路径，由总仓按目录直接跟踪。原先跨仓更新客户端指针容易遗漏接口快照和前端检查。现在客户端变更在同一 PR 内验证，旧仓保留历史，冻结的移动端仍按原计划维护。后端由独立维护者管理，继续使用精确提交指针。目录迁移、旧版复现和提交边界见 [总仓说明](../README.md#旧目录切换与恢复)。
 
 ## 3. 边界上下文（Bounded Context）
 

@@ -1,6 +1,6 @@
 # FrontDoc-Ops：前端 BFF 运维 How-to（6 个目标场景 · 一步一结果）
 
-> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
 
 > **前置条件（全部满足后才能进入任何场景）**：
 > 1. Node.js ≥ 22、pnpm 9.x（`package.json` `engines.node` / `packageManager` 已强制锁定，使用 npm/yarn 会被 `preinstall` 拦截）。
@@ -190,13 +190,11 @@ pnpm tunnel --no-update-env       # 不更新 .env
 ### D.1 发版流程
 
 ```bash
-# D.1-1 拉最新代码
-cd CS-Web-Frontend
-git pull
-git submodule update --init --recursive   # 同步子模块指针
+# D.1-1 在已完成目录切换的总仓运行
+git pull --ff-only --no-recurse-submodules
+git submodule update --init -- CS-Web-Backend
 
-# D.1-2 重建 + 重启
-cd tools/deploy
+# D.1-2 使用根编排重建前端
 docker compose build cs-website
 docker compose up -d cs-website
 
@@ -207,7 +205,7 @@ curl -s http://127.0.0.1:2333/api/health   # → {"status":"ok"}
 
 直接运行方式：
 ```bash
-git pull && pnpm install --frozen-lockfile && pnpm build && pnpm start
+cd CS-Web-Frontend && pnpm install --frozen-lockfile && pnpm build && pnpm start
 ```
 
 ### D.2 回滚流程（故障时 ≤ 10 分钟止损）
@@ -215,14 +213,11 @@ git pull && pnpm install --frozen-lockfile && pnpm build && pnpm start
 **触发条件**：SLO 违约 / 严重 bug / BFF 镜像回归致大面积 5xx / 安全回退。
 
 ```bash
-# D.2-1 确认当前版本与上一 tag
-cd CS-Web-Frontend
+# D.2-1 在独立、干净的总仓检出中核对已验收的根版本
 git tag --sort=-creatordate | head -5
-
-# D.2-2 回滚到上一 tag（BFF 无状态薄转发，无本地迁移问题）
-cd tools/deploy
-docker compose stop cs-website
-git checkout <上一个稳定 tag>    # 如 v1.0.0
+# D.2-2 仅适用于整合以后的总仓版本。更早版本按总仓 README 还原三个子模块。
+git switch --detach "$VERIFIED_ROOT_TAG"  # 事先设置为已验收的总仓标签
+git submodule update --init -- CS-Web-Backend
 docker compose build cs-website
 docker compose up -d cs-website
 

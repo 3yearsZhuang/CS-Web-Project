@@ -1,6 +1,6 @@
 # RootDoc-Deploy：全栈部署 How-to（7 个目标场景 · 一步一结果）
 
-> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 状态：living ｜ 类型：How-to ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
 
 > **前置条件（全部满足后才能进入任何场景）**：
 > 1. 已读完本文档末尾「§S. 成功标准总表」，知道每个场景最终要达到什么结果、用哪条命令验收。
@@ -381,7 +381,7 @@ docker compose exec -T db psql -U postgres -d domefff -c "
 
 ### F.1 发版前 MUST 做的 3 件事（不做就别发版）
 
-1. 运行 `./scripts/tag_and_release.sh <core-version> [codename]` 同步四源版本与 CHANGELOG；人工复核后按脚本提示 `git tag -a v<version>` 并 `git push origin main --tags`（三仓同步打 tag）；没 tag 就无法切回已知稳定 SHA。
+1. 用 `./scripts/tag_and_release.sh <core-version> [codename]` 准备四源版本与 CHANGELOG。后端的更改先在上游验收，再将后端指针、前端版本和根文档一并提交总仓 PR。对已验证的总仓提交打发布标签，记录后端提交与对应镜像。
 2. **先跑场景 D**：备份数据库 + 异地传输；并 **额外** 把当前生产镜像打 tag：
    ```bash
    docker tag fztbucs-project-backend:latest fztbucs-project-backend:$(cat version.txt)-pre
@@ -395,9 +395,12 @@ docker compose exec -T db psql -U postgres -d domefff -c "
 
 ### F.2 发版流程（标准升级）
 
+旧检出若包含客户端的 `.git` 文件，请先按 [旧目录切换与恢复](../README.md#旧目录切换与恢复) 新建检出。日常运行 `scripts/ops/update.sh` 时，脚本按总仓前端目录树与实际后端提交的变化选取服务。仅修改文档或冻结的移动端不会重建前后端。切换失败请先核对提交和容器版本，修复后用 `--no-pull` 显式重建已验收的本地版本。
+
 ```bash
-# F.2-1 拉最新代码 + 同步子模块指针（根仓 Makefile 已封装）
-make pull
+# F.2-1 在已完成目录切换的总仓快进，按固定版本同步后端
+git pull --ff-only --no-recurse-submodules
+git submodule update --init -- CS-Web-Backend
 
 # F.2-2 备份，见场景 D（发版前 MUST 最后做一次）
 ./scripts/ops/export_db_to_desktop.sh /opt/cs-backup/pre-release
@@ -428,7 +431,7 @@ docker compose up -d --no-build backend worker
 
 # F.3-3 代码级回滚（前两条都救不了，用 git 整仓回到上次 tag）：
 git checkout <last-stable-tag>
-git submodule update --init --recursive
+git submodule update --init -- CS-Web-Backend
 make rebuild   # 从头 build 对应版本镜像；耗时 ≈ 首次构建
 ```
 
@@ -524,12 +527,12 @@ OTEL_SERVICE_NAME=cs-web-backend
 
 ## 场景 H（附加）：CI 双轨分工（GitHub Actions vs Jenkins）
 
-> 与 Backend/Frontend 子仓内部署不同，根仓关注「**合入门禁的权威在哪**」。两套 CI 并存，分工明确如下（避免双轨维护漂移）：
+> 客户端检查归总仓，后端的独立测试仍由后端维护。以下工作流只负责验证。
 
 | 系统 | 角色 | 触发 | 独有能力 | 备注 |
 |---|---|---|---|---|
-| GitHub Actions `.github/workflows/ci.yml` | **主验证门禁（活化）** | `push` / `pull_request` → `main` / `master` + `workflow_dispatch` | G1 安全扫描 `scan_security.py`；ER-45 PR diff 覆盖率 `diff_coverage.py`；ER-09 文档死链 `check_dead_links.py --base . --docs docs` | 功能最全；合入门禁单一权威 |
-| 后端 `Jenkinsfile` | **等价备用验证（自托管 runner）** | Jenkins 控制器按需触发 | 自托管 runner 可连内网制品库；与 docker-compose.ci.yml 同固定端口 54329/63799 | 当前**不做部署**，仅做与 Actions 对等的「验证体」，防止 GitHub 宕机时门禁真空；契约冻结步（openapi.baseline.json）在此执行（Actions 因 submodule 拿不到根仓基线，已于 2026-08-17 移除该步） |
+| 总仓 GitHub Actions | 主验证 | PR、主线推送或手动触发 | `ci.yml` 校验契约、三端文档与版本，`frontend-ci.yml` 运行前端测试和构建 | `frontend-audit.yml` 另在依赖变更或每周审计，`e2e.yml` 每夜或手动运行全栈检查 |
+| 后端 `Jenkinsfile` | 备用验证 | 自托管 runner 按需触发 | 在后端环境复核测试 | 总仓 GitHub Actions 仍按固定后端提交执行契约冻结检查 |
 
 > 两者都只做「验证」，**不包含部署/发布阶段**（部署 = 场景 B / F，手动或 GitOps 另做）。
 
