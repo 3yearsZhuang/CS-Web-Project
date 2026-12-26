@@ -1,6 +1,6 @@
 # ============ FztbuCS-Project 根级 .gitignore ============
-# 通用排除规范（与子模块共享同一套公共段）。
-# 子仓库（CS-Web-Backend / CS-Web-Frontend）各自 .gitignore 在公共段之外，
+# 通用排除规范（与前后端共享同一套公共段）。
+# 前后端（CS-Web-Backend / CS-Web-Frontend）各自 .gitignore 在公共段之外，
 # 额外保留本语言的专属忽略项。
 
 # ---- 公共段（根级 / 后端 / 前端 三者一致）----
@@ -53,7 +53,7 @@ appendonlydir/
 *_err.txt
 
 # ---- 根级专属段 ----
-# 以下条目仅根级适用（子仓库无需同步；`make check-gitignore-sync` 只校验上方公共段）
+# 以下条目仅根级适用（各端无需同步；`make check-gitignore-sync` 只校验上方公共段）
 
 # pnpm 本地内容寻址存储（`pnpm --store-dir .pnpm-store` 产物）。纯缓存、可重建，
 # 含数万硬链接文件，绝不入库。
@@ -71,7 +71,7 @@ patch*.py
 # 注：pgdata 等为 Docker 命名卷，由 Docker 管理，
 # 不落在工作区目录，无需在此忽略。
 
-# ---- 根级无源码，公共段即全部；子仓库语言专属段见各自 .gitignore ----
+# ---- 前后端与移动端的专属规则见各目录 .gitignore ----
 
 # 环境变量备份（含密钥，禁止入库）
 .env.bak.*

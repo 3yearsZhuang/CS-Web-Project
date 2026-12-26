@@ -1,4 +1,4 @@
-name: CI
+name: Frontend CI
 
 on:
   push:
@@ -6,8 +6,15 @@ on:
   pull_request:
     branches: [main, master]
   # 手动触发：用于按需跑 Type Check + Lint + Test + Build + Audit
-  # E2E 已迁移至根仓 .github/workflows/e2e.yml（需全栈环境）
+  # E2E 已迁移至总仓 .github/workflows/e2e.yml（需全栈环境）
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: CS-Web-Frontend
 
 jobs:
   validate:
@@ -25,8 +32,12 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+          cache-dependency-path: CS-Web-Frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Client paths, deployment selection and diff coverage regression
+        run: python3 ../scripts/check/test_client_layout.py -v
 
       - name: Type Check
         run: pnpm run ts-check
@@ -64,7 +75,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: coverage-report
-          path: coverage/
+          path: CS-Web-Frontend/coverage/
           retention-days: 7
 
       - name: Diff coverage gate (ER-13)
@@ -72,11 +83,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           # 补齐 HEAD 与 base 完整历史，避免「浅克隆 + base 长期落后」导致 no merge base
-          git fetch origin --unshallow || true
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch origin --unshallow; fi
           git fetch origin ${{ github.base_ref }}
           # 一次性大 PR(如把长期落后的 base 拉到当前)改动文件过多时 diff 量测失真，
           # 跳过本门禁；常规小 PR 仍严格生效。
-          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" 2>/dev/null | wc -l | tr -d ' ')
+          set -o pipefail
+          CHANGED=$(git diff --relative --name-only "origin/${{ github.base_ref }}...HEAD" -- . | wc -l | tr -d ' ')
           echo "changed files: $CHANGED"
           if [ "${CHANGED:-0}" -gt 100 ]; then
             echo "::notice::large PR(scoped migration), skipping diff-coverage gate"
@@ -100,6 +112,7 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+          cache-dependency-path: CS-Web-Frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 
@@ -117,7 +130,8 @@ jobs:
         if: success()
         with:
           name: build-output
-          path: .next/
+          path: CS-Web-Frontend/dist/server.js
+          if-no-files-found: error
           retention-days: 3
 
   security-audit:
@@ -136,6 +150,7 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+          cache-dependency-path: CS-Web-Frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 
@@ -152,7 +167,7 @@ jobs:
           echo "## Dependency Audit" >> $GITHUB_STEP_SUMMARY
           echo "生产依赖审计（moderate+ 阻断）。出现中危以上漏洞时 CI 已失败，须修复或经团队评审豁免后方可合并。" >> $GITHUB_STEP_SUMMARY
 
-  # E2E 已迁移至根仓 .github/workflows/e2e.yml（ER-14 方案C）。
-  # E2E 需前端+后端+DB 全栈，前端子仓 CI 无法独立起后端；全量 E2E
+  # E2E 已迁移至总仓 .github/workflows/e2e.yml（ER-14 方案C）。
+  # E2E 需前端+后端+DB 全栈，全栈依赖由独立的 E2E 工作流启动；全量 E2E
   # （nightly cron + workflow_dispatch）改在根仓经 docker-compose 起全栈后运行，
   # 不进常规 PR。本地手跑仍可用：pnpm test:e2e（需先起后端+DB）。

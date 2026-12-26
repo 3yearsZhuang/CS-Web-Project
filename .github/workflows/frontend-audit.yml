@@ -1,20 +1,29 @@
-name: Security Audit
+name: Frontend dependency audit
 
 on:
   push:
     branches: [main, master]
     paths:
-      - 'package.json'
-      - 'pnpm-lock.yaml'
+      - 'CS-Web-Frontend/package.json'
+      - 'CS-Web-Frontend/pnpm-lock.yaml'
+      - '.github/workflows/frontend-audit.yml'
   pull_request:
     branches: [main, master]
     paths:
-      - 'package.json'
-      - 'pnpm-lock.yaml'
+      - 'CS-Web-Frontend/package.json'
+      - 'CS-Web-Frontend/pnpm-lock.yaml'
+      - '.github/workflows/frontend-audit.yml'
   # 每周一 UTC 00:00 定期扫描
   schedule:
     - cron: '0 0 * * 1'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: CS-Web-Frontend
 
 jobs:
   audit:
@@ -32,6 +41,7 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+          cache-dependency-path: CS-Web-Frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 

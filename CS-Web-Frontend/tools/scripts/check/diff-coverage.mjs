@@ -106,7 +106,7 @@ function getAddedLines(base, srcDir, excludes) {
     .join(' ');
   try {
     diff = execSync(
-      `git diff --unified=0 --no-color ${base}...HEAD -- ${pathspecs}`,
+      `git diff --relative --unified=0 --no-color ${base}...HEAD -- ${pathspecs}`,
       { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 },
     );
   } catch (e) {
