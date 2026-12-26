@@ -15,7 +15,7 @@
 #   make mobile-dev      微信小程序开发（HBuilderX/CLI 亦可；APK 用 HBuilderX 云打包）
 #   make mobile-build    构建微信小程序 → CS-Mobile/dist/build/mp-weixin
 #
-# 前置：根目录已 git init 并将前后端作为 submodule 收敛（方案②）。
+# 前置：总仓直接跟踪前端、移动端，后端按 .gitmodules 初始化。
 #
 # 本地开发说明：
 #   - 本地 dev 用后台进程（nohup）替代 tmux，开箱即用，无需额外安装 tmux。
@@ -117,21 +117,21 @@ rebuild:
 	docker compose up -d --build --force-recreate
 
 status:
-	git submodule status
+	git submodule status -- CS-Web-Backend
 	git status --short
 
 # ---- 移动端（CS-Mobile，uni-app 单码双端）----
 # 微信小程序：CLI 可直接 dev/build（产物 dist/build/mp-weixin，微信开发者工具导入）。
 # Android APK：HBuilderX「发行 → 原生 App 云打包」或 build:custom（需打包证书，未纳入根 Makefile）。
 mobile-install:
-	cd CS-Mobile && pnpm install
+	cd CS-Mobile && npm ci
 	@echo ">>> CS-Mobile 依赖已安装（node_modules）"
 
 mobile-dev:
-	cd CS-Mobile && pnpm run dev:mp-weixin
+	cd CS-Mobile && npm run dev:mp-weixin
 
 mobile-build:
-	cd CS-Mobile && pnpm run build:mp-weixin
+	cd CS-Mobile && npm run build:mp-weixin
 	@echo ">>> 小程序产物：CS-Mobile/dist/build/mp-weixin（微信开发者工具导入）"
 
 # ---- 自检聚合入口（按功能分组）----
@@ -142,11 +142,15 @@ mobile-build:
 # make check-version-group 仅版本四源一致
 # make check-gitignore-sync 仅 .gitignore 公共段一致性
 # 下列原子目标（contract-baseline 等）保留为别名，CI / 旧习惯仍可调用。
-check: check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler
+check: check-client-layout check-contract check-docs check-fe-boundary check-version-group check-module-naming check-gitignore-sync check-i18n-copy check-bff-handler
 	@echo ">>> 全部自检通过 ✅"
 
 # 契约类（G3：API 契约冻结）
 check-contract: contract-check
+
+.PHONY: check-client-layout
+check-client-layout:
+	python3 scripts/check/test_client_layout.py
 
 # 文档类（ER-09：死链审计 + 元数据/孤儿门禁；doc-facts：派生事实一致）
 check-docs: check-docs-links check-docs-metadata check-doc-facts
