@@ -1,16 +1,7 @@
 name: Root CI (contract / version / docs)
 
-# 根仓协同门禁（per-repo 精修 + 根协同架构）：
-# 子仓（CS-Web-Backend / CS-Web-Frontend）各自跑自包含代码门禁；本文档只承担
-# 需要"根基线 + 子模块代码"同时在场才能判定的跨仓门禁：
-#   1) API 契约冻结（G3/ER-04）——后端当前契约 vs 根仓冻结基线；
-#   2) 前端契约快照同步——前端内嵌 openapi.baseline.json 快照必须与根仓基线一致
-#      （保证前端自包含生成类型的来源始终对齐后端契约）；
-#   3) 版本四源一致（ER-33）、文档死链（ER-09）、模块命名（P2-9）。
-#
-# checkout 说明：根仓 .gitmodules 声明了 CS-Web-Backend / CS-Web-Frontend / CS-Mobile
-# 三个子模块。三仓现均为 PUBLIC（2026-12-19 起 CS-Mobile 也已公开），公网 runner 可匿名
-# HTTPS 克隆，故全部初始化（文档死链检查需要三端文档在场）。
+# 总仓直接跟踪前端和移动端。后端按 gitlink 初始化，三端文档均需到场。
+# 前端的类型、测试、构建和依赖门禁见 frontend-ci.yml 和 frontend-audit.yml。
 
 on:
   pull_request:
@@ -46,14 +37,11 @@ jobs:
       - name: Checkout root repo (no submodules)
         uses: actions/checkout@v5
 
-      - name: Checkout submodules (backend / frontend / mobile, HTTPS)
-        # 用 HTTPS 改写替代 SSH 子模块 URL；三仓均为 PUBLIC，克隆无需凭据。
-        # 不再跳过 CS-Mobile：docs 中引用其三端文档链接，缺失会让死链门禁失败。
+      - name: Check out the pinned backend and verify both client trees
         run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --depth 1 CS-Web-Backend
-          git submodule update --init --depth 1 CS-Web-Frontend
-          git submodule update --init --depth 1 CS-Mobile
+          git submodule update --init --depth 1 -- CS-Web-Backend
+          test -f CS-Web-Frontend/package.json
+          test -f CS-Mobile/package.json
 
       - name: Setup Python 3.13
         uses: actions/setup-python@v6
@@ -94,7 +82,7 @@ jobs:
         run: python3 scripts/check/check_docs_metadata.py
 
       - name: Module naming sync (P2-9)
-        # 三端模块名 ⊆ 契约资源名；CS-Mobile 缺失时对其自动容错（返回空集）。
+        # 三端模块名 ⊆ 契约资源名；移动端骨架由总仓检出。
         run: python3 scripts/check/check_module_naming.py
 
       - name: Doc facts drift (head / version / contract size)

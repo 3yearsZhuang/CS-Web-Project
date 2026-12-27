@@ -1,0 +1,2601 @@
+/**
+ * 全局样式与主题变量 — 编辑式技术极简 (Editorial Tech Minimalism)
+ *
+ * 设计原则：
+ * - 深蓝 #1e40af 作为浅色模式强调色，琥珀金 #d4a574 作为深色模式强调色
+ * - Fraunces 变体衬线作为展示字体，JetBrains Mono 作为元数据字体
+ * - 严格 12 栏栅格 + 数字章节标记 + 1px 发丝线
+ * - 克制动效：clip-path 揭示 + 字符级文字动画
+ *
+ * 主题色：浅色模式深蓝 #1e40af / 深色模式琥珀金 #d4a574
+ */
+
+/* 字体加载（CodeGov-F1）— 全字族本地自托管
+ *
+ * 字体策略（编辑式技术极简）：
+ * - Fraunces (variable serif) — 英文展示衬线（next/font/local 本地托管，CSS 变量 --font-fraunces）
+ * - Noto Serif SC Variable — 中文展示衬线（与 Fraunces 配对；@fontsource-variable 自托管）
+ * - Manrope — 英文正文（next/font/local 本地托管，CSS 变量 --font-manrope）
+ * - Noto Sans SC Variable — 中文正文（思源黑体；@fontsource-variable 自托管）
+ * - JetBrains Mono — 等宽元数据（next/font/local 本地托管，CSS 变量 --font-jetbrains）
+ *
+ * CJK 两个字族已改为本地自托管（@fontsource-variable，layout.tsx 引入）：
+ * - 消除 render-blocking 的跨域 @import 链（此前浏览器须先解析主 CSS 才发现外链，
+ *   且 fonts.googleapis.com 在部分网络环境下不可达时首屏会阻塞至超时）
+ * - 每个字族按 unicode-range 拆分为 101 个分片，浏览器仅下载页面实际用到的字符范围
+ * - @font-face 自带 font-display: swap，字体加载期间使用系统 fallback 过渡，不阻塞渲染
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tailwind 主题变量映射 */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --z-base: var(--z-base);
+  --z-sticky: var(--z-sticky);
+  --z-banner: var(--z-banner);
+  --z-header: var(--z-header);
+  --z-toast: var(--z-toast);
+  --z-transition: var(--z-transition);
+  --z-overlay: var(--z-overlay);
+  --duration-fast: var(--duration-fast);
+  --duration-base: var(--duration-base);
+  --duration-cinematic: var(--duration-cinematic);
+  --duration-epic: var(--duration-epic);
+  --ease-ark: var(--ease-ark);
+  --font-sans:
+    var(--font-manrope), 'Noto Sans SC Variable', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-serif:
+    var(--font-fraunces), 'Noto Serif SC Variable', 'Songti SC', ui-serif,
+    Georgia, Cambria, 'Times New Roman', Times, serif;
+  /* 像素字族（缝合像素 12px 等宽 zh_hans）— 仅用于元数据层：标签/编号/按钮文案/装饰 */
+  --font-pixel:
+    var(--font-fusion-pixel), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+/* 运行时字体组合栈 — 供 body / .display-serif / .meta-mono 等 CSS 类引用
+ * （@theme inline 的变量会被内联进工具类、不一定作为运行时变量存在，
+ * 故此处显式定义一份，保证 var(--font-sans/mono/serif) 必然可解析） */
+:root {
+  --font-sans:
+    var(--font-manrope), 'Noto Sans SC Variable', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-serif:
+    var(--font-fraunces), 'Noto Serif SC Variable', 'Songti SC', ui-serif,
+    Georgia, Cambria, 'Times New Roman', Times, serif;
+  /* 像素字族（缝合像素 12px 等宽 zh_hans）— 仅用于元数据层：标签/编号/按钮文案/装饰 */
+  --font-pixel:
+    var(--font-fusion-pixel), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+/**
+ * 设计系统主题变量 — 双主题（浅色为默认，深色通过 .dark 类切换）
+ *
+ * 浅色：浅粉底 + 深黑紫文字 + 深蓝强调 — 柔和现代
+ * 深色：纯黑底 + 暖白文字 + 琥珀强调 — 深邃技术感
+ */
+
+/* 浅色主题（默认） — 浅粉底 + 深黑紫 + 深蓝强调
+ *
+ * 设计要点：
+ *   - 背景：浅粉 #fdf5f7，温暖柔和，比纯白更有氛围
+ *   - 前景：深黑紫 #1e1233，带紫调的深色，比纯黑更有深度
+ *   - 强调色：深蓝 #1e40af（blue-800），沉稳鲜明
+ *   - 次级色：暖粉灰阶，层次分明
+ *   - 边框：紫调发丝线，融合背景
+ */
+:root {
+  --radius: 0.25rem;
+  /* 圆角例外 token — 编辑式风格默认直角，仅以下语义圆角被允许（见 FrontDoc-UID §11 白名单）：
+   *   --radius-input    输入框 / 行内代码 4px
+   *   --radius-capsule  悬浮胶囊容器 28px
+   *   --radius-capsule-item  胶囊内 Tab 项 22px
+   */
+  --radius-capsule: 28px;
+  --radius-capsule-item: 22px;
+  /* 浮层阴影 token — 克制且无发光：下拉/弹层仅用极淡投影与边框区分层次 */
+  --shadow-popover: 0 4px 24px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.08);
+  --background: #fdf5f7; /* 浅粉底，温暖柔和 */
+  --foreground: #1e1233; /* 深黑紫，比纯黑更有深度 */
+  --card: #ffffff;
+  --card-foreground: #1e1233;
+  --popover: #ffffff;
+  --popover-foreground: #1e1233;
+  --primary: #1e40af; /* 深蓝（blue-800），沉稳鲜明 */
+  --primary-foreground: #ffffff;
+  --secondary: #f0e8ee; /* 暖粉灰 */
+  --secondary-foreground: #1e1233;
+  --muted: #f8eef2; /* 浅粉灰 */
+  --muted-foreground: #6b5572; /* 紫灰，可读性好 */
+  --accent: #e8ecf5; /* 淡蓝灰 */
+  --accent-foreground: #1e1233;
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --border: rgba(30, 18, 51, 0.08); /* 紫调发丝线 */
+  --input: rgba(30, 18, 51, 0.1);
+  --ring: #1e40af;
+  --chart-1: #1e40af;
+  --chart-2: #ec4899;
+  --chart-3: #14b8a6;
+  --chart-4: #6366f1;
+  --chart-5: #8b5cf6;
+
+  /* 主题切换 token — 用于卡片悬停的细微叠加色 */
+  --hover-overlay: rgba(0, 0, 0, 0.015);
+  /* 装饰网格线 — 白色半透明发丝网格（叠加在深色背景装饰区），GENERAL 2.5 精确值令牌化 */
+  --grid-line: rgba(255, 255, 255, 0.03);
+  /* 番茄钟阶段色 token（U-1 颜色收口）— SVG stroke 无法引用 Tailwind 色板类，统一令牌化 */
+  --phase-focus: #f97316; /* 专注（orange-500 同色相） */
+  --phase-break: #10b981; /* 短休息（emerald-500 同色相） */
+  --phase-rest: #3b82f6; /* 长休息（blue-500 同色相） */
+}
+
+/* 深色主题（通过 .dark 类激活） */
+.dark {
+  --background: #000000;
+  --foreground: #f5f5f4;
+  --card: #0a0a0a;
+  --card-foreground: #f5f5f4;
+  --popover: #0a0a0a;
+  --popover-foreground: #f5f5f4;
+  --primary: #d4a574;
+  --primary-foreground: #000000;
+  --secondary: #131313;
+  --secondary-foreground: #f5f5f4;
+  --muted: #0f0f0f;
+  --muted-foreground: #8a8a85;
+  --accent: #1a1a1a;
+  --accent-foreground: #f5f5f4;
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #d4a574;
+  --chart-1: #d4a574;
+  --chart-2: #5bc9c5;
+  --chart-3: #e88565;
+  --chart-4: #c77dba;
+  --chart-5: #8b9dc3;
+
+  --hover-overlay: rgba(255, 255, 255, 0.02);
+  /* 番茄钟阶段色（深色档：提高明度保证纯黑底可读） */
+  --phase-focus: #fb923c; /* orange-400 */
+  --phase-break: #34d399; /* emerald-400 */
+  --phase-rest: #60a5fa; /* blue-400 */
+  /* 装饰网格线 — 深色主题略亮以保证可见度 */
+  --grid-line: rgba(255, 255, 255, 0.06);
+}
+
+/* z-index 层级 token — 集中管理全站层级，消除 ad-hoc 与注释维护依赖
+ *
+ * 层级体系（由低到高）：
+ *   --z-base       = 10   — 页面主要内容区域
+ *   --z-sticky     = 30   — 粘性页头 hero-acrylic / section-nav / capsule-sidebar
+ *   --z-banner     = 40   — 公告横幅 / 子页面导航
+ *   --z-header     = 50   — 顶部导航栏 / 下拉菜单 / Modal
+ *   --z-toast      = 60   — Toast 消息容器
+ *   --z-transition = 70   — 页面过渡遮罩 (page-transition)
+ *   --z-overlay    = 9998 — 全屏装饰层 (ark-scanline / noise-overlay)
+ *
+ * 注意：--z-banner(z-40) 与 --z-header(z-50) 之间，
+ * Navbar 移动端全屏菜单用 z-[45] 确保高于公告但低于 header，
+ * 该值不纳入 token（仅一处使用，无复用价值）。
+ */
+:root {
+  --z-base: 10;
+  --z-sticky: 30;
+  --z-banner: 40;
+  --z-header: 50;
+  --z-toast: 60;
+  --z-transition: 70;
+  --z-overlay: 9998;
+}
+
+/* 动画时长 token — 替代散落在全站的 duration-[800ms] 等硬编码
+ *
+ * 语义命名，便于全局统调：
+ *   --duration-fast      = 200ms — hover 颜色过渡、微交互
+ *   --duration-base      = 300ms — 标准过渡（常用）
+ *   --duration-cinematic = 800ms — Hero 折叠 / 焦点拉近入场
+ *   --duration-epic      = 1400ms — 首页莫比乌斯环入场
+ *
+ * 缓动曲线统一为项目级 EASE = cubic-bezier(0.16, 1, 0.3, 1)
+ */
+:root {
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+  --duration-cinematic: 800ms;
+  --duration-epic: 1400ms;
+  --ease-ark: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 开机屏占位（水合前）— 会话内已播放过时不渲染，避免重复访问时闪一下遮罩。
+ * 由 layout.tsx 的 beforeInteractive 内联脚本根据 sessionStorage 给 <html> 打 .boot-seen。 */
+html.boot-seen .boot-placeholder {
+  display: none;
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-feature-settings: 'palt' 1, 'kern' 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* logo 色板 — 仅用于装饰元素（莫比乌斯环、logo 周边光效）
+ * 主色板：粉蓝渐变（黎明日出色调）
+ * 浅色：#a0d0f0 浅蓝 + #f0b0c0 浅粉 + #4070e0 中蓝
+ * 深色：#90d0f0 浅蓝 + #f0c0d0 浅粉 + #5080e0 中蓝（略亮以维持深色背景可见度）
+ */
+:root {
+  --logo-blue: #4070e0;
+  --logo-blue-light: #80a0f0;
+  --logo-blue-pale: #a0d0f0;
+  --logo-pink: #f0b0c0;
+  --logo-pink-pale: #f0c0d0;
+  --logo-gradient: linear-gradient(135deg, #a0d0f0 0%, #f0b0c0 50%, #4070e0 100%);
+}
+
+.dark {
+  --logo-blue: #5080e0;
+  --logo-blue-light: #90c0f0;
+  --logo-blue-pale: #a0d0f0;
+  --logo-pink: #f0b0c0;
+  --logo-pink-pale: #f0c0d0;
+}
+
+/* ============= 编辑式工具类 ============= */
+
+/* 数字章节标记 — [01] [02] 风格 */
+.section-marker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* 发丝线 — 极细分割线 */
+.hairline {
+  height: 1px;
+  background: var(--border);
+  width: 100%;
+}
+
+/* 编辑式展示标题 — Fraunces + Noto Serif SC 衬线
+ * 字重 350 介于 light(300) 与 normal(400) 之间，更柔和
+ * opsz auto 让大字号自动用展示光学尺寸
+ * 中文衬线 Noto Serif SC 与 Fraunces 在视觉粗细上对齐 */
+.display-serif {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  font-feature-settings: 'liga' 1, 'calt' 1, 'kern' 1;
+}
+
+/* 衬线斜体强调 — 用于关键词点缀 */
+.serif-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 350;
+  font-optical-sizing: auto;
+  /* 斜体不压缩字距，保持优雅 */
+  letter-spacing: 0;
+}
+
+/* 元数据标签 — 等宽小字 */
+.meta-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+}
+
+/* 页面级像素元数据层 — 按像素标准，将元数据层（编号/标签/角标/章节标记）
+ * 从 JetBrains Mono 切换为 Fusion Pixel。统一 opt-in：在页面根节点加 .pixel-page 即生效；
+ * 历史页面 .about-page / .events-page 一并兼容。
+ * 选择器特异度 (0,2,0) 高于 .meta-mono / .tag-badge / Tailwind .font-mono (0,1,0)，可稳定覆盖。
+ * 管理员后台（/admin）不接入，保持其高密度数据表格可读性。 */
+.pixel-page .meta-mono,
+.pixel-page .tag-badge,
+.pixel-page .font-mono,
+.about-page .meta-mono,
+.about-page .tag-badge,
+.about-page .font-mono,
+.events-page .meta-mono,
+.events-page .tag-badge,
+.events-page .font-mono {
+  font-family: var(--font-pixel);
+}
+
+/* ============ 像素 DNA 卡（方案B）— 共享组件皮肤（全局生效） ============
+ * 参照「风格四要素拆解」DNA 卡 + 「融合示范」fusion-frame：
+ * 表面底色 + 边框 + 默认硬阴影 + 悬停抬升 + 右上角像素编号。
+ * 由 <DnaCard>（src/components/primitives/dna-card.tsx）渲染，全局生效——
+ * 任何页面使用 DnaCard 即得此皮肤，无需 page 作用域。
+ * 阴影用 color-mix 走主题令牌（深色琥珀 / 浅色蓝），双主题自适应。 */
+.dna-card {
+  position: relative;
+  /* 原则1：卡片内元素不溢出卡片（内容裁切在卡内） */
+  overflow: hidden;
+  /* 表面底色：foreground 8% 抬升（深色 ≈ #141414 接近 demo #131313；浅色 ≈ 微染近白） */
+  background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+  /* 边框：foreground 14%（深色 ≈ #242424 接近 demo #262626） */
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--background));
+  padding: 26px 24px 24px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+  transition: transform 0.15s steps(3), box-shadow 0.15s steps(3), border-color 0.2s ease;
+}
+.dna-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 7px 7px 0 color-mix(in srgb, var(--primary) 30%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+/* 右上角像素编号（DNA 卡同款 .no） */
+.dna-card .dna-corner {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  transition: color 0.2s ease;
+}
+.dna-card:hover .dna-corner {
+  color: var(--primary);
+}
+/* 元数据行 — tag + nameEn / date（像素字体，同 demo 融合示范 meta 行） */
+.dna-card .dna-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+.dna-card .dna-meta .dna-tag {
+  color: var(--primary);
+}
+.dna-card .dna-meta .dna-dim {
+  color: var(--muted-foreground);
+}
+
+/* ============ 索引铁路列表（列表选项 A · Index Railway）============
+ * 左侧像素编号 + 贯穿发丝铁路线 + 衬线标题 + 像素元数据行 + hover 转主色/箭头右移。
+ * 无盒装、无浮起，与既有章节/时间轴语言同源；列表行（border-b 密度优先）不套 DnaCard。
+ * 应用：/about 的信念与期望索引列表（FrontDoc-UID §15.9）。 */
+.idx-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.idx-rail > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 20px;
+  align-items: baseline;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+.idx-rail > li::before {
+  content: '';
+  position: absolute;
+  left: 27px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--foreground) 14%, var(--background));
+}
+.idx-rail .idx {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  background: var(--background);
+  padding: 2px 0;
+  transition: color 0.2s ease;
+}
+.idx-rail .idx-ttl {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(17px, 2.2vw, 24px);
+  color: var(--foreground);
+  line-height: 1.2;
+  transition: color 0.2s ease;
+}
+.idx-rail .idx-mt {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  margin-top: 8px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.idx-rail .idx-mt .k {
+  color: var(--primary);
+}
+.idx-rail .idx-arw {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--muted-foreground);
+  transition: transform 0.25s var(--ease-ark), color 0.2s ease;
+}
+.idx-rail > li:hover .idx-ttl,
+.idx-rail > li:hover .idx {
+  color: var(--primary);
+}
+.idx-rail > li:hover .idx-arw {
+  color: var(--primary);
+  transform: translateX(5px);
+}
+/* idx-rail 嵌入 DnaCard 时，编号遮罩底色对齐卡片表面（避免铁路线在编号处透出底差矩形） */
+.dna-card .idx-rail .idx {
+  background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+}
+
+/* ============ 标题底部虚影（标题选项 A · 像素错位虚影 Pixel Offset Echo）============
+ * 真实标题用衬线，背后叠一份像素字体的相同文本，向右下硬偏移、低透明度。
+ * 衬线 × 像素的错位 = 最贴切的「融合」表达。虚影 z-index 低于真标题、pointer-events:none、
+ * aria-hidden，纯装饰；仅大号衬线主标题（页面 Hero / 章节标题）使用，
+ * 不用于卡片/列表项/统计数字等小标题。
+ * 组件：<GhostTitle>（src/components/primitives/ghost-title.tsx）。
+ * 应用：全站主标题（FrontDoc-UID §15.10）。 */
+.ghost-title {
+  position: relative;
+}
+.ghost-title__echo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  transform: translate(8px, 12px);
+  font-family: var(--font-pixel);
+  font-size: 1em;
+  line-height: inherit;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+  opacity: 0.2;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+.ghost-title__content {
+  position: relative;
+  z-index: 1;
+}
+.ghost-title > :last-child {
+  position: relative;
+  z-index: 1;
+}
+
+/* ============ DNA 行卡列表（列表选项 B · DNA Row-Card）============
+ * 把 DNA 卡语言压扁为「横向行卡」：左侧主色硬边条 + 右上角像素编号 + 硬阴影 hover 抬升
+ * （与 DnaCard 同款 steps(3) 跳变）。列表密度 + 像素交互兼得。
+ * 应用：/join 加入流程列表（FrontDoc-UID §15.9）。 */
+.lst-dna {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lst-dna > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 24px 20px 28px;
+  background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--background));
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+  transition: transform 0.15s steps(3), box-shadow 0.15s steps(3), border-color 0.2s ease;
+}
+.lst-dna > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--primary);
+}
+.lst-dna .dna-corner {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  transition: color 0.2s ease;
+}
+.lst-dna .dna-ttl {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-size: clamp(17px, 2.2vw, 23px);
+  color: var(--foreground);
+  line-height: 1.25;
+}
+.lst-dna .dna-mt {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  margin-top: 8px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.lst-dna .dna-mt .k {
+  color: var(--primary);
+}
+.lst-dna .dna-arw {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--muted-foreground);
+  transition: transform 0.2s var(--ease-ark), color 0.2s ease;
+}
+.lst-dna > li:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 7px 7px 0 color-mix(in srgb, var(--primary) 30%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.lst-dna > li:hover .dna-corner {
+  color: var(--primary);
+}
+.lst-dna > li:hover .dna-ttl {
+  color: var(--primary);
+}
+.lst-dna > li:hover .dna-arw {
+  color: var(--primary);
+  transform: translateX(5px);
+}
+
+/* 12 栏栅格 — 可见栅格线（用于背景） */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px);
+  background-size: calc(100% / 12) 100%;
+}
+
+/* 字符级文字揭示动画 — 从下方clip-path 升起 */
+@keyframes char-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.char-reveal {
+  animation: char-reveal 0.8s var(--ease-ark) forwards;
+  opacity: 0;
+}
+
+/* 滚动揭示 — 整行从左往右擦除出现 */
+@keyframes wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.wipe-right {
+  animation: wipe-right 1s var(--ease-ark) forwards;
+}
+
+/* 滚动横向进度线 — 沿顶部移动 */
+@keyframes line-expand {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.line-expand {
+  animation: line-expand 1.2s var(--ease-ark) forwards;
+}
+
+/* 下划线动画 — 从左往右滑出 */
+.underline-grow {
+  position: relative;
+}
+.underline-grow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 0;
+  background: var(--primary);
+  transition: width 0.4s var(--ease-ark);
+}
+.underline-grow:hover::after {
+  width: 100%;
+}
+
+/* 卡片悬停 — 收敛到极简（去除浮起与发光） */
+.card-minimal {
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+.card-minimal:hover {
+  border-color: var(--primary);
+  background-color: var(--hover-overlay);
+}
+
+/* 焦点状态 — 语义化焦点环（颜色跟随主题 --primary，浅色蓝 / 深色琥珀）
+ * 全局兜底：所有可交互元素统一可见焦点环（键盘可达性基线）。
+ * 新代码统一使用 .focus-ring；.focus-amber 为历史别名（等宽无圆角风格遗留），
+ * 二者行为一致，全局 a/button 等提供基础兜底，互不冲突。
+ */
+.focus-ring:focus-visible,
+.focus-amber:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ============= 保留的旧工具类（向后兼容） ============= */
+
+/* 噪点纹理 — 大幅降低强度，仅作微妙质感 */
+.noise-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.008;
+  z-index: var(--z-overlay);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* 旧 fade-up — 替换为更克制的版本 */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s var(--ease-ark) forwards;
+  opacity: 0;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.8s ease forwards;
+  opacity: 0;
+}
+
+.animate-delay-100 { animation-delay: 100ms; }
+.animate-delay-200 { animation-delay: 200ms; }
+.animate-delay-300 { animation-delay: 300ms; }
+.animate-delay-400 { animation-delay: 400ms; }
+.animate-delay-500 { animation-delay: 500ms; }
+.animate-delay-600 { animation-delay: 600ms; }
+.animate-delay-700 { animation-delay: 700ms; }
+
+/* 旧 tag-badge — 替换为更编辑化的样式 */
+.tag-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  background: transparent;
+  border-radius: 0; /* 编辑化：直角 */
+}
+
+/* 旧 section-divider — 保留 */
+.section-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* ============= 长文排版 — 活动详情正文 =============
+ * 编辑式技术极简：衬线正文 + 等宽元信息 + 发丝线分割
+ * 全站唯一权威来源（原散落在 events/[id] 的内联 <style jsx global> 已迁移至此） */
+.prose-ark {
+  --prose-gap: 1.5rem;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: 0.005em;
+  max-width: 68ch;
+}
+
+.prose-ark > * + * {
+  margin-top: var(--prose-gap);
+}
+
+/* 章节标题 */
+.prose-ark h1,
+.prose-ark h2,
+.prose-ark h3,
+.prose-ark h4 {
+  font-family: var(--font-serif);
+  font-weight: 350;
+  font-optical-sizing: auto;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  scroll-margin-top: 6rem;
+}
+.prose-ark h2 {
+  font-size: 1.6rem;
+  margin-top: 3rem;
+  /* 编辑式章节标记：标题上方加发丝线与章节号风格引导 */
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.prose-ark h3 {
+  font-size: 1.25rem;
+  margin-top: 2.25rem;
+}
+.prose-ark h4 {
+  font-size: 1.05rem;
+  margin-top: 1.75rem;
+  color: var(--muted-foreground);
+}
+
+/* 行内代码 */
+.prose-ark code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--hover-overlay);
+  border: 1px solid var(--border);
+  padding: 0.1em 0.4em;
+  border-radius: 2px;
+  color: var(--primary);
+}
+
+/* 代码块 — 终端风格 */
+.prose-ark pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+}
+.prose-ark pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--foreground);
+}
+
+/* 引用 — 左侧发丝线 */
+.prose-ark blockquote {
+  border-left: 2px solid var(--primary);
+  padding-left: 1.25rem;
+  margin-left: 0;
+  color: var(--muted-foreground);
+  font-style: italic;
+  font-family: var(--font-serif);
+  font-weight: 350;
+}
+
+/* 链接 — 下划线从左滑出 */
+.prose-ark a {
+  color: var(--foreground);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  transition: border-color 0.3s var(--ease-ark);
+}
+.prose-ark a:hover {
+  border-color: var(--primary);
+}
+
+/* 有序/无序列表 */
+.prose-ark ul,
+.prose-ark ol {
+  padding-left: 1.5rem;
+}
+.prose-ark li {
+  margin-top: 0.5rem;
+}
+.prose-ark ul li::marker {
+  color: var(--primary);
+}
+.prose-ark ol li::marker {
+  font-family: var(--font-mono);
+  color: var(--muted-foreground);
+}
+
+/* 图片 — 圆角 + 轻微描边 */
+.prose-ark img {
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  width: 100%;
+}
+
+/* 表格 — 等宽元信息 + 发丝线 */
+.prose-ark table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.prose-ark th,
+.prose-ark td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+}
+.prose-ark th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* 水平分割 — 编辑式发丝线 */
+.prose-ark hr {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 3rem 0;
+}
+
+/* 动效守卫 — 尊重用户减少动态偏好（全局统一收敛，覆盖全站动效类） */
+@media (prefers-reduced-motion: reduce) {
+  /* 第三方 prose 覆盖 · 已审批（GENERAL 2.5 例外项，须集中） */
+  .prose-ark a,
+  .prose-ark * {
+    transition: none !important;
+  }
+
+  /* 全站 CSS 动画类统一降级：入场/揭示/脉冲动画 → 立即定格完成态 */
+  .char-reveal,
+  .wipe-right,
+  .line-expand,
+  .animate-fade-up,
+  .animate-fade-in,
+  .ark-cinematic-reveal,
+  .ark-wipe-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+  }
+
+  /* 状态圆点脉冲 — 降级为静态 */
+  .ark-status-dot::after {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  /* 开机遮罩光标 — 降级为静态（BootScreen） */
+  .boot-screen-cursor {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  /* 下划线滑出 — 直接显示，避免 hover 动画 */
+  .underline-grow::after {
+    transition: none !important;
+  }
+  .underline-grow:hover::after {
+    width: 100%;
+  }
+
+  /* 全局滚动行为 */
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* 选中文本 — 琥珀色 */
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* 主题切换过渡 — 仅对 body 和特定元素应用，避免 html * 全局选择器造成性能问题
+ * （html * 会让浏览器对每个 DOM 节点每帧计算 transition，配合 Canvas RAF 导致 CPU 满载） */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+body,
+.bg-themed,
+.card-minimal {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* ============= 工业风视觉元素（ark-* 工具类） =============
+ *
+ * 应用位置：
+ *   - .ark-divider // 工业双斜杠分隔
+ *   - .ark-corner-bracket 角标 [ ] 装饰
+ *   - .ark-scanline 扫描线纹理叠加
+ *   - .ark-cinematic-reveal 影院级入场动画
+ *   - .ark-status-dot 状态圆点（脉冲呼吸）
+ */
+
+/* Hero 收缩态亚克力框 — 借鉴彩蛋卡片的毛玻璃质感
+ * 应用位置：各页 Hero 收缩后 sticky 顶栏背景
+ * 60% 背景色保证文字可读性 + 24px 模糊 + 150% 饱和度提升
+ */
+.hero-acrylic {
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-popover);
+}
+
+/* 工业双斜杠分隔标签 — 3yearsZ Design // 风格 */
+.ark-divider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.ark-divider::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: var(--primary);
+}
+.ark-divider::after {
+  content: '//';
+  color: var(--primary);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* 工业角标 — 包裹标题或卡片的 [ ] 装饰 */
+.ark-corner-bracket {
+  position: relative;
+}
+.ark-corner-bracket::before,
+.ark-corner-bracket::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--primary);
+  pointer-events: none;
+}
+.ark-corner-bracket::before {
+  top: -4px;
+  left: -4px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.ark-corner-bracket::after {
+  bottom: -4px;
+  right: -4px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+
+/* 扫描线纹理 — 极淡的水平扫描线，叠加在背景上
+ * 移除 mix-blend-mode: overlay（会降低文字对比度并触发额外合成层），
+ * 改用普通叠加并调低透明度，兼顾质感与可读性/性能。
+ */
+.ark-scanline {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-overlay);
+  opacity: 0.025;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    currentColor 2px,
+    currentColor 3px
+  );
+  color: var(--foreground);
+}
+
+/* 减少动态偏好下禁用扫描线 */
+@media (prefers-reduced-motion: reduce) {
+  .ark-scanline {
+    opacity: 0;
+  }
+}
+
+/* 开机遮罩光标闪烁 — BootScreen 使用 */
+@keyframes crt-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 状态圆点 — 呼吸脉冲，用于活动状态标记 */
+.ark-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  position: relative;
+  vertical-align: middle;
+}
+.ark-status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--primary);
+  animation: ark-pulse 2s ease-out infinite;
+}
+@keyframes ark-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* 影院级揭示 — scale + blur + opacity 慢入
+ * 模拟电影镜头焦点拉近的过程，2 秒内完成 */
+@keyframes ark-cinematic {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(12px);
+  }
+  60% {
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.ark-cinematic-reveal {
+  animation: ark-cinematic 1.8s var(--ease-ark) forwards;
+  opacity: 0;
+}
+
+/* 横向擦除揭示 — 用于工业感文本行进入 */
+@keyframes ark-wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+.ark-wipe-in {
+  animation: ark-wipe-in 1s var(--ease-ark) forwards;
+}
+
+/* 链接 hover — 工业感反向擦除 */
+.ark-link {
+  position: relative;
+  display: inline-block;
+  transition: color 0.3s ease;
+}
+.ark-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.5s var(--ease-ark);
+}
+.ark-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* 强制全局 will-change 优化 — 避免首次动画跳帧 */
+.ark-cinematic-reveal,
+.ark-wipe-in {
+  will-change: transform, opacity, filter;
+}
+
+/* ─── 统一按钮系统 — 编辑式技术极简 ───
+ *
+ * 三种标准 variant：
+ *   btn-primary  — 主要操作（solid primary 背景）
+ *   btn-danger   — 破坏性操作（solid destructive 背景）
+ *   btn-outline  — 描边/次要操作（透明 + border）
+ *
+ * 设计原则：
+ *   - 等宽字体 12px uppercase tracking-wider
+ *   - focus-amber 可访问性焦点环
+ *   - disabled:opacity-30 + cursor-not-allowed
+ *   - transition-colors 统一过渡
+ *
+ * 每个 variant 有两个尺寸：
+ *   .btn-primary（大按钮 px-6 py-3）
+ *   .btn-primary-sm（小按钮 px-3 py-1.5 text-[11px]）
+ */
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-primary:hover {
+  opacity: 0.9;
+}
+.btn-primary:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-primary-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-primary-sm:hover {
+  opacity: 0.9;
+}
+.btn-primary-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-danger:hover {
+  opacity: 0.9;
+}
+.btn-danger:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* SM 尺寸：对齐 btn-primary-sm / btn-outline-danger-sm 的 padding/gap/font-size，
+ * 修复 danger 变体此前 sm/xs 误用 MD 类（btn-danger）导致尺寸偏大（FrontDoc-UID.md §16 §3.2） */
+.btn-danger-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-danger-sm:hover {
+  opacity: 0.9;
+}
+.btn-danger-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-outline:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.btn-outline:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-outline-sm:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.btn-outline-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ─── 像素按钮对（pixel / pixel-outline）— 像素风格硬阴影 + 按压位移 ───
+ *
+ * 仅用于首页 Hero CTA 等像素元数据层场景（按钮文案走 --font-pixel）。
+ * 设计语言：
+ *   - 实色硬阴影 4px 4px 0（无模糊、无透明度渐变），hover 上浮 2px、active 按压 2px
+ *   - transition 用 steps(2) 制造像素级「跳变」手感，区别于其他变体的平滑过渡
+ *   - 主次按钮统一同一实色阴影（用户确认：次按钮不做弱化阴影）
+ *   - 颜色全部走双主题令牌（foreground/background/muted-foreground），不写死灰阶
+ * 盒模型对齐 md 尺寸（px-6 py-3 / gap-3 / 12px），sm 变体对齐 -sm 系列。
+ */
+.btn-pixel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  border: 1px solid var(--foreground);
+  box-shadow: 4px 4px 0 var(--muted-foreground);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--muted-foreground);
+}
+.btn-pixel:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--muted-foreground);
+}
+.btn-pixel:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 4px 4px 0 var(--muted-foreground);
+}
+
+.btn-pixel-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--foreground);
+  color: var(--background);
+  border: 1px solid var(--foreground);
+  box-shadow: 3px 3px 0 var(--muted-foreground);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel-sm:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--muted-foreground);
+}
+.btn-pixel-sm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--muted-foreground);
+}
+.btn-pixel-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 3px 3px 0 var(--muted-foreground);
+}
+
+/* 次要像素按钮：与主按钮完全相同的实色硬阴影，仅底色透明；
+ * hover 反转为实底（foreground 底 + background 字），保持像素语言一致 */
+.btn-pixel-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  box-shadow: 4px 4px 0 var(--muted-foreground);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel-outline:hover {
+  background: var(--foreground);
+  color: var(--background);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--muted-foreground);
+}
+.btn-pixel-outline:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--muted-foreground);
+}
+.btn-pixel-outline:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 4px 4px 0 var(--muted-foreground);
+}
+
+.btn-pixel-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  box-shadow: 3px 3px 0 var(--muted-foreground);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel-outline-sm:hover {
+  background: var(--foreground);
+  color: var(--background);
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--muted-foreground);
+}
+.btn-pixel-outline-sm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--muted-foreground);
+}
+.btn-pixel-outline-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 3px 3px 0 var(--muted-foreground);
+}
+
+/* 破坏性像素按钮：底色走 --destructive 令牌，硬阴影 3px + steps(2) 按压位移；
+ * 与 .btn-pixel 同语言，仅色彩语义改为 destructive，用于清空 / 删除等高风险操作 */
+.btn-pixel-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  border: 1px solid var(--destructive);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel-danger:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+.btn-pixel-danger:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+.btn-pixel-danger:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+
+.btn-pixel-danger-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  border: 1px solid var(--destructive);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    transform 0.1s steps(2),
+    box-shadow 0.1s steps(2),
+    background 0.15s,
+    color 0.15s;
+}
+.btn-pixel-danger-sm:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+.btn-pixel-danger-sm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+.btn-pixel-danger-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--destructive) 60%, #000);
+}
+
+/* ─── 打字机逐字入场（高刷丝滑硬件加速） ───
+ *
+ * 配合 TypewriterTitle 组件使用：字符级硬件加速升起入场。
+ * - 字符 span 默认 opacity:0，动画延迟由组件内联 style 注入
+ * - 采用 var(--ease-ark) 曲线 + will-change: transform, opacity，
+ *   在 120Hz/144Hz/240Hz 高刷屏上丝滑升起，彻底消除 steps(6) 造成的 12fps 顿挫假象。
+ * - prefers-reduced-motion：跳过动画直接显示（避免无障碍用户等待/卡死）
+ * - 光标 .typewriter-cursor 为 tagline 等处的闪烁编辑符 ▌ */
+.typewriter-ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(18px);
+  animation: typewriterIn 0.55s var(--ease-ark) forwards;
+  will-change: transform, opacity;
+}
+@keyframes typewriterIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.typewriter-cursor {
+  display: inline-block;
+  color: var(--primary);
+  animation: typewriterBlink 1.1s steps(1) infinite;
+}
+@keyframes typewriterBlink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-ch {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* 主色描边按钮 — 收口全站散落的 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5
+ * 尺寸/padding/font 对齐 outline，仅颜色换 primary（FrontDoc-UID.md §16 §7 Step1） */
+.btn-primary-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--primary);
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-primary-outline:hover {
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+.btn-primary-outline:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-primary-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--primary);
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-primary-outline-sm:hover {
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+.btn-primary-outline-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* amber 状态键 — 收口全站散落的 border-amber-500/40 text-amber-500（草稿/待审/警告类操作，
+ * 如任务"关闭"）；颜色用 Tailwind amber-500 #f59e0b，盒模型对齐其他实色变体（FrontDoc-UID.md §16 §7 Step2） */
+.btn-amber {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  color: #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-amber:hover {
+  background: color-mix(in srgb, #f59e0b 10%, transparent);
+}
+.btn-amber:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-amber-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-amber-sm:hover {
+  background: color-mix(in srgb, #f59e0b 10%, transparent);
+}
+.btn-amber-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* filled 反色键 — 收口 bg-[var(--foreground)] text-[var(--background)]（反色保存/发布键），
+ * 盒模型对齐其他实色变体（border:1px solid transparent，与描边变体同高） */
+.btn-filled {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-filled:hover {
+  opacity: 0.85;
+}
+.btn-filled:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-filled-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--foreground);
+  color: var(--background);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: opacity 0.2s;
+}
+.btn-filled-sm:hover {
+  opacity: 0.85;
+}
+.btn-filled-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* 方形图标按钮 — 收口手写 w-8 h-8 border 图标键（如 markdown 编辑器工具栏），
+ * 固定 2rem×2rem、居中、描边 + hover 主色（FrontDoc-UID.md §16 §7 Step3） */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-icon:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 徽章 — 收口全站手写 meta-mono px-2 py-0.5 border 徽章三元（green/emerald/amber/red 各写各的），
+ * 统一直角、等宽 10px、uppercase、无圆角；语义色走 badge-*（FrontDoc-UID.md §16 §7 Step-Badge） */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.badge-muted {
+  color: var(--muted-foreground);
+}
+.badge-primary {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.badge-success {
+  border-color: color-mix(in srgb, #10b981 40%, transparent);
+  color: #10b981;
+}
+.badge-amber {
+  border-color: color-mix(in srgb, #f59e0b 40%, transparent);
+  color: #f59e0b;
+}
+.badge-danger {
+  border-color: color-mix(in srgb, var(--destructive) 40%, transparent);
+  color: var(--destructive);
+}
+
+/* Tab/筛选控件 — 收口手写筛选 Tab 的选中态（8%/5%/6% 飘忽、实心/描边混用），
+ * 统一为两套形态：胶囊描边（.tab-chip，主用于 admin/tools 筛选）与下划线（.tab-underline）
+ * （FrontDoc-UID.md §16 §7 Step-Tab） */
+.tab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.tab-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.tab-chip-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.tab-chip-danger-active {
+  border-color: var(--destructive);
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 6%, transparent);
+}
+
+.tab-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: color 0.2s;
+}
+.tab-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+  transition: background 0.2s;
+}
+.tab-underline-active {
+  color: var(--primary);
+}
+.tab-underline-active::after {
+  background: var(--primary);
+}
+
+/* ─── 按钮系统扩展（FrontDoc-UID.md §16 §3.2）───
+ * 在原有 primary / outline / danger 三套基础上补齐：
+ *   btn-outline-danger — 描边危险（hover 转 destructive，替代手搓 hover:text-[var(--destructive)]）
+ *   btn-ghost          — 纯文字按钮（替代 meta-mono 文本操作按钮）
+ *   btn-xs             — 紧凑尺寸（对齐 font-[10px] compact / 关注按钮）
+ *   btn-active         — 选中/按下态修饰（与 Button active prop 联动，替代散落 className 覆盖）
+ *   btn-page           — 分页专用（共享，active 复用 .btn-active）
+ * 风格一致：直角方形、等宽字体、无圆角、transition-colors。
+ */
+
+.btn-outline-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  color: var(--destructive);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--destructive);
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-outline-danger:hover {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+}
+.btn-outline-danger:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-outline-danger-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--destructive);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--destructive);
+  transition: background 0.2s, opacity 0.2s;
+}
+.btn-outline-danger-sm:hover {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+}
+.btn-outline-danger-sm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: color 0.2s, opacity 0.2s;
+}
+.btn-ghost:hover {
+  color: var(--foreground);
+}
+.btn-ghost:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-xs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-xs:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.btn-xs:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* 选中/按下态修饰 — 与 outline / ghost / page 组合使用（solid 变体请勿套用） */
+.btn-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+.btn-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-page:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.btn-page:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Hero 入场统一过渡 — 替代全站散落的 duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]
+ *
+ * 所有子页面的 Hero 标题/副标题/描述块均使用：
+ *   <div className="hero-reveal">
+ * 等价于同时写入 transition-duration + transition-timing-function，
+ * 配合 motion primitives 的 opacity/transform 属性驱动。
+ */
+.hero-reveal {
+  transition-duration: var(--duration-cinematic);
+  transition-timing-function: var(--ease-ark);
+}
+
+/* 数字滚动原语 — components/primitives/rolling-number.tsx（跨作用域共享）
+ *
+ * 每位数字是一条 0-9 竖列，值变化时 translateY 平移；
+ * 时长由组件内联注入（默认 460ms），此处只定义结构与过渡属性。
+ * 字号/字重/颜色由父级决定（本原语不设视觉样式）。 */
+.rolling-number { display: inline-flex; height: 1em; overflow: hidden; }
+.rolling-dig { display: inline-block; height: 1em; overflow: hidden; }
+.rolling-col {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: var(--ease-ark);
+  will-change: transform;
+}
+.rolling-col span { height: 1em; line-height: 1; width: 1ch; text-align: center; }
+.rolling-static { display: inline-block; height: 1em; line-height: 1; }
+
+/* ============ §17 Rhine 终端作用域（/lab 专用 · 2026-09 引入） ============
+ *
+ * 风格以 RhineLabUI（github.com/LBEILC/RhineLabUI）仓库为准：
+ * 暖灰纸底 + 黑色文字 + 杏金选中信号 + 细发丝线 + 紧凑排字。
+ * 决策豁免：本作用域内的终端动效（标志绘制 / 权限扫描 / 黑条横扫 / 黑白闪切）
+ * 与后续 3D 透射 / 折射 / 景深、摄像机编排 + spring 物理，不视为违反 §11 禁止清单。
+ * 约束：--rhine-* 令牌与 .rhine-* 类 MUST NOT 泄露出 /lab 作用域；
+ * 不得反向污染全局双主题（--background / --primary 等全局令牌保持不变）。
+ */
+.rhine-scope {
+  --rhine-paper: #eae5e1;
+  --rhine-paper-deep: #e2dcd6;
+  --rhine-ink: #141210;
+  --rhine-ink-dim: #6f6a64;
+  --rhine-amber: #e07b39;
+  --rhine-amber-dim: rgba(224, 123, 57, 0.14);
+  --rhine-hairline: rgba(20, 18, 16, 0.14);
+  --rhine-mono: "MiSans", "PingFang SC", "Microsoft YaHei", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --rhine-sans: "MiSans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* —— BootSequence 开场（components/effects/boot-sequence.tsx） —— */
+.rhine-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--rhine-ink);
+  animation: rhine-blink 0.9s steps(1) infinite;
+}
+@keyframes rhine-blink {
+  50% { opacity: 0; }
+}
+
+.rhine-ring {
+  fill: none;
+  stroke: var(--rhine-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: rhine-draw 900ms var(--ease-ark) forwards;
+}
+.rhine-ring.r2 {
+  animation-duration: 700ms;
+  animation-delay: 620ms;
+}
+@keyframes rhine-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.rhine-bl {
+  opacity: 0;
+  transform: translateY(10px);
+  font-family: var(--rhine-mono);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  animation: rhine-rise 620ms var(--ease-ark) forwards;
+}
+.rhine-bl.l1 { font-size: clamp(18px, 2.4vw, 30px); font-weight: 600; animation-delay: 1050ms; }
+.rhine-bl.l2 { font-size: clamp(11px, 1.3vw, 15px); color: var(--rhine-ink-dim); margin-top: 10px; animation-delay: 1250ms; }
+.rhine-bl.l3 { font-size: clamp(10px, 1.1vw, 12px); font-weight: 300; color: var(--rhine-ink-dim); margin-top: 6px; letter-spacing: 0.5em; animation-delay: 1450ms; }
+@keyframes rhine-rise {
+  to { opacity: 1; transform: none; }
+}
+
+.rhine-row {
+  font-family: var(--rhine-mono);
+  font-size: clamp(13px, 1.6vw, 20px);
+  letter-spacing: 0.22em;
+  opacity: 0;
+  animation: rhine-rise 380ms var(--ease-ark) forwards;
+}
+.rhine-row:nth-child(2) { animation-delay: 420ms; }
+.rhine-row:nth-child(3) { animation-delay: 900ms; color: var(--rhine-ink-dim); }
+.rhine-ok { color: var(--rhine-amber); font-weight: 600; }
+
+.rhine-sring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--rhine-ink); }
+.rhine-sring.outer-w {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px var(--rhine-ink);
+  transform: scale(1.6);
+  animation: rhine-converge 780ms var(--ease-ark) forwards;
+}
+.rhine-sring.inner-b {
+  transform: scale(1.9);
+  border-width: 1.5px;
+  animation: rhine-converge 780ms var(--ease-ark) 120ms forwards;
+}
+@keyframes rhine-converge {
+  to { transform: scale(1); }
+}
+.rhine-arc {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--rhine-ink);
+  border-bottom-color: var(--rhine-ink);
+  animation: rhine-spinrev 1400ms linear infinite;
+}
+@keyframes rhine-spinrev {
+  to { transform: rotate(-360deg); }
+}
+.rhine-node {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rhine-amber);
+  opacity: 0;
+  animation: rhine-nodepop 260ms steps(2) 700ms forwards;
+}
+.rhine-node.n1 { left: 50%; top: -5px; margin-left: -5px; }
+.rhine-node.n2 { left: 50%; bottom: -5px; margin-left: -5px; }
+@keyframes rhine-nodepop {
+  to { opacity: 1; }
+}
+.rhine-core {
+  position: absolute;
+  inset: 38%;
+  background: var(--rhine-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  animation: rhine-corejump 900ms steps(4) 350ms both;
+}
+@keyframes rhine-corejump {
+  0% { transform: scale(0.6); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.rhine-scanlabel {
+  position: absolute;
+  left: 50%;
+  bottom: -34px;
+  transform: translateX(-50%);
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--rhine-ink-dim);
+  white-space: nowrap;
+}
+.rhine-scanlabel b { color: var(--rhine-amber); font-weight: 600; }
+
+.rhine-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: clamp(64px, 10vw, 120px);
+  margin-top: calc(clamp(64px, 10vw, 120px) / -2);
+  background: var(--rhine-ink);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  animation: rhine-sweep 700ms var(--ease-ark) 120ms both;
+}
+.rhine-bar span {
+  font-family: var(--rhine-mono);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: clamp(20px, 3.2vw, 42px);
+  letter-spacing: 0.3em;
+  padding-left: 8vw;
+  white-space: nowrap;
+}
+@keyframes rhine-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.rhine-sub {
+  position: absolute;
+  top: calc(50% + clamp(52px, 8vw, 96px));
+  left: 8vw;
+  font-family: var(--rhine-mono);
+  font-size: clamp(10px, 1.2vw, 13px);
+  letter-spacing: 0.5em;
+  color: var(--rhine-ink-dim);
+  opacity: 0;
+  animation: rhine-flashin 200ms steps(2) 900ms forwards;
+}
+@keyframes rhine-flashin {
+  to { opacity: 1; }
+}
+.rhine-cut { animation: rhine-bwcut 320ms steps(2) 1; }
+@keyframes rhine-bwcut {
+  0% { filter: invert(1); }
+  100% { filter: invert(0); }
+}
+
+.rhine-brandmini {
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.5em;
+  color: var(--rhine-ink-dim);
+  text-transform: uppercase;
+  text-align: center;
+}
+.rhine-enter-btn {
+  font-family: var(--rhine-mono);
+  font-size: 14px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--rhine-ink);
+  color: var(--rhine-ink);
+  padding: 16px 42px 16px 46px;
+  cursor: pointer;
+  transition: background 240ms var(--ease-ark), color 240ms var(--ease-ark);
+}
+.rhine-enter-btn:hover,
+.rhine-enter-btn:focus-visible {
+  background: var(--rhine-ink);
+  color: var(--rhine-paper);
+  outline: none;
+}
+.rhine-enter-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--rhine-paper), 0 0 0 4px var(--rhine-amber);
+}
+
+/* —— /lab 大厅 —— */
+.rhine-kicker {
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--rhine-amber);
+  text-transform: uppercase;
+}
+.rhine-btn {
+  display: inline-block;
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  border: 1px solid var(--rhine-ink);
+  color: var(--rhine-ink);
+  padding: 13px 26px;
+  cursor: pointer;
+  transition: background 200ms var(--ease-ark), color 200ms var(--ease-ark);
+}
+.rhine-btn:hover,
+.rhine-btn:focus-visible {
+  background: var(--rhine-ink);
+  color: var(--rhine-paper);
+  outline: none;
+}
+.rhine-btn.ghost {
+  border-color: var(--rhine-hairline);
+  color: var(--rhine-ink-dim);
+}
+.rhine-btn.ghost:hover,
+.rhine-btn.ghost:focus-visible {
+  border-color: var(--rhine-ink);
+  color: var(--rhine-ink);
+  background: none;
+}
+
+/* —— /lab/archive 档案柜（app/lab/archive） —— */
+.rhine-topbtn {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border: 1px solid var(--rhine-hairline);
+  color: var(--rhine-ink-dim);
+  transition: border-color 200ms var(--ease-ark), color 200ms var(--ease-ark);
+  cursor: pointer;
+}
+.rhine-topbtn:hover,
+.rhine-topbtn:focus-visible { border-color: var(--rhine-ink); color: var(--rhine-ink); outline: none; }
+.rhine-topbtn b { color: var(--rhine-amber); font-weight: 600; }
+
+.rhine-cat {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 20px;
+  border-left: 2px solid transparent;
+  transition: background 200ms var(--ease-ark);
+  cursor: pointer;
+}
+.rhine-cat:hover { background: rgba(20, 18, 16, 0.04); }
+.rhine-cat:focus-visible { outline: 1.5px solid var(--rhine-amber); outline-offset: -2px; }
+.rhine-cat.active { border-left-color: var(--rhine-amber); background: var(--rhine-amber-dim); }
+.rhine-cat .no {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  color: var(--rhine-ink-dim);
+  letter-spacing: 0.1em;
+}
+.rhine-cat.active .no { color: var(--rhine-amber); }
+.rhine-cat .name { font-size: 13px; font-weight: 600; }
+.rhine-cat .en {
+  font-family: var(--rhine-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--rhine-ink-dim);
+  text-transform: uppercase;
+  margin-left: auto;
+}
+
+.rhine-arow {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 24px;
+  border-bottom: 1px solid var(--rhine-hairline);
+  position: relative;
+  transition: background 160ms var(--ease-ark);
+  cursor: pointer;
+}
+.rhine-arow:hover { background: rgba(20, 18, 16, 0.035); }
+.rhine-arow:focus-visible { outline: 1.5px solid var(--rhine-amber); outline-offset: -2px; }
+.rhine-arow.sel { background: var(--rhine-amber-dim); }
+.rhine-arow.sel::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--rhine-amber);
+}
+.rhine-arow .rid {
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--rhine-ink-dim);
+}
+.rhine-arow.sel .rid { color: var(--rhine-amber); font-weight: 600; }
+.rhine-arow .rtitle { font-size: 14px; font-weight: 600; }
+.rhine-arow .rmeta {
+  display: block;
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  color: var(--rhine-ink-dim);
+  letter-spacing: 0.08em;
+  margin-top: 3px;
+}
+.rhine-arow .rfav {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  color: var(--rhine-amber);
+  letter-spacing: 0.1em;
+  visibility: hidden;
+}
+.rhine-arow.faved .rfav { visibility: visible; }
+
+/* 标题快切：先 140ms 闪动，随后塌成黑色横条，停止后移除类即恢复 */
+.rhine-flick { animation: rhine-tflick 140ms steps(2) 1, rhine-tbar 0ms 140ms forwards; }
+@keyframes rhine-tflick { 50% { opacity: 0.15; } }
+@keyframes rhine-tbar { to { color: transparent; background: var(--rhine-ink); } }
+
+
+/* 覆盖层（详情 / 检索 / 收藏共用骨架） */
+.rhine-ov {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-transition);
+  background: var(--rhine-paper);
+  color: var(--rhine-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease-ark);
+  display: flex;
+  flex-direction: column;
+}
+.rhine-ov.on { opacity: 1; pointer-events: auto; }
+.rhine-ov-head {
+  flex: none;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--rhine-hairline);
+}
+.rhine-back {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--rhine-ink-dim);
+  padding: 7px 12px;
+  border: 1px solid var(--rhine-hairline);
+  cursor: pointer;
+  transition: border-color 200ms var(--ease-ark), color 200ms var(--ease-ark);
+}
+.rhine-back:hover,
+.rhine-back:focus-visible { color: var(--rhine-ink); border-color: var(--rhine-ink); outline: none; }
+
+/* 详情：左侧档案盒视觉（2D 占位，3D 由方案 B 提供） */
+.rhine-abox { position: relative; width: 240px; height: 178px; }
+.rhine-abox .cover {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(20, 18, 16, 0.3);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18) 45%, rgba(20, 18, 16, 0.05));
+  box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.22), 8px 10px 24px rgba(20, 18, 16, 0.12);
+}
+.rhine-abox .strip {
+  position: absolute; left: 14px; top: 14px; bottom: 14px;
+  width: 5px;
+  background: var(--rhine-amber);
+}
+.rhine-abox .plate {
+  position: absolute; right: 16px; bottom: 14px;
+  background: var(--rhine-paper);
+  border: 1px solid var(--rhine-hairline);
+  padding: 6px 10px;
+  font-family: var(--rhine-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.rhine-abox .scanln {
+  position: absolute; left: 0; right: 0; top: -30px;
+  height: 22px;
+  background: linear-gradient(to bottom, transparent, rgba(224, 123, 57, 0.28), transparent);
+  animation: rhine-scanmv 2.6s var(--ease-ark) infinite;
+}
+@keyframes rhine-scanmv {
+  0% { top: -30px; }
+  60%, 100% { top: 110%; }
+}
+
+.rhine-dtab {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  color: var(--rhine-ink-dim);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.rhine-dtab:hover { color: var(--rhine-ink); }
+.rhine-dtab:focus-visible { outline: 1.5px solid var(--rhine-amber); outline-offset: 2px; }
+.rhine-dtab.active { color: var(--rhine-ink); border-bottom-color: var(--rhine-amber); }
+
+.rhine-actbtn {
+  padding: 12px 22px;
+  border: 1px solid var(--rhine-ink);
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  transition: background 200ms var(--ease-ark), color 200ms var(--ease-ark);
+  cursor: pointer;
+}
+.rhine-actbtn:hover,
+.rhine-actbtn:focus-visible { background: var(--rhine-ink); color: var(--rhine-paper); outline: none; }
+.rhine-actbtn.ghost { border-color: var(--rhine-hairline); color: var(--rhine-ink-dim); }
+.rhine-actbtn.ghost:hover,
+.rhine-actbtn.ghost:focus-visible { border-color: var(--rhine-ink); color: var(--rhine-ink); background: none; }
+.rhine-actbtn.saved { border-color: var(--rhine-amber); color: var(--rhine-amber); }
+.rhine-actbtn.saved:hover,
+.rhine-actbtn.saved:focus-visible { background: var(--rhine-amber); color: var(--rhine-paper); }
+
+/* 设置面板选项按钮（三选 / 开关复用） */
+.rhine-choice {
+  min-width: 76px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--rhine-hairline);
+  font-family: var(--rhine-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--rhine-ink-dim);
+  cursor: pointer;
+  transition: background 200ms var(--ease-ark), color 200ms var(--ease-ark), border-color 200ms var(--ease-ark);
+}
+.rhine-choice:hover,
+.rhine-choice:focus-visible { border-color: var(--rhine-ink); color: var(--rhine-ink); outline: none; }
+.rhine-choice[aria-pressed="true"],
+.rhine-choice[aria-checked="true"] {
+  background: var(--rhine-ink);
+  color: var(--rhine-paper);
+  border-color: var(--rhine-ink);
+}
+.rhine-choice:focus-visible { box-shadow: 0 0 0 2px var(--rhine-amber); }
+
+/* 检索 */
+.rhine-sr {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--rhine-hairline);
+  cursor: pointer;
+}
+.rhine-sr:hover,
+.rhine-sr:focus-visible,
+.rhine-sr.sel { background: var(--rhine-amber-dim); outline: none; }
+.rhine-sr .sid { font-family: var(--rhine-mono); font-size: 11px; color: var(--rhine-amber); }
+.rhine-sr .st { font-size: 13px; font-weight: 600; }
+.rhine-sr .sc {
+  font-family: var(--rhine-mono);
+  font-size: 9px;
+  color: var(--rhine-ink-dim);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* 收藏卡 */
+.rhine-favcard {
+  border: 1px solid var(--rhine-hairline);
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 200ms var(--ease-ark), transform 200ms var(--ease-ark), box-shadow 200ms var(--ease-ark);
+}
+.rhine-favcard:hover,
+.rhine-favcard:focus-visible {
+  border-color: var(--rhine-ink);
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 rgba(20, 18, 16, 0.2);
+  outline: none;
+}
+.rhine-favcard .fid {
+  font-family: var(--rhine-mono);
+  font-size: 10px;
+  color: var(--rhine-amber);
+  letter-spacing: 0.14em;
+}
+.rhine-favcard .ft { font-size: 13px; font-weight: 600; margin-top: 6px; }
+
+/* 减少动态效果：压制作用域内全部动画（BootSequence 另有 JS 侧直跳逻辑） */
+@media (prefers-reduced-motion: reduce) {
+  .rhine-scope *,
+  .rhine-scope *::before,
+  .rhine-scope *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}

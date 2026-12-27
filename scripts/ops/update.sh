@@ -88,48 +88,47 @@ if [[ ! -f "$PROJECT_ROOT/.env" ]]; then
   exit 1
 fi
 
+# 防止旧子模块的工作树遮住当前版本或把本地改动带入构建。
+for client in CS-Web-Frontend CS-Mobile; do
+  if [[ -e "$client/.git" || ! -f "$client/package.json" ]]; then
+    fail "检测到旧版或不完整的 $client。请保留当前目录，按 README 在新目录克隆总仓。"
+    exit 1
+  fi
+done
+
 # ---- 检测变更的服务 ----
+# 前端比较总仓中的目录树。后端比较实际检出的提交，始终对齐总仓指针。
 detect_changes() {
-  local changed=()
-
-  if [[ "$DO_PULL" == true ]]; then
-    info "拉取最新代码（含 submodule）..."
-    # 记录 pull 前的 submodule commit
-    local backend_before frontend_before
-    backend_before=$(git submodule status CS-Web-Backend 2>/dev/null | awk '{print $1}' || echo "")
-    frontend_before=$(git submodule status CS-Web-Frontend 2>/dev/null | awk '{print $1}' || echo "")
-
-    git pull --recurse-submodules --quiet || {
-      fail "git pull 失败，请手动解决冲突后重试"
-      exit 1
-    }
-
-    local backend_after frontend_after
-    backend_after=$(git submodule status CS-Web-Backend 2>/dev/null | awk '{print $1}' || echo "")
-    frontend_after=$(git submodule status CS-Web-Frontend 2>/dev/null | awk '{print $1}' || echo "")
-
-    if [[ "$backend_before" != "$backend_after" ]]; then
-      changed+=("backend")
-      ok "检测到 CS-Web-Backend 代码变更"
-    else
-      info "CS-Web-Backend 无变更"
-    fi
-
-    if [[ "$frontend_before" != "$frontend_after" ]]; then
-      changed+=("frontend")
-      ok "检测到 CS-Web-Frontend 代码变更"
-    else
-      info "CS-Web-Frontend 无变更"
-    fi
-  else
+  local backend_before=missing backend_after frontend_before frontend_after
+  if [[ "$DO_PULL" == false ]]; then
     info "跳过 git pull（--no-pull）"
-    changed+=("backend" "frontend")
+    BUILD_SERVICES="backend worker migrate cs-website"
+    return 0
   fi
 
-  # 输出结果：**每个服务一行**。调用方用 mapfile 逐行读取；
-  # 若用 echo "${changed[@]}" 会压成单行 "backend frontend"，逐行循环匹配不到 → 误判无变更。
-  if [[ ${#changed[@]} -gt 0 ]]; then
-    printf '%s\n' "${changed[@]}"
+  info "快进总仓并同步固定版本的后端..."
+  if [[ -e CS-Web-Backend/.git ]]; then
+    backend_before=$(git -C CS-Web-Backend rev-parse HEAD)
+  fi
+  frontend_before=$(git rev-parse HEAD:CS-Web-Frontend)
+  git pull --ff-only --no-recurse-submodules --quiet || {
+    fail "无法快进总仓，请保留本地改动并检查上游"
+    exit 1
+  }
+  git submodule update --init --checkout -- CS-Web-Backend || {
+    fail "无法同步后端指针，未启动服务构建"
+    exit 1
+  }
+  backend_after=$(git -C CS-Web-Backend rev-parse HEAD)
+  frontend_after=$(git rev-parse HEAD:CS-Web-Frontend)
+
+  if [[ "$backend_before" != "$backend_after" ]]; then
+    BUILD_SERVICES="backend worker migrate"
+    ok "检测到 CS-Web-Backend 代码变更"
+  fi
+  if [[ "$frontend_before" != "$frontend_after" ]]; then
+    BUILD_SERVICES="${BUILD_SERVICES:+$BUILD_SERVICES }cs-website"
+    ok "检测到 CS-Web-Frontend 代码变更"
   fi
 }
 
@@ -155,16 +154,7 @@ if [[ -n "$TARGET" ]]; then
   esac
 else
   info "自动检测变更..."
-  mapfile -t CHANGED < <(detect_changes)
-
-  for svc in "${CHANGED[@]}"; do
-    case "$svc" in
-      backend)  BUILD_SERVICES="$BUILD_SERVICES backend worker migrate" ;;
-      frontend) BUILD_SERVICES="$BUILD_SERVICES cs-website" ;;
-    esac
-  done
-
-  BUILD_SERVICES=$(echo "$BUILD_SERVICES" | xargs)  # 去首尾空格
+  detect_changes
 fi
 
 if [[ -z "$BUILD_SERVICES" ]]; then

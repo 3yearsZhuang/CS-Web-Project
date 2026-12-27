@@ -1,8 +1,7 @@
 name: E2E (full stack)
 
 # ER-14（方案C）：E2E 需完整环境（前端 BFF + 后端 + DB），成本较高，不进常规 PR。
-# 仅 nightly 全量跑 + workflow_dispatch 手动触发（已移除 push:main——避免每次合入
-# main 都触发昂贵 E2E、且此前因 CS-Mobile 子模块缺失在 checkout 阶段即失败）。
+# 仅在夜间或手动触发时运行。前端和移动端随总仓检出。
 # CI 经根仓 docker-compose 起后端栈（db/redis/backend），前端 dev server
 # 由 Playwright webServer 在 runner 上拉起，BFF 转发到 127.0.0.1:8000。
 
@@ -16,6 +15,9 @@ on:
         description: '检查的 ref（留空则用默认分支）'
         required: false
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     name: Playwright E2E (full stack)
@@ -28,13 +30,11 @@ jobs:
         with:
           ref: ${{ github.event.inputs.ref || '' }}
 
-      - name: Checkout submodules (backend / frontend / mobile, HTTPS)
-        # 三仓均为 PUBLIC（2026-12-19 起 CS-Mobile 也已公开），公网 runner 可匿名 HTTPS 克隆。
+      - name: Check out the pinned backend and verify both client trees
         run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --depth 1 CS-Web-Backend
-          git submodule update --init --depth 1 CS-Web-Frontend
-          git submodule update --init --depth 1 CS-Mobile
+          git submodule update --init --depth 1 -- CS-Web-Backend
+          test -f CS-Web-Frontend/package.json
+          test -f CS-Mobile/package.json
 
       - name: Generate .env for docker-compose
         # CI 一次性环境，全部用占位值；ADMIN_PASSWORD 供后端 rbac_init seed 建管理员

@@ -1,8 +1,8 @@
 # 文档（根级 · 跨项目/编排层）
 
-> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
 > 本目录只放**跨项目 / 编排层**的通用内容与记录，作为全栈仓库的统一文档入口。
-> 前后端各自的强相关文档仍留在各自子仓库(submodule) 内（见文末"子仓库文档索引"），实现"统一入口、单一权威、零漂移"。
+> 各端文档随各自代码维护。前端和移动端是总仓目录，后端是唯一的 Git 子模块。
 
 ## 根级文档
 
@@ -36,18 +36,18 @@
 - `.workbuddy/`（工作日志；历史交付稿在 `.workbuddy/archive/`）与 `.codebuddy/`（旧工作记录、设计探索）
 - `.design_library/`、`CS-Web-Frontend/design-demos/`、`CS-Mobile/index.html`：设计资产与原型
 - `artifacts/`：审计与健康报告快照（不是 SSOT）
-- 子仓 `README.md`、`AGENTS.md`、`tools/tests/README.md`、`src/**/README.md`、`.github/` 模板：代码就近说明
+- 各端 `README.md`、`AGENTS.md`、`tools/tests/README.md`、`src/**/README.md`、`.github/` 模板：代码就近说明
 - `CHANGELOG.md`：历史记录（不纳入元数据门禁，只保留 `[Unreleased]` + 1.0.x，更早版本见 `archive/CHANGELOG-pre-1.0.md`）
 
 单篇文档头部只保留 **1 行标准状态行**（`> 状态：… ｜ 类型：… ｜ Owner：… ｜ 校验日期：…`）；模板、读者、变更触发等约定统一见 [RootDoc-WritingGuide.md](RootDoc-WritingGuide.md) §1.3，所有权见下方矩阵，单篇不再重复 SSOT 声明。
 
-## 子仓库文档索引（原地保留，非迁移）
+## 各端文档索引（原地保留，非迁移）
 
 | 仓库 | 入口 | 内容 |
 |---|---|---|
 | `CS-Web-Backend/tools/docs/` | [README.md](../CS-Web-Backend/tools/docs/README.md) | 后端 FastAPI 文档索引：`BackDoc-01-Arch.md`（架构总览）、`BackDoc-ModuleContracts.md`（业务模块契约）、`BackDoc-02-Sec.md`（安全）、`BackDoc-03-Conv.md`（工程约定）、`BackDoc-Infra.md`（基础设施） |
 | `CS-Web-Frontend/tools/docs/` | [README.md](../CS-Web-Frontend/tools/docs/README.md) | 前端文档：`FrontDoc-01-Arch.md`（架构 + 业务模块契约 Part B + 前后端联动）、`FrontDoc-02-Sec.md`（安全）、`FrontDoc-03-Conv.md`（编码规范）、`FrontDoc-UID.md`（UI 设计规范 + 组件契约）、`FrontDoc-Ops.md`（运维）；历史归档见 `CS-Web-Frontend/tools/docs/archive/`（含 `FrontDoc-05-DesignUnify.md`）；工作台审查模板在 `CS-Web-Frontend/.github/prompts/workbench-review.md` |
-| `CS-Mobile/tools/docs/` | `README.md`（**子仓库已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
+| `CS-Mobile/tools/docs/` | `README.md`（**移动端已冻结 2026-09-14**：骨架阶段无投入计划，文档不再随根仓演进同步；见根 `plan.md` §3.4 INFRA-01） | 移动端文档：uni-app 单码双端架构/构建、ApiClient 薄层与 token 安全存储、U-02~U-04 依赖；`arch/` 归档 7 份移动端架构方案（高层架构/系统设计/UserStory/部署/安全/调研/资料摘要，G1~G5 审核通过，唯一权威） |
 
 ---
 
@@ -55,11 +55,11 @@
 
 为避免再次出现文档漂移 / 孤儿文档 / 死链，新增或合并文档时须遵守以下规则：
 
-- **归入位置**：跨项目 / 编排层内容放入根 `docs/`（本目录）；端侧强相关内容放入对应子仓库的 `tools/docs/`（`CS-Web-Backend/tools/docs/` 或 `CS-Web-Frontend/tools/docs/`）。
+- **归入位置**：跨项目 / 编排层内容放入根 `docs/`（本目录）；端侧强相关内容放入对应端的 `tools/docs/`（`CS-Web-Backend/tools/docs/` 或 `CS-Web-Frontend/tools/docs/`）。
 - **必须登记**：新增文档须在本文档地图 / 索引登记，否则视为孤儿文档，易被死链引用或遗漏。
   - 根级文档 → 上方「根级文档」表；
-  - 端侧文档 → 对应子仓库文档索引（如 `CS-Web-Backend/tools/docs/README.md`），根级仅保留入口链接（见「子仓库文档索引」表）。
-- **删除 / 合并同步**：任何文档删除或合并须同步更新本文档地图、子仓库文档索引与相关正文引用，避免遗留已失效的文档名。
+  - 端侧文档 → 对应端的文档索引（如 `CS-Web-Backend/tools/docs/README.md`），根级仅保留入口链接（见「各端文档索引」表）。
+- **删除 / 合并同步**：任何文档删除或合并须同步更新本文档地图、各端文档索引与相关正文引用，避免遗留已失效的文档名。
 
 ---
 
@@ -106,6 +106,6 @@
 4. **专题文档（L2）不得重述上层（L0/L1）SSOT**。
 5. **新增文档必须登记**到本 `README.md` 索引（见上方「新增文档登记规范」）。
 6. **版本号必须四处同步（强制）**：后端 `pyproject.toml` 的 `version`、后端 `app/__init__.py` 的 `__version__`、前端 `package.json` 的 `version`、后端 `uv.lock`（根包）须一致；改版本须四处一起改，任一遗漏即视为缺陷。
-7. **术语一致（强制）**：repo 层统一称「子仓库(submodule)」；代码内模块称「子模块 / 模块」；禁止在 repo 层用「子模块」指代子仓库。
+7. **术语一致** 文档用“端”表示客户端或后端。“子模块”在 Git 操作中专指 `CS-Web-Backend`。
 
 > 历史收口：2026-08-09 至 2026-08-18 期间已完成死链修复、ADR 抽离、演变历史并入 CHANGELOG、超大文档导航注入等治理动作，结论沉淀于对应 SSOT；2026-08-20 起治理规范并入本文件。

@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: recursive   # 三仓 PUBLIC，文档健康统计需前后端 + 移动端文档在场
+          submodules: true   # 仅后端位于独立仓库
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'

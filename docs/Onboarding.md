@@ -1,6 +1,6 @@
 # Onboarding 教程（新人第一天：从 0 到提第一个 PR）
 
-> 状态：living ｜ 类型：Tutorial ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
+> 状态：living ｜ 类型：Tutorial ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
 
 > **前置红线（在开始第 1 步前 MUST 确认）**：
 > 1. 本机 Python ≥ 3.13、Node.js ≥ 22、pnpm = 9.x、Docker + Compose 可用；Python 3.12 及以下会因 `X | None` 语法在导入阶段直接失败。
@@ -67,11 +67,11 @@ git clone <your-fork-or-upstream-url> FztbuCS-Project
 cd FztbuCS-Project
 ```
 
-### 1.2 初始化三个子模块
+### 1.2 初始化唯一的后端子模块
 
 ```bash
-# 在根目录执行；首次会下载 CS-Web-Backend、CS-Web-Frontend、CS-Mobile
-git submodule update --init --recursive
+# 在根目录执行；前端和移动端已随总仓检出
+git submodule update --init -- CS-Web-Backend
 ```
 
 **SHOULD** 执行后确认三个子目录均非空：
@@ -86,7 +86,7 @@ ls CS-Web-Backend/app/main.py  CS-Web-Frontend/package.json  CS-Mobile/package.j
 ```bash
 git config user.name  "<Your Name>"
 git config user.email "<your-github-email@example.com>"
-# 子模块内各自 commit 也需要；可使用 --global 一次性全局配置
+# 单独开发后端时在其仓库中另行配置
 ```
 
 ---
@@ -365,14 +365,14 @@ pnpm test -- --run     # Vitest 单次跑，不 watch
 ### 8.2 子模块为空 / 缺失（第 1.2 步失败）
 
 ```bash
-# 彻底重来子模块（不会丢失你在子仓的改动，因为那在各自 .git 里）
-git submodule deinit -f --all
-git submodule update --init --recursive
-# 再次验证
+# 先确认后端目录没有未保存的改动。保留旧工作树和本地分支。
+git submodule status -- CS-Web-Backend
+git submodule sync -- CS-Web-Backend
+git submodule update --init -- CS-Web-Backend
 ls CS-Web-Backend/app/main.py
 ```
 
-仍为空 → 检查你的 GitHub 权限：是否为当前仓组织成员、SSH Key 是否生效（`ssh -T git@github.com` 应返回 Hi <username>）。
+后端仍为空时检查网络和 HTTPS 远端地址。若客户端也缺失或仍是单独的工作树，按 [总仓切换说明](../README.md#旧目录切换与恢复) 在新目录检出。
 
 ### 8.3 Python 导入报 `SyntaxError: invalid syntax` 指向 `X | None`（第 2.1 步）
 
@@ -411,7 +411,7 @@ docker compose logs db --tail 50
 
 第 5.2 步所用接口的字段以仓库根目录的 `openapi.baseline.json` 为准。若预期的 camelCase 字段返回了蛇形命名，可检查以下两项。
 - 后端 `TZModel` 或 `BaseResponse` 的 `by_alias=True` 别名未生效 → 查 schemas/base.py 配置。
-- 或你开了未合并的老分支 → 切回 main 并对齐子模块指针 `git submodule update`。
+- 或你开了未合并的老分支 → 切回 main 并对齐后端指针 `git submodule update --init -- CS-Web-Backend`。
 
 ### 8.7 第 6 步测试 / Lint 失败
 
@@ -444,7 +444,7 @@ docker compose logs db --tail 50
 - [ ] 第 6 步四项（pytest / mypy / ts-check / frontend test）在本地已跑且全绿，终端最后 10 行贴到 PR Comment。
 - [ ] 改了 API Schema / 路由：`make gen-doc-facts` 本地 0 diff，`make contract-check` 通过。
 - [ ] 没有把密钥 / token / 密码 / `.env` 写进 commit。
-- [ ] 各端加检与完整清单见：[PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)（根）、[后端模板](../CS-Web-Backend/.github/PULL_REQUEST_TEMPLATE.md)、[前端模板](../CS-Web-Frontend/.github/PULL_REQUEST_TEMPLATE.md)；工程红线见 [RootDoc-EngConv.md](RootDoc-EngConv.md)，视觉自查见 [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)。
+- [ ] 前端随总仓提交，后端独立提 PR。各端检查清单见：[PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)（根）、[后端模板](../CS-Web-Backend/.github/PULL_REQUEST_TEMPLATE.md)、[前端模板](../CS-Web-Frontend/.github/PULL_REQUEST_TEMPLATE.md)；工程红线见 [RootDoc-EngConv.md](RootDoc-EngConv.md)，视觉自查见 [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)。
 
 打钩完成 → 正常 `git push <your-fork> <branch>` 开 PR。等待 reviewer 反馈即可。
 
@@ -456,7 +456,7 @@ docker compose logs db --tail 50
 
 | 你想做什么 | 第一站（权威 SSOT） | 第二站（实现级细节） |
 |---|---|---|
-| 理解整体架构与选型动机 | [README.md](../README.md) → RootDoc-WritingGuide 总纲 | 对应子仓 `-01-Arch.md` Arc42 8 章 |
+| 理解整体架构与选型动机 | [README.md](../README.md) → RootDoc-WritingGuide 总纲 | 对应端 `-01-Arch.md` Arc42 8 章 |
 | 改前端页面/组件/BFF 路由 | [FrontDoc-03-Conv.md](../CS-Web-Frontend/tools/docs/FrontDoc-03-Conv.md) | [FrontDoc-UID.md](../CS-Web-Frontend/tools/docs/FrontDoc-UID.md)（视觉）+ [FrontDoc-02-Sec.md](../CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md)（安全） |
 | 改后端 API / 模块 / 迁移 | [BackDoc-03-Conv.md](../CS-Web-Backend/tools/docs/BackDoc-03-Conv.md) | [BackDoc-ModuleContracts.md](../CS-Web-Backend/tools/docs/BackDoc-ModuleContracts.md)（各模块 RFC2119 契约） |
 | 改移动端 uni-app x / 双端差异 | [MobileDoc-03-Conv.md](../CS-Mobile/tools/docs/MobileDoc-03-Conv.md) | [MobileDoc-02-Sec.md](../CS-Mobile/tools/docs/MobileDoc-02-Sec.md)（双端存储/SSL Pinning/供应链） |
@@ -465,4 +465,4 @@ docker compose logs db --tail 50
 
 ---
 
-> ↩ **返回文档地图**：[README.md](../README.md) · **Tutorial 配套 How-to（部署）**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **工程约定权威**：[RootDoc-EngConv.md](RootDoc-EngConv.md) · **架构入口**：三仓 `-01-Arch.md`
+> ↩ **返回文档地图**：[README.md](../README.md) · **Tutorial 配套 How-to（部署）**：[RootDoc-Deploy.md](RootDoc-Deploy.md) · **工程约定权威**：[RootDoc-EngConv.md](RootDoc-EngConv.md) · **架构入口**：三端 `-01-Arch.md`
