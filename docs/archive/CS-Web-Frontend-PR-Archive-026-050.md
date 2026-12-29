@@ -1,7 +1,7 @@
 # CS-Web-Frontend PR 归档 · 分卷 2（#26–#50）
 
 > 状态：ARCHIVED（历史归档 · 2026-12-30）｜ 类型：History ｜ Owner：3yearsZ ｜ 校验日期：2026-12-30
-> 已删除独立仓库 `3yearsZhuang/CS-Web-Frontend` 的 PR 记录（#26–#50）；分卷 2/4。总索引与统计见 [CS-Web-Frontend-PR-Archive.md](./CS-Web-Frontend-PR-Archive.md)。
+> 原独立仓库 `3yearsZhuang/CS-Web-Frontend` 的 PR 记录（#26–#50）；分卷 2/4。总索引与统计见 [CS-Web-Frontend-PR-Archive.md](./CS-Web-Frontend-PR-Archive.md)。
 
 ---
 

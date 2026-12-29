@@ -1,9 +1,9 @@
 # CS-Web-Frontend 独立仓 PR 归档（#1–#103）
 
 > 状态：ARCHIVED（历史归档 · 2026-12-30）｜ 类型：History ｜ Owner：3yearsZ ｜ 校验日期：2026-12-30
-> 归档对象：已删除的独立仓库 `3yearsZhuang/CS-Web-Frontend` 的全部 Pull Request（#1–#103）及讨论。
+> 归档对象：原独立仓库 `3yearsZhuang/CS-Web-Frontend`（2026-12-26 并入总仓）的全部 Pull Request（#1–#103）及讨论。
 > 该仓库 2026-12-26 起冻结，其源码与提交历史已并入总仓（见根 README）；本索引与 4 个分卷保存 PR 层面的标题、正文、评论、评审与行内评论。原 PR 页面已随仓库删除不可访问，正文中的原链接仅为记录。
-> 数据导出：2026-12-30，GitHub REST API（仓库恢复后即时导出，随后仓库再次删除）；正文与评论为原始托管 Markdown。
+> 数据导出：2026-12-30，GitHub REST API（为导出临时恢复独立仓后即时抓取）；正文与评论为原始托管 Markdown。
 
 ## 概览
 

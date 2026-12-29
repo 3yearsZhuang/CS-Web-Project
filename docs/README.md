@@ -28,7 +28,7 @@
 | [archive/RootDoc-DocHealth.md](archive/RootDoc-DocHealth.md) | 文档体系健康诊断与治理历史报告（2026-08-20） |
 | [archive/RootDoc-MigEval.md](archive/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移评估历史报告 |
 | [archive/CHANGELOG-pre-1.0.md](archive/CHANGELOG-pre-1.0.md) | `CHANGELOG.md` 拆出的 1.0.0 之前版本记录（2026-12-19 归档） |
-| [archive/CS-Web-Frontend-PR-Archive.md](archive/CS-Web-Frontend-PR-Archive.md) | 已删除独立仓 `CS-Web-Frontend` 的 103 个 PR 与讨论归档（2026-12-30 归档，含 4 个分卷） |
+| [archive/CS-Web-Frontend-PR-Archive.md](archive/CS-Web-Frontend-PR-Archive.md) | 原独立仓 `CS-Web-Frontend` 的 103 个 PR 与讨论归档（2026-12-30 归档，含 4 个分卷） |
 
 ## 文档边界（什么不算正式文档）
 
