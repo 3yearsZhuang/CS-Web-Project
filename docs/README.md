@@ -1,6 +1,6 @@
 # 文档（根级 · 跨项目/编排层）
 
-> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-26
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-30
 > 本目录只放**跨项目 / 编排层**的通用内容与记录，作为全栈仓库的统一文档入口。
 > 各端文档随各自代码维护。前端和移动端是总仓目录，后端是唯一的 Git 子模块。
 
@@ -28,6 +28,7 @@
 | [archive/RootDoc-DocHealth.md](archive/RootDoc-DocHealth.md) | 文档体系健康诊断与治理历史报告（2026-08-20） |
 | [archive/RootDoc-MigEval.md](archive/RootDoc-MigEval.md) | SQLite → PostgreSQL 迁移评估历史报告 |
 | [archive/CHANGELOG-pre-1.0.md](archive/CHANGELOG-pre-1.0.md) | `CHANGELOG.md` 拆出的 1.0.0 之前版本记录（2026-12-19 归档） |
+| [archive/CS-Web-Frontend-PR-Archive.md](archive/CS-Web-Frontend-PR-Archive.md) | 已删除独立仓 `CS-Web-Frontend` 的 103 个 PR 与讨论归档（2026-12-30 归档，含 4 个分卷） |
 
 ## 文档边界（什么不算正式文档）
 
