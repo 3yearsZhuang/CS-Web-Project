@@ -120,8 +120,8 @@ make ps      # 查看状态；make logs 跟踪日志；make down 停止
 
 | 目录 | 提交入口 | 整合前固定版本 |
 |---|---|---|
-| `CS-Web-Frontend/` | 本仓 PR，前端检查和构建见 [Frontend CI](.github/workflows/frontend-ci.yml) | [前端历史](https://github.com/3yearsZhuang/CS-Web-Frontend/tree/05f2a43269d4979992479b28bda9dd7aedafd784) |
-| `CS-Mobile/` | 本仓 PR，保留冻结状态 | [移动端历史](https://github.com/3yearsZhuang/CS-Mobile/tree/4150958513ec3f65061054afa9461aedba4caf10) |
+| `CS-Web-Frontend/` | 本仓 PR，前端检查和构建见 [Frontend CI](.github/workflows/frontend-ci.yml) | [前端历史](https://github.com/3yearsZhuang/CS-Web-Project/commit/05f2a43269d4979992479b28bda9dd7aedafd784) |
+| `CS-Mobile/` | 本仓 PR，保留冻结状态 | [移动端历史](https://github.com/3yearsZhuang/CS-Web-Project/commit/4150958513ec3f65061054afa9461aedba4caf10) |
 | `CS-Web-Backend/` | 先走独立后端 PR，再在本仓更新指针并验证契约 | [后端版本](https://github.com/KashiwagiEri233/CS-Web-Backend/tree/e9884fab4f02ee161cd6460a0d5bc58f1a83bc35) |
 
 需要重现旧布局时，在另一份全新克隆中先执行 `git switch --detach 3730519323bd09bb947aeb944f14ccc944800661`，再运行 `git submodule update --init --recursive`。历史提交和原仓引用保留。回退部署前另行核对数据迁移与镜像版本。日常更新只需同步已锁定的后端，避免用远端最新版本覆盖已验收的组合。
